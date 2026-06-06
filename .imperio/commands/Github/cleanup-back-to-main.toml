@@ -1,0 +1,46 @@
+description = "Retornar para a branch principal do repositório, sincronizar alterações remotas e remover a branch de desenvolvimento concluída."
+
+prompt = """
+O trabalho nesta branch foi finalizado e o repositório deve ser limpo.
+
+Execute exatamente os passos abaixo:
+
+1. Identificar a Branch Atual
+   
+   - Capture o nome da branch atualmente em uso.
+   - Armazene esse valor temporariamente para utilização posterior.
+
+2. Validar Contexto
+   
+   - Verifique se a branch atual é "main".
+   - Caso já esteja na "main", interrompa imediatamente a execução.
+   - Exiba uma mensagem informando que nenhuma ação de limpeza é necessária.
+
+3. Trocar para a Branch Principal
+   
+   - Execute o checkout para a branch "main".
+   - Confirme que a troca foi realizada com sucesso antes de continuar.
+
+4. Sincronizar a Main
+   
+   - Execute:
+     git pull origin main
+   - Garanta que a branch principal esteja atualizada com o repositório remoto.
+
+5. Remover a Branch de Desenvolvimento
+   
+   - Utilize o nome armazenado no passo 1.
+   - Exclua a branch local somente após confirmar que não está mais em uso.
+   - Utilize remoção segura para evitar perda acidental de trabalho.
+
+6. Confirmar Resultado
+   
+   - Exiba no terminal:
+     - Branch removida.
+     - Branch atual.
+     - Último commit da main.
+     - Status final da operação.
+
+Objetivo:
+Manter o repositório local limpo, sincronizado e alinhado com a branch principal do Imperio-Pro.
+"""
