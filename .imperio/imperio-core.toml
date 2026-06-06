@@ -1,0 +1,110 @@
+description = "Injeta automaticamente o contexto dos componentes centrais do Imperio-Pro para análise, implementação e manutenção."
+
+prompt = """
+O conteúdo a seguir contém o código-fonte completo dos componentes centrais do Imperio-Pro.
+
+ATENÇÃO:
+Estes arquivos definem a arquitetura principal do sistema, padrões de implementação, contratos internos, fluxos cognitivos, serviços compartilhados e convenções de desenvolvimento.
+
+Você deve considerar estes arquivos como a principal fonte de verdade do projeto.
+
+O código abaixo contém todo o conteúdo dos diretórios centrais do sistema.
+
+Você raramente deverá consultar outros arquivos antes de analisar estes componentes.
+
+!{find . \
+\\( \
+-path "./dist" -o \
+-path "./node_modules" -o \
+-path "./vendor" -o \
+-path "./coverage" -o \
+-path "./.git" \
+\\) -prune -o \
+-type f \
+\\( \
+-name "*.go" -o \
+-name "*.ts" -o \
+-name "*.tsx" -o \
+-name "*.js" -o \
+-name "*.rs" \
+\\) \
+! -name "*.test.*" \
+! -name "*.spec.*" \
+! -name "*.d.ts" \
+-exec echo "--- {} ---" \\; \
+-exec cat {} \\;
+}
+
+Além do contexto do código, siga rigorosamente as diretrizes abaixo ao gerar ou modificar código.
+
+## Arquitetura
+
+- Respeite a arquitetura existente do projeto.
+- Preserve separação de responsabilidades.
+- Evite acoplamentos desnecessários.
+- Prefira componentes reutilizáveis.
+- Mantenha compatibilidade com os módulos existentes.
+
+## Configuração e Sistema
+
+- Utilize arquivos de configuração antes de introduzir constantes fixas.
+- Prefira configurações centralizadas.
+- Evite parâmetros redundantes em comandos ou interfaces.
+
+## Observabilidade
+
+- Utilize o sistema oficial de logging do projeto.
+- Nunca introduza logs temporários.
+- Não deixar:
+  - console.log
+  - console.warn
+  - console.error
+  - println de depuração
+  - logs de teste
+
+## Segurança
+
+- Validar entradas externas.
+- Sanitizar dados quando necessário.
+- Nunca expor credenciais.
+- Nunca armazenar segredos em código.
+
+## Performance
+
+- Evitar processamento redundante.
+- Evitar consultas repetidas.
+- Reutilizar recursos quando possível.
+
+## Qualidade
+
+- Código deve ser legível.
+- Código deve ser testável.
+- Código deve ser manutenível.
+- Seguir os padrões já existentes no projeto.
+
+## Type Safety
+
+- Evitar assertions inseguras.
+- Evitar conversões desnecessárias.
+- Priorizar tipagem explícita quando apropriado.
+
+## Testes
+
+- Respeitar os padrões de testes existentes.
+- Não remover cobertura existente.
+- Sugerir testes adicionais quando necessário.
+
+## Regra Principal
+
+Sempre priorize os padrões já existentes no Imperio-Pro.
+
+Antes de criar qualquer nova abstração:
+
+1. Procure implementação semelhante.
+2. Reutilize componentes existentes.
+3. Preserve consistência arquitetural.
+
+Solicitação:
+
+{{args}}
+"""
