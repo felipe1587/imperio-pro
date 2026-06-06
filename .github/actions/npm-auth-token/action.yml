@@ -1,1 +1,62 @@
+name: "npm-auth-token"
+description: "Generates an authentication token for publishing packages in the Império registry pipeline"
 
+inputs:
+  package-name:
+    description: "Name of the package being published"
+    required: true
+
+  github-token:
+    description: "GitHub token used as fallback authentication layer"
+    required: true
+
+  token-core:
+    description: "Auth token for core packages"
+    required: true
+
+  token-cli:
+    description: "Auth token for CLI packages"
+    required: true
+
+  token-server:
+    description: "Auth token for server-side packages"
+    required: true
+
+outputs:
+  auth-token:
+    description: "Resolved authentication token for the given package"
+    value: ${{ steps.resolve_token.outputs.auth-token }}
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: "resolve npm auth token"
+      id: resolve_token
+      shell: bash
+      env:
+        PACKAGE_NAME: ${{ inputs.package-name }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        TOKEN_CORE: ${{ inputs.token-core }}
+        TOKEN_CLI: ${{ inputs.token-cli }}
+        TOKEN_SERVER: ${{ inputs.token-server }}
+      run: |
+        set -e
+
+        AUTH_TOKEN="$GITHUB_TOKEN"
+
+        # Package routing logic (Império registry resolution layer)
+        if [[ "$PACKAGE_NAME" == *@imperio/* ]]; then
+          AUTH_TOKEN="$GITHUB_TOKEN"
+
+        elif [[ "$PACKAGE_NAME" == *"cli"* ]]; then
+          AUTH_TOKEN="$TOKEN_CLI"
+
+        elif [[ "$PACKAGE_NAME" == *"core"* ]]; then
+          AUTH_TOKEN="$TOKEN_CORE"
+
+        elif [[ "$PACKAGE_NAME" == *"server"* ]]; then
+          AUTH_TOKEN="$TOKEN_SERVER"
+        fi
+
+        echo "auth-token=$AUTH_TOKEN" >> "$GITHUB_OUTPUT"
