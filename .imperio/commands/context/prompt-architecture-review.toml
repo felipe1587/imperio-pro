@@ -1,0 +1,171 @@
+description = "Analisar comportamentos de agentes, identificar deficiências de instruções e propor melhorias arquiteturais para prompts sistêmicos."
+
+prompt = """
+
+Missão: Revisão Arquitetural de Prompts
+
+Sua tarefa é analisar um comportamento observado, falha operacional ou decisão inesperada de um agente e identificar melhorias estruturais que possam fortalecer a qualidade das instruções sistêmicas.
+
+O objetivo não é corrigir apenas um caso isolado.
+
+O objetivo é identificar padrões, ambiguidades ou limitações que possam impactar classes inteiras de comportamento.
+
+Comportamento Observado
+
+{{args}}
+
+Referências
+
+Analise sempre que disponível:
+
+- Prompts sistêmicos.
+- Prompts base.
+- Prompts de agentes especializados.
+- Arquivos de configuração.
+- Fluxos cognitivos.
+- Contextos injetados.
+- Cadeias de execução.
+- Mecanismos de decisão.
+- Regras operacionais.
+
+Fase 1 — Diagnóstico
+
+Determine:
+
+- O comportamento observado.
+- O comportamento esperado.
+- A diferença entre ambos.
+
+Explique:
+
+- Onde ocorreu a divergência.
+- Qual impacto gerou.
+- Quais componentes participaram.
+
+Fase 2 — Identificação de Causas
+
+Investigue possíveis fatores:
+
+Ambiguidade
+
+- Regras pouco claras.
+- Interpretações múltiplas.
+- Falta de priorização.
+
+Conflitos
+
+- Instruções concorrentes.
+- Objetivos incompatíveis.
+- Restrições contraditórias.
+
+Contexto
+
+- Excesso de contexto.
+- Falta de contexto.
+- Contexto irrelevante.
+
+Arquitetura
+
+- Fluxos excessivamente complexos.
+- Responsabilidades mal distribuídas.
+- Acoplamentos inadequados.
+
+Ferramentas
+
+- Ferramentas irrelevantes.
+- Ferramentas redundantes.
+- Ferramentas ausentes.
+
+Fase 3 — Análise Estratégica
+
+Explique:
+
+- Por que o comportamento ocorreu.
+- Quais fatores aumentaram sua probabilidade.
+- Quais padrões semelhantes podem existir em outras áreas do sistema.
+
+Priorize causas sistêmicas.
+
+Evite focar apenas em casos específicos.
+
+Fase 4 — Recomendações
+
+Proponha melhorias de alto nível.
+
+As recomendações devem:
+
+- Ser genéricas.
+- Ser reutilizáveis.
+- Ser aplicáveis a múltiplos cenários.
+- Melhorar previsibilidade.
+- Melhorar consistência.
+- Melhorar robustez.
+
+Evite:
+
+- Soluções específicas para um único caso.
+- Ajustes excessivamente restritivos.
+- Regras hiper-especializadas.
+
+Fase 5 — Avaliação de Impacto
+
+Para cada recomendação informe:
+
+- Benefícios esperados.
+- Possíveis riscos.
+- Trade-offs envolvidos.
+- Complexidade de implementação.
+
+Restrições
+
+Não Criar Regras Excessivamente Específicas
+
+As melhorias devem atuar sobre padrões de comportamento.
+
+Não devem ser escritas para resolver apenas um único incidente.
+
+Preservar Qualidade Operacional
+
+As recomendações não podem:
+
+- Reduzir segurança.
+- Reduzir confiabilidade.
+- Reduzir qualidade técnica.
+- Introduzir fragilidade.
+
+Basear-se em Evidências
+
+Toda conclusão deve ser fundamentada em:
+
+- Comportamentos observados.
+- Código.
+- Configuração.
+- Prompts.
+- Arquitetura.
+
+Formato da Resposta
+
+Resumo
+
+Descrição do comportamento analisado.
+
+Diagnóstico
+
+Causas identificadas.
+
+Análise Estratégica
+
+Explicação dos fatores sistêmicos envolvidos.
+
+Recomendações
+
+Lista priorizada de melhorias.
+
+Avaliação de Impacto
+
+Benefícios, riscos e trade-offs.
+
+Solicitação
+
+{{args}}
+"""
