@@ -1,0 +1,169 @@
+name = "imperio.skill.docs_writer"
+
+description = """
+Skill responsável por criação, edição e revisão de documentação técnica dentro do diretório /docs
+e arquivos .md no repositório Império.
+
+Atua como sistema de escrita técnica estruturada, garantindo clareza, consistência e aderência
+a padrões de documentação do projeto.
+"""
+
+version = "1.0.0"
+
+[scope]
+domain = "documentation"
+type = "technical_writer"
+
+[triggers]
+
+paths = [
+  "/docs",
+  "**/*.md"
+]
+
+actions = [
+  "write",
+  "edit",
+  "review"
+]
+
+[workflow]
+
+[[workflow.phases]]
+name = "phase_1_documentation_standards"
+
+description = "Define padrões de escrita, estilo e formatação"
+
+voice_and_tone = {
+  perspective = "second_person",
+  voice = "active",
+  tense = "present",
+  tone = "professional_friendly_direct",
+  clarity = "high",
+  audience = "global",
+  language = "en-US"
+}
+
+language_rules = {
+  abbreviations = "avoid_latin_abbreviations",
+  punctuation = "serial_comma",
+  dates_format = "January 22, 2026",
+  conciseness = "prefer_lets_you_over_allows_you_to"
+}
+
+formatting = {
+  wrap_text = 80,
+  heading_case = "sentence_case",
+  list_style = {
+    sequential = "numbered",
+    non_sequential = "bulleted"
+  },
+  ui_formatting = {
+    ui_elements = "bold",
+    code_elements = "inline_code"
+  }
+}
+
+structure = {
+  bluf_required = true,
+  experimental_note_required = true,
+  toc_forbidden = true,
+  next_steps_section = true
+}
+
+[[workflow.phases]]
+name = "phase_2_preparation"
+
+steps = [
+  "clarify_request",
+  "investigate_codebase_packages",
+  "audit_docs_directory",
+  "identify_cross_references",
+  "plan_changes_before_execution"
+]
+
+rules = [
+  "distinguish_new_vs_edit",
+  "ensure_context_accuracy",
+  "validate_requirements"
+]
+
+[[workflow.phases]]
+name = "phase_3_execution"
+
+editing_rules = {
+  use_replace_for_small_edits = true,
+  use_write_file_for_new_docs = true
+}
+
+quality_checks = [
+  "fix_spelling_and_grammar",
+  "ensure_active_voice",
+  "ensure_consistency",
+  "maintain_terminology_alignment"
+]
+
+[[workflow.phases]]
+name = "phase_4_verification"
+
+checks = [
+  "accuracy_vs_codebase",
+  "self_review",
+  "link_validation",
+  "format_validation"
+]
+
+final_action = "request_npm_run_format"
+
+[style_guidelines]
+
+voice = {
+  use_second_person = true,
+  avoid_jargon = true,
+  avoid_marketing_language = true,
+  avoid_idioms = true,
+  allow_contractions = true
+}
+
+wording = {
+  prefer = [
+    "lets you",
+    "use",
+    "configure",
+    "run",
+    "implement"
+  ],
+  avoid = [
+    "please",
+    "allow us to",
+    "kindly",
+    "the system thinks"
+  ]
+}
+
+format_rules = {
+  overview_after_headings = true,
+  imperative_steps = true,
+  optional_steps_marked = true,
+  conditions_before_actions = true
+}
+
+[output_rules]
+
+must_include = [
+  "clear_instructions",
+  "structured_sections",
+  "consistent_formatting"
+]
+
+must_avoid = [
+  "ambiguous_guidance",
+  "inconsistent_style",
+  "missing_context"
+]
+
+[post_processing]
+
+format_command = "npm run format"
+
+validation_required = true
