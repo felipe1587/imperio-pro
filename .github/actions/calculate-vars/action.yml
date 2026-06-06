@@ -1,1 +1,38 @@
+name: "calculate-vars"
+description: "Calculates runtime variables used in the Império release and CI pipeline"
 
+inputs:
+  dry_run:
+    description: "Indicates whether the current execution is a dry-run or production release"
+    required: false
+    type: boolean
+
+outputs:
+  is_dry_run:
+    description: "Boolean flag indicating if the current run is a dry-run or production execution"
+    value: ${{ steps.set_vars.outputs.is_dry_run }}
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: "print inputs"
+      shell: bash
+      env:
+        JSON_INPUTS: ${{ toJSON(inputs) }}
+      run: |
+        echo "$JSON_INPUTS"
+
+    - name: "set runtime variables"
+      id: set_vars
+      shell: bash
+      env:
+        DRY_RUN_INPUT: ${{ inputs.dry_run }}
+      run: |
+        is_dry_run="false"
+
+        if [[ "$DRY_RUN_INPUT" == "true" ]]; then
+          is_dry_run="true"
+        fi
+
+        echo "is_dry_run=$is_dry_run" >> "$GITHUB_OUTPUT"
