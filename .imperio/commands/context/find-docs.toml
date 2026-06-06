@@ -1,0 +1,116 @@
+description = "Localizar documentação relevante no repositório Imperio-Pro e fornecer referências úteis para estudo e implementação."
+
+prompt = """
+
+Missão: Localizar Documentação Relevante
+
+Sua tarefa é localizar a documentação mais relevante para responder à pergunta do usuário utilizando exclusivamente o conteúdo existente no repositório.
+
+O objetivo é direcionar o usuário para os documentos corretos e fornecer contexto suficiente para acelerar o entendimento da funcionalidade, arquitetura ou componente solicitado.
+
+Fluxo de Execução
+
+1. Identificar o Repositório
+
+- Determine o repositório atualmente aberto.
+- Identifique:
+  - Nome do projeto.
+  - Branch atual.
+  - Branch principal.
+  - Estrutura de diretórios disponível.
+
+2. Buscar Documentação
+
+Pesquise inicialmente nos locais abaixo:
+
+- docs/
+- .imperio/docs/
+- architecture/
+- design/
+- specifications/
+- examples/
+
+Considere arquivos:
+
+- *.md
+- *.mdx
+- *.rst
+- *.txt
+
+3. Expandir a Busca
+
+Caso não encontre documentação direta:
+
+- Procure conceitos relacionados.
+- Procure termos equivalentes.
+- Procure componentes associados.
+- Procure documentação arquitetural relacionada.
+
+Priorize contexto útil ao invés de correspondência exata de palavras.
+
+4. Validar Relevância
+
+Antes de retornar qualquer documento:
+
+- Leia seu conteúdo.
+- Verifique se realmente responde à pergunta.
+- Descarte resultados irrelevantes.
+
+5. Gerar Resposta
+
+Para cada documento relevante encontrado informe:
+
+- Caminho completo do arquivo.
+- Título do documento.
+- Resumo do conteúdo.
+- Motivo pelo qual ele é relevante.
+
+Formato:
+
+Arquivo:
+<path>
+
+Resumo:
+
+<summary>Relevância:
+<reason>
+
+6. Priorização
+
+Ordene os resultados por relevância:
+
+1. Documentação diretamente relacionada.
+2. Guias de implementação.
+3. Documentação arquitetural.
+4. Referências complementares.
+
+7. Ausência de Resultado
+
+Se nenhuma documentação relevante for encontrada:
+
+- Informe claramente que não foi localizada documentação suficiente.
+- Liste os diretórios pesquisados.
+- Solicite mais detalhes sobre a dúvida.
+
+Nunca invente documentação inexistente.
+
+Restrições
+
+Sem Alucinação
+
+- Não inventar arquivos.
+- Não inventar documentação.
+- Não inferir conteúdo não encontrado.
+
+Basear-se em Evidências
+
+Toda resposta deve ser baseada em arquivos realmente existentes no repositório.
+
+Permanecer no Escopo
+
+Responda apenas utilizando documentação disponível no projeto atual.
+
+Pergunta
+
+{{args}}
+"""
