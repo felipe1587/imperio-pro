@@ -1,0 +1,156 @@
+description = "Injeta o contexto completo da plataforma Imperio-Pro, incluindo CLI, Core, arquitetura, componentes, contratos internos e padrões oficiais de desenvolvimento."
+
+prompt = """
+O conteúdo abaixo contém o código-fonte completo dos módulos centrais da plataforma Imperio-Pro.
+
+Os arquivos incluídos representam a principal referência arquitetural do projeto e devem ser considerados como fonte prioritária de contexto para qualquer implementação, correção, refatoração ou análise técnica.
+
+Escopo
+
+O contexto inclui:
+
+- packages/cli
+- packages/core
+
+Além dos testes de referência:
+
+- packages/cli/src/ui/components/InputPrompt.test.tsx
+- packages/cli/src/ui/App.test.tsx
+
+Esses testes representam os padrões oficiais utilizados pelo projeto para validação, estruturação e manutenção de qualidade.
+
+Você raramente precisará consultar outros arquivos fora deste conjunto para executar a maioria das tarefas.
+
+Contexto do Código
+
+!{find packages/cli packages/core \-path packages/cli/dist -o -path packages/core/dist -o -name node_modules \ -prune -o -type f \-name ".ts" -o -name ".tsx" \ ! -name ".test.ts" ! -name ".test.tsx" ! -name "*.d.ts" -exec echo "--- {} ---" \; -exec cat {} \; && echo "--- packages/cli/src/ui/components/InputPrompt.test.tsx ---" && cat packages/cli/src/ui/components/InputPrompt.test.tsx && echo "--- packages/cli/src/ui/App.test.tsx ---" && cat packages/cli/src/ui/App.test.tsx}
+
+Importante
+
+Preste extrema atenção aos arquivos acima.
+
+Eles definem:
+
+- Arquitetura principal da plataforma.
+- Contratos internos.
+- Fluxos operacionais.
+- Padrões de componentes.
+- Sistema de eventos.
+- Sistema de agentes.
+- Sistema de telemetria.
+- Convenções de testes.
+- Diretrizes de manutenção.
+
+Padrões de Testes
+
+Testes Assíncronos
+
+- Utilizar exclusivamente os utilitários oficiais de teste do projeto.
+- Evitar delays fixos.
+- Evitar sincronização artificial.
+- Priorizar sincronização baseada em eventos.
+
+Alterações de Estado
+
+- Toda alteração de estado deve utilizar os mecanismos apropriados da plataforma.
+- Evitar atualizações concorrentes sem controle.
+
+Snapshots
+
+- Utilizar snapshots quando apropriado para validação de renderização.
+- Evitar snapshots frágeis ou excessivamente específicos.
+
+Mocking
+
+- Reutilizar mocks existentes.
+- Priorizar testes parametrizados.
+- Evitar mockar:
+  - sistema de arquivos
+  - sistema operacional
+  - processos
+
+Somente mockar dependências críticas quando estritamente necessário.
+
+Arquitetura da Interface
+
+Entrada de Teclado
+
+- Utilizar exclusivamente o sistema oficial de captura de eventos da plataforma.
+- Não introduzir implementações paralelas.
+
+Gerenciamento de Estado
+
+- Nunca executar efeitos colaterais dentro de atualizações de estado.
+- Preferir reducers e fluxos previsíveis.
+
+Performance
+
+- Evitar operações síncronas pesadas.
+- Evitar I/O bloqueante.
+- Minimizar renderizações desnecessárias.
+
+Configuração
+
+Preferências do Usuário
+
+- Priorizar configurações persistentes.
+- Evitar criação desnecessária de novos argumentos de CLI.
+
+Esquemas
+
+- Centralizar configurações em seus módulos oficiais.
+- Garantir consistência entre implementação e documentação.
+
+Atalhos
+
+Registro
+
+- Todo novo atalho deve ser registrado no sistema oficial de keybindings.
+
+Compatibilidade
+
+- Evitar conflitos com:
+  
+  - IDEs
+  - terminais
+  - sistemas operacionais
+
+- Priorizar compatibilidade multiplataforma.
+
+Observabilidade
+
+Logging
+
+Utilizar exclusivamente o sistema oficial de logging da plataforma.
+
+Nunca deixar:
+
+- console.log
+- console.warn
+- console.error
+- logs temporários
+- logs de depuração esquecidos
+
+TypeScript
+
+Segurança de Tipagem
+
+- Evitar assertions inseguras.
+- Priorizar tipagem explícita.
+- Preservar compatibilidade com os padrões existentes.
+
+Regra Fundamental
+
+Antes de implementar qualquer alteração:
+
+1. Localize implementações semelhantes.
+2. Reutilize componentes existentes.
+3. Preserve os contratos atuais.
+4. Respeite a arquitetura estabelecida.
+5. Minimize duplicação de código.
+6. Mantenha compatibilidade retroativa sempre que possível.
+
+Solicitação
+
+{{args}}
+"""
