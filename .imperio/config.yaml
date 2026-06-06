@@ -1,0 +1,31 @@
+# Config for the Imperio Code Review System
+# Fully independent review engine configuration
+
+system:
+  name: imperio-core
+  have_fun: false
+
+code_review:
+  enabled: true
+
+  severity_threshold: HIGH
+
+  max_review_comments: -1
+
+  behavior:
+    on_pull_request_opened:
+      summary: true
+      code_review: true
+      help: false
+
+  analysis:
+    strict_mode: true
+    focus_areas:
+      - correctness
+      - maintainability
+      - readability
+      - performance
+      - security
+      - test_coverage
+
+ignore_patterns: []
