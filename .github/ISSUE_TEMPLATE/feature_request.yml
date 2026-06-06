@@ -1,0 +1,37 @@
+name: "Feature Request"
+description: "Suggest an improvement or new capability for the Império system"
+
+labels:
+  - "status/need-triage"
+type: "Feature"
+
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        > [!IMPORTANT]
+        > Thanks for taking the time to suggest an enhancement for the Império system.
+        >
+        > Please search existing issues before submitting to avoid duplicates.
+
+  - type: textarea
+    id: feature
+    attributes:
+      label: "What would you like to be added?"
+      description: "Describe the proposed feature in a clear and concise way."
+    validations:
+      required: true
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: "Why is this needed?"
+      description: "Explain the problem this feature solves or the value it adds."
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: "Additional context"
+      description: "Provide any additional information, examples, or references that help clarify the request."
