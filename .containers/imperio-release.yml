@@ -1,0 +1,79 @@
+steps:
+
+  - name: 'imperio-pro-builder'
+    id: 'Install Dependencies'
+    entrypoint: 'npm'
+    args:
+      - install
+
+  - name: 'imperio-pro-builder'
+    id: 'Authenticate Container Registry'
+    entrypoint: 'npm'
+    args:
+      - run
+      - auth
+
+  - name: 'imperio-pro-builder'
+    id: 'Build Packages'
+    entrypoint: 'npm'
+    args:
+      - run
+      - build:packages
+
+  - name: 'imperio-pro-builder'
+    id: 'Determine Image Tag'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        SHELL_TAG_NAME="$TAG_NAME"
+        FINAL_TAG="$SHORT_SHA"
+
+        if [[ "$$SHELL_TAG_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+          echo "Imperio-Pro release detected."
+          FINAL_TAG="$${SHELL_TAG_NAME#v}"
+        else
+          echo "Imperio-Pro development build detected."
+        fi
+
+        echo "Determined image tag: $$FINAL_TAG"
+        echo "$$FINAL_TAG" > /workspace/image_tag.txt
+
+  - name: 'imperio-pro-builder'
+    id: 'Build Imperio Sandbox'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        export IMPERIO_SANDBOX_IMAGE_TAG=$$(cat /workspace/image_tag.txt)
+
+        echo "Using Docker image tag for build: $$IMPERIO_SANDBOX_IMAGE_TAG"
+
+        npm run build:sandbox \
+          -- \
+          --output-file /workspace/final_image_uri.txt
+    env:
+      - 'IMPERIO_SANDBOX=$_CONTAINER_TOOL'
+
+  - name: 'imperio-pro-builder'
+    id: 'Publish Imperio Sandbox'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        set -e
+
+        FINAL_IMAGE_URI=$$(cat /workspace/final_image_uri.txt)
+
+        echo "Pushing sandbox image: $${FINAL_IMAGE_URI}"
+
+        $_CONTAINER_TOOL push "$${FINAL_IMAGE_URI}"
+    env:
+      - 'IMPERIO_SANDBOX=$_CONTAINER_TOOL'
+
+options:
+  defaultLogsBucketBehavior: 'REGIONAL_USER_OWNED_BUCKET'
+  dynamicSubstitutions: true
+
+substitutions:
+  _CONTAINER_TOOL: 'docker'
