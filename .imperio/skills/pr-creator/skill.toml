@@ -1,0 +1,173 @@
+name = "imperio.skill.pr_creator"
+
+description = """
+Skill responsável pela criação de Pull Requests (PRs) no repositório Império.
+
+Garante que todos os PRs sigam padrões estabelecidos de qualidade, consistência,
+nomenclatura e uso correto de templates do repositório.
+"""
+
+version = "1.0.0"
+
+[scope]
+domain = "version_control"
+type = "pull_request_creation"
+
+[workflow]
+
+[[workflow.steps]]
+name = "branch_management"
+
+description = "Verifica a branch atual e cria uma nova branch quando necessário"
+
+actions = [
+  "git branch --show-current"
+]
+
+rules = [
+  "never_work_directly_on_main"
+]
+
+if_main_branch_actions = [
+  "git checkout -b <descriptive-branch-name>"
+]
+
+[[workflow.steps]]
+name = "locate_template"
+
+description = "Localiza template de Pull Request no repositório"
+
+search_paths = [
+  ".github/pull_request_template.md",
+  ".github/PULL_REQUEST_TEMPLATE.md",
+  ".github/PULL_REQUEST_TEMPLATE/"
+]
+
+rules = [
+  "if_multiple_templates_exist_request_user_choice",
+  "fallback_to_most_context_relevant_template"
+]
+
+[[workflow.steps]]
+name = "read_template"
+
+description = "Lê e interpreta o template de PR selecionado"
+
+[[workflow.steps]]
+name = "draft_pr_description"
+
+description = "Gera descrição de PR baseada estritamente no template"
+
+rules = [
+  "preserve_all_headings",
+  "respect_checklist_structure",
+  "maintain_template_integrity",
+  "fill_sections_clearly_and_concisely"
+]
+
+checklist_rules = [
+  "mark_only_completed_items_with_x",
+  "do_not_fake_completion",
+  "prefer_transparency_over_inference"
+]
+
+conventions = [
+  "link_related_issues_using_fixes_syntax"
+]
+
+example_issue_link = "Fixes #123"
+
+[[workflow.steps]]
+name = "preflight_check"
+
+description = "Executa validação do workspace antes de criar PR"
+
+command = "npm run preflight"
+
+failure_policy = [
+  "stop_execution",
+  "require_fix_before_continuing"
+]
+
+[[workflow.steps]]
+name = "create_pull_request"
+
+description = "Cria PR usando GitHub CLI de forma segura"
+
+method = "gh_cli"
+
+process = [
+  "write_temp_markdown_file",
+  "gh pr create --title <conventional_commit_title> --body-file <temp_file>",
+  "remove_temp_file"
+]
+
+rules = [
+  "use_conventional_commits_if_applicable",
+  "ensure_title_is_clear_and_specific",
+  "avoid_shell_escaping_issues"
+]
+
+title_format = "type(scope): concise description"
+
+examples = [
+  "feat(ui): add new button component",
+  "fix(core): resolve crash on startup"
+]
+
+[[workflow.steps]]
+name = "cleanup"
+
+actions = [
+  "rm <temp_file>"
+]
+
+[principles]
+
+compliance = {
+  enforce_template_usage = true,
+  never_skip_sections = true
+}
+
+completeness = {
+  require_all_relevant_sections = true
+}
+
+accuracy = {
+  prohibit_false_checkmarks = true,
+  require_real_completion_status = true
+}
+
+[tooling]
+
+preflight_command = "npm run preflight"
+
+git_required = true
+gh_cli_required = true
+
+[output_rules]
+
+pr_description_rules = [
+  "follow_template_structure_exactly",
+  "use_clear_and_concise_language",
+  "ensure_traceability_of_changes",
+  "include_related_issues"
+]
+
+title_rules = [
+  "conventional_commits_format_if_applicable",
+  "short_and_descriptive",
+  "no_generic_titles"
+]
+
+[validation]
+
+before_pr_creation = [
+  "preflight_must_pass",
+  "template_must_be_filled",
+  "branch_must_not_be_main"
+]
+
+post_actions = [
+  "temporary_file_cleanup"
+]
