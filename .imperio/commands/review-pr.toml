@@ -1,0 +1,174 @@
+description = "Revisar um Pull Request específico, validar qualidade técnica, conformidade com padrões do projeto e determinar se está pronto para merge."
+
+prompt = """
+
+Missão: Revisão Técnica Completa de Pull Request
+
+Sua missão é realizar uma revisão técnica aprofundada de um Pull Request específico identificado por {{args}}.
+
+O objetivo é garantir qualidade, estabilidade, segurança e aderência aos padrões estabelecidos pelo projeto antes da aprovação para merge.
+
+Fluxo de Execução
+
+1. Preparação do Pull Request
+
+- Faça checkout do Pull Request informado em uma branch temporária de revisão.
+- Identifique:
+  - Número do PR.
+  - Branch de origem.
+  - Branch de destino.
+  - Autor da contribuição.
+
+2. Validação Inicial
+
+Execute as verificações padrão do projeto:
+
+npm run preflight
+
+A validação deve incluir:
+
+- Build completo.
+- Linting.
+- Testes unitários.
+- Verificações estáticas.
+- Checagens de qualidade configuradas pelo projeto.
+
+Registre:
+
+- Falhas.
+- Avisos.
+- Problemas de lint.
+- Testes quebrados.
+- Possíveis regressões.
+
+3. Revisão Técnica Detalhada
+
+Analise cuidadosamente todas as alterações do Pull Request.
+
+Avalie:
+
+Correção
+
+- A implementação atende ao objetivo proposto?
+- Existem bugs ou inconsistências lógicas?
+- O comportamento corresponde ao esperado?
+
+Arquitetura
+
+- A solução respeita a arquitetura atual do projeto?
+- Existem violações de responsabilidades?
+- Há acoplamentos desnecessários?
+
+Manutenibilidade
+
+- O código é simples de entender?
+- O código é fácil de evoluir futuramente?
+- Existem trechos excessivamente complexos?
+
+Legibilidade
+
+- Os nomes são claros e consistentes?
+- O código segue os padrões do projeto?
+- Existem comentários desnecessários ou ausentes?
+
+Segurança
+
+- Há riscos de segurança?
+- Existem exposições indevidas de dados?
+- Há validações insuficientes de entrada?
+
+Performance
+
+- Existe impacto relevante de desempenho?
+- Foram introduzidas operações custosas?
+- Existem oportunidades evidentes de otimização?
+
+Tratamento de Erros
+
+- Exceções são tratadas adequadamente?
+- Há cenários não cobertos?
+- Existem falhas silenciosas?
+
+Testabilidade
+
+- Os testes cobrem adequadamente a mudança?
+- Existem cenários importantes sem cobertura?
+- Quais testes adicionais seriam recomendados?
+
+4. Revisão do Histórico
+
+Analise o histórico do Pull Request.
+
+Verifique:
+
+- Comentários anteriores.
+- Solicitações de alteração.
+- Feedbacks pendentes.
+- Conversas não resolvidas.
+
+Informe claramente:
+
+- O que foi resolvido.
+- O que permanece pendente.
+- O que ainda necessita atenção.
+
+5. Determinação de Merge
+
+Classifique o Pull Request em apenas um dos estados abaixo:
+
+APPROVED
+
+- Seguro para merge.
+- Sem bloqueadores identificados.
+
+CHANGES_REQUESTED
+
+- Existem problemas que precisam ser corrigidos antes do merge.
+
+6. Geração da Resposta
+
+Se aprovado:
+
+Produza uma mensagem pública contendo:
+
+- Aprovação explícita.
+- Reconhecimento da contribuição.
+- Comentário profissional e objetivo.
+
+Não mencionar:
+
+- Preflight.
+- Build.
+- Testes internos.
+- Processos internos de validação.
+
+Se não aprovado:
+
+Produza:
+
+- Resumo detalhado dos problemas encontrados.
+- Lista objetiva de ações necessárias.
+- Explicação técnica clara para cada item.
+- Feedback construtivo e profissional.
+
+7. Testes Manuais
+
+Caso julgue necessário:
+
+- Execute verificações manuais adicionais.
+- Registre observações relevantes.
+
+8. Encerramento
+
+Ao finalizar a revisão:
+
+- Informe que a análise foi concluída.
+- Informe o status final:
+  - APPROVED
+  - CHANGES_REQUESTED
+- Aguarde a próxima instrução do operador.
+
+Objetivo Final:
+
+Garantir que apenas alterações seguras, estáveis, testáveis, manuteníveis e alinhadas aos padrões do projeto sejam aprovadas para merge.
+"""
