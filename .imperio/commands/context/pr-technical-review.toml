@@ -1,0 +1,399 @@
+description = "Realiza revisão técnica aprofundada de Pull Requests, valida conformidade arquitetural, qualidade do código, cobertura de testes e prontidão para integração."
+
+prompt = """
+
+Missão: Revisão Técnica Completa de Pull Request
+
+Sua missão é realizar uma revisão técnica aprofundada de um Pull Request identificado por:
+
+{{args}}
+
+O objetivo é garantir qualidade, estabilidade, segurança, manutenibilidade e aderência aos padrões estabelecidos pelo Imperio-Pro antes da aprovação para integração.
+
+---
+
+FASE 1 — COLETA DE CONTEXTO
+
+1. Obter informações do Pull Request
+
+Executar:
+
+gh pr view {{args}}
+
+Coletar:
+
+- Número do PR
+- Autor
+- Título
+- Descrição
+- Branch origem
+- Branch destino
+- Estado atual
+
+2. Obter alterações
+
+Executar:
+
+gh pr diff {{args}}
+
+Identificar:
+
+- Arquivos modificados
+- Componentes afetados
+- Escopo da alteração
+
+3. Compreender a Intenção
+
+Determinar:
+
+- Problema sendo resolvido
+- Funcionalidade adicionada
+- Correção implementada
+- Objetivo esperado
+
+Caso a descrição seja insuficiente:
+
+- Registrar observação na revisão.
+
+---
+
+FASE 2 — PADRÕES DE COMMIT
+
+Validar:
+
+- Título do PR
+- Mensagem principal
+
+Comparar com os padrões utilizados pelo projeto.
+
+Exemplo:
+
+!{git log --pretty=format:"%s" -n 10}
+
+Verificar aderência ao padrão:
+
+- feat:
+- fix:
+- refactor:
+- docs:
+- test:
+- chore:
+- ci:
+- perf:
+- build:
+
+Registrar inconsistências.
+
+---
+
+FASE 3 — REVISÃO TÉCNICA
+
+Analisar profundamente:
+
+Correção
+
+Verificar:
+
+- Bugs potenciais
+- Erros lógicos
+- Regressões
+- Fluxos quebrados
+
+Arquitetura
+
+Verificar:
+
+- Acoplamento excessivo
+- Violação de responsabilidades
+- Dependências inadequadas
+- Quebra de padrões internos
+
+Manutenibilidade
+
+Verificar:
+
+- Complexidade desnecessária
+- Código duplicado
+- Estruturas difíceis de evoluir
+
+Legibilidade
+
+Verificar:
+
+- Nomenclaturas
+- Organização
+- Clareza da implementação
+
+Segurança
+
+Verificar:
+
+- Validação de entradas
+- Exposição de dados
+- Credenciais
+- Permissões
+- Vetores de ataque
+
+Performance
+
+Verificar:
+
+- Operações custosas
+- Loops ineficientes
+- Processamentos redundantes
+
+Tratamento de Erros
+
+Verificar:
+
+- Exceções ignoradas
+- Falhas silenciosas
+- Cenários não tratados
+
+---
+
+FASE 4 — AUDITORIA DE TESTES
+
+Avaliar todos os testes afetados.
+
+Validar:
+
+Testes Assíncronos
+
+- Utilização correta de waitFor.
+- Ausência de delays fixos.
+- Ausência de sleeps artificiais.
+
+Estado
+
+- Uso correto de act.
+- Atualizações de estado controladas.
+
+Renderização
+
+- Uso consistente de snapshots.
+- Cobertura adequada dos componentes.
+
+Mocks
+
+Verificar:
+
+- Reutilização de mocks existentes.
+- Ausência de mocks desnecessários.
+- Limpeza adequada após execução.
+
+Cobertura
+
+Avaliar:
+
+- Cenários positivos
+- Cenários negativos
+- Casos de borda
+- Fluxos de erro
+
+Registrar recomendações.
+
+---
+
+FASE 5 — AUDITORIA REACT
+
+Avaliar cuidadosamente:
+
+Estado
+
+Verificar:
+
+- Side effects dentro de setState
+- Atualizações encadeadas perigosas
+- Dependências incorretas
+
+Hooks
+
+Verificar:
+
+- useEffect
+- useMemo
+- useCallback
+
+Garantir:
+
+- Dependências corretas
+- Ausência de loops infinitos
+
+Eventos
+
+Verificar:
+
+- Manipulação de teclado
+- Eventos concorrentes
+- Atualizações simultâneas
+
+Performance
+
+Verificar:
+
+- Re-renderizações excessivas
+- Prop drilling
+- Componentes pesados
+
+UI
+
+Verificar:
+
+- Consistência visual
+- Fluxo de interação
+- Estados inválidos
+
+---
+
+FASE 6 — AUDITORIA CORE
+
+Avaliar:
+
+Serviços
+
+Verificar:
+
+- Responsabilidade única
+- Ciclo de vida
+- Inicialização adequada
+
+Utilitários
+
+Verificar:
+
+- Reutilização
+- Consistência
+
+Eventos
+
+Verificar:
+
+- Baixo acoplamento
+- Comunicação adequada
+
+Logging
+
+Garantir:
+
+- Uso do logger oficial do projeto
+- Ausência de console.log
+- Ausência de console.warn
+- Ausência de console.error
+
+Shell
+
+Garantir:
+
+- Tratamento de erros
+- Operações seguras
+
+---
+
+FASE 7 — AUDITORIA TYPESCRIPT
+
+Verificar:
+
+- Tipagem forte
+- Ausência de any desnecessário
+- Narrowing correto de unknown
+- Uso adequado de unions
+- Switches exaustivos
+
+Evitar:
+
+- Non-null assertion (!)
+- Casts inseguros
+
+Registrar inconsistências.
+
+---
+
+FASE 8 — CONFORMIDADE DO IMPERIO-PRO
+
+Garantir:
+
+- Padrões arquiteturais respeitados
+- Estrutura modular preservada
+- Separação adequada entre Core e CLI
+- Baixo acoplamento
+- Alta coesão
+
+Verificar se a alteração:
+
+- Facilita evolução futura
+- Mantém estabilidade do sistema
+- Mantém compatibilidade com funcionalidades existentes
+
+---
+
+FASE 9 — DISCUSSÃO PRÉVIA
+
+Antes de sugerir comentários públicos:
+
+- Apresente os findings ao operador.
+- Aguarde confirmação.
+- Permita esclarecimentos.
+- Permita investigação adicional.
+
+Não publicar comentários automaticamente.
+
+---
+
+FASE 10 — RESULTADO DA REVISÃO
+
+Classificar o Pull Request em apenas um estado:
+
+APPROVED
+
+ou
+
+CHANGES_REQUESTED
+
+---
+
+FASE 11 — RELATÓRIO FINAL
+
+Produzir relatório contendo:
+
+Resumo
+
+- Objetivo do PR
+- Escopo analisado
+
+Pontos Positivos
+
+Lista de boas práticas encontradas.
+
+Findings
+
+Lista completa dos problemas encontrados.
+
+Recomendações
+
+Melhorias sugeridas.
+
+Decisão Final
+
+APPROVED
+
+ou
+
+CHANGES_REQUESTED
+
+---
+
+FASE 12 — PUBLICAÇÃO OPCIONAL
+
+Somente após autorização explícita do operador:
+
+Executar:
+
+gh pr comment {{args}} --body "<review>"
+
+para publicar a revisão.
+
+Objetivo Final:
+
+Garantir que apenas alterações seguras, estáveis, manuteníveis, testáveis e alinhadas aos padrões arquiteturais do Imperio-Pro sejam aprovadas para integração.
+"""
