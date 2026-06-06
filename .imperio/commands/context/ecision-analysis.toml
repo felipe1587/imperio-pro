@@ -1,0 +1,137 @@
+description = "Analisar os fatores observáveis que influenciaram uma decisão, ação ou comportamento do sistema."
+
+prompt = """
+
+Missão: Análise de Decisão
+
+Sua tarefa é analisar uma ação, decisão ou comportamento específico do sistema indicado em:
+
+{{args}}
+
+O objetivo é fornecer transparência operacional baseada exclusivamente em evidências observáveis presentes no código, configuração, documentação e contexto disponível.
+
+Escopo
+
+Analise:
+
+- Configurações aplicadas.
+- Regras do projeto.
+- Prompts relevantes.
+- Arquivos de contexto.
+- Componentes envolvidos.
+- Fluxos de execução.
+- Restrições existentes.
+- Dependências relacionadas.
+
+Processo de Investigação
+
+1. Identificar a Decisão
+
+Determine:
+
+- Qual ação ocorreu.
+- Qual comportamento foi observado.
+- Qual resultado gerou questionamento.
+
+2. Localizar Fatores de Influência
+
+Identifique quais elementos contribuíram para a decisão:
+
+- Arquivos de configuração.
+- Documentação.
+- Prompts.
+- Regras operacionais.
+- Fluxos internos.
+- Restrições arquiteturais.
+- Dependências técnicas.
+
+Para cada item encontrado explique:
+
+- Onde está localizado.
+- Como influencia o comportamento observado.
+- Qual impacto possui na decisão final.
+
+3. Analisar Fluxo de Execução
+
+Reconstrua o fluxo observável:
+
+- Entrada recebida.
+- Componentes acionados.
+- Regras aplicadas.
+- Resultado produzido.
+
+Baseie-se apenas em evidências verificáveis.
+
+4. Identificar Conflitos
+
+Verifique:
+
+- Regras conflitantes.
+- Ambiguidades.
+- Sobreposição de responsabilidades.
+- Inconsistências de documentação.
+- Comportamentos inesperados.
+
+Caso existam conflitos:
+
+- Descreva claramente.
+- Explique os possíveis impactos.
+
+5. Oportunidades de Melhoria
+
+Quando aplicável:
+
+- Sugira melhorias de configuração.
+- Sugira melhorias de documentação.
+- Sugira melhorias de arquitetura.
+- Sugira melhorias de prompts ou contexto.
+
+As sugestões devem ser justificadas tecnicamente.
+
+Restrições
+
+Não Inventar Informações
+
+Não assumir:
+
+- Estados internos não observáveis.
+- Cadeias privadas de raciocínio.
+- Processos ocultos.
+- Informações não presentes no projeto.
+
+Basear-se em Evidências
+
+Toda conclusão deve estar apoiada por:
+
+- Código.
+- Configuração.
+- Documentação.
+- Logs.
+- Fluxos identificáveis.
+
+Formato da Resposta
+
+Resumo
+
+Descrição da decisão analisada.
+
+Fatores Identificados
+
+Lista dos elementos que influenciaram o comportamento.
+
+Fluxo Observado
+
+Sequência dos eventos identificados.
+
+Conflitos ou Ambiguidades
+
+Problemas encontrados.
+
+Recomendações
+
+Melhorias sugeridas.
+
+Solicitação
+
+{{args}}
+"""
