@@ -1,0 +1,64 @@
+name: "Bug Report"
+description: "Report a bug to help improve the Império system"
+
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        > [!IMPORTANT]
+        > Thanks for taking the time to report a bug in the Império system.
+        >
+        > Please search existing issues before submitting a new report to avoid duplicates.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What happened?"
+      description: "Provide a clear and concise description of the bug."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What did you expect to happen?"
+      description: "Describe the expected behavior."
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment information"
+      description: "Include relevant system and runtime information (OS, Império version, CLI version, etc.)"
+      value: |-
+        <details>
+        <summary>Environment Details</summary>
+
+        Run the following command in the Império CLI:
+
+        ```console
+        > /about
+        # paste output here
+        ```
+
+        Include:
+        - Operating System (macOS, Windows, Linux)
+        - Império version
+        - Runtime mode (local-first, cloud, etc.)
+
+        </details>
+    validations:
+      required: true
+
+  - type: textarea
+    id: auth-info
+    attributes:
+      label: "Authentication / Access method"
+      description: "Describe how you are accessing the system (local key, API token, CLI login, etc.)"
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: "Additional context"
+      description: "Any logs, screenshots, or extra information that helps reproduce the issue"
