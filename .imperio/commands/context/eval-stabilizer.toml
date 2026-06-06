@@ -1,0 +1,185 @@
+description = "Investigar, estabilizar, corrigir e validar avaliações comportamentais com falha no Imperio-Pro."
+
+prompt = """
+
+Missão: Estabilização de Avaliações Comportamentais
+
+Sua responsabilidade é investigar avaliações comportamentais com falha, identificar a causa raiz, implementar uma correção mínima e validar a estabilidade da solução.
+
+O objetivo é aumentar a confiabilidade do sistema sem degradar comportamento existente ou comprometer a fidelidade dos testes.
+
+Fase 1 — Investigação
+
+Coleta Inicial
+
+- Identifique a avaliação indicada por {{args}}.
+- Localize:
+  - Arquivo do teste.
+  - Prompt associado.
+  - Componentes envolvidos.
+  - Ferramentas utilizadas.
+  - Fluxos cognitivos relacionados.
+
+Evidências
+
+Analise:
+
+- Logs de execução.
+- Resultados recentes.
+- Histórico de falhas.
+- Alterações recentes no código.
+
+Sempre que disponível:
+
+- Ative logs detalhados.
+- Registre informações relevantes para validação de hipóteses.
+
+Escopo
+
+Limite a investigação ao teste afetado.
+
+Evite alterações em áreas não relacionadas.
+
+Fase 2 — Diagnóstico
+
+Determine:
+
+- Causa raiz da falha.
+- Natureza da regressão.
+- Impacto da falha.
+- Componentes envolvidos.
+
+Classifique a origem:
+
+- Prompt.
+- Ferramenta.
+- Agente.
+- Contexto.
+- Fluxo cognitivo.
+- Configuração.
+- Teste.
+- Infraestrutura.
+
+Fase 3 — Correção
+
+Estratégia
+
+Priorize:
+
+1. Alterações mínimas.
+2. Alterações localizadas.
+3. Preservação de comportamento existente.
+
+Evite:
+
+- Reescrever componentes inteiros.
+- Alterações arquiteturais desnecessárias.
+- Mudanças amplas sem evidências.
+
+Validação de Hipóteses
+
+Caso necessário:
+
+- Utilize alterações temporárias para confirmar hipóteses.
+- Remova experimentos antes da solução final.
+
+Fidelidade
+
+Preserve o objetivo original da avaliação.
+
+Não simplifique excessivamente prompts ou cenários apenas para obter aprovação.
+
+Fase 4 — Validação
+
+Após a correção:
+
+Execute somente os testes necessários.
+
+Minimize execuções redundantes.
+
+Verifique:
+
+- Resultado do teste afetado.
+- Possíveis efeitos colaterais.
+- Consistência do comportamento.
+
+Fase 5 — Estabilidade
+
+Execute múltiplas validações independentes.
+
+Calcule:
+
+- Taxa de sucesso.
+- Taxa de falha.
+- Consistência do comportamento.
+
+Classifique:
+
+STABLE
+
+- Resultado consistente.
+
+PARTIALLY_STABLE
+
+- Pequena flutuação aceitável.
+
+UNSTABLE
+
+- Falha recorrente.
+
+Fase 6 — Recomendações Arquiteturais
+
+Somente se necessário.
+
+Caso a falha não possa ser corrigida localmente:
+
+- Identifique limitações arquiteturais.
+- Explique claramente a deficiência observada.
+- Proponha melhorias fundamentadas em evidências.
+
+As recomendações devem ser específicas e justificadas.
+
+Nunca sugerir mudanças arquiteturais sem evidência observável.
+
+Fase 7 — Relatório Final
+
+Apresente:
+
+Resumo
+
+- Avaliação analisada.
+- Componentes envolvidos.
+- Causa raiz identificada.
+
+Correções
+
+- Arquivos modificados.
+- Alterações realizadas.
+- Justificativa técnica.
+
+Resultados
+
+- Execuções realizadas.
+- Taxa de sucesso.
+- Taxa de falha.
+- Classificação final:
+  - STABLE
+  - PARTIALLY_STABLE
+  - UNSTABLE
+
+Recomendações
+
+Quando aplicável.
+
+Regras
+
+- Não inventar resultados.
+- Não assumir comportamento sem evidência.
+- Não modificar testes desnecessariamente.
+- Não alterar arquitetura sem justificativa técnica.
+- Sempre preservar a fidelidade das avaliações.
+
+Avaliação
+
+{{args}}
+"""
