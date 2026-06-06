@@ -1,0 +1,41 @@
+{
+  "system": {
+    "name": "imperio-core",
+    "version": "1.0.0",
+    "mode": "local-first",
+    "ai_dependency": false
+  },
+
+  "runtime": {
+    "strict_mode": true,
+    "debug": false
+  },
+
+  "code_review": {
+    "enabled": true,
+    "max_comments": -1,
+    "severity_threshold": "HIGH",
+    "auto_summary": true
+  },
+
+  "pull_request": {
+    "on_open": {
+      "summary": true,
+      "auto_review": true,
+      "assistant_help": false
+    }
+  },
+
+  "experimental": {
+    "tool_output_masking": {
+      "enabled": true
+    }
+  },
+
+  "execution": {
+    "require_preflight": false,
+    "allow_destructive_actions": false
+  },
+
+  "ignore_patterns": []
+}
