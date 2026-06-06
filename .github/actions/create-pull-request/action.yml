@@ -1,1 +1,93 @@
+name: "create-pull-request"
+description: "Creates and optionally merges a Pull Request in the Império CI/CD pipeline"
 
+inputs:
+  branch-name:
+    description: "Name of the branch used as PR head"
+    required: true
+
+  pr-title:
+    description: "Title of the Pull Request"
+    required: true
+
+  pr-body:
+    description: "Body content of the Pull Request"
+    required: true
+
+  base-branch:
+    description: "Target branch for merging"
+    required: true
+    default: "main"
+
+  github-token:
+    description: "GitHub authentication token"
+    required: true
+
+  dry-run:
+    description: "If true, only simulates PR creation without executing"
+    required: false
+    default: "false"
+
+  working-directory:
+    description: "Directory where git commands will be executed"
+    required: false
+    default: "."
+
+  auto-merge:
+    description: "Enable automatic merge after PR creation"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: "print inputs"
+      shell: bash
+      env:
+        JSON_INPUTS: ${{ toJSON(inputs) }}
+      run: |
+        echo "$JSON_INPUTS"
+
+    - name: "validate branch existence"
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set -e
+
+        if ! git ls-remote --exit-code --heads origin "${{ inputs.branch-name }}"; then
+          echo "::error::Branch '${{ inputs.branch-name }}' does not exist on origin."
+          exit 1
+        fi
+
+    - name: "create pull request"
+      if: inputs.dry-run != 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -e
+
+        PR_URL=$(gh pr create \
+          --title "${{ inputs.pr-title }}" \
+          --body "${{ inputs.pr-body }}" \
+          --base "${{ inputs.base-branch }}" \
+          --head "${{ inputs.branch-name }}" \
+          --fill)
+
+        echo "PR created: $PR_URL"
+
+        echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
+
+    - name: "auto merge pull request"
+      if: inputs.dry-run != 'true' && inputs.auto-merge == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -e
+
+        gh pr merge "${{ steps.create-pull-request.outputs.pr_url }}" \
+          --auto \
+          --squash
