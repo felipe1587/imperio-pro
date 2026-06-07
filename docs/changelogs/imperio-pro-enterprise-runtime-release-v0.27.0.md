@@ -1,4 +1,4 @@
-#Império Pro — Enterprise Runtime Release Notes (v0.27.0)
+# Império Pro — Enterprise Runtime Release Notes (v0.27.0)
 
 Released: February 3, 2026
 Latest stable release: v0.27.0
@@ -14,7 +14,7 @@ npm install -g @imperio/imperio-pro
 
 ---
 
-#Highlights
+# Highlights
 
 Event-Driven Architecture (Core Evolution)
 
@@ -32,7 +32,7 @@ Redução de latência em pipelines de tool execution
 
 ---
 
-Enhanced Execution Experience
+## Enhanced Execution Experience
 
 Melhorias significativas na camada de interface e execução:
 
@@ -82,7 +82,7 @@ Auditoria temporal de decisões do sistema
 
 ---
 
-Shell & File System Improvements
+# Shell & File System Improvements
 
 Melhorias na camada de execução local:
 
@@ -98,7 +98,7 @@ Redução de falhas em ambientes containerizados
 
 ---
 
-Linux / Cross-Platform Input Layer
+# Linux / Cross-Platform Input Layer
 
 Suporte aprimorado para clipboard em Wayland e X11
 
@@ -110,7 +110,7 @@ Normalização de eventos de input em múltiplos ambientes
 
 ---
 
-Core System Changes
+# Core System Changes
 
 Scheduler (Event-Driven Core)
 
@@ -126,7 +126,7 @@ Prevenção de re-publicação de eventos obsoletos
 
 ---
 
-Hook System (Security & Extensibility)
+# Hook System (Security & Extensibility)
 
 Hooks migrados para sistema unificado de execução
 
@@ -140,7 +140,7 @@ Proteção contra injeção de contexto
 
 ---
 
-Agent Registry
+# Agent Registry
 
 Registro centralizado de todos os agentes ativos
 
@@ -154,7 +154,7 @@ Suporte a lifecycle completo (init → execute → terminate)
 
 ---
 
-Plan & Workflow Engine
+# Plan & Workflow Engine
 
 Suporte a workflows recursivos e multi-stage
 
@@ -168,7 +168,7 @@ Persistência de planos em storage externo
 
 ---
 
-Security & Policy Layer
+## Security & Policy Layer
 
 Zero Trust Execution Model
 
@@ -184,7 +184,7 @@ Controle de fluxo de dados sensíveis
 
 ---
 
-Policy Engine Enhancements
+## Policy Engine Enhancements
 
 ABAC + RBAC híbrido
 
@@ -198,7 +198,7 @@ Enforcement determinístico
 
 ---
 
-#Observability
+# Observability
 
 Sistema totalmente observável por design:
 
@@ -214,7 +214,7 @@ Métricas de performance por agente
 
 ---
 
-#Failure Handling
+# Failure Handling
 
 Retry determinístico baseado em política
 
@@ -228,7 +228,7 @@ Recuperação via replay de eventos
 
 ---
 
-Scalability Improvements
+# Scalability Improvements
 
 Runtime stateless → horizontal scaling ilimitado
 
@@ -242,7 +242,7 @@ Isolamento completo de workloads concorrentes
 
 ---
 
-Full Changelog (v0.26 → v0.27)
+## Full Changelog (v0.26 → v0.27)
 
 Migração para scheduler event-driven
 
@@ -276,7 +276,7 @@ Melhoria em error handling de storage e runtime
 
 ---
 
-#Summary
+## Summary
 
 Império Pro v0.27.0 consolida o sistema como:
 
