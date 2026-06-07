@@ -1,0 +1,90 @@
+sequenceDiagram
+
+%% =========================
+%% ACTORS
+%% =========================
+participant U as User
+participant UI as UI Layer (Composer / App)
+participant AC as AppContainer (State Orchestrator)
+participant S as State Store
+participant D as Dispatcher (Actions Layer)
+participant T as Tool Runtime
+participant R as Derived State Engine
+participant V as View Layer (Render Tree)
+participant C as Context Providers
+
+%% =========================
+%% 1. USER INPUT PHASE
+%% =========================
+U->>UI: Type message / command
+UI->>AC: forward input event
+
+%% =========================
+%% 2. ACTION DISPATCH
+%% =========================
+AC->>D: dispatch(action: USER_INPUT)
+D->>S: update SessionState (append input)
+D->>S: update UIState (loading=true)
+
+%% =========================
+%% 3. DERIVED STATE RECOMPUTE
+%% =========================
+S->>R: trigger recompute
+R->>R: resolve Command Intent
+R->>R: evaluate permissions / policy
+R->>R: generate RenderContext
+
+%% =========================
+%% 4. TOOL DECISION BRANCH
+%% =========================
+alt tool required
+    R->>D: dispatch(action: EXECUTE_TOOL)
+
+    D->>T: run tool (shell/api/skills)
+
+    T->>S: emit intermediate state (tool running)
+    T->>R: stream partial results
+
+    R->>S: update SessionState (tool output chunk)
+    S->>V: trigger partial render update
+else no tool required
+    R->>S: update SessionState (direct response)
+end
+
+%% =========================
+%% 5. CHECKPOINTING (IF ENABLED)
+%% =========================
+S->>T: checkpoint request (pre mutation snapshot)
+T->>S: store snapshot (shadow git + conversation state)
+
+%% =========================
+%% 6. UI REACTS TO STATE CHANGES
+%% =========================
+S->>V: state diff propagation
+V->>UI: re-render components
+
+UI->>UI: update Composer state
+UI->>UI: update History display
+UI->>UI: update Notifications
+
+%% =========================
+%% 7. CONTEXT PROPAGATION
+%% =========================
+S->>C: propagate SessionContext
+S->>C: propagate SettingsContext
+S->>C: propagate UIStateContext
+
+C->>UI: contexts rebind consumers
+
+%% =========================
+%% 8. FINALIZATION PHASE
+%% =========================
+T->>S: finalize tool result
+S->>R: final recompute
+R->>V: final render projection
+V->>UI: stable UI state achieved
+
+%% =========================
+%% 9. LOOP CONTINUATION
+%% =========================
+UI->>U: display response / ask next input
