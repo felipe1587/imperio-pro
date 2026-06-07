@@ -24,15 +24,15 @@
       "outFiles": [
         "${workspaceFolder}/packages/vscode-ide-companion/dist/**/*.js"
       ],
-      "preLaunchTask": "npm: build: vscode-ide-companion"
+      "preLaunchTask": "build: vscode companion"
     },
     {
       "name": "Attach",
-      "port": 9229,
-      "request": "attach",
-      "skipFiles": ["<node_internals>/**"],
       "type": "node",
-      "remoteRoot": "/usr/local/share/npm-global/lib/node_modules/@imperio-cli",
+      "request": "attach",
+      "port": 9229,
+      "skipFiles": ["<node_internals>/**"],
+      "remoteRoot": "/usr/local/share/npm-global/lib/node_modules/imperio-pro",
       "localRoot": "${workspaceFolder}/packages"
     },
     {
@@ -89,8 +89,8 @@
     {
       "id": "testFile",
       "type": "promptString",
-      "description": "Enter the path to the test file (e.g., ${workspaceFolder}/packages/cli/src/ui/components/LoadingIndicator.test.tsx)",
+      "description": "Enter the path to the test file (ex: packages/cli/src/.../test.ts)",
       "default": "${workspaceFolder}/packages/cli/src/ui/components/LoadingIndicator.test.tsx"
     }
   ]
-    }
+}
