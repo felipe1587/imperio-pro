@@ -23,7 +23,7 @@ Quando o agente deve recusar ou pedir permissão
 
 ---
 
-⚙️ Por que Behavioral Evals existem?
+# ⚙️ Por que Behavioral Evals existem?
 
 Esses testes existem para controlar regressões comportamentais do modelo.
 
@@ -41,7 +41,7 @@ Mudanças no prompt afetaram decisões críticas?
 
 ---
 
-🔬 Diferença para outros testes
+# 🔬 Diferença para outros testes
 
 Tipo de teste	Foco
 
@@ -54,7 +54,7 @@ Behavioral evals	Decisão do agente
 
 ---
 
-🧩 Estrutura dos Evals
+# 🧩 Estrutura dos Evals
 
 Todos os evals ficam no diretório:
 
@@ -76,7 +76,7 @@ evalTest(policy, evalCase)
 
 ---
 
-📊 Policies
+# 📊 Policies
 
 As policies definem o nível de confiabilidade esperado:
 
@@ -101,7 +101,7 @@ Exemplo:
 
 ---
 
-🟡 USUALLY_PASSES
+# 🟡 USUALLY_PASSES
 
 Deve passar na maioria dos casos
 
@@ -122,7 +122,7 @@ heurísticas de tool selection
 
 ---
 
-🧾 EvalCase API
+#;🧾 EvalCase API
 
 interface EvalCase {
   name: string;
@@ -137,7 +137,7 @@ interface EvalCase {
 
 ---
 
-🔁 Fluxo de execução
+# 🔁 Fluxo de execução
 
 1. Cria sandbox de execução
 
@@ -161,7 +161,7 @@ interface EvalCase {
 
 ---
 
-📦 Exemplo mínimo
+# 📦 Exemplo mínimo
 
 describe('feature_x', () => {
   evalTest('ALWAYS_PASSES', {
@@ -176,7 +176,7 @@ describe('feature_x', () => {
 
 ---
 
-🚀 Execução dos testes
+# 🚀 Execução dos testes
 
 Build obrigatório antes de rodar
 
@@ -186,21 +186,21 @@ npm run bundle
 
 ---
 
-🟢 Apenas ALWAYS_PASSES (CI safe)
+# 🟢 Apenas ALWAYS_PASSES (CI safe)
 
 npm run test:always_passing_evals
 
 
 ---
 
-🟡 Todos os evals (inclui flaky)
+# 🟡 Todos os evals (inclui flaky)
 
 npm run test:all_evals
 
 
 ---
 
-📊 Logging e Observabilidade
+# 📊 Logging e Observabilidade
 
 Resultados são armazenados em:
 
@@ -220,7 +220,7 @@ relatórios agregados
 
 ---
 
-🧠 Interpretação dos resultados
+# 🧠 Interpretação dos resultados
 
 Pass Rate
 
@@ -248,7 +248,7 @@ plan mode bypass → falha crítica de segurança
 
 ---
 
-🧯 Debug de falhas
+# 🧯 Debug de falhas
 
 Quando um eval falha:
 
