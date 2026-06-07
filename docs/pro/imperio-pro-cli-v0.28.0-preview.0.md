@@ -1,6 +1,4 @@
-## 📄 1. imperio-pro-cli-v0.28.0-preview.0.md
-
-# Império Pro CLI — v0.28.0-preview.0
+## 📄 1.Império Pro CLI — v0.28.0-preview.0
 
 Released: February 3, 2026
 
