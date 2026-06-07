@@ -1,0 +1,41 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "npm",
+      "script": "build",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "label": "build: core",
+      "detail": "Build do projeto principal (CLI core)"
+    },
+    {
+      "type": "npm",
+      "script": "build",
+      "path": "packages/vscode-ide-companion",
+      "group": "build",
+      "problemMatcher": [],
+      "label": "build: vscode companion",
+      "detail": "Build da extensão VSCode do Imperio CLI"
+    },
+    {
+      "type": "npm",
+      "script": "test",
+      "group": "test",
+      "problemMatcher": [],
+      "label": "test: unit",
+      "detail": "Executa testes unitários do monorepo"
+    },
+    {
+      "type": "npm",
+      "script": "test:integration",
+      "group": "test",
+      "problemMatcher": [],
+      "label": "test: integration",
+      "detail": "Executa testes de integração (E2E logic layer)"
+    }
+  ]
+}
