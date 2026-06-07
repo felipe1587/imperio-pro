@@ -1,0 +1,106 @@
+graph TD
+
+%% =========================
+%% STYLE DEFINITIONS
+%% =========================
+classDef new fill:#98fb98,color:#000
+classDef changed fill:#add8e6,color:#000
+classDef unchanged fill:#f0f0f0,color:#000
+classDef dispatcher fill:#f9e79f,color:#000,stroke:#333,stroke-width:1px
+classDef container fill:#f5f5f5,color:#000,stroke:#ccc
+
+%% =========================
+%% ENTRY POINT LAYER
+%% =========================
+subgraph "Entry Point"
+    A["gemini.tsx"]
+end
+
+%% =========================
+%% CORE WRAPPER
+%% =========================
+subgraph "State & Logic Wrapper"
+    B["AppContainer.tsx"]
+end
+
+%% =========================
+%% ROOT APPLICATION
+%% =========================
+subgraph "Primary Layout"
+    C["App.tsx"]
+end
+
+A -.-> B
+B -.-> C
+
+%% =========================
+%% UI SHELL
+%% =========================
+subgraph "UI Containers"
+    D["MainContent"]
+    G["Composer"]
+    F["DialogManager"]
+    E["Notifications"]
+end
+
+C -.-> D
+C -.-> G
+C -.-> F
+C -.-> E
+
+%% =========================
+%% MAIN CONTENT TREE
+%% =========================
+subgraph "MainContent"
+    H["AppHeader"]
+    I["HistoryItemDisplay"]
+    L["ShowMoreLines"]
+end
+
+D -.-> H
+D -.-> I
+D -.-> L
+
+%% =========================
+%% COMPOSER TREE
+%% =========================
+subgraph "Composer"
+    K_Prompt["InputPrompt"]
+    K_Footer["Footer"]
+end
+
+G -.-> K_Prompt
+G -.-> K_Footer
+
+%% =========================
+%% DIALOG SYSTEM
+%% =========================
+subgraph "DialogManager"
+    J["Various Dialogs<br/>(Auth, Theme, Settings, etc.)"]
+end
+
+F -.-> J
+
+%% =========================
+%% STYLES APPLICATION
+%% =========================
+
+class B,D,E,F,G,H,J,K_Prompt,L new
+class A,C,I changed
+class K_Footer unchanged
+
+%% =========================
+%% LINK STYLES (VISUAL FLOW)
+%% =========================
+
+%% MainContent Branch (Blue)
+linkStyle 2,6,7,8 stroke:#64b5f6,stroke-width:2px
+
+%% Composer Branch (Green)
+linkStyle 3,9,10 stroke:#81c784,stroke-width:2px
+
+%% DialogManager Branch (Orange)
+linkStyle 4,11 stroke:#ffb74d,stroke-width:2px
+
+%% Notifications Branch (Violet)
+linkStyle 5 stroke:#ba68c8,stroke-width:2px
