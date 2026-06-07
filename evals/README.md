@@ -7,7 +7,7 @@ Eles atuam como um sistema de feedback contínuo para ajustes em prompts, ferram
 
 ---
 
-🎯 Objetivo
+# 🎯 Objetivo
 
 Diferente de testes tradicionais (unit/integration), que validam execução técnica, os behavioral evals validam:
 
@@ -65,7 +65,7 @@ Cada arquivo representa um conjunto de comportamentos específicos do agente.
 
 ---
 
-🧪 evalTest
+# 🧪 evalTest
 
 O evalTest é o wrapper principal que executa cada avaliação.
 
@@ -122,7 +122,7 @@ heurísticas de tool selection
 
 ---
 
-#;🧾 EvalCase API
+# 🧾 EvalCase API
 
 interface EvalCase {
   name: string;
