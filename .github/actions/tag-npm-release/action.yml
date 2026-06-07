@@ -1,1 +1,144 @@
+name: "Tag NPM Release"
 
+description: "Assigns an npm distribution tag to published Imperio packages."
+
+inputs:
+  channel:
+    description: "NPM distribution channel"
+    required: true
+
+  version:
+    description: "Package version"
+    required: true
+
+  dry-run:
+    description: "Whether to execute in dry-run mode"
+    required: true
+
+  github-token:
+    description: "GitHub token used for registry access"
+    required: true
+
+  registry-token-core:
+    description: "Registry token for the Core package"
+    required: true
+
+  registry-token-cli:
+    description: "Registry token for the CLI package"
+    required: true
+
+  registry-token-runtime:
+    description: "Registry token for the Runtime/A2A package"
+    required: true
+
+  cli-package-name:
+    description: "CLI package name"
+    required: true
+
+  core-package-name:
+    description: "Core package name"
+    required: true
+
+  a2a-package-name:
+    description: "Runtime/A2A package name"
+    required: true
+
+  working-directory:
+    description: "Working directory"
+    required: false
+    default: "."
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: "📝 Print Inputs"
+      shell: bash
+      env:
+        JSON_INPUTS: '${{ toJSON(inputs) }}'
+      run: |
+        echo "$JSON_INPUTS"
+
+    - name: "Setup Node.js"
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: '${{ inputs.working-directory }}/.nvmrc'
+
+    - name: "Configure npm registry"
+      uses: ./.github/actions/setup-npmrc
+      with:
+        github-token: '${{ inputs.github-token }}'
+
+    - name: "Get Core Registry Token"
+      uses: ./.github/actions/npm-auth-token
+      id: core-token
+      with:
+        package-name: '${{ inputs.core-package-name }}'
+        github-token: '${{ inputs.github-token }}'
+        registry-token-core: '${{ inputs.registry-token-core }}'
+        registry-token-cli: '${{ inputs.registry-token-cli }}'
+        registry-token-runtime: '${{ inputs.registry-token-runtime }}'
+
+    - name: "Apply tag to Core package"
+      if: ${{ inputs.dry-run != 'true' }}
+      shell: bash
+      env:
+        NODE_AUTH_TOKEN: '${{ steps.core-token.outputs.auth-token }}'
+      working-directory: '${{ inputs.working-directory }}'
+      run: |
+        npm dist-tag add \
+          ${{ inputs.core-package-name }}@${{ inputs.version }} \
+          ${{ inputs.channel }}
+
+    - name: "Get CLI Registry Token"
+      uses: ./.github/actions/npm-auth-token
+      id: cli-token
+      with:
+        package-name: '${{ inputs.cli-package-name }}'
+        github-token: '${{ inputs.github-token }}'
+        registry-token-core: '${{ inputs.registry-token-core }}'
+        registry-token-cli: '${{ inputs.registry-token-cli }}'
+        registry-token-runtime: '${{ inputs.registry-token-runtime }}'
+
+    - name: "Apply tag to CLI package"
+      if: ${{ inputs.dry-run != 'true' }}
+      shell: bash
+      env:
+        NODE_AUTH_TOKEN: '${{ steps.cli-token.outputs.auth-token }}'
+      working-directory: '${{ inputs.working-directory }}'
+      run: |
+        npm dist-tag add \
+          ${{ inputs.cli-package-name }}@${{ inputs.version }} \
+          ${{ inputs.channel }}
+
+    - name: "Get Runtime Registry Token"
+      uses: ./.github/actions/npm-auth-token
+      id: runtime-token
+      with:
+        package-name: '${{ inputs.a2a-package-name }}'
+        github-token: '${{ inputs.github-token }}'
+        registry-token-core: '${{ inputs.registry-token-core }}'
+        registry-token-cli: '${{ inputs.registry-token-cli }}'
+        registry-token-runtime: '${{ inputs.registry-token-runtime }}'
+
+    - name: "Apply tag to Runtime package"
+      if: ${{ inputs.dry-run != 'true' }}
+      shell: bash
+      env:
+        NODE_AUTH_TOKEN: '${{ steps.runtime-token.outputs.auth-token }}'
+      working-directory: '${{ inputs.working-directory }}'
+      run: |
+        npm dist-tag add \
+          ${{ inputs.a2a-package-name }}@${{ inputs.version }} \
+          ${{ inputs.channel }}
+
+    - name: "Dry run summary"
+      if: ${{ inputs.dry-run == 'true' }}
+      shell: bash
+      working-directory: '${{ inputs.working-directory }}'
+      run: |
+        echo "Dry run mode enabled."
+        echo "Would apply tag '${{ inputs.channel }}' to:"
+        echo "- ${{ inputs.cli-package-name }}@${{ inputs.version }}"
+        echo "- ${{ inputs.core-package-name }}@${{ inputs.version }}"
+        echo "- ${{ inputs.a2a-package-name }}@${{ inputs.version }}"
