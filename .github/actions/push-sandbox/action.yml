@@ -1,1 +1,118 @@
+name: "Build and push sandbox docker"
 
+description: "Builds and publishes the Imperio Sandbox container image"
+
+inputs:
+  github-actor:
+    description: "GitHub actor"
+    required: true
+
+  github-secret:
+    description: "GitHub token"
+    required: true
+
+  dockerhub-username:
+    description: "Docker Hub username"
+    required: true
+
+  dockerhub-token:
+    description: "Docker Hub PAT with read/write permissions"
+    required: true
+
+  github-sha:
+    description: "Git commit SHA"
+    required: true
+
+  github-ref-name:
+    description: "Git reference name"
+    required: true
+
+  dry-run:
+    description: "Whether this execution is a dry run"
+    required: true
+    type: boolean
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: "Print inputs"
+      shell: bash
+      env:
+        JSON_INPUTS: ${{ toJSON(inputs) }}
+      run: |
+        echo "$JSON_INPUTS"
+
+    - name: "Checkout source"
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.github-sha }}
+        fetch-depth: 0
+
+    - name: "Install dependencies"
+      shell: bash
+      run: |
+        npm install
+
+    - name: "Build project"
+      shell: bash
+      run: |
+        npm run build
+
+    - name: "Setup Docker Buildx"
+      uses: docker/setup-buildx-action@v3
+
+    - name: "Login to Docker Hub"
+      uses: docker/login-action@v3
+      with:
+        registry: docker.io
+        username: ${{ inputs.dockerhub-username }}
+        password: ${{ inputs.dockerhub-token }}
+
+    - name: "Determine image tag"
+      id: image_tag
+      shell: bash
+      run: |
+        REF_NAME="${{ inputs.github-ref-name }}"
+        FINAL_TAG="${{ inputs.github-sha }}"
+
+        if [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+          echo "Release detected."
+          FINAL_TAG="${REF_NAME#v}"
+        else
+          echo "Development build detected. Using commit SHA."
+        fi
+
+        echo "Determined image tag: $FINAL_TAG"
+        echo "FINAL_TAG=$FINAL_TAG" >> "$GITHUB_OUTPUT"
+
+    - name: "Build sandbox image"
+      id: docker_build
+      shell: bash
+      env:
+        IMPERIO_SANDBOX_IMAGE_TAG: ${{ steps.image_tag.outputs.FINAL_TAG }}
+        IMPERIO_SANDBOX_RUNTIME: docker
+      run: |
+        npm run build:sandbox -- \
+          --image imperio/imperio-sandbox:${{ steps.image_tag.outputs.FINAL_TAG }} \
+          --output-file final_image_uri.txt
+
+        echo "uri=$(cat final_image_uri.txt)" >> "$GITHUB_OUTPUT"
+
+    - name: "Publish sandbox image"
+      if: ${{ inputs.dry-run != 'true' }}
+      shell: bash
+      run: |
+        docker push "${{ steps.docker_build.outputs.uri }}"
+
+    - name: "Create issue on failure"
+      if: ${{ failure() }}
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-secret }}
+        DETAILS_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        gh issue create \
+          --title "Sandbox container build failed" \
+          --body "The sandbox container pipeline failed. Details: ${DETAILS_URL}" \
+          --label "release-failure"
