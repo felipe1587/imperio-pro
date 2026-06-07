@@ -1,0 +1,91 @@
+graph LR
+
+classDef core fill:#81c784,color:#000
+classDef ui fill:#64b5f6,color:#000
+classDef legacy fill:#e0e0e0,color:#000
+classDef edge fill:#ba68c8,color:#000
+
+%% =========================
+%% CORE PROVIDERS (DOMÍNIO)
+%% =========================
+subgraph "Core Domain Layer"
+    Session["SessionContext"]
+    Config["ConfigContext"]
+    Settings["SettingsContext"]
+end
+
+%% =========================
+%% UI STATE LAYER (REDUZIDO)
+%% =========================
+subgraph "UI State Layer"
+    UIStore["UIStore (unified)"]
+end
+
+%% =========================
+%% ACTION LAYER (EVENTS)
+%% =========================
+subgraph "Action Layer"
+    Actions["UIActions (event dispatcher)"]
+end
+
+%% =========================
+%% ROOT CONTAINERS
+%% =========================
+subgraph "App Shell"
+    App["App"]
+    Container["AppContainer"]
+    Gemini["gemini.tsx"]
+end
+
+%% =========================
+%% UI CONSUMERS
+%% =========================
+subgraph "UI Consumers"
+    Header["AppHeader"]
+    Composer["Composer"]
+    Dialog["DialogManager"]
+    Main["MainContent"]
+    History["HistoryItemDisplay"]
+    Notifications["Notifications"]
+end
+
+%% =========================
+%% FLOW
+%% =========================
+
+Gemini --> Session
+Container --> Session
+
+Container --> Config
+Container --> Settings
+
+Container --> UIStore
+Container --> Actions
+
+UIStore --> Main
+UIStore --> Composer
+UIStore --> Dialog
+UIStore --> App
+
+Actions --> Composer
+Actions --> Dialog
+
+Session --> App
+Session --> Container
+
+Config --> Header
+Settings --> Header
+Settings --> Dialog
+
+App --> Header
+App --> Notifications
+App --> Main
+
+%% =========================
+%% STYLES
+%% =========================
+class Session,Config,Settings core
+class UIStore ui
+class Actions edge
+class App,Container,Gemini legacy
+class Header,Composer,Dialog,Main,History,Notifications ui
