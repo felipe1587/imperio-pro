@@ -1,1 +1,123 @@
+name: "Verify NPM Release"
 
+description: "Validates a published package through installation, version verification, and integration smoke tests."
+
+inputs:
+  npm-package:
+    description: "NPM package to validate"
+    required: true
+    default: "@imperio/cli@latest"
+
+  npm-registry-url:
+    description: "NPM registry URL"
+    required: true
+
+  npm-registry-scope:
+    description: "NPM registry scope"
+    required: true
+
+  expected-version:
+    description: "Expected package version"
+    required: true
+
+  imperio_api_key:
+    description: "API key used during integration validation"
+    required: true
+
+  github-token:
+    description: "GitHub token"
+    required: true
+
+  working-directory:
+    description: "Working directory"
+    required: false
+    default: "."
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: "📝 Print Inputs"
+      shell: bash
+      env:
+        JSON_INPUTS: '${{ toJSON(inputs) }}'
+      run: |
+        echo "$JSON_INPUTS"
+
+    - name: "Setup Node.js"
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+
+    - name: "Configure npm registry"
+      uses: ./.github/actions/setup-npmrc
+      with:
+        github-token: '${{ inputs.github-token }}'
+
+    - name: "Clear npm cache"
+      shell: bash
+      run: |
+        npm cache clean --force
+
+    - name: "Install package from registry"
+      uses: nick-fields/retry@v3
+      with:
+        timeout_seconds: 900
+        retry_wait_seconds: 30
+        max_attempts: 10
+        command: |
+          cd ${{ inputs.working-directory }}
+          npm install --prefer-online --no-cache -g "${{ inputs.npm-package }}"
+
+    - name: "Smoke test - Global installation"
+      shell: bash
+      working-directory: '${{ inputs.working-directory }}'
+      run: |
+        imperio_version=$(imperio --version)
+
+        if [ "$imperio_version" != "${{ inputs.expected-version }}" ]; then
+          echo "❌ Version mismatch detected."
+          echo "Installed version: $imperio_version"
+          echo "Expected version:  ${{ inputs.expected-version }}"
+          exit 1
+        fi
+
+        echo "✅ Installed version matches expected release."
+
+    - name: "Clear npm cache again"
+      shell: bash
+      run: |
+        npm cache clean --force
+
+    - name: "Smoke test - NPX execution"
+      shell: bash
+      working-directory: '${{ inputs.working-directory }}'
+      run: |
+        imperio_version=$(npx --prefer-online "${{ inputs.npm-package }}" --version)
+
+        if [ "$imperio_version" != "${{ inputs.expected-version }}" ]; then
+          echo "❌ NPX version mismatch detected."
+          echo "Installed version: $imperio_version"
+          echo "Expected version:  ${{ inputs.expected-version }}"
+          exit 1
+        fi
+
+        echo "✅ NPX execution matches expected release."
+
+    - name: "Install integration test dependencies"
+      shell: bash
+      working-directory: '${{ inputs.working-directory }}'
+      run: |
+        npm ci
+
+    - name: "Run integration validation"
+      shell: bash
+      working-directory: '${{ inputs.working-directory }}'
+      env:
+        IMPERIO_API_KEY: '${{ inputs.imperio_api_key }}'
+        INTEGRATION_TEST_USE_INSTALLED_IMPERIO: "true"
+
+        # Interactive integration tests require CI mode disabled.
+        CI: "false"
+      run: |
+        npm run test:integration:sandbox:none
