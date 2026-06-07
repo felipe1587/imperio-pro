@@ -32,7 +32,8 @@
   "files.exclude": {
     "**/node_modules": true,
     "**/dist": true,
-    "**/build": true
+    "**/build": true,
+    "**/.git": true
   },
 
   "search.exclude": {
@@ -43,5 +44,7 @@
 
   "editor.semanticHighlighting.enabled": true,
 
-  "typescript.updateImportsOnFileMove.enabled": "always"
+  "typescript.updateImportsOnFileMove.enabled": "always",
+
+  "explorer.compactFolders": false
 }
