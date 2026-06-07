@@ -1,0 +1,155 @@
+graph TD
+
+%% =========================
+%% STYLE DEFINITIONS
+%% =========================
+classDef source fill:#81c784,color:#000
+classDef store fill:#64b5f6,color:#000
+classDef derived fill:#ba68c8,color:#000
+classDef action fill:#f9e79f,color:#000
+classDef ui fill:#f0f0f0,color:#000
+classDef external fill:#ffb74d,color:#000
+
+%% =========================
+%% EXTERNAL ENTRY SIGNALS
+%% =========================
+subgraph "External Inputs"
+    A1["User Input"]
+    A2["Tool Result (API / Shell / MCP)"]
+    A3["Session Restore / Checkpoint"]
+end
+
+%% =========================
+%% CORE STATE SOURCES
+%% =========================
+subgraph "State Sources"
+    S1["Session State"]
+    S2["Config State"]
+    S3["Settings State"]
+    S4["UI State Store"]
+end
+
+%% =========================
+%% ACTION LAYER (DISPATCHERS)
+%% =========================
+subgraph "Action Layer"
+    D1["UI Actions Dispatcher"]
+    D2["State Mutations"]
+    D3["Tool Execution Handler"]
+end
+
+%% =========================
+%% DERIVED STATE (COMPUTED)
+%% =========================
+subgraph "Derived State"
+    R1["Render Context"]
+    R2["History Projection"]
+    R3["Command Resolution Layer"]
+    R4["Permission / Policy Layer"]
+end
+
+%% =========================
+%% UI LAYER
+%% =========================
+subgraph "UI Layer"
+    U1["App.tsx"]
+    U2["AppContainer.tsx"]
+    U3["MainContent"]
+    U4["Composer"]
+    U5["DialogManager"]
+    U6["Notifications"]
+end
+
+%% =========================
+%% TOOLING LAYER
+%% =========================
+subgraph "Tooling Runtime"
+    T1["Shell Executor"]
+    T2["API Client"]
+    T3["Agent Skills Engine"]
+    T4["Checkpoint System"]
+end
+
+%% =========================
+%% FLOWS - INPUT → ACTION
+%% =========================
+A1 --> D1
+A2 --> D3
+A3 --> T4
+
+%% =========================
+%% ACTION → STATE
+%% =========================
+D1 --> S4
+D1 --> S1
+D2 --> S2
+D2 --> S3
+D3 --> T1
+D3 --> T2
+D3 --> T3
+
+%% =========================
+%% TOOL → STATE FEEDBACK LOOP
+%% =========================
+T1 --> S4
+T2 --> S4
+T3 --> S4
+T4 --> S1
+T4 --> S4
+
+%% =========================
+%% STATE → DERIVED STATE
+%% =========================
+S1 --> R1
+S2 --> R1
+S3 --> R1
+S4 --> R1
+
+S1 --> R2
+S4 --> R2
+
+S2 --> R3
+S3 --> R3
+
+S2 --> R4
+S3 --> R4
+
+%% =========================
+%% DERIVED STATE → UI
+%% =========================
+R1 --> U1
+R1 --> U2
+R1 --> U3
+R1 --> U4
+R1 --> U5
+R1 --> U6
+
+R2 --> U3
+R3 --> U4
+R4 --> U5
+
+%% =========================
+%% UI → ACTION LOOP (INTERACTION)
+%% =========================
+U1 --> D1
+U3 --> D1
+U4 --> D1
+U5 --> D1
+
+%% =========================
+%% TOOL FEEDBACK TO UI
+%% =========================
+T1 --> U6
+T2 --> U6
+T3 --> U6
+T4 --> U5
+
+%% =========================
+%% STYLES APPLICATION
+%% =========================
+class A1,A2,A3 source
+class S1,S2,S3,S4 store
+class R1,R2,R3,R4 derived
+class D1,D2,D3 action
+class U1,U2,U3,U4,U5,U6 ui
+class T1,T2,T3,T4 external
