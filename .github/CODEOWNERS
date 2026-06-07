@@ -1,16 +1,18 @@
-# By default, require reviews from the maintainers for all files.
-* @imperio-cli/maintainers
+# Default: everything requires repository owner approval
+* @felipe1587
 
-# Require reviews from the release approvers for critical files.
-# These patterns override the rule above.
-/package.json @imperio-cli/release-approvers
-/package-lock.json @imperio-cli/release-approvers
-/GEMINI.md @imperio-cli/release-approvers
-/SECURITY.md @imperio-cli/release-approvers
-/LICENSE @imperio-cli/release-approvers
-/.github/workflows/ @imperio-cli/release-approvers
-/packages/cli/package.json @imperio-cli/release-approvers
-/packages/core/package.json @imperio-cli/release-approvers
+# Core project files
+/package.json @felipe1587
+/package-lock.json @felipe1587
+/SECURITY.md @felipe1587
+/LICENSE @felipe1587
 
-# Docs have a dedicated approver group in addition to maintainers
-/docs/ @imperio-cli/maintainers @imperio-cli/docs
+# CI / automation workflows
+/.github/workflows/ @felipe1587
+
+# CLI core packages
+/packages/cli/package.json @felipe1587
+/packages/core/package.json @felipe1587
+
+# Documentation
+/docs/ @felipe1587
