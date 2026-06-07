@@ -10,7 +10,7 @@
       },
       "problemMatcher": [],
       "label": "build: core",
-      "detail": "Build do projeto principal (CLI core)"
+      "detail": "Build do núcleo do Imperio Pro"
     },
     {
       "type": "npm",
@@ -19,7 +19,7 @@
       "group": "build",
       "problemMatcher": [],
       "label": "build: vscode companion",
-      "detail": "Build da extensão VSCode do Imperio CLI"
+      "detail": "Build da extensão VSCode do Imperio Pro"
     },
     {
       "type": "npm",
@@ -35,7 +35,7 @@
       "group": "test",
       "problemMatcher": [],
       "label": "test: integration",
-      "detail": "Executa testes de integração (E2E logic layer)"
+      "detail": "Executa testes de integração (E2E e fluxos do sistema)"
     }
   ]
 }
