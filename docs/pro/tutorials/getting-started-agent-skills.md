@@ -1,8 +1,6 @@
 
 
-📄 ARQUIVO COMPLETO ATUALIZADO
-
-# Getting Started with Agent Skills (Império Pro)
+📄 # Getting Started with Agent Skills (Império Pro)
 
 Agent Skills allow you to extend Império Pro CLI with specialized expertise. This tutorial guides you through creating your first skill and using it in a session.
 
