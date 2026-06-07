@@ -1,1 +1,34 @@
+name: "Setup NPMRC"
 
+description: "Configures npm registries and authentication for Imperio package access."
+
+inputs:
+  github-token:
+    description: "GitHub token used for package registry authentication"
+    required: true
+
+outputs:
+  auth-token:
+    description: "Authentication token configured for registry access"
+    value: "${{ inputs.github-token }}"
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: "Configure .npmrc"
+      shell: bash
+      run: |
+        cat > ~/.npmrc << EOF
+        @imperio:registry=https://npm.pkg.github.com
+        //npm.pkg.github.com/:_authToken=${{ inputs.github-token }}
+
+        registry=https://registry.npmjs.org/
+        always-auth=true
+        EOF
+
+    - name: "Validate npm configuration"
+      shell: bash
+      run: |
+        echo "Configured npm registries:"
+        npm config get registry
