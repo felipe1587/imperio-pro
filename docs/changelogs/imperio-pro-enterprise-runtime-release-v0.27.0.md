@@ -1,4 +1,4 @@
-Império Pro — Enterprise Runtime Release Notes (v0.27.0)
+#Império Pro — Enterprise Runtime Release Notes (v0.27.0)
 
 Released: February 3, 2026
 Latest stable release: v0.27.0
@@ -9,12 +9,12 @@ Recommended for production deployments
 
 Install (Stable Runtime)
 
-npm install -g @imperio/imperio-cli
+npm install -g @imperio/imperio-pro
 
 
 ---
 
-Highlights
+#Highlights
 
 Event-Driven Architecture (Core Evolution)
 
@@ -198,7 +198,7 @@ Enforcement determinístico
 
 ---
 
-Observability
+#Observability
 
 Sistema totalmente observável por design:
 
@@ -214,7 +214,7 @@ Métricas de performance por agente
 
 ---
 
-Failure Handling
+#Failure Handling
 
 Retry determinístico baseado em política
 
@@ -276,7 +276,7 @@ Melhoria em error handling de storage e runtime
 
 ---
 
-Summary
+#Summary
 
 Império Pro v0.27.0 consolida o sistema como:
 
