@@ -264,7 +264,7 @@ comparar comportamento histórico
 
 ---
 
-🔧 Estratégia de correção
+# 🔧 Estratégia de correção
 
 A regra é:
 
@@ -282,7 +282,7 @@ regra de produto foi redefinida
 
 ---
 
-🧭 Filosofia do sistema
+# 🧭 Filosofia do sistema
 
 O sistema de evals existe para garantir:
 
@@ -298,7 +298,7 @@ separação clara entre “pensar” e “agir”
 
 ---
 
-🚀 Evolução futura
+# 🚀 Evolução futura
 
 Este sistema pode evoluir para:
 
