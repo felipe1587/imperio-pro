@@ -4,7 +4,7 @@
 "description": "Imperio Cognitive A2A Server",
 "repository": {
 "type": "git",
-"url": "https://github.com/felipe1587/imperio-cli.git",
+"url": "https://github.com/felipe1587/imperio-pro.git",
 "directory": "packages/a2a-server"
 },
 "type": "module",
