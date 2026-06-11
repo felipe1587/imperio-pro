@@ -1,4 +1,4 @@
-MCP Server Example
+# MCP Server Example
 This is a basic example of an MCP (Model Context Protocol) server used as a Imperio PRO extension. It demonstrates how to expose tools and prompts to the Imperio PRO.
 
 Description
