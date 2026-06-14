@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Felipe Silva
+ * Copyright 2025 Felipe pupo
  * SPDX-License-Identifier: Apache-2.0
  */
 
