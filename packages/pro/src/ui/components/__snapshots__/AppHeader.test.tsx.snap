@@ -1,0 +1,96 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`<AppHeader /> > should not render the banner when no flags are set 1`] = `
+"
+██╗███╗   ███╗██████╗ ███████╗██████╗ ██╗ ██████╗
+██║████╗ ████║██╔══██╗██╔════╝██╔══██╗██║██╔═══██╗
+██║██╔████╔██║██████╔╝█████╗  ██████╔╝██║██║   ██║
+██║██║╚██╔╝██║██╔═══╝ ██╔══╝  ██╔══██╗██║██║   ██║
+██║██║ ╚═╝ ██║██║     ███████╗██║  ██║██║╚██████╔╝
+╚═╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝ ╚═════╝
+
+⚡ IMPÉRIO PRO
+
+Enterprise AI Engineering Platform
+
+Quick Start:
+1. Describe your task, project, or objective.
+2. Review generated plans before execution.
+3. Configure workspace rules in IMPERIO.md.
+4. Use /help to access advanced commands.
+
+Status: Ready"
+`;
+
+exports[`<AppHeader /> > should not render the default banner if shown count is 5 or more 1`] = `
+"
+██╗███╗   ███╗██████╗ ███████╗██████╗ ██╗ ██████╗
+██║████╗ ████║██╔══██╗██╔════╝██╔══██╗██║██╔═══██╗
+██║██╔████╔██║██████╔╝█████╗  ██████╔╝██║██║   ██║
+██║██║╚██╔╝██║██╔═══╝ ██╔══╝  ██╔══██╗██║██║   ██║
+██║██║ ╚═╝ ██║██║     ███████╗██║  ██║██║╚██████╔╝
+╚═╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝ ╚═════╝
+
+⚡ IMPÉRIO PRO
+
+Enterprise AI Engineering Platform
+
+Quick Start:
+1. Describe your task, project, or objective.
+2. Review generated plans before execution.
+3. Configure workspace rules in IMPERIO.md.
+4. Use /help to access advanced commands.
+
+Status: Ready"
+`;
+
+exports[`<AppHeader /> > should render the banner with default text 1`] = `
+"
+██╗███╗   ███╗██████╗ ███████╗██████╗ ██╗ ██████╗
+██║████╗ ████║██╔══██╗██╔════╝██╔══██╗██║██╔═══██╗
+██║██╔████╔██║██████╔╝█████╗  ██████╔╝██║██║   ██║
+██║██║╚██╔╝██║██╔═══╝ ██╔══╝  ██╔══██╗██║██║   ██║
+██║██║ ╚═╝ ██║██║     ███████╗██║  ██║██║╚██████╔╝
+╚═╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝ ╚═════╝
+
+⚡ IMPÉRIO PRO
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ This is the default banner                                                                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Enterprise AI Engineering Platform
+
+Quick Start:
+1. Describe your task, project, or objective.
+2. Review generated plans before execution.
+3. Configure workspace rules in IMPERIO.md.
+4. Use /help to access advanced commands.
+
+Status: Ready"
+`;
+
+exports[`<AppHeader /> > should render the banner with warning text 1`] = `
+"
+██╗███╗   ███╗██████╗ ███████╗██████╗ ██╗ ██████╗
+██║████╗ ████║██╔══██╗██╔════╝██╔══██╗██║██╔═══██╗
+██║██╔████╔██║██████╔╝█████╗  ██████╔╝██║██║   ██║
+██║██║╚██╔╝██║██╔═══╝ ██╔══╝  ██╔══██╗██║██║   ██║
+██║██║ ╚═╝ ██║██║     ███████╗██║  ██║██║╚██████╔╝
+╚═╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝ ╚═════╝
+
+⚡ IMPÉRIO PRO
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ There are capacity issues                                                                                            │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Enterprise AI Engineering Platform
+
+Quick Start:
+1. Describe your task, project, or objective.
+2. Review generated plans before execution.
+3. Configure workspace rules in IMPERIO.md.
+4. Use /help to access advanced commands.
+
+Status: Ready"
