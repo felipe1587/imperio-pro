@@ -1,80 +1,111 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`AlternateBufferQuittingDisplay > renders with a tool awaiting confirmation > with_confirming_tool 1`] = `
+exports[`App > Snapshots > renders default layout correctly 1`] = `
 "
-⚡ IMPÉRIO PRO ⚡
+██╗███╗   ███╗██████╗ ███████╗██████╗ ██╗ ██████╗
+██║████╗ ████║██╔══██╗██╔════╝██╔══██╗██║██╔═══██╗
+██║██╔████╔██║██████╔╝█████╗  ██████╔╝██║██║   ██║
+██║██║╚██╔╝██║██╔═══╝ ██╔══╝  ██╔══██╗██║██║   ██║
+██║██║ ╚═╝ ██║██║     ███████╗██║  ██║██║╚██████╔╝
+╚═╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝ ╚═════╝
 
-Sistema Operacional Cognitivo
-Powered by Felipe Pupo
+⚡ IMPÉRIO PRO
 
-Action Required (was prompted):
+Enterprise AI Engineering Platform
 
-?  confirming_tool Confirming tool description
-"
-`;
+Quick Start:
+1. Describe your task, project, or objective.
+2. Review generated plans before execution.
+3. Configure workspace rules in IMPERIO.md.
+4. Use /help to access advanced commands.
 
-exports[`AlternateBufferQuittingDisplay > renders with active and pending tool messages > with_history_and_pending 1`] = `
-"
-⚡ IMPÉRIO PRO ⚡
+Status: Ready
 
-Sistema Operacional Cognitivo
-Powered by Felipe Pupo
-
-╭──────────────────────────────────────────────────────────────────────────╮
-│ ✓  tool1 Description for tool 1                                          │
-│                                                                          │
-╰──────────────────────────────────────────────────────────────────────────╯
-╭──────────────────────────────────────────────────────────────────────────╮
-│ ✓  tool2 Description for tool 2                                          │
-│                                                                          │
-╰──────────────────────────────────────────────────────────────────────────╯"
-`;
-
-exports[`AlternateBufferQuittingDisplay > renders with empty history and no pending items > empty 1`] = `
-"
-⚡ IMPÉRIO PRO ⚡
-
-Sistema Operacional Cognitivo
-Powered by Felipe Pupo
+Notifications
+Composer
 "
 `;
 
-exports[`AlternateBufferQuittingDisplay > renders with history but no pending items > with_history_no_pending 1`] = `
-"
-⚡ IMPÉRIO PRO ⚡
+exports[`App > Snapshots > renders screen reader layout correctly 1`] = `
+"Notifications
+Footer
 
-Sistema Operacional Cognitivo
-Powered by Felipe Pupo
+██╗███╗   ███╗██████╗ ███████╗██████╗ ██╗ ██████╗
+██║████╗ ████║██╔══██╗██╔════╝██╔══██╗██║██╔═══██╗
+██║██╔████╔██║██████╔╝█████╗  ██████╔╝██║██║   ██║
+██║██║╚██╔╝██║██╔═══╝ ██╔══╝  ██╔══██╗██║██║   ██║
+██║██║ ╚═╝ ██║██║     ███████╗██║  ██║██║╚██████╔╝
+╚═╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝ ╚═════╝
 
-╭──────────────────────────────────────────────────────────────────────────╮
-│ ✓  tool1 Description for tool 1                                          │
-│                                                                          │
-╰──────────────────────────────────────────────────────────────────────────╯
-╭──────────────────────────────────────────────────────────────────────────╮
-│ ✓  tool2 Description for tool 2                                          │
-│                                                                          │
-╰──────────────────────────────────────────────────────────────────────────╯"
+⚡ IMPÉRIO PRO
+
+Enterprise AI Engineering Platform
+
+Quick Start:
+1. Describe your task, project, or objective.
+2. Review generated plans before execution.
+3. Configure workspace rules in IMPERIO.md.
+4. Use /help to access advanced commands.
+
+Status: Ready
+
+Composer"
 `;
 
-exports[`AlternateBufferQuittingDisplay > renders with pending items but no history > with_pending_no_history 1`] = `
+exports[`App > Snapshots > renders with dialogs visible 1`] = `
 "
-⚡ IMPÉRIO PRO ⚡
+██╗███╗   ███╗██████╗ ███████╗██████╗ ██╗ ██████╗
+██║████╗ ████║██╔══██╗██╔════╝██╔══██╗██║██╔═══██╗
+██║██╔████╔██║██████╔╝█████╗  ██████╔╝██║██║   ██║
+██║██║╚██╔╝██║██╔═══╝ ██╔══╝  ██╔══██╗██║██║   ██║
+██║██║ ╚═╝ ██║██║     ███████╗██║  ██║██║╚██████╔╝
+╚═╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝ ╚═════╝
 
-Sistema Operacional Cognitivo
-Powered by Felipe Pupo
-"
-`;
+⚡ IMPÉRIO PRO
 
-exports[`AlternateBufferQuittingDisplay > renders with user and gemini messages > with_user_gemini_messages 1`] = `
-"
-⚡ IMPÉRIO PRO ⚡
+Enterprise AI Engineering Platform
 
-Sistema Operacional Cognitivo
-Powered by Felipe Pupo
-
-▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
- > Hello Imperio
-▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
-⚡  Hello User!
+Notifications
+DialogManager
 "
 `;
+
+exports[`App > should render ToolConfirmationQueue along with Composer when tool is confirming and experiment is on 1`] = `
+"
+██╗███╗   ███╗██████╗ ███████╗██████╗ ██╗ ██████╗
+██║████╗ ████║██╔══██╗██╔════╝██╔══██╗██║██╔═══██╗
+██║██╔████╔██║██████╔╝█████╗  ██████╔╝██║██║   ██║
+██║██║╚██╔╝██║██╔═══╝ ██╔══╝  ██╔══██╗██║██║   ██║
+██║██║ ╚═╝ ██║██║     ███████╗██║  ██║██║╚██████╔╝
+╚═╝╚═╝     ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝ ╚═════╝
+
+⚡ IMPÉRIO PRO
+
+Enterprise AI Engineering Platform
+
+Quick Start:
+1. Describe your task, project, or objective.
+2. Review generated plans before execution.
+3. Configure workspace rules in IMPERIO.md.
+4. Use /help to access advanced commands.
+
+Status: Ready
+
+HistoryItemDisplay
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Action Required                                                                                                      │
+│                                                                                                                      │
+│ ?  ls list directory                                                                                                 │
+│                                                                                                                      │
+│ ls                                                                                                                   │
+│ Allow execution of: 'ls'?                                                                                            │
+│                                                                                                                      │
+│ ● 1. Allow once                                                                                                      │
+│   2. Allow for this session                                                                                          │
+│   3. No, suggest changes (esc)                                                                                       │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Notifications
+Composer
+"
