@@ -1309,4 +1309,1138 @@ function calculateLayout(
       visualToTransformedMap.push(...cached.visualToTransformedMap);
       return;
     }
+
+        // Not in cache, calculate
+    const transformations = calculateTransformationsForLine(logLine);
+    const { transformedLine, transformedToLogMap } = calculateTransformedLine(
+      logLine,
+      logIndex,
+      logicalCursor,
+      transformations,
+    );
+
+    const lineVisualLines: string[] = [];
+    const lineLogicalToVisualMap: Array<[number, number]> = [];
+    const lineVisualToLogicalMap: Array<[number, number]> = [];
+    const lineVisualToTransformedMap: number[] = [];
+
+    if (transformedLine.length === 0) {
+      // Handle empty logical line
+      lineLogicalToVisualMap.push([0, 0]);
+      lineVisualToLogicalMap.push([logIndex, 0]);
+      lineVisualToTransformedMap.push(0);
+      lineVisualLines.push('');
+    } else {
+      // Non-empty logical line
+      let currentPosInLogLine = 0; // Tracks position within the current logical line (code point index)
+      const codePointsInLogLine = toCodePoints(transformedLine);
+
+      while (currentPosInLogLine < codePointsInLogLine.length) {
+        let currentChunk = '';
+        let currentChunkVisualWidth = 0;
+        let numCodePointsInChunk = 0;
+        let lastWordBreakPoint = -1; // Index in codePointsInLogLine for word break
+        let numCodePointsAtLastWordBreak = 0;
+
+        // Iterate through code points to build the current visual line (chunk)
+        for (let i = currentPosInLogLine; i < codePointsInLogLine.length; i++) {
+          const char = codePointsInLogLine[i];
+          const charVisualWidth = getCachedStringWidth(char);
+
+          if (currentChunkVisualWidth + charVisualWidth > viewportWidth) {
+            // Character would exceed viewport width
+            if (
+              lastWordBreakPoint !== -1 &&
+              numCodePointsAtLastWordBreak > 0 &&
+              currentPosInLogLine + numCodePointsAtLastWordBreak < i
+            ) {
+              // We have a valid word break point to use, and it's not the start of the current segment
+              currentChunk = codePointsInLogLine
+                .slice(
+                  currentPosInLogLine,
+                  currentPosInLogLine + numCodePointsAtLastWordBreak,
+                )
+                .join('');
+              numCodePointsInChunk = numCodePointsAtLastWordBreak;
+            } else {
+              // No word break, or word break is at the start of this potential chunk, or word break leads to empty chunk.
+              // Hard break: take characters up to viewportWidth, or just the current char if it alone is too wide.
+              if (
+                numCodePointsInChunk === 0 &&
+                charVisualWidth > viewportWidth
+              ) {
+                // Single character is wider than viewport, take it anyway
+                currentChunk = char;
+                numCodePointsInChunk = 1;
+              }
+            }
+            break; // Break from inner loop to finalize this chunk
+          }
+
+          currentChunk += char;
+          currentChunkVisualWidth += charVisualWidth;
+          numCodePointsInChunk++;
+
+          // Check for word break opportunity (space)
+          if (char === ' ') {
+            lastWordBreakPoint = i; // Store code point index of the space
+            // Store the state *before* adding the space, if we decide to break here.
+            numCodePointsAtLastWordBreak = numCodePointsInChunk - 1; // Chars *before* the space
+          }
+        }
+
+        if (
+          numCodePointsInChunk === 0 &&
+          currentPosInLogLine < codePointsInLogLine.length
+        ) {
+          const firstChar = codePointsInLogLine[currentPosInLogLine];
+          currentChunk = firstChar;
+          numCodePointsInChunk = 1;
+        }
+
+        const logicalStartCol = transformedToLogMap[currentPosInLogLine] ?? 0;
+        lineLogicalToVisualMap.push([lineVisualLines.length, logicalStartCol]);
+        lineVisualToLogicalMap.push([logIndex, logicalStartCol]);
+        lineVisualToTransformedMap.push(currentPosInLogLine);
+        lineVisualLines.push(currentChunk);
+
+        const logicalStartOfThisChunk = currentPosInLogLine;
+        currentPosInLogLine += numCodePointsInChunk;
+
+        if (
+          logicalStartOfThisChunk + numCodePointsInChunk <
+            codePointsInLogLine.length &&
+          currentPosInLogLine < codePointsInLogLine.length &&
+          codePointsInLogLine[currentPosInLogLine] === ' '
+        ) {
+          currentPosInLogLine++;
+        }
+      }
+    }
+
+    // Cache the result for this line
+    lineLayoutCache.set(cacheKey, {
+      visualLines: lineVisualLines,
+      logicalToVisualMap: lineLogicalToVisualMap,
+      visualToLogicalMap: lineVisualToLogicalMap,
+      transformedToLogMap,
+      visualToTransformedMap: lineVisualToTransformedMap,
+    });
+
+    const visualLineOffset = visualLines.length;
+    visualLines.push(...lineVisualLines);
+    lineLogicalToVisualMap.forEach(([relVisualIdx, logCol]) => {
+      logicalToVisualMap[logIndex].push([
+        visualLineOffset + relVisualIdx,
+        logCol,
+      ]);
+    });
+    lineVisualToLogicalMap.forEach(([, logCol]) => {
+      visualToLogicalMap.push([logIndex, logCol]);
+    });
+    transformedToLogicalMaps[logIndex] = transformedToLogMap;
+    visualToTransformedMap.push(...lineVisualToTransformedMap);
+  });
+
+  // If the entire logical text was empty, ensure there's one empty visual line.
+  if (
+    logicalLines.length === 0 ||
+    (logicalLines.length === 1 && logicalLines[0] === '')
+  ) {
+    if (visualLines.length === 0) {
+      visualLines.push('');
+      if (!logicalToVisualMap[0]) logicalToVisualMap[0] = [];
+      logicalToVisualMap[0].push([0, 0]);
+      visualToLogicalMap.push([0, 0]);
+      visualToTransformedMap.push(0);
+    }
+  }
+
+  return {
+    visualLines,
+    logicalToVisualMap,
+    visualToLogicalMap,
+    transformedToLogicalMaps,
+    visualToTransformedMap,
+  };
+}
+
+// Calculates the visual cursor position based on a pre-calculated layout.
+// This is a lightweight operation.
+function calculateVisualCursorFromLayout(
+  layout: VisualLayout,
+  logicalCursor: [number, number],
+): [number, number] {
+  const { logicalToVisualMap, visualLines, transformedToLogicalMaps } = layout;
+  const [logicalRow, logicalCol] = logicalCursor;
+
+  const segmentsForLogicalLine = logicalToVisualMap[logicalRow];
+
+  if (!segmentsForLogicalLine || segmentsForLogicalLine.length === 0) {
+    // This can happen for an empty document.
+    return [0, 0];
+  }
+
+  // Find the segment where the logical column fits.
+  // The segments are sorted by startColInLogical.
+  let targetSegmentIndex = segmentsForLogicalLine.findIndex(
+    ([, startColInLogical], index) => {
+      const nextStartColInLogical =
+        index + 1 < segmentsForLogicalLine.length
+          ? segmentsForLogicalLine[index + 1][1]
+          : Infinity;
+      return (
+        logicalCol >= startColInLogical && logicalCol < nextStartColInLogical
+      );
+    },
+  );
+
+  // If not found, it means the cursor is at the end of the logical line.
+  if (targetSegmentIndex === -1) {
+    if (logicalCol === 0) {
+      targetSegmentIndex = 0;
+    } else {
+      targetSegmentIndex = segmentsForLogicalLine.length - 1;
+    }
+  }
+
+  const [visualRow, startColInLogical] =
+    segmentsForLogicalLine[targetSegmentIndex];
+
+  // Find the coordinates in transformed space in order to conver to visual
+  const transformedToLogicalMap = transformedToLogicalMaps[logicalRow] ?? [];
+  let transformedCol = 0;
+  for (let i = 0; i < transformedToLogicalMap.length; i++) {
+    if (transformedToLogicalMap[i] > logicalCol) {
+      transformedCol = Math.max(0, i - 1);
+      break;
+    }
+    if (i === transformedToLogicalMap.length - 1) {
+      transformedCol = transformedToLogicalMap.length - 1;
+    }
+  }
+  let startColInTransformed = 0;
+  while (
+    startColInTransformed < transformedToLogicalMap.length &&
+    transformedToLogicalMap[startColInTransformed] < startColInLogical
+  ) {
+    startColInTransformed++;
+  }
+  const clampedTransformedCol = Math.min(
+    transformedCol,
+    Math.max(0, transformedToLogicalMap.length - 1),
+  );
+  const visualCol = clampedTransformedCol - startColInTransformed;
+  const clampedVisualCol = Math.min(
+    Math.max(visualCol, 0),
+    cpLen(visualLines[visualRow] ?? ''),
+  );
+  return [visualRow, clampedVisualCol];
+}
+
+// --- Start of reducer logic ---
+
+export interface TextBufferState {
+  lines: string[];
+  cursorRow: number;
+  cursorCol: number;
+  transformationsByLine: Transformation[][];
+  preferredCol: number | null; // This is the logical character offset in the visual line
+  undoStack: UndoHistoryEntry[];
+  redoStack: UndoHistoryEntry[];
+  clipboard: string | null;
+  selectionAnchor: [number, number] | null;
+  viewportWidth: number;
+  viewportHeight: number;
+  visualLayout: VisualLayout;
+  pastedContent: Record<string, string>;
+  expandedPaste: ExpandedPasteInfo | null;
+}
+
+const historyLimit = 100;
+
+export const pushUndo = (currentState: TextBufferState): TextBufferState => {
+  const snapshot: UndoHistoryEntry = {
+    lines: [...currentState.lines],
+    cursorRow: currentState.cursorRow,
+    cursorCol: currentState.cursorCol,
+    pastedContent: { ...currentState.pastedContent },
+    expandedPaste: currentState.expandedPaste
+      ? { ...currentState.expandedPaste }
+      : null,
+  };
+  const newStack = [...currentState.undoStack, snapshot];
+  if (newStack.length > historyLimit) {
+    newStack.shift();
+  }
+  return { ...currentState, undoStack: newStack, redoStack: [] };
+};
+
+function generatePastedTextId(
+  content: string,
+  lineCount: number,
+  pastedContent: Record<string, string>,
+): string {
+  const base =
+    lineCount > LARGE_PASTE_LINE_THRESHOLD
+      ? `[Pasted Text: ${lineCount} lines]`
+      : `[Pasted Text: ${content.length} chars]`;
+
+  let id = base;
+  let suffix = 2;
+  while (pastedContent[id]) {
+    id = base.replace(']', ` #${suffix}]`);
+    suffix++;
+  }
+  return id;
+}
+
+export type TextBufferAction =
+  | { type: 'insert'; payload: string; isPaste?: boolean }
+  | {
+      type: 'set_text';
+      payload: string;
+      pushToUndo?: boolean;
+      cursorPosition?: 'start' | 'end' | number;
+    }
+  | { type: 'add_pasted_content'; payload: { id: string; text: string } }
+  | { type: 'backspace' }
+  | {
+      type: 'move';
+      payload: {
+        dir: Direction;
+      };
+    }
+  | {
+      type: 'set_cursor';
+      payload: {
+        cursorRow: number;
+        cursorCol: number;
+        preferredCol: number | null;
+      };
+    }
+  | { type: 'delete' }
+  | { type: 'delete_word_left' }
+  | { type: 'delete_word_right' }
+  | { type: 'kill_line_right' }
+  | { type: 'kill_line_left' }
+  | { type: 'undo' }
+  | { type: 'redo' }
+  | {
+      type: 'replace_range';
+      payload: {
+        startRow: number;
+        startCol: number;
+        endRow: number;
+        endCol: number;
+        text: string;
+      };
+    }
+  | { type: 'move_to_offset'; payload: { offset: number } }
+  | { type: 'create_undo_snapshot' }
+  | { type: 'set_viewport'; payload: { width: number; height: number } }
+  | { type: 'vim_delete_word_forward'; payload: { count: number } }
+  | { type: 'vim_delete_word_backward'; payload: { count: number } }
+  | { type: 'vim_delete_word_end'; payload: { count: number } }
+  | { type: 'vim_delete_big_word_forward'; payload: { count: number } }
+  | { type: 'vim_delete_big_word_backward'; payload: { count: number } }
+  | { type: 'vim_delete_big_word_end'; payload: { count: number } }
+  | { type: 'vim_change_word_forward'; payload: { count: number } }
+  | { type: 'vim_change_word_backward'; payload: { count: number } }
+  | { type: 'vim_change_word_end'; payload: { count: number } }
+  | { type: 'vim_change_big_word_forward'; payload: { count: number } }
+  | { type: 'vim_change_big_word_backward'; payload: { count: number } }
+  | { type: 'vim_change_big_word_end'; payload: { count: number } }
+  | { type: 'vim_delete_line'; payload: { count: number } }
+  | { type: 'vim_change_line'; payload: { count: number } }
+  | { type: 'vim_delete_to_end_of_line' }
+  | { type: 'vim_change_to_end_of_line' }
+  | {
+      type: 'vim_change_movement';
+      payload: { movement: 'h' | 'j' | 'k' | 'l'; count: number };
+    }
+  // New vim actions for stateless command handling
+  | { type: 'vim_move_left'; payload: { count: number } }
+  | { type: 'vim_move_right'; payload: { count: number } }
+  | { type: 'vim_move_up'; payload: { count: number } }
+  | { type: 'vim_move_down'; payload: { count: number } }
+  | { type: 'vim_move_word_forward'; payload: { count: number } }
+  | { type: 'vim_move_word_backward'; payload: { count: number } }
+  | { type: 'vim_move_word_end'; payload: { count: number } }
+  | { type: 'vim_move_big_word_forward'; payload: { count: number } }
+  | { type: 'vim_move_big_word_backward'; payload: { count: number } }
+  | { type: 'vim_move_big_word_end'; payload: { count: number } }
+  | { type: 'vim_delete_char'; payload: { count: number } }
+  | { type: 'vim_insert_at_cursor' }
+  | { type: 'vim_append_at_cursor' }
+  | { type: 'vim_open_line_below' }
+  | { type: 'vim_open_line_above' }
+  | { type: 'vim_append_at_line_end' }
+  | { type: 'vim_insert_at_line_start' }
+  | { type: 'vim_move_to_line_start' }
+  | { type: 'vim_move_to_line_end' }
+  | { type: 'vim_move_to_first_nonwhitespace' }
+  | { type: 'vim_move_to_first_line' }
+  | { type: 'vim_move_to_last_line' }
+  | { type: 'vim_move_to_line'; payload: { lineNumber: number } }
+  | { type: 'vim_escape_insert_mode' }
+  | {
+      type: 'toggle_paste_expansion';
+      payload: { id: string; row: number; col: number };
+    };
+
+export interface TextBufferOptions {
+  inputFilter?: (text: string) => string;
+  singleLine?: boolean;
+}
+
+function textBufferReducerLogic(
+  state: TextBufferState,
+  action: TextBufferAction,
+  options: TextBufferOptions = {},
+): TextBufferState {
+  const pushUndoLocal = pushUndo;
+
+  const currentLine = (r: number): string => state.lines[r] ?? '';
+  const currentLineLen = (r: number): number => cpLen(currentLine(r));
+
+  switch (action.type) {
+    case 'set_text': {
+      let nextState = state;
+      if (action.pushToUndo !== false) {
+        nextState = pushUndoLocal(state);
+      }
+      const newContentLines = action.payload
+        .replace(/\r\n?/g, '\n')
+        .split('\n');
+      const lines = newContentLines.length === 0 ? [''] : newContentLines;
+
+      let newCursorRow: number;
+      let newCursorCol: number;
+
+      if (typeof action.cursorPosition === 'number') {
+        [newCursorRow, newCursorCol] = offsetToLogicalPos(
+          action.payload,
+          action.cursorPosition,
+        );
+      } else if (action.cursorPosition === 'start') {
+        newCursorRow = 0;
+        newCursorCol = 0;
+      } else {
+        // Default to 'end'
+        newCursorRow = lines.length - 1;
+        newCursorCol = cpLen(lines[newCursorRow] ?? '');
+      }
+
+      return {
+        ...nextState,
+        lines,
+        cursorRow: newCursorRow,
+        cursorCol: newCursorCol,
+        preferredCol: null,
+        pastedContent: action.payload === '' ? {} : nextState.pastedContent,
+      };
+    }
+
+    case 'insert': {
+      const nextState = detachExpandedPaste(pushUndoLocal(state));
+      const newLines = [...nextState.lines];
+      let newCursorRow = nextState.cursorRow;
+      let newCursorCol = nextState.cursorCol;
+
+      const currentLine = (r: number) => newLines[r] ?? '';
+
+      let payload = action.payload;
+      let newPastedContent = nextState.pastedContent;
+
+      if (action.isPaste) {
+        // Normalize line endings for pastes
+        payload = payload.replace(/\r\n|\r/g, '\n');
+        const lineCount = payload.split('\n').length;
+        if (
+          lineCount > LARGE_PASTE_LINE_THRESHOLD ||
+          payload.length > LARGE_PASTE_CHAR_THRESHOLD
+        ) {
+          const id = generatePastedTextId(payload, lineCount, newPastedContent);
+          newPastedContent = {
+            ...newPastedContent,
+            [id]: payload,
+          };
+          payload = id;
+        }
+      }
+
+      if (options.singleLine) {
+        payload = payload.replace(/[\r\n]/g, '');
+      }
+      if (options.inputFilter) {
+        payload = options.inputFilter(payload);
+      }
+
+      if (payload.length === 0) {
+        return state;
+      }
+
+      const str = stripUnsafeCharacters(
+        payload.replace(/\r\n/g, '\n').replace(/\r/g, '\n'),
+      );
+      const parts = str.split('\n');
+      const lineContent = currentLine(newCursorRow);
+      const before = cpSlice(lineContent, 0, newCursorCol);
+      const after = cpSlice(lineContent, newCursorCol);
+
+      let lineDelta = 0;
+      if (parts.length > 1) {
+        newLines[newCursorRow] = before + parts[0];
+        const remainingParts = parts.slice(1);
+        const lastPartOriginal = remainingParts.pop() ?? '';
+        newLines.splice(newCursorRow + 1, 0, ...remainingParts);
+        newLines.splice(
+          newCursorRow + parts.length - 1,
+          0,
+          lastPartOriginal + after,
+        );
+        lineDelta = parts.length - 1;
+        newCursorRow = newCursorRow + parts.length - 1;
+        newCursorCol = cpLen(lastPartOriginal);
+      } else {
+        newLines[newCursorRow] = before + parts[0] + after;
+        newCursorCol = cpLen(before) + cpLen(parts[0]);
+      }
+
+            const { newInfo: newExpandedPaste, isDetached } = shiftExpandedRegions(
+        nextState.expandedPaste,
+        nextState.cursorRow,
+        lineDelta,
+      );
+
+      if (isDetached && newExpandedPaste === null && nextState.expandedPaste) {
+        delete newPastedContent[nextState.expandedPaste.id];
+      }
+
+      return {
+        ...nextState,
+        lines: newLines,
+        cursorRow: newCursorRow,
+        cursorCol: newCursorCol,
+        preferredCol: null,
+        pastedContent: newPastedContent,
+        expandedPaste: newExpandedPaste,
+      };
+    }
+
+    case 'add_pasted_content': {
+      const { id, text } = action.payload;
+      return {
+        ...state,
+        pastedContent: {
+          ...state.pastedContent,
+          [id]: text,
+        },
+      };
+    }
+
+    case 'backspace': {
+      const stateWithUndo = pushUndoLocal(state);
+      const currentState = detachExpandedPaste(stateWithUndo);
+      const { cursorRow, cursorCol, lines, transformationsByLine } =
+        currentState;
+
+      // Early return if at start of buffer
+      if (cursorCol === 0 && cursorRow === 0) return currentState;
+
+      // Check if cursor is at end of an atomic placeholder
+      const transformations = transformationsByLine[cursorRow] ?? [];
+      const placeholder = findAtomicPlaceholderForBackspace(
+        lines[cursorRow],
+        cursorCol,
+        transformations,
+      );
+
+      if (placeholder) {
+        const nextState = currentState;
+        const newLines = [...nextState.lines];
+        newLines[cursorRow] =
+          cpSlice(newLines[cursorRow], 0, placeholder.start) +
+          cpSlice(newLines[cursorRow], placeholder.end);
+
+        // Recalculate transformations for the modified line
+        const newTransformations = [...nextState.transformationsByLine];
+        newTransformations[cursorRow] = calculateTransformationsForLine(
+          newLines[cursorRow],
+        );
+
+        // Clean up pastedContent if this was a paste placeholder
+        let newPastedContent = nextState.pastedContent;
+        if (placeholder.type === 'paste' && placeholder.id) {
+          const { [placeholder.id]: _, ...remaining } = nextState.pastedContent;
+          newPastedContent = remaining;
+        }
+
+        return {
+          ...nextState,
+          lines: newLines,
+          cursorCol: placeholder.start,
+          preferredCol: null,
+          transformationsByLine: newTransformations,
+          pastedContent: newPastedContent,
+        };
+      }
+
+      // Standard backspace logic
+      const nextState = currentState;
+      const newLines = [...nextState.lines];
+      let newCursorRow = nextState.cursorRow;
+      let newCursorCol = nextState.cursorCol;
+
+      const currentLine = (r: number) => newLines[r] ?? '';
+
+      let lineDelta = 0;
+      if (newCursorCol > 0) {
+        const lineContent = currentLine(newCursorRow);
+        newLines[newCursorRow] =
+          cpSlice(lineContent, 0, newCursorCol - 1) +
+          cpSlice(lineContent, newCursorCol);
+        newCursorCol--;
+      } else if (newCursorRow > 0) {
+        const prevLineContent = currentLine(newCursorRow - 1);
+        const currentLineContentVal = currentLine(newCursorRow);
+        const newCol = cpLen(prevLineContent);
+        newLines[newCursorRow - 1] = prevLineContent + currentLineContentVal;
+        newLines.splice(newCursorRow, 1);
+        lineDelta = -1;
+        newCursorRow--;
+        newCursorCol = newCol;
+      }
+
+      const { newInfo: newExpandedPaste, isDetached } = shiftExpandedRegions(
+        nextState.expandedPaste,
+        nextState.cursorRow + lineDelta, // shift based on the line that was removed
+        lineDelta,
+        nextState.cursorRow,
+      );
+
+      const newPastedContent = { ...nextState.pastedContent };
+      if (isDetached && nextState.expandedPaste) {
+        delete newPastedContent[nextState.expandedPaste.id];
+      }
+
+      return {
+        ...nextState,
+        lines: newLines,
+        cursorRow: newCursorRow,
+        cursorCol: newCursorCol,
+        preferredCol: null,
+        pastedContent: newPastedContent,
+        expandedPaste: newExpandedPaste,
+      };
+    }
+
+    case 'set_viewport': {
+      const { width, height } = action.payload;
+      if (width === state.viewportWidth && height === state.viewportHeight) {
+        return state;
+      }
+      return {
+        ...state,
+        viewportWidth: width,
+        viewportHeight: height,
+      };
+    }
+
+    case 'move': {
+      const { dir } = action.payload;
+      const { cursorRow, cursorCol, lines, visualLayout, preferredCol } = state;
+
+      // Visual movements
+      if (
+        dir === 'left' ||
+        dir === 'right' ||
+        dir === 'up' ||
+        dir === 'down' ||
+        dir === 'home' ||
+        dir === 'end'
+      ) {
+        const visualCursor = calculateVisualCursorFromLayout(visualLayout, [
+          cursorRow,
+          cursorCol,
+        ]);
+        const { visualLines, visualToLogicalMap } = visualLayout;
+
+        let newVisualRow = visualCursor[0];
+        let newVisualCol = visualCursor[1];
+        let newPreferredCol = preferredCol;
+
+        const currentVisLineLen = cpLen(visualLines[newVisualRow] ?? '');
+
+        switch (dir) {
+          case 'left':
+            newPreferredCol = null;
+            if (newVisualCol > 0) {
+              newVisualCol--;
+            } else if (newVisualRow > 0) {
+              newVisualRow--;
+              newVisualCol = cpLen(visualLines[newVisualRow] ?? '');
+            }
+            break;
+          case 'right':
+            newPreferredCol = null;
+            if (newVisualCol < currentVisLineLen) {
+              newVisualCol++;
+            } else if (newVisualRow < visualLines.length - 1) {
+              newVisualRow++;
+              newVisualCol = 0;
+            }
+            break;
+          case 'up':
+            if (newVisualRow > 0) {
+              if (newPreferredCol === null) newPreferredCol = newVisualCol;
+              newVisualRow--;
+              newVisualCol = clamp(
+                newPreferredCol,
+                0,
+                cpLen(visualLines[newVisualRow] ?? ''),
+              );
+            }
+            break;
+          case 'down':
+            if (newVisualRow < visualLines.length - 1) {
+              if (newPreferredCol === null) newPreferredCol = newVisualCol;
+              newVisualRow++;
+              newVisualCol = clamp(
+                newPreferredCol,
+                0,
+                cpLen(visualLines[newVisualRow] ?? ''),
+              );
+            }
+            break;
+          case 'home':
+            newPreferredCol = null;
+            newVisualCol = 0;
+            break;
+          case 'end':
+            newPreferredCol = null;
+            newVisualCol = currentVisLineLen;
+            break;
+          default: {
+            const exhaustiveCheck: never = dir;
+            debugLogger.error(
+              `Unknown visual movement direction: ${exhaustiveCheck}`,
+            );
+            return state;
+          }
+        }
+
+        if (visualToLogicalMap[newVisualRow]) {
+          const [logRow, logicalStartCol] = visualToLogicalMap[newVisualRow];
+          const transformedToLogicalMap =
+            visualLayout.transformedToLogicalMaps?.[logRow] ?? [];
+          let transformedStartCol = 0;
+          while (
+            transformedStartCol < transformedToLogicalMap.length &&
+            transformedToLogicalMap[transformedStartCol] < logicalStartCol
+          ) {
+            transformedStartCol++;
+          }
+          const clampedTransformedCol = Math.min(
+            transformedStartCol + newVisualCol,
+            Math.max(0, transformedToLogicalMap.length - 1),
+          );
+          const newLogicalCol =
+            transformedToLogicalMap[clampedTransformedCol] ??
+            cpLen(lines[logRow] ?? '');
+          return {
+            ...state,
+            cursorRow: logRow,
+            cursorCol: newLogicalCol,
+            preferredCol: newPreferredCol,
+          };
+        }
+        return state;
+      }
+
+      // Logical movements
+      switch (dir) {
+        case 'wordLeft': {
+          if (cursorCol === 0 && cursorRow === 0) return state;
+
+          let newCursorRow = cursorRow;
+          let newCursorCol = cursorCol;
+
+          if (cursorCol === 0) {
+            newCursorRow--;
+            newCursorCol = cpLen(lines[newCursorRow] ?? '');
+          } else {
+            const lineContent = lines[cursorRow];
+            newCursorCol = findPrevWordBoundary(lineContent, cursorCol);
+          }
+          return {
+            ...state,
+            cursorRow: newCursorRow,
+            cursorCol: newCursorCol,
+            preferredCol: null,
+          };
+        }
+        case 'wordRight': {
+          const lineContent = lines[cursorRow] ?? '';
+          if (
+            cursorRow === lines.length - 1 &&
+            cursorCol === cpLen(lineContent)
+          ) {
+            return state;
+          }
+
+          let newCursorRow = cursorRow;
+          let newCursorCol = cursorCol;
+          const lineLen = cpLen(lineContent);
+
+          if (cursorCol >= lineLen) {
+            newCursorRow++;
+            newCursorCol = 0;
+          } else {
+            newCursorCol = findNextWordBoundary(lineContent, cursorCol);
+          }
+          return {
+            ...state,
+            cursorRow: newCursorRow,
+            cursorCol: newCursorCol,
+            preferredCol: null,
+          };
+        }
+        default:
+          return state;
+      }
+    }
+
+    case 'set_cursor': {
+      return {
+        ...state,
+        ...action.payload,
+      };
+    }
+
+    case 'delete': {
+      const stateWithUndo = pushUndoLocal(state);
+      const currentState = detachExpandedPaste(stateWithUndo);
+      const { cursorRow, cursorCol, lines, transformationsByLine } =
+        currentState;
+
+      // Check if cursor is at start of an atomic placeholder
+      const transformations = transformationsByLine[cursorRow] ?? [];
+      const placeholder = findAtomicPlaceholderForDelete(
+        lines[cursorRow],
+        cursorCol,
+        transformations,
+      );
+
+      if (placeholder) {
+        const nextState = currentState;
+        const newLines = [...nextState.lines];
+        newLines[cursorRow] =
+          cpSlice(newLines[cursorRow], 0, placeholder.start) +
+          cpSlice(newLines[cursorRow], placeholder.end);
+
+        // Recalculate transformations for the modified line
+        const newTransformations = [...nextState.transformationsByLine];
+        newTransformations[cursorRow] = calculateTransformationsForLine(
+          newLines[cursorRow],
+        );
+
+        // Clean up pastedContent if this was a paste placeholder
+        let newPastedContent = nextState.pastedContent;
+        if (placeholder.type === 'paste' && placeholder.id) {
+          const { [placeholder.id]: _, ...remaining } = nextState.pastedContent;
+          newPastedContent = remaining;
+        }
+
+        return {
+          ...nextState,
+          lines: newLines,
+          // cursorCol stays the same
+          preferredCol: null,
+          transformationsByLine: newTransformations,
+          pastedContent: newPastedContent,
+        };
+      }
+
+      // Standard delete logic
+      const lineContent = currentLine(cursorRow);
+      let lineDelta = 0;
+      const nextState = currentState;
+      const newLines = [...nextState.lines];
+
+      if (cursorCol < currentLineLen(cursorRow)) {
+        newLines[cursorRow] =
+          cpSlice(lineContent, 0, cursorCol) +
+          cpSlice(lineContent, cursorCol + 1);
+      } else if (cursorRow < lines.length - 1) {
+        const nextLineContent = currentLine(cursorRow + 1);
+        newLines[cursorRow] = lineContent + nextLineContent;
+        newLines.splice(cursorRow + 1, 1);
+        lineDelta = -1;
+      } else {
+        return currentState;
+      }
+
+      const { newInfo: newExpandedPaste, isDetached } = shiftExpandedRegions(
+        nextState.expandedPaste,
+        nextState.cursorRow,
+        lineDelta,
+        nextState.cursorRow + (lineDelta < 0 ? 1 : 0),
+      );
+
+      const newPastedContent = { ...nextState.pastedContent };
+      if (isDetached && nextState.expandedPaste) {
+        delete newPastedContent[nextState.expandedPaste.id];
+      }
+
+      return {
+        ...nextState,
+        lines: newLines,
+        preferredCol: null,
+        pastedContent: newPastedContent,
+        expandedPaste: newExpandedPaste,
+      };
+    }
+
+    case 'delete_word_left': {
+      const stateWithUndo = pushUndoLocal(state);
+      const currentState = detachExpandedPaste(stateWithUndo);
+      const { cursorRow, cursorCol } = currentState;
+      if (cursorCol === 0 && cursorRow === 0) return currentState;
+
+      const nextState = currentState;
+      const newLines = [...nextState.lines];
+      let newCursorRow = cursorRow;
+      let newCursorCol = cursorCol;
+
+      if (newCursorCol > 0) {
+        const lineContent = currentLine(newCursorRow);
+        const prevWordStart = findPrevWordStartInLine(
+          lineContent,
+          newCursorCol,
+        );
+        const start = prevWordStart === null ? 0 : prevWordStart;
+        newLines[newCursorRow] =
+          cpSlice(lineContent, 0, start) + cpSlice(lineContent, newCursorCol);
+        newCursorCol = start;
+      } else {
+        // Act as a backspace
+        const prevLineContent = currentLine(cursorRow - 1);
+        const currentLineContentVal = currentLine(cursorRow);
+        const newCol = cpLen(prevLineContent);
+        newLines[cursorRow - 1] = prevLineContent + currentLineContentVal;
+        newLines.splice(cursorRow, 1);
+        newCursorRow--;
+        newCursorCol = newCol;
+      }
+
+      return {
+        ...nextState,
+        lines: newLines,
+        cursorRow: newCursorRow,
+        cursorCol: newCursorCol,
+        preferredCol: null,
+      };
+    }
+
+    case 'delete_word_right': {
+      const stateWithUndo = pushUndoLocal(state);
+      const currentState = detachExpandedPaste(stateWithUndo);
+      const { cursorRow, cursorCol, lines } = currentState;
+      const lineContent = currentLine(cursorRow);
+      const lineLen = cpLen(lineContent);
+
+      if (cursorCol >= lineLen && cursorRow === lines.length - 1) {
+        return currentState;
+      }
+
+      const nextState = currentState;
+      const newLines = [...nextState.lines];
+
+      if (cursorCol >= lineLen) {
+        // Act as a delete, joining with the next line
+        const nextLineContent = currentLine(cursorRow + 1);
+        newLines[cursorRow] = lineContent + nextLineContent;
+        newLines.splice(cursorRow + 1, 1);
+      } else {
+        const nextWordStart = findNextWordStartInLine(lineContent, cursorCol);
+        const end = nextWordStart === null ? lineLen : nextWordStart;
+        newLines[cursorRow] =
+          cpSlice(lineContent, 0, cursorCol) + cpSlice(lineContent, end);
+      }
+
+      return {
+        ...nextState,
+        lines: newLines,
+        preferredCol: null,
+      };
+    }
+
+    case 'kill_line_right': {
+      const stateWithUndo = pushUndoLocal(state);
+      const currentState = detachExpandedPaste(stateWithUndo);
+      const { cursorRow, cursorCol, lines } = currentState;
+      const lineContent = currentLine(cursorRow);
+      if (cursorCol < currentLineLen(cursorRow)) {
+        const nextState = currentState;
+        const newLines = [...nextState.lines];
+        newLines[cursorRow] = cpSlice(lineContent, 0, cursorCol);
+        return {
+          ...nextState,
+          lines: newLines,
+        };
+      } else if (cursorRow < lines.length - 1) {
+        // Act as a delete
+        const nextState = currentState;
+        const nextLineContent = currentLine(cursorRow + 1);
+        const newLines = [...nextState.lines];
+        newLines[cursorRow] = lineContent + nextLineContent;
+        newLines.splice(cursorRow + 1, 1);
+        return {
+          ...nextState,
+          lines: newLines,
+          preferredCol: null,
+        };
+      }
+      return currentState;
+    }
+
+    case 'kill_line_left': {
+      const stateWithUndo = pushUndoLocal(state);
+      const currentState = detachExpandedPaste(stateWithUndo);
+      const { cursorRow, cursorCol } = currentState;
+      if (cursorCol > 0) {
+        const nextState = currentState;
+        const lineContent = currentLine(cursorRow);
+        const newLines = [...nextState.lines];
+        newLines[cursorRow] = cpSlice(lineContent, cursorCol);
+        return {
+          ...nextState,
+          lines: newLines,
+          cursorCol: 0,
+          preferredCol: null,
+        };
+      }
+      return currentState;
+    }
+
+    case 'undo': {
+      const stateToRestore = state.undoStack[state.undoStack.length - 1];
+      if (!stateToRestore) return state;
+
+      const currentSnapshot: UndoHistoryEntry = {
+        lines: [...state.lines],
+        cursorRow: state.cursorRow,
+        cursorCol: state.cursorCol,
+        pastedContent: { ...state.pastedContent },
+        expandedPaste: state.expandedPaste ? { ...state.expandedPaste } : null,
+      };
+      return {
+        ...state,
+        ...stateToRestore,
+        undoStack: state.undoStack.slice(0, -1),
+        redoStack: [...state.redoStack, currentSnapshot],
+      };
+    }
+
+    case 'redo': {
+      const stateToRestore = state.redoStack[state.redoStack.length - 1];
+      if (!stateToRestore) return state;
+
+      const currentSnapshot: UndoHistoryEntry = {
+        lines: [...state.lines],
+        cursorRow: state.cursorRow,
+        cursorCol: state.cursorCol,
+        pastedContent: { ...state.pastedContent },
+        expandedPaste: state.expandedPaste ? { ...state.expandedPaste } : null,
+      };
+      return {
+        ...state,
+        ...stateToRestore,
+        redoStack: state.redoStack.slice(0, -1),
+        undoStack: [...state.undoStack, currentSnapshot],
+      };
+    }
+
+    case 'replace_range': {
+      const { startRow, startCol, endRow, endCol, text } = action.payload;
+      const nextState = pushUndoLocal(state);
+      const newState = replaceRangeInternal(
+        nextState,
+        startRow,
+        startCol,
+        endRow,
+        endCol,
+        text,
+      );
+
+      const oldLineCount = endRow - startRow + 1;
+      const newLineCount =
+        newState.lines.length - (nextState.lines.length - oldLineCount);
+      const lineDelta = newLineCount - oldLineCount;
+
+      const { newInfo: newExpandedPaste, isDetached } = shiftExpandedRegions(
+        nextState.expandedPaste,
+        startRow,
+        lineDelta,
+        endRow,
+      );
+
+      const newPastedContent = { ...newState.pastedContent };
+      if (isDetached && nextState.expandedPaste) {
+        delete newPastedContent[nextState.expandedPaste.id];
+      }
+
+      return {
+        ...newState,
+        pastedContent: newPastedContent,
+        expandedPaste: newExpandedPaste,
+      };
+    }
+
+    case 'move_to_offset': {
+      const { offset } = action.payload;
+      const [newRow, newCol] = offsetToLogicalPos(
+        state.lines.join('\n'),
+        offset,
+      );
+      return {
+        ...state,
+        cursorRow: newRow,
+        cursorCol: newCol,
+        preferredCol: null,
+      };
+    }
+
+    case 'create_undo_snapshot': {
+      return pushUndoLocal(state);
+    }
+
+    // Vim-specific operations
+    case 'vim_delete_word_forward':
+    case 'vim_delete_word_backward':
+    case 'vim_delete_word_end':
+    case 'vim_delete_big_word_forward':
+    case 'vim_delete_big_word_backward':
+    case 'vim_delete_big_word_end':
+    case 'vim_change_word_forward':
+    case 'vim_change_word_backward':
+    case 'vim_change_word_end':
+    case 'vim_change_big_word_forward':
+    case 'vim_change_big_word_backward':
+    case 'vim_change_big_word_end':
+    case 'vim_delete_line':
+    case 'vim_change_line':
+    case 'vim_delete_to_end_of_line':
+    case 'vim_change_to_end_of_line':
+    case 'vim_change_movement':
+    case 'vim_move_left':
+    case 'vim_move_right':
+    case 'vim_move_up':
+    case 'vim_move_down':
+    case 'vim_move_word_forward':
+    case 'vim_move_word_backward':
+    case 'vim_move_word_end':
+    case 'vim_move_bi
     
