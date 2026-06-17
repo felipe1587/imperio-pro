@@ -1580,3 +1580,595 @@ Logging in with Google... Restarting Gemini CLI to continue.
       return false;
     },
     [
+            constrainHeight,
+      setConstrainHeight,
+      setShowErrorDetails,
+      config,
+      ideContextState,
+      setCtrlCPressCount,
+      setCtrlDPressCount,
+      handleSlashCommand,
+      cancelOngoingRequest,
+      activePtyId,
+      embeddedShellFocused,
+      settings.merged.general.debugKeystrokeLogging,
+      refreshStatic,
+      setCopyModeEnabled,
+      copyModeEnabled,
+      isAlternateBuffer,
+      backgroundCurrentShell,
+      toggleBackgroundShell,
+      backgroundShells,
+      isBackgroundShellVisible,
+      setIsBackgroundShellListOpen,
+      lastOutputTimeRef,
+      tabFocusTimeoutRef,
+      handleWarning,
+    ],
+  );
+
+  useKeypress(handleGlobalKeypress, { isActive: true, priority: true });
+
+  useEffect(() => {
+    // Respect hideWindowTitle settings
+    if (settings.merged.ui.hideWindowTitle) return;
+
+    const paddedTitle = computeTerminalTitle({
+      streamingState,
+      thoughtSubject: thought?.subject,
+      isConfirming:
+        !!commandConfirmationRequest || shouldShowActionRequiredTitle,
+      isSilentWorking: shouldShowSilentWorkingTitle,
+      folderName: basename(config.getTargetDir()),
+      showThoughts: !!settings.merged.ui.showStatusInTitle,
+      useDynamicTitle: settings.merged.ui.dynamicWindowTitle,
+    });
+
+    // Only update the title if it's different from the last value we set
+    if (lastTitleRef.current !== paddedTitle) {
+      lastTitleRef.current = paddedTitle;
+      stdout.write(`\x1b]0;${paddedTitle}\x07`);
+    }
+    // Note: We don't need to reset the window title on exit because Gemini CLI is already doing that elsewhere
+  }, [
+    streamingState,
+    thought,
+    commandConfirmationRequest,
+    shouldShowActionRequiredTitle,
+    shouldShowSilentWorkingTitle,
+    settings.merged.ui.showStatusInTitle,
+    settings.merged.ui.dynamicWindowTitle,
+    settings.merged.ui.hideWindowTitle,
+    config,
+    stdout,
+  ]);
+
+  useEffect(() => {
+    const handleUserFeedback = (payload: UserFeedbackPayload) => {
+      let type: MessageType;
+      switch (payload.severity) {
+        case 'error':
+          type = MessageType.ERROR;
+          break;
+        case 'warning':
+          type = MessageType.WARNING;
+          break;
+        case 'info':
+          type = MessageType.INFO;
+          break;
+        default:
+          throw new Error(
+            `Unexpected severity for user feedback: ${payload.severity}`,
+          );
+      }
+
+      historyManager.addItem(
+        {
+          type,
+          text: payload.message,
+        },
+        Date.now(),
+      );
+
+      // If there is an attached error object, log it to the debug drawer.
+      if (payload.error) {
+        debugLogger.warn(
+          `[Feedback Details for "${payload.message}"]`,
+          payload.error,
+        );
+      }
+    };
+
+    coreEvents.on(CoreEvent.UserFeedback, handleUserFeedback);
+
+    // Flush any messages that happened during startup before this component
+    // mounted.
+    coreEvents.drainBacklogs();
+
+    return () => {
+      coreEvents.off(CoreEvent.UserFeedback, handleUserFeedback);
+    };
+  }, [historyManager]);
+
+  const filteredConsoleMessages = useMemo(() => {
+    if (config.getDebugMode()) {
+      return consoleMessages;
+    }
+    return consoleMessages.filter((msg) => msg.type !== 'debug');
+  }, [consoleMessages, config]);
+
+  // Computed values
+  const errorCount = useMemo(
+    () =>
+      filteredConsoleMessages
+        .filter((msg) => msg.type === 'error')
+        .reduce((total, msg) => total + msg.count, 0),
+    [filteredConsoleMessages],
+  );
+
+  const nightly = props.version.includes('nightly');
+
+  const dialogsVisible =
+    shouldShowIdePrompt ||
+    isFolderTrustDialogOpen ||
+    adminSettingsChanged ||
+    !!commandConfirmationRequest ||
+    !!authConsentRequest ||
+    !!customDialog ||
+    confirmUpdateExtensionRequests.length > 0 ||
+    !!loopDetectionConfirmationRequest ||
+    isThemeDialogOpen ||
+    isSettingsDialogOpen ||
+    isModelDialogOpen ||
+    isAgentConfigDialogOpen ||
+    isPermissionsDialogOpen ||
+    isAuthenticating ||
+    isAuthDialogOpen ||
+    isEditorDialogOpen ||
+    showPrivacyNotice ||
+    showIdeRestartPrompt ||
+    !!proQuotaRequest ||
+    !!validationRequest ||
+    isSessionBrowserOpen ||
+    authState === AuthState.AwaitingApiKeyInput ||
+    !!newAgents;
+
+  const pendingHistoryItems = useMemo(
+    () => [...pendingSlashCommandHistoryItems, ...pendingGeminiHistoryItems],
+    [pendingSlashCommandHistoryItems, pendingGeminiHistoryItems],
+  );
+
+  const allToolCalls = useMemo(
+    () =>
+      pendingHistoryItems
+        .filter(
+          (item): item is HistoryItemToolGroup => item.type === 'tool_group',
+        )
+        .flatMap((item) => item.tools),
+    [pendingHistoryItems],
+  );
+
+  const [geminiMdFileCount, setGeminiMdFileCount] = useState<number>(
+    config.getGeminiMdFileCount(),
+  );
+  useEffect(() => {
+    const handleMemoryChanged = (result: MemoryChangedPayload) => {
+      setGeminiMdFileCount(result.fileCount);
+    };
+    coreEvents.on(CoreEvent.MemoryChanged, handleMemoryChanged);
+    return () => {
+      coreEvents.off(CoreEvent.MemoryChanged, handleMemoryChanged);
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchBannerTexts = async () => {
+      const [defaultBanner, warningBanner] = await Promise.all([
+        // TODO: temporarily disabling the banner, it will be re-added.
+        '',
+        config.getBannerTextCapacityIssues(),
+      ]);
+
+      if (isMounted) {
+        setDefaultBannerText(defaultBanner);
+        setWarningBannerText(warningBanner);
+        setBannerVisible(true);
+      }
+    };
+    // eslint-disable-next-line @typescript-eslint/no-floating-promises
+    fetchBannerTexts();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [config, refreshStatic]);
+
+  const uiState: UIState = useMemo(
+    () => ({
+      history: historyManager.history,
+      historyManager,
+      isThemeDialogOpen,
+      themeError,
+      isAuthenticating,
+      isConfigInitialized,
+      authError,
+      isAuthDialogOpen,
+      isAwaitingApiKeyInput: authState === AuthState.AwaitingApiKeyInput,
+      apiKeyDefaultValue,
+      editorError,
+      isEditorDialogOpen,
+      showPrivacyNotice,
+      corgiMode,
+      debugMessage,
+      quittingMessages,
+      isSettingsDialogOpen,
+      isSessionBrowserOpen,
+      isModelDialogOpen,
+      isAgentConfigDialogOpen,
+      selectedAgentName,
+      selectedAgentDisplayName,
+      selectedAgentDefinition,
+      isPermissionsDialogOpen,
+      permissionsDialogProps,
+      slashCommands,
+      pendingSlashCommandHistoryItems,
+      commandContext,
+      commandConfirmationRequest,
+      authConsentRequest,
+      confirmUpdateExtensionRequests,
+      loopDetectionConfirmationRequest,
+      geminiMdFileCount,
+      streamingState,
+      initError,
+      pendingGeminiHistoryItems,
+      thought,
+      shellModeActive,
+      userMessages: inputHistory,
+      buffer,
+      inputWidth,
+      suggestionsWidth,
+      isInputActive,
+      isResuming,
+      shouldShowIdePrompt,
+      isFolderTrustDialogOpen: isFolderTrustDialogOpen ?? false,
+      isTrustedFolder,
+      constrainHeight,
+      showErrorDetails,
+      showFullTodos,
+      filteredConsoleMessages,
+      ideContextState,
+      renderMarkdown,
+      ctrlCPressedOnce: ctrlCPressCount >= 1,
+      ctrlDPressedOnce: ctrlDPressCount >= 1,
+      showEscapePrompt,
+      shortcutsHelpVisible,
+      isFocused,
+      elapsedTime,
+      currentLoadingPhrase,
+      historyRemountKey,
+      activeHooks,
+      messageQueue,
+      queueErrorMessage,
+      showApprovalModeIndicator,
+      currentModel,
+      userTier,
+      proQuotaRequest,
+      validationRequest,
+      contextFileNames,
+      errorCount,
+      availableTerminalHeight,
+      mainAreaWidth,
+      staticAreaMaxItemHeight,
+      staticExtraHeight,
+      dialogsVisible,
+      pendingHistoryItems,
+      nightly,
+      branchName,
+      sessionStats,
+      terminalWidth,
+      terminalHeight,
+      mainControlsRef,
+      rootUiRef,
+      currentIDE,
+      updateInfo,
+      showIdeRestartPrompt,
+      ideTrustRestartReason,
+      isRestarting,
+      extensionsUpdateState,
+      activePtyId,
+      backgroundShellCount,
+      isBackgroundShellVisible,
+      embeddedShellFocused,
+      showDebugProfiler,
+      customDialog,
+      copyModeEnabled,
+      warningMessage,
+      bannerData,
+      bannerVisible,
+      terminalBackgroundColor: config.getTerminalBackground(),
+      settingsNonce,
+      backgroundShells,
+      activeBackgroundShellPid,
+      backgroundShellHeight,
+      isBackgroundShellListOpen,
+      adminSettingsChanged,
+      newAgents,
+    }),
+    [
+      isThemeDialogOpen,
+      themeError,
+      isAuthenticating,
+      isConfigInitialized,
+      authError,
+      isAuthDialogOpen,
+      editorError,
+      isEditorDialogOpen,
+      showPrivacyNotice,
+      corgiMode,
+      debugMessage,
+      quittingMessages,
+      isSettingsDialogOpen,
+      isSessionBrowserOpen,
+      isModelDialogOpen,
+      isAgentConfigDialogOpen,
+      selectedAgentName,
+      selectedAgentDisplayName,
+      selectedAgentDefinition,
+      isPermissionsDialogOpen,
+      permissionsDialogProps,
+      slashCommands,
+      pendingSlashCommandHistoryItems,
+      commandContext,
+      commandConfirmationRequest,
+      authConsentRequest,
+      confirmUpdateExtensionRequests,
+      loopDetectionConfirmationRequest,
+      geminiMdFileCount,
+      streamingState,
+      initError,
+      pendingGeminiHistoryItems,
+      thought,
+      shellModeActive,
+      inputHistory,
+      buffer,
+      inputWidth,
+      suggestionsWidth,
+      isInputActive,
+      isResuming,
+      shouldShowIdePrompt,
+      isFolderTrustDialogOpen,
+      isTrustedFolder,
+      constrainHeight,
+      showErrorDetails,
+      showFullTodos,
+      filteredConsoleMessages,
+      ideContextState,
+      renderMarkdown,
+      ctrlCPressCount,
+      ctrlDPressCount,
+      showEscapePrompt,
+      shortcutsHelpVisible,
+      isFocused,
+      elapsedTime,
+      currentLoadingPhrase,
+      historyRemountKey,
+      activeHooks,
+      messageQueue,
+      queueErrorMessage,
+      showApprovalModeIndicator,
+      userTier,
+      proQuotaRequest,
+      validationRequest,
+      contextFileNames,
+      errorCount,
+      availableTerminalHeight,
+      mainAreaWidth,
+      staticAreaMaxItemHeight,
+      staticExtraHeight,
+      dialogsVisible,
+      pendingHistoryItems,
+      nightly,
+      branchName,
+      sessionStats,
+      terminalWidth,
+      terminalHeight,
+      mainControlsRef,
+      rootUiRef,
+      currentIDE,
+      updateInfo,
+      showIdeRestartPrompt,
+      ideTrustRestartReason,
+      isRestarting,
+      currentModel,
+      extensionsUpdateState,
+      activePtyId,
+      backgroundShellCount,
+      isBackgroundShellVisible,
+      historyManager,
+      embeddedShellFocused,
+      showDebugProfiler,
+      customDialog,
+      apiKeyDefaultValue,
+      authState,
+      copyModeEnabled,
+      warningMessage,
+      bannerData,
+      bannerVisible,
+      config,
+      settingsNonce,
+      backgroundShellHeight,
+      isBackgroundShellListOpen,
+      activeBackgroundShellPid,
+      backgroundShells,
+      adminSettingsChanged,
+      newAgents,
+    ],
+  );
+
+  const exitPrivacyNotice = useCallback(
+    () => setShowPrivacyNotice(false),
+    [setShowPrivacyNotice],
+  );
+
+  const uiActions: UIActions = useMemo(
+    () => ({
+      handleThemeSelect,
+      closeThemeDialog,
+      handleThemeHighlight,
+      handleAuthSelect,
+      setAuthState,
+      onAuthError,
+      handleEditorSelect,
+      exitEditorDialog,
+      exitPrivacyNotice,
+      closeSettingsDialog,
+      closeModelDialog,
+      openAgentConfigDialog,
+      closeAgentConfigDialog,
+      openPermissionsDialog,
+      closePermissionsDialog,
+      setShellModeActive,
+      vimHandleInput,
+      handleIdePromptComplete,
+      handleFolderTrustSelect,
+      setConstrainHeight,
+      onEscapePromptChange: handleEscapePromptChange,
+      refreshStatic,
+      handleFinalSubmit,
+      handleClearScreen,
+      handleProQuotaChoice,
+      handleValidationChoice,
+      openSessionBrowser,
+      closeSessionBrowser,
+      handleResumeSession,
+      handleDeleteSession,
+      setQueueErrorMessage,
+      popAllMessages,
+      handleApiKeySubmit,
+      handleApiKeyCancel,
+      setBannerVisible,
+      setShortcutsHelpVisible,
+      handleWarning,
+      setEmbeddedShellFocused,
+      dismissBackgroundShell,
+      setActiveBackgroundShellPid,
+      setIsBackgroundShellListOpen,
+      setAuthContext,
+      handleRestart: async () => {
+        if (process.send) {
+          const remoteSettings = config.getRemoteAdminSettings();
+          if (remoteSettings) {
+            process.send({
+              type: 'admin-settings-update',
+              settings: remoteSettings,
+            });
+          }
+        }
+        await runExitCleanup();
+        process.exit(RELAUNCH_EXIT_CODE);
+      },
+      handleNewAgentsSelect: async (choice: NewAgentsChoice) => {
+        if (newAgents && choice === NewAgentsChoice.ACKNOWLEDGE) {
+          const registry = config.getAgentRegistry();
+          try {
+            await Promise.all(
+              newAgents.map((agent) => registry.acknowledgeAgent(agent)),
+            );
+          } catch (error) {
+            debugLogger.error('Failed to acknowledge agents:', error);
+            historyManager.addItem(
+              {
+                type: MessageType.ERROR,
+                text: `Failed to acknowledge agents: ${getErrorMessage(error)}`,
+              },
+              Date.now(),
+            );
+          }
+        }
+        setNewAgents(null);
+      },
+    }),
+    [
+      handleThemeSelect,
+      closeThemeDialog,
+      handleThemeHighlight,
+      handleAuthSelect,
+      setAuthState,
+      onAuthError,
+      handleEditorSelect,
+      exitEditorDialog,
+      exitPrivacyNotice,
+      closeSettingsDialog,
+      closeModelDialog,
+      openAgentConfigDialog,
+      closeAgentConfigDialog,
+      openPermissionsDialog,
+      closePermissionsDialog,
+      setShellModeActive,
+      vimHandleInput,
+      handleIdePromptComplete,
+      handleFolderTrustSelect,
+      setConstrainHeight,
+      handleEscapePromptChange,
+      refreshStatic,
+      handleFinalSubmit,
+      handleClearScreen,
+      handleProQuotaChoice,
+      handleValidationChoice,
+      openSessionBrowser,
+      closeSessionBrowser,
+      handleResumeSession,
+      handleDeleteSession,
+      setQueueErrorMessage,
+      popAllMessages,
+      handleApiKeySubmit,
+      handleApiKeyCancel,
+      setBannerVisible,
+      setShortcutsHelpVisible,
+      handleWarning,
+      setEmbeddedShellFocused,
+      dismissBackgroundShell,
+      setActiveBackgroundShellPid,
+      setIsBackgroundShellListOpen,
+      setAuthContext,
+      newAgents,
+      config,
+      historyManager,
+    ],
+  );
+
+  if (authState === AuthState.AwaitingGoogleLoginRestart) {
+    return (
+      <LoginWithGoogleRestartDialog
+        onDismiss={() => {
+          setAuthContext({});
+          setAuthState(AuthState.Updating);
+        }}
+        config={config}
+      />
+    );
+  }
+
+  return (
+    <UIStateContext.Provider value={uiState}>
+      <UIActionsContext.Provider value={uiActions}>
+        <ConfigContext.Provider value={config}>
+          <AppContext.Provider
+            value={{
+              version: props.version,
+              startupWarnings: props.startupWarnings || [],
+            }}
+          >
+            <ToolActionsProvider config={config} toolCalls={allToolCalls}>
+              <ShellFocusContext.Provider value={isFocused}>
+                <App />
+              </ShellFocusContext.Provider>
+            </ToolActionsProvider>
+          </AppContext.Provider>
+        </ConfigContext.Provider>
+      </UIActionsContext.Provider>
+    </UIStateContext.Provider>
+  );
+};
