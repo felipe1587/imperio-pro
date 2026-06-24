@@ -1,2 +1,0 @@
-curl -L "URL_DA_IMAGEM" -o assets/icone.png
-git add assets/icone.png && git commit -m "fix: add full icon" && git push
