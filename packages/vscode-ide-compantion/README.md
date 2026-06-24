@@ -1,4 +1,4 @@
-⚡ Império PRO Companion
+# ⚡ Império PRO Companion
 
 The Império PRO Companion extension integrates directly with Império PRO CLI, providing seamless interaction between your editor and the Império PRO AI Engineering Platform.
 
@@ -59,5 +59,5 @@ By installing this extension, you agree to the applicable Terms of Service and P
 
 ---
 
-⚡ Império PRO
+### ⚡ Império PRO
 Enterprise AI Engineering Platform
