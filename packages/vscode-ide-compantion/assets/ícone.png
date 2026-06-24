@@ -1,7 +1,0 @@
-// Para React/Next.js
-<Image 
-  src="/assets/icon.png" 
-  alt="Ícone Império Pro - Raio dourado metalizado com borda dourada em fundo dark charcoal" 
-  width={1024} 
-  height={1024} 
-/>
