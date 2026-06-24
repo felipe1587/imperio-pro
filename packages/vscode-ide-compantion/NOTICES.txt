@@ -1,3 +1,11 @@
+IMPÉRIO PRO
+Copyright (c) 2026 Felipe Pupo
+
+This project contains original work and modifications developed
+for the Império PRO platform.
+
+Licensed under the Apache License 2.0.
+
 This file contains third-party software notices and license terms.
 
 ============================================================
