@@ -1,12 +1,8 @@
-Fechou. Tirei todas as referências do Google, coloquei *Império Pro* e atualizei a descrição da imagem oficial pro modo escuro.
 
-Segue o documento completo atualizado:
-
----
 
 *How to contribute*
 
-*Imagem oficial do projeto:* Raio dourado metalizado 3D com borda premium brilhante sobre fundo dark charcoal sólido `#0D0D0D`. Modo escuro. Formato 1024x1024.
+*Imagem oficial do projeto:* Raio dourado metalizado 3D com borda premium brilhante sobre fundo dark charcoal sólido
 
 We would love to accept your patches and contributions to this project. This document includes:
 
