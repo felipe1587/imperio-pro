@@ -5,11 +5,7 @@
  */
 
 import * as osActual from 'node:os';
-import {
-  FatalConfigError,
-  ideContextStore,
-  AuthType,
-} from '@imperio-pro/core';
+import { FatalConfigError, ideContextStore, AuthType } from '@imperio-pro/core';
 import {
   describe,
   it,
@@ -45,8 +41,7 @@ vi.mock('os', async (importOriginal) => {
 });
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     homedir: () => '/mock/home/user',
@@ -506,7 +501,7 @@ describe('Trusted Folders Caching', () => {
     );
   });
 
-    afterEach(() => {
+  afterEach(() => {
     vi.restoreAllMocks();
   });
 

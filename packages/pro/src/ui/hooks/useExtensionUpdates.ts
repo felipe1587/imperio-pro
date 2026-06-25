@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { debugLogger, type GeminiCLIExtension } from '@imperio-pro/core';
+import { debugLogger, type ImperioProExtension } from '@imperio-pro/core';
 import { getErrorMessage } from '../../utils/errors.js';
 import {
   ExtensionUpdateState,
@@ -122,7 +122,7 @@ export const useExtensionUpdates = (
       });
     }
 
-    function shouldDoUpdate(extension: GeminiCLIExtension): boolean {
+    function shouldDoUpdate(extension: ImperioProExtension): boolean {
       if (scheduledUpdate) {
         if (scheduledUpdate.all) {
           return true;

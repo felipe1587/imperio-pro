@@ -499,7 +499,7 @@ export function loadEnvironment(
   const envFilePath = findEnvFile(workspaceDir);
   const trustResult = isWorkspaceTrustedFn(settings, workspaceDir);
 
-    const isTrusted = trustResult.isTrusted ?? false;
+  const isTrusted = trustResult.isTrusted ?? false;
   // Check settings OR check process.argv directly since this might be called
   // before arguments are fully parsed. This is a best-effort sniffing approach
   // that happens early in the CLI lifecycle. It is designed to detect the
@@ -1005,7 +1005,7 @@ function migrateExperimentalSettings(
     let modified = false;
 
     const migrateExperimental = (
-            oldKey: string,
+      oldKey: string,
       migrateFn: (oldValue: Record<string, unknown>) => void,
     ) => {
       const old = experimentalSettings[oldKey];
@@ -1084,4 +1084,4 @@ function migrateExperimentalSettings(
     }
   }
   return false;
-  }
+}

@@ -63,9 +63,7 @@ vi.mock('node:path', async (importOriginal) => {
 // Mock ReadManyFilesTool
 vi.mock(
   '@imperio-pro/core',
-  async (
-    importOriginal: () => Promise<typeof import('@imperio-pro/core')>,
-  ) => {
+  async (importOriginal: () => Promise<typeof import('@imperio-pro/core')>) => {
     const actual = await importOriginal();
     return {
       ...actual,
@@ -677,7 +675,8 @@ describe('Session', () => {
         value: {
           functionCalls: [{ name: 'test_tool', args: {} }],
         },
-        ]);
+      },
+    ]);
     const stream2 = createMockStream([
       {
         type: StreamEventType.CHUNK,

@@ -91,7 +91,7 @@ import { basename } from 'node:path';
 import { computeTerminalTitle } from '../utils/windowTitle.js';
 import { useTextBuffer } from './components/shared/text-buffer.js';
 import { useLogger } from './hooks/useLogger.js';
-import { useImperio PROStream } from './hooks/useImperio PROStream.js';
+import { useImperioProStream } from './hooks/useImperioProStream.js';
 import { type BackgroundShell } from './hooks/shellCommandProcessor.js';
 import { useVim } from './hooks/vim.js';
 import { type LoadableSettingScope, SettingScope } from '../config/settings.js';
@@ -189,7 +189,9 @@ export const AppContainer = (props: AppContainerProps) => {
   const settings = useSettings();
 
   const historyManager = useHistory({
-    chatRecordingService: config.getImperio PROClient()?.getChatRecordingService(),
+    chatRecordingService: config
+      .getImperioProClient()
+      ?.getChatRecordingService(),
   });
 
   useMemoryMonitor(historyManager);
@@ -371,7 +373,7 @@ export const AppContainer = (props: AppContainerProps) => {
         }
 
         const additionalContext = result.getAdditionalContext();
-        const geminiClient = config.getImperio PROClient();
+        const geminiClient = config.getImperioProClient();
         if (additionalContext && geminiClient) {
           await geminiClient.addHistory({
             role: 'user',
@@ -558,7 +560,7 @@ export const AppContainer = (props: AppContainerProps) => {
     useSettingsCommand();
 
   const {
-        isThemeDialogOpen,
+    isThemeDialogOpen,
     openThemeDialog,
     closeThemeDialog,
     handleThemeSelect,
@@ -610,13 +612,15 @@ export const AppContainer = (props: AppContainerProps) => {
   const isAuthenticating = authState === AuthState.Unauthenticated;
 
   // Session browser and resume functionality
-  const isImperio PROClientInitialized = config.getImperio PROClient()?.isInitialized();
+  const isImperioProClientInitialized = config
+    .getImperioProClient()
+    ?.isInitialized();
 
   const { loadHistoryForResume, isResuming } = useSessionResume({
     config,
     historyManager,
     refreshStatic,
-    isImperio PROClientInitialized,
+    isImperioProClientInitialized,
     setQuittingMessages,
     resumedSessionData,
     isAuthenticating,
@@ -941,7 +945,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
     streamingState,
     submitQuery,
     initError,
-    pendingHistoryItems: pendingImperio PROHistoryItems,
+    pendingHistoryItems: pendingImperioProHistoryItems,
     thought,
     cancelOngoingRequest,
     pendingToolCalls,
@@ -956,8 +960,8 @@ Logging in with Google... Restarting Imperio PRO to continue.
     backgroundShells,
     dismissBackgroundShell,
     retryStatus,
-  } = useImperio PROStream(
-    config.getImperio PROClient(),
+  } = useImperioProStream(
+    config.getImperioProClient(),
     historyManager.history,
     historyManager.addItem,
     config,
@@ -1044,7 +1048,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
     (shouldRestorePrompt: boolean = true) => {
       const pendingHistoryItems = [
         ...pendingSlashCommandHistoryItems,
-        ...pendingImperio PROHistoryItems,
+        ...pendingImperioProHistoryItems,
       ];
       if (isToolAwaitingConfirmation(pendingHistoryItems)) {
         return; // Don't clear - user may be composing a follow-up message
@@ -1073,11 +1077,11 @@ Logging in with Google... Restarting Imperio PRO to continue.
       getQueuedMessagesText,
       clearQueue,
       pendingSlashCommandHistoryItems,
-      pendingImperio PROHistoryItems,
+      pendingImperioProHistoryItems,
     ],
   );
 
-    const handleFinalSubmit = useCallback(
+  const handleFinalSubmit = useCallback(
     (submittedValue: string) => {
       const isSlash = isSlashCommand(submittedValue.trim());
       const isIdle = streamingState === StreamingState.Idle;
@@ -1181,7 +1185,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
   // Initial prompt handling
   const initialPrompt = useMemo(() => config.getQuestion(), [config]);
   const initialPromptSubmitted = useRef(false);
-  const geminiClient = config.getImperio PROClient();
+  const geminiClient = config.getImperioProClient();
 
   useEffect(() => {
     if (activePtyId) {
@@ -1250,9 +1254,9 @@ Logging in with Google... Restarting Imperio PRO to continue.
   }, []);
   const shouldShowIdePrompt = Boolean(
     currentIDE &&
-      !config.getIdeMode() &&
-      !settings.merged.ide.hasSeenNudge &&
-      !idePromptAnswered,
+    !config.getIdeMode() &&
+    !settings.merged.ide.hasSeenNudge &&
+    !idePromptAnswered,
   );
 
   const [showErrorDetails, setShowErrorDetails] = useState<boolean>(false);
@@ -1580,7 +1584,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
       return false;
     },
     [
-            constrainHeight,
+      constrainHeight,
       setConstrainHeight,
       setShowErrorDetails,
       config,
@@ -1734,8 +1738,11 @@ Logging in with Google... Restarting Imperio PRO to continue.
     !!newAgents;
 
   const pendingHistoryItems = useMemo(
-    () => [...pendingSlashCommandHistoryItems, ...pendingImperio PROHistoryItems],
-    [pendingSlashCommandHistoryItems, pendingImperio PROHistoryItems],
+    () => [
+      ...pendingSlashCommandHistoryItems,
+      ...pendingImperioProHistoryItems,
+    ],
+    [pendingSlashCommandHistoryItems, pendingImperioProHistoryItems],
   );
 
   const allToolCalls = useMemo(
@@ -1748,12 +1755,12 @@ Logging in with Google... Restarting Imperio PRO to continue.
     [pendingHistoryItems],
   );
 
-  const [geminiMdFileCount, setImperio PROMdFileCount] = useState<number>(
-    config.getImperio PROMdFileCount(),
+  const [geminiMdFileCount, setImperioProMdFileCount] = useState<number>(
+    config.getImperioProMdFileCount(),
   );
   useEffect(() => {
     const handleMemoryChanged = (result: MemoryChangedPayload) => {
-      setImperio PROMdFileCount(result.fileCount);
+      setImperioProMdFileCount(result.fileCount);
     };
     coreEvents.on(CoreEvent.MemoryChanged, handleMemoryChanged);
     return () => {
@@ -1822,7 +1829,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
       geminiMdFileCount,
       streamingState,
       initError,
-      pendingImperio PROHistoryItems,
+      pendingImperioProHistoryItems,
       thought,
       shellModeActive,
       userMessages: inputHistory,
@@ -1928,7 +1935,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
       geminiMdFileCount,
       streamingState,
       initError,
-      pendingImperio PROHistoryItems,
+      pendingImperioProHistoryItems,
       thought,
       shellModeActive,
       inputHistory,

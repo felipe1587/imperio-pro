@@ -36,7 +36,7 @@ import { ApprovalMode, PolicyDecision } from '../policy/types.js';
 import { parse } from 'shell-quote';
 import type {
   Config,
-  GeminiCLIExtension,
+  ImperioProExtension,
   MCPServerConfig,
 } from '../config/config.js';
 import { AuthProviderType } from '../config/config.js';
@@ -2022,7 +2022,7 @@ export function isEnabled(
 }
 
 function getExtensionEnvironment(
-  extension?: GeminiCLIExtension,
+  extension?: ImperioProExtension,
 ): Record<string, string> {
   const env: Record<string, string> = {};
   if (extension?.resolvedSettings) {

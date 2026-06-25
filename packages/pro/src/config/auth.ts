@@ -43,4 +43,4 @@ export function validateAuthMethod(authMethod: string): string | null {
   }
 
   return 'Invalid auth method selected.';
-  }
+}

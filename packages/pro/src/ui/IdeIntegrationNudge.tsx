@@ -99,4 +99,4 @@ export function IdeIntegrationNudge({
       <RadioButtonSelect items={OPTIONS} onSelect={onComplete} />
     </Box>
   );
-    }
+}

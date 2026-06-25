@@ -59,8 +59,7 @@ vi.mock('./prompt-processors/argumentProcessor.js', async (importOriginal) => {
   };
 });
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const original = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...original,
     Storage: original.Storage,
@@ -550,7 +549,7 @@ describe('FileCommandLoader', () => {
           'project.toml': 'prompt = "Project command"',
         },
         [extensionDir]: {
-          'gemini-extension.json': JSON.stringify({
+          'imperio-extension.json': JSON.stringify({
             name: 'test-ext',
             version: '1.0.0',
           }),
@@ -599,7 +598,7 @@ describe('FileCommandLoader', () => {
 
       mock({
         [extensionDir]: {
-          'gemini-extension.json': JSON.stringify({
+          'imperio-extension.json': JSON.stringify({
             name: 'test-ext',
             version: '1.0.0',
           }),
@@ -631,7 +630,7 @@ describe('FileCommandLoader', () => {
       const loader = new FileCommandLoader(mockConfig);
       const commands = await loader.loadCommands(signal);
 
-          // Return all commands, even duplicates
+      // Return all commands, even duplicates
       expect(commands).toHaveLength(3);
 
       expect(commands[0].name).toBe('deploy');
@@ -703,7 +702,7 @@ describe('FileCommandLoader', () => {
 
       mock({
         [extensionDir1]: {
-          'gemini-extension.json': JSON.stringify({
+          'imperio-extension.json': JSON.stringify({
             name: 'active-ext',
             version: '1.0.0',
           }),
@@ -712,7 +711,7 @@ describe('FileCommandLoader', () => {
           },
         },
         [extensionDir2]: {
-          'gemini-extension.json': JSON.stringify({
+          'imperio-extension.json': JSON.stringify({
             name: 'inactive-ext',
             version: '1.0.0',
           }),
@@ -760,7 +759,7 @@ describe('FileCommandLoader', () => {
 
       mock({
         [extensionDir]: {
-          'gemini-extension.json': JSON.stringify({
+          'imperio-extension.json': JSON.stringify({
             name: 'no-commands',
             version: '1.0.0',
           }),
@@ -796,7 +795,7 @@ describe('FileCommandLoader', () => {
 
       mock({
         [extensionDir]: {
-          'gemini-extension.json': JSON.stringify({
+          'imperio-extension.json': JSON.stringify({
             name: 'a',
             version: '1.0.0',
           }),
@@ -862,7 +861,7 @@ describe('FileCommandLoader', () => {
 
       mock({
         [extensionDir]: {
-          'gemini-extension.json': JSON.stringify({
+          'imperio-extension.json': JSON.stringify({
             name: 'my-test-ext',
             id: extensionId,
             version: '1.0.0',
@@ -1183,7 +1182,6 @@ describe('FileCommandLoader', () => {
         if (typeof firstPart === 'object' && firstPart && 'text' in firstPart) {
           expect(firstPart.text).toContain(
             '-at-file-processed-shell-processed-default-processed',
-          );            'First part of content is not a text part or is a string',
           );
         }
       } else {
@@ -1400,6 +1398,3 @@ describe('FileCommandLoader', () => {
     });
   });
 });
-        } else {
-          assert.fail(
-            

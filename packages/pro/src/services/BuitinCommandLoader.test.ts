@@ -59,8 +59,7 @@ import { CommandKind } from '../ui/commands/types.js';
 import { restoreCommand } from '../ui/commands/restoreCommand.js';
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     isNightly: vi.fn().mockResolvedValue(false),

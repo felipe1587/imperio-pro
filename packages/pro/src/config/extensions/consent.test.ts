@@ -48,8 +48,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 });
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     debugLogger: {

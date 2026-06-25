@@ -1443,7 +1443,7 @@ const SETTINGS_SCHEMA = {
         default: {},
         description:
           'Advanced settings for tool output masking to manage context window efficiency.',
-                showInDialog: false,
+        showInDialog: false,
         properties: {
           enabled: {
             type: 'boolean',
@@ -2019,7 +2019,7 @@ export const SETTINGS_SCHEMA_DEFINITIONS: Record<
       authProviderType: {
         type: 'string',
         description:
-                    'Authentication provider used for acquiring credentials (for example `dynamic_discovery`).',
+          'Authentication provider used for acquiring credentials (for example `dynamic_discovery`).',
         enum: [
           'dynamic_discovery',
           'google_credentials',

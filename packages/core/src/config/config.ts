@@ -243,7 +243,7 @@ export interface CustomTheme {
  * around on the config object though Core does not use this information
  * directly.
  */
-export interface GeminiCLIExtension {
+export interface ImperioProExtension {
   name: string;
   version: string;
   isActive: boolean;
@@ -332,7 +332,7 @@ export class MCPServerConfig {
     readonly description?: string,
     readonly includeTools?: string[],
     readonly excludeTools?: string[],
-    readonly extension?: GeminiCLIExtension,
+    readonly extension?: ImperioProExtension,
     // OAuth configuration
     readonly oauth?: MCPOAuthConfig,
     readonly authProviderType?: AuthProviderType,
@@ -481,7 +481,7 @@ export interface ConfigParameters {
     adminSkillsEnabled?: boolean;
     agents?: AgentSettings;
   }>;
-  }
+}
 
 export class Config {
   private toolRegistry!: ToolRegistry;
@@ -829,9 +829,9 @@ export class Config {
     if (this.telemetrySettings.enabled) {
       // eslint-disable-next-line @typescript-eslint/no-floating-promises
       initializeTelemetry(this);
-  }
+    }
 
-        const proxy = this.getProxy();
+    const proxy = this.getProxy();
     if (proxy) {
       try {
         setGlobalProxy(proxy);
@@ -1312,7 +1312,7 @@ export class Config {
     const excludeToolsSet = new Set([...(this.excludeTools ?? [])]);
     for (const extension of this.getExtensionLoader().getExtensions()) {
       if (!extension.isActive) {
-                continue;
+        continue;
       }
       for (const tool of extension.excludeTools || []) {
         excludeToolsSet.add(tool);
@@ -1398,9 +1398,8 @@ export class Config {
     if (this.experimentalJitContext && this.contextManager) {
       await this.contextManager.refresh();
     } else {
-      const { refreshServerHierarchicalMemory } = await import(
-        '../utils/memoryDiscovery.js'
-      );
+      const { refreshServerHierarchicalMemory } =
+        await import('../utils/memoryDiscovery.js');
       await refreshServerHierarchicalMemory(this);
     }
     if (this.geminiClient?.isInitialized()) {
@@ -1749,11 +1748,12 @@ export class Config {
     return this.extensionManagement;
   }
 
-  getExtensions(): GeminiCLIExtension[] {
+  getExtensions(): ImperioProExtension[] {
     return this._extensionLoader.getExtensions();
-        } um
+  }
+  um;
 
-    getExtensionLoader(): ExtensionLoader {
+  getExtensionLoader(): ExtensionLoader {
     return this._extensionLoader;
   }
 
@@ -2193,9 +2193,9 @@ export class Config {
       }
     } else {
       registerCoreTool(GrepTool, this);
-}
+    }
 
-        registerCoreTool(GlobTool, this);
+    registerCoreTool(GlobTool, this);
     registerCoreTool(ActivateSkillTool, this);
     registerCoreTool(EditTool, this);
     registerCoreTool(WriteFileTool, this);

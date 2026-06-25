@@ -26,14 +26,13 @@ import type { ExtensionManager } from '../extension-manager.js';
 import { fetchJson } from './github_fetch.js';
 import { EventEmitter } from 'node:events';
 import type {
-  GeminiCLIExtension,
+  ImperioProExtension,
   ExtensionInstallMetadata,
 } from '@imperio-pro/core';
 import type { ExtensionConfig } from '../extension.js';
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     Storage: {
@@ -229,7 +228,7 @@ describe('github.ts', () => {
 
       const linkExt = {
         installMetadata: { type: 'link' },
-      } as unknown as GeminiCLIExtension;
+      } as unknown as ImperioProExtension;
       expect(await checkForExtensionUpdate(linkExt, mockExtensionManager)).toBe(
         ExtensionUpdateState.NOT_UPDATABLE,
       );
@@ -245,7 +244,7 @@ describe('github.ts', () => {
       const ext = {
         path: '/path',
         installMetadata: { type: 'git', source: 'url' },
-      } as unknown as GeminiCLIExtension;
+      } as unknown as ImperioProExtension;
       expect(await checkForExtensionUpdate(ext, mockExtensionManager)).toBe(
         ExtensionUpdateState.UPDATE_AVAILABLE,
       );
@@ -261,7 +260,7 @@ describe('github.ts', () => {
       const ext = {
         path: '/path',
         installMetadata: { type: 'git', source: 'url' },
-      } as unknown as GeminiCLIExtension;
+      } as unknown as ImperioProExtension;
       expect(await checkForExtensionUpdate(ext, mockExtensionManager)).toBe(
         ExtensionUpdateState.UP_TO_DATE,
       );
@@ -279,7 +278,7 @@ describe('github.ts', () => {
         version: '1.0.0',
         path: '/path/to/installed/ext',
         installMetadata: { type: 'local', source: '/path/to/source/ext' },
-      } as unknown as GeminiCLIExtension;
+      } as unknown as ImperioProExtension;
 
       expect(await checkForExtensionUpdate(ext, mockExtensionManager)).toBe(
         ExtensionUpdateState.NOT_UPDATABLE,

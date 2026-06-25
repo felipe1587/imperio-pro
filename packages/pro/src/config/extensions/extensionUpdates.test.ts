@@ -15,7 +15,7 @@ import {
   KeychainTokenStorage,
   debugLogger,
   type ExtensionInstallMetadata,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
   coreEvents,
 } from '@imperio-pro/core';
 import { EXTENSION_SETTINGS_FILENAME } from './variable.js';
@@ -38,8 +38,7 @@ vi.mock('node:fs', async (importOriginal) => {
 });
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     KeychainTokenStorage: vi.fn(),
@@ -272,12 +271,12 @@ describe('extensionUpdates', () => {
           settings: [],
           resolvedSettings: [],
           skills: [],
-        } as unknown as GeminiCLIExtension,
+        } as unknown as ImperioProExtension,
       ]);
       vi.spyOn(manager, 'uninstallExtension').mockResolvedValue(undefined);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       vi.spyOn(manager as any, 'loadExtension').mockResolvedValue(
-        {} as unknown as GeminiCLIExtension,
+        {} as unknown as ImperioProExtension,
       );
       vi.spyOn(manager, 'enableExtension').mockResolvedValue(undefined);
 

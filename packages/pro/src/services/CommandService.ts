@@ -101,4 +101,4 @@ export class CommandService {
   getCommands(): readonly SlashCommand[] {
     return this.commands;
   }
-      }
+}

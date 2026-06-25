@@ -93,9 +93,8 @@ vi.mock('read-package-up', () => ({
 }));
 
 vi.mock('@imperio-pro/core', async () => {
-  const actualServer = await vi.importActual<typeof ServerConfig>(
-    '@imperio-pro/core',
-  );
+  const actualServer =
+    await vi.importActual<typeof ServerConfig>('@imperio-pro/core');
   return {
     ...actualServer,
     IdeClient: {
@@ -639,7 +638,7 @@ describe('loadCliConfig', () => {
     afterEach(() => {
       for (const key of proxyEnvVars) {
         if (originalProxyEnv[key]) {
-               } else {
+        } else {
           delete process.env[key];
         }
       }
@@ -1011,7 +1010,7 @@ describe('mergeExcludeTools', () => {
 
   it('should return default excludes when no excludeTools are specified and it is not interactive', async () => {
     process.stdin.isTTY = false;
-        const settings = createTestMergedSettings();
+    const settings = createTestMergedSettings();
     process.argv = ['node', 'script.js', '-p', 'test'];
     const argv = await parseArguments(createTestMergedSettings());
     const config = await loadCliConfig(settings, 'test-session', argv);
@@ -1549,7 +1548,7 @@ describe('loadCliConfig with admin.mcp.config', () => {
     });
   });
 
-    it('should not initialize a server if it is in allowlist but missing locally', async () => {
+  it('should not initialize a server if it is in allowlist but missing locally', async () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments(createTestMergedSettings());
     const adminAllowlist: Record<string, MCPServerConfig> = {
@@ -2010,7 +2009,7 @@ describe('loadCliConfig tool exclusions', () => {
     expect(config.getExcludeTools()).not.toContain('ask_user');
   });
 
-           it('should exclude interactive tools in non-interactive mode without YOLO', async () => {
+  it('should exclude interactive tools in non-interactive mode without YOLO', async () => {
     process.stdin.isTTY = false;
     process.argv = ['node', 'script.js', '-p', 'test'];
     const argv = await parseArguments(createTestMergedSettings());
@@ -2516,7 +2515,6 @@ describe('loadCliConfig approval mode', () => {
       expect(config.getApprovalMode()).toBe(ServerConfig.ApprovalMode.DEFAULT);
     });
 
-          
     it('should override --approval-mode=auto_edit to DEFAULT', async () => {
       process.argv = ['node', 'script.js', '--approval-mode', 'auto_edit'];
       const argv = await parseArguments(createTestMergedSettings());
@@ -3073,7 +3071,7 @@ describe('Policy Engine Integration in loadCliConfig', () => {
     vi.restoreAllMocks();
   });
 
-           it('should pass merged allowed tools from CLI and settings to createPolicyEngineConfig', async () => {
+  it('should pass merged allowed tools from CLI and settings to createPolicyEngineConfig', async () => {
     process.argv = ['node', 'script.js', '--allowed-tools', 'cli-tool'];
     const settings = createTestMergedSettings({
       tools: { allowed: ['settings-tool'] },

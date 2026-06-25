@@ -26,8 +26,7 @@ vi.mock('node:os', async (importOriginal) => {
 
 // Mock @imperio-pro/core
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     homedir: mockHomedir,

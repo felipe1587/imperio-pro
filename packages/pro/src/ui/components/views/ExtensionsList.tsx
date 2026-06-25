@@ -8,11 +8,11 @@ import type React from 'react';
 import { Box, Text } from 'ink';
 import { useUIState } from '../../contexts/UiStateContext.js';
 import { ExtensionUpdateState } from '../../state/extensions.js';
-import { debugLogger, type GeminiCLIExtension } from '@imperio-pro/core';
+import { debugLogger, type ImperioProExtension } from '@imperio-pro/core';
 import { getFormattedSettingValue } from '../../../commands/extensions/utils.js';
 
 interface ExtensionsList {
-  extensions: readonly GeminiCLIExtension[];
+  extensions: readonly ImperioProExtension[];
 }
 
 export const ExtensionsList: React.FC<ExtensionsList> = ({ extensions }) => {

@@ -589,7 +589,7 @@ export async function loadCliConfig(
 
   // -p/--prompt forces non-interactive (headless) mode
   // -i
-    const interactive =
+  const interactive =
     !!argv.promptInteractive ||
     !!argv.experimentalAcp ||
     (process.stdin.isTTY && !argv.query && !argv.prompt && !argv.isCommand);
@@ -838,4 +838,4 @@ function mergeExcludeTools(
     ...extraExcludes,
   ]);
   return Array.from(allExcludeTools);
-    }
+}

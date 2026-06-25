@@ -10,16 +10,12 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { ExtensionManager } from './extension-manager.js';
 import { createTestMergedSettings } from './settings.js';
-import {
-  loadAgentsFromDirectory,
-  loadSkillsFromDir,
-} from '@imperio-pro/core';
+import { loadAgentsFromDirectory, loadSkillsFromDir } from '@imperio-pro/core';
 
 let currentTempHome = '';
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     homedir: () => currentTempHome,
@@ -59,7 +55,7 @@ describe('ExtensionManager Settings Scope', () => {
 
     fs.mkdirSync(extensionDir, { recursive: true });
 
-    // Create gemini-extension.json
+    // Create imperio-extension.json
     const extensionConfig = {
       name: extensionName,
       version: '1.0.0',
@@ -72,7 +68,7 @@ describe('ExtensionManager Settings Scope', () => {
       ],
     };
     fs.writeFileSync(
-      path.join(extensionDir, 'gemini-extension.json'),
+      path.join(extensionDir, 'imperio-extension.json'),
       JSON.stringify(extensionConfig),
     );
 

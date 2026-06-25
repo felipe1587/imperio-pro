@@ -34,8 +34,7 @@ vi.mock('os', async (importOriginal) => {
 });
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     KeychainTokenStorage: vi.fn(),
@@ -78,7 +77,8 @@ describe('extensionSettings', () => {
         } as unknown as KeychainTokenStorage;
       },
     );
-    tempHomeDir = os.tmpdir() + path.sep + `imperio-pro-test-home-${Date.now()}`;
+    tempHomeDir =
+      os.tmpdir() + path.sep + `imperio-pro-test-home-${Date.now()}`;
     tempWorkspaceDir = path.join(
       os.tmpdir(),
       `imperio-pro-test-workspace-${Date.now()}`,
@@ -519,7 +519,7 @@ describe('extensionSettings', () => {
       expect(result).toBe(promptValue);
     });
 
-        it('should return undefined if the user cancels the prompt', async () => {
+    it('should return undefined if the user cancels the prompt', async () => {
       vi.mocked(prompts).mockResolvedValue({ value: undefined });
       const result = await promptForSetting({
         name: 'Test',

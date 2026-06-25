@@ -105,4 +105,4 @@ export async function loadSandboxConfig(
     process.env['GEMINI_SANDBOX_IMAGE'] ?? packageJson?.config?.sandboxImageUri;
 
   return command && image ? { command, image } : undefined;
-    }
+}

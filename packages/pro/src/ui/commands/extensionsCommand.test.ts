@@ -6,10 +6,7 @@
 
 import { type ReactElement } from 'react';
 
-import type {
-  ExtensionLoader,
-  GeminiCLIExtension,
-} from '@imperio-pro/core';
+import type { ExtensionLoader, ImperioProExtension } from '@imperio-pro/core';
 import { createMockCommandContext } from '../../test-utils/mockCommandContext.js';
 import { MessageType } from '../types.js';
 import {
@@ -85,7 +82,7 @@ const mockInstallExtension = vi.fn();
 const mockUninstallExtension = vi.fn();
 const mockGetExtensions = vi.fn();
 
-const inactiveExt: GeminiCLIExtension = {
+const inactiveExt: ImperioProExtension = {
   name: 'ext-one',
   id: 'ext-one-id',
   version: '1.0.0',
@@ -98,7 +95,7 @@ const inactiveExt: GeminiCLIExtension = {
     source: 'https://github.com/some/extension.git',
   },
 };
-const activeExt: GeminiCLIExtension = {
+const activeExt: ImperioProExtension = {
   name: 'ext-two',
   id: 'ext-two-id',
   version: '1.0.0',
@@ -111,7 +108,7 @@ const activeExt: GeminiCLIExtension = {
     source: 'https://github.com/some/extension.git',
   },
 };
-const allExt: GeminiCLIExtension = {
+const allExt: ImperioProExtension = {
   name: 'all-ext',
   id: 'all-ext-id',
   version: '1.0.0',
@@ -436,7 +433,8 @@ describe('extensionsCommand', () => {
 
       await exploreAction(mockContext, '');
 
-      const extensionsUrl = 'https://github.com/felipe1587/imperio-pro/extensions/';
+      const extensionsUrl =
+        'https://github.com/felipe1587/imperio-pro/extensions/';
       expect(mockContext.ui.addItem).toHaveBeenCalledWith({
         type: MessageType.INFO,
         text: `Opening extensions page in your browser: ${extensionsUrl}`,
@@ -449,7 +447,8 @@ describe('extensionsCommand', () => {
       // Simulate a sandbox environment
       vi.stubEnv('NODE_ENV', '');
       vi.stubEnv('SANDBOX', 'gemini-sandbox');
-      const extensionsUrl = 'https://github.com/felipe1587/imperio-pro/extensions/';
+      const extensionsUrl =
+        'https://github.com/felipe1587/imperio-pro/extensions/';
 
       await exploreAction(mockContext, '');
 
@@ -465,7 +464,8 @@ describe('extensionsCommand', () => {
     it('should add an info message and not call open in NODE_ENV test environment', async () => {
       vi.stubEnv('NODE_ENV', 'test');
       vi.stubEnv('SANDBOX', '');
-      const extensionsUrl = 'https://github.com/felipe1587/imperio-pro/extensions/';
+      const extensionsUrl =
+        'https://github.com/felipe1587/imperio-pro/extensions/';
 
       await exploreAction(mockContext, '');
 
@@ -480,7 +480,8 @@ describe('extensionsCommand', () => {
 
     it('should handle errors when opening the browser', async () => {
       vi.stubEnv('NODE_ENV', '');
-      const extensionsUrl = 'https://github.com/felipe1587/imperio-pro/extensions/';
+      const extensionsUrl =
+        'https://github.com/felipe1587/imperio-pro/extensions/';
       const errorMessage = 'Failed to open browser';
       vi.mocked(open).mockRejectedValue(new Error(errorMessage));
 
@@ -551,7 +552,7 @@ describe('extensionsCommand', () => {
       expect(mockInstallExtension).not.toHaveBeenCalled();
     });
 
-               it('should call installExtension and show success message', async () => {
+    it('should call installExtension and show success message', async () => {
       const packageName = 'test-extension-package';
       vi.mocked(inferInstallMetadata).mockResolvedValue({
         source: packageName,
@@ -873,7 +874,7 @@ describe('extensionsCommand', () => {
         { name: 'ext1', isActive: true },
         { name: 'ext2', isActive: true },
         { name: 'ext3', isActive: false },
-      ] as GeminiCLIExtension[];
+      ] as ImperioProExtension[];
       mockGetExtensions.mockReturnValue(mockExtensions);
 
       await restartAction!(mockContext, '--all');
@@ -908,7 +909,7 @@ describe('extensionsCommand', () => {
     it('handles errors during skill or agent reload', async () => {
       const mockExtensions = [
         { name: 'ext1', isActive: true },
-      ] as GeminiCLIExtension[];
+      ] as ImperioProExtension[];
       mockGetExtensions.mockReturnValue(mockExtensions);
       mockReloadSkills.mockRejectedValue(new Error('Failed to reload skills'));
 
@@ -929,7 +930,7 @@ describe('extensionsCommand', () => {
         { name: 'ext1', isActive: false },
         { name: 'ext2', isActive: true },
         { name: 'ext3', isActive: true },
-      ] as GeminiCLIExtension[];
+      ] as ImperioProExtension[];
       mockGetExtensions.mockReturnValue(mockExtensions);
 
       await restartAction!(mockContext, 'ext1 ext3');
@@ -971,7 +972,7 @@ describe('extensionsCommand', () => {
     it('handles errors during extension restart', async () => {
       const mockExtensions = [
         { name: 'ext1', isActive: true },
-      ] as GeminiCLIExtension[];
+      ] as ImperioProExtension[];
       mockGetExtensions.mockReturnValue(mockExtensions);
       mockRestartExtension.mockRejectedValue(new Error('Failed to restart'));
 
@@ -989,7 +990,7 @@ describe('extensionsCommand', () => {
     it('shows a warning if an extension is not found', async () => {
       const mockExtensions = [
         { name: 'ext1', isActive: true },
-      ] as GeminiCLIExtension[];
+      ] as ImperioProExtension[];
       mockGetExtensions.mockReturnValue(mockExtensions);
 
       await restartAction!(mockContext, 'ext1 ext2');
@@ -1007,7 +1008,12 @@ describe('extensionsCommand', () => {
     it('does not restart any extensions if none are found', async () => {
       const mockExtensions = [
         { name: 'ext1', isActive: true },
-      ] as GeminiCLIExtension[];
+      ] as ImperioProExtension[];
       mockGetExtensions.mockReturnValue(mockExtensions);
 
-       
+      await restartAction!(mockContext, 'ext1');
+
+      expect(mockRestartExtension).toHaveBeenCalledWith(mockExtensions[0]);
+    });
+  });
+});

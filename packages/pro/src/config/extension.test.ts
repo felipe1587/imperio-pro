@@ -18,7 +18,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
-  type GeminiCLIExtension,
+  type ImperioProExtension,
   ExtensionUninstallEvent,
   ExtensionDisableEvent,
   ExtensionEnableEvent,
@@ -102,8 +102,7 @@ const mockLogExtensionUninstall = vi.hoisted(() => vi.fn());
 const mockLogExtensionUpdateEvent = vi.hoisted(() => vi.fn());
 const mockLogExtensionDisable = vi.hoisted(() => vi.fn());
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     logExtensionEnable: mockLogExtensionEnable,
@@ -583,7 +582,6 @@ describe('extension tests', () => {
       consoleSpy.mockRestore();
     });
 
-
     it('should filter trust out of mcp servers', async () => {
       createExtension({
         extensionsDir: userExtensionsDir,
@@ -973,7 +971,7 @@ describe('extension tests', () => {
         );
 
         fs.writeFileSync(
-          path.join(sourceExtDir, 'gemini-extension.json'),
+          path.join(sourceExtDir, 'imperio-extension.json'),
           JSON.stringify({
             name: 'hook-extension-install',
             version: '1.0.0',
@@ -1040,7 +1038,7 @@ describe('extension tests', () => {
       );
     });
 
-    it('should throw an error and cleanup if gemini-extension.json is missing', async () => {
+    it('should throw an error and cleanup if imperio-extension.json is missing', async () => {
       const sourceExtDir = path.join(tempHomeDir, 'bad-extension');
       fs.mkdirSync(sourceExtDir, { recursive: true });
       const configPath = path.join(sourceExtDir, EXTENSIONS_CONFIG_FILENAME);
@@ -1056,7 +1054,7 @@ describe('extension tests', () => {
       expect(fs.existsSync(targetExtDir)).toBe(false);
     });
 
-    it('should throw an error for invalid JSON in gemini-extension.json', async () => {
+    it('should throw an error for invalid JSON in imperio-extension.json', async () => {
       const sourceExtDir = path.join(tempHomeDir, 'bad-json-ext');
       fs.mkdirSync(sourceExtDir, { recursive: true });
       const configPath = path.join(sourceExtDir, EXTENSIONS_CONFIG_FILENAME);
@@ -1077,7 +1075,7 @@ describe('extension tests', () => {
       );
     });
 
-    it('should throw an error for missing name in gemini-extension.json', async () => {
+    it('should throw an error for missing name in imperio-extension.json', async () => {
       const sourceExtDir = createExtension({
         extensionsDir: tempHomeDir,
         name: 'missing-name-ext',
@@ -1166,8 +1164,8 @@ describe('extension tests', () => {
     it('should not install a github extension if blockGitExtensions is set', async () => {
       const gitUrl = 'https://somehost.com/somerepo.git';
       const blockGitExtensionsSetting = createTestMergedSettings({
-        security
-
+        security: { blockGitExtensions: true },
+      });
       extensionManager = new ExtensionManager({
         workspaceDir: tempWorkspaceDir,
         requestConsent: mockRequestConsent,
@@ -1694,504 +1692,488 @@ ${INSTALL_WARNING_MESSAGE}`,
     });
 
     describe('installing from github', () => {
-      const gitUrl = 'https://github.com/google/gemini-test-extension.git';
-      const extensionName = 'gemini-test-extension';
+      const gitUrl = 'https://github.com/google/imperio-test-extension.git';
+      const extensionName = 'imperio-test-extension';
 
       beforeEach(() => {
         // Mock the git clone behavior for github installs that fallback to it.
-          fs.mkdirSync(path.join(mockGit.path(), destination), {
-            recursive: true,
-          });
-          fs.writeFileSync(
-            path.join(mockGit.path(), destination, EXTENSIONS_CONFIG_FILENAME),
-            JSON.stringify({ name: extensionName, version: '1.0.0' }),
-          );
+        fs.mkdirSync(path.join(mockGit.path(), destination), {
+          recursive: true,
         });
-        mockGit.getRemotes.mockResolvedValue([{ name: 'origin' }]);
-      });
-
-      afterEach(() => {
-        vi.restoreAllMocks();
-      });
-
-      it('should install from a github release successfully', async () => {
-        const targetExtDir = path.join(userExtensionsDir, extensionName);
-        mockDownloadFromGithubRelease.mockResolvedValue({
-          success: true,
-          tagName: 'v1.0.0',
-          type: 'github-release',
-        });
-
-        const tempDir = path.join(tempHomeDir, 'temp-ext');
-        fs.mkdirSync(tempDir, { recursive: true });
-        createExtension({
-          extensionsDir: tempDir,
-          name: extensionName,
-          version: '1.0.0',
-        });
-        vi.spyOn(ExtensionStorage, 'createTmpDir').mockResolvedValue(
-          join(tempDir, extensionName),
+        fs.writeFileSync(
+          path.join(mockGit.path(), destination, EXTENSIONS_CONFIG_FILENAME),
+          JSON.stringify({ name: extensionName, version: '1.0.0' }),
         );
-
-        await extensionManager.loadExtensions();
-        await extensionManager.installOrUpdateExtension({
-          source: gitUrl,
-          type: 'github-release',
-        });
-
-        expect(fs.existsSync(targetExtDir)).toBe(true);
-        const metadataPath = path.join(targetExtDir, INSTALL_METADATA_FILENAME);
-        expect(fs.existsSync(metadataPath)).toBe(true);
-        const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf-8'));
-        expect(metadata).toEqual({
-          source: gitUrl,
-          type: 'github-release',
-          releaseTag: 'v1.0.0',
-        });
       });
-
-      it('should fallback to git clone if github release download fails and user consents', async () => {
-        mockDownloadFromGithubRelease.mockResolvedValue({
-          success: false,
-          failureReason: 'failed to download asset',
-          errorMessage: 'download failed',
-          type: 'github-release',
-        });
-
-        await extensionManager.loadExtensions();
-        await extensionManager.installOrUpdateExtension(
-          { source: gitUrl, type: 'github-release' }, // Use github-release to force consent
-        );
-
-        // It gets called once to ask for a git clone, and once to consent to
-        // the actual extension features.
-        expect(mockRequestConsent).toHaveBeenCalledTimes(2);
-        expect(mockRequestConsent).toHaveBeenCalledWith(
-          expect.stringContaining(
-            'Would you like to attempt to install via "git clone" instead?',
-          ),
-        );
-        expect(mockGit.clone).toHaveBeenCalled();
-        const metadataPath = path.join(
-          userExtensionsDir,
-          extensionName,
-          INSTALL_METADATA_FILENAME,
-        );
-        const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf-8'));
-        expect(metadata.type).toBe('git');
-      });
-
-      it('should throw an error if github release download fails and user denies consent', async () => {
-        mockDownloadFromGithubRelease.mockResolvedValue({
-          success: false,
-          errorMessage: 'download failed',
-          type: 'github-release',
-        });
-        mockRequestConsent.mockResolvedValue(false);
-
-        await extensionManager.loadExtensions();
-        await expect(
-          extensionManager.installOrUpdateExtension({
-            source: gitUrl,
-            type: 'github-release',
-          }),
-        ).rejects.toThrow(
-          `Failed to install extension ${gitUrl}: download failed`,
-        );
-
-        expect(mockRequestConsent).toHaveBeenCalledExactlyOnceWith(
-          expect.stringContaining(
-            'Would you like to attempt to install via "git clone" instead?',
-          ),
-        );
-        expect(mockGit.clone).not.toHaveBeenCalled();
-      });
-
-      it('should fallback to git clone without consent if no release data is found on first install', async () => {
-        mockDownloadFromGithubRelease.mockResolvedValue({
-          success: false,
-          failureReason: 'no release data',
-          type: 'github-release',
-        });
-
-        await extensionManager.loadExtensions();
-        await extensionManager.installOrUpdateExtension({
-          source: gitUrl,
-          type: 'git',
-        });
-
-        // We should not see the request to use git clone, this is a repo that
-        // has no github releases so it is the only install method.
-        expect(mockRequestConsent).toHaveBeenCalledExactlyOnceWith(
-          expect.stringContaining(
-            'Installing extension "gemini-test-extension"',
-          ),
-        );
-        expect(mockGit.clone).toHaveBeenCalled();
-        const metadataPath = path.join(
-          userExtensionsDir,
-          extensionName,
-          INSTALL_METADATA_FILENAME,
-        );
-        const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf-8'));
-        expect(metadata.type).toBe('git');
-      });
-
-      it('should ask for consent if no release data is found for an existing github-release extension', async () => {
-        mockDownloadFromGithubRelease.mockResolvedValue({
-          success: false,
-          failureReason: 'no release data',
-          errorMessage: 'No release data found',
-          type: 'github-release',
-        });
-
-        await extensionManager.loadExtensions();
-        await extensionManager.installOrUpdateExtension(
-          { source: gitUrl, type: 'github-release' }, // Note the type
-        );
-
-        expect(mockRequestConsent).toHaveBeenCalledWith(
-          expect.stringContaining(
-            'Would you like to attempt to install via "git clone" instead?',
-          ),
-        );
-        expect(mockGit.clone).toHaveBeenCalled();
-      });
-    });
-  });
-
-  describe('uninstallExtension', () => {
-    it('should uninstall an extension by name', async () => {
-      const sourceExtDir = createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'my-local-extension',
-        version: '1.0.0',
-      });
-      await extensionManager.loadExtensions();
-      await extensionManager.uninstallExtension('my-local-extension', false);
-
-      expect(fs.existsSync(sourceExtDir)).toBe(false);
+      mockGit.getRemotes.mockResolvedValue([{ name: 'origin' }]);
     });
 
-    it('should uninstall an extension by name and retain existing extensions', async () => {
-      const sourceExtDir = createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'my-local-extension',
-        version: '1.0.0',
-      });
-      const otherExtDir = createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'other-extension',
-        version: '1.0.0',
-      });
-
-      await extensionManager.loadExtensions();
-      await extensionManager.uninstallExtension('my-local-extension', false);
-
-      expect(fs.existsSync(sourceExtDir)).toBe(false);
-      expect(extensionManager.getExtensions()).toHaveLength(1);
-      expect(fs.existsSync(otherExtDir)).toBe(true);
-    });
-
-    it('should uninstall an extension on non-matching extension directory name', async () => {
-      // Create an extension with a name that differs from the directory name.
-      const sourceExtDir = createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'My-Local-Extension',
-        version: '1.0.0',
-      });
-      const newSourceExtDir = path.join(
-        userExtensionsDir,
-        'my-local-extension',
-      );
-      fs.renameSync(sourceExtDir, newSourceExtDir);
-
-      const otherExtDir = createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'other-extension',
-        version: '1.0.0',
-      });
-
-      await extensionManager.loadExtensions();
-      await extensionManager.uninstallExtension('my-local-extension', false);
-
-      expect(fs.existsSync(sourceExtDir)).toBe(false);
-      expect(fs.existsSync(newSourceExtDir)).toBe(false);
-      expect(extensionManager.getExtensions()).toHaveLength(1);
-      expect(fs.existsSync(otherExtDir)).toBe(true);
-    });
-
-    it('should throw an error if the extension does not exist', async () => {
-      await extensionManager.loadExtensions();
-      await expect(
-        extensionManager.uninstallExtension('nonexistent-extension', false),
-      ).rejects.toThrow('Extension not found.');
-    });
-
-    describe.each([true, false])('with isUpdate: %s', (isUpdate: boolean) => {
-      it(`should ${isUpdate ? 'not ' : ''}log uninstall event`, async () => {
-        createExtension({
-          extensionsDir: userExtensionsDir,
-          name: 'my-local-extension',
-          version: '1.0.0',
-          installMetadata: {
-            source: userExtensionsDir,
-            type: 'local',
-          },
-        });
-
-        await extensionManager.loadExtensions();
-        await extensionManager.uninstallExtension(
-          'my-local-extension',
-          isUpdate,
-        );
-
-        if (isUpdate) {
-          expect(mockLogExtensionUninstall).not.toHaveBeenCalled();
-          expect(ExtensionUninstallEvent).not.toHaveBeenCalled();
-        } else {
-          expect(mockLogExtensionUninstall).toHaveBeenCalled();
-          expect(ExtensionUninstallEvent).toHaveBeenCalledWith(
-            'my-local-extension',
-            hashValue('my-local-extension'),
-            hashValue(userExtensionsDir),
-            'success',
-          );
-        }
-      });
-
-      it(`should ${isUpdate ? 'not ' : ''} alter the extension enablement configuration`, async () => {
-        createExtension({
-          extensionsDir: userExtensionsDir,
-          name: 'test-extension',
-          version: '1.0.0',
-        });
-        const enablementManager = new ExtensionEnablementManager();
-        enablementManager.enable('test-extension', true, '/some/scope');
-
-        await extensionManager.loadExtensions();
-        await extensionManager.uninstallExtension('test-extension', isUpdate);
-
-        const config = enablementManager.readConfig()['test-extension'];
-        if (isUpdate) {
-          expect(config).not.toBeUndefined();
-          expect(config.overrides).toEqual(['/some/scope/*']);
-        } else {
-          expect(config).toBeUndefined();
-        }
-      });
-    });
-
-    it('should uninstall an extension by its source URL', async () => {
-      const gitUrl = 'https://github.com/google/gemini-sql-extension.git';
-      const sourceExtDir = createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'gemini-sql-extension',
-        version: '1.0.0',
-        installMetadata: {
-          source: gitUrl,
-          type: 'git',
-        },
-      });
-
-      await extensionManager.loadExtensions();
-      await extensionManager.uninstallExtension(gitUrl, false);
-
-      expect(fs.existsSync(sourceExtDir)).toBe(false);
-      expect(mockLogExtensionUninstall).toHaveBeenCalled();
-      expect(ExtensionUninstallEvent).toHaveBeenCalledWith(
-        'gemini-sql-extension',
-        hashValue('gemini-sql-extension'),
-        hashValue('https://github.com/google/gemini-sql-extension'),
-        'success',
-      );
-    });
-
-    it('should fail to uninstall by URL if an extension has no install metadata', async () => {
-      createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'no-metadata-extension',
-        version: '1.0.0',
-        // No installMetadata provided
-      });
-
-      await extensionManager.loadExtensions();
-      await expect(
-        extensionManager.uninstallExtension(
-          'https://github.com/google/no-metadata-extension',
-          false,
-        ),
-      ).rejects.toThrow('Extension not found.');
-    });
-  });
-
-  describe('disableExtension', () => {
-    it('should disable an extension at the user scope', async () => {
-      createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'my-extension',
-        version: '1.0.0',
-      });
-
-      await extensionManager.loadExtensions();
-      await extensionManager.disableExtension(
-        'my-extension',
-        SettingScope.User,
-      );
-      expect(
-        isEnabled({
-          name: 'my-extension',
-          enabledForPath: tempWorkspaceDir,
-        }),
-      ).toBe(false);
-    });
-
-    it('should disable an extension at the workspace scope', async () => {
-      createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'my-extension',
-        version: '1.0.0',
-      });
-
-      await extensionManager.loadExtensions();
-      await extensionManager.disableExtension(
-        'my-extension',
-        SettingScope.Workspace,
-      );
-      expect(
-        isEnabled({
-          name: 'my-extension',
-          enabledForPath: tempHomeDir,
-        }),
-      ).toBe(true);
-      expect(
-        isEnabled({
-          name: 'my-extension',
-          enabledForPath: tempWorkspaceDir,
-        }),
-      ).toBe(false);
-    });
-
-    it('should handle disabling the same extension twice', async () => {
-      createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'my-extension',
-        version: '1.0.0',
-      });
-
-      await extensionManager.loadExtensions();
-      await extensionManager.disableExtension(
-        'my-extension',
-        SettingScope.User,
-      );
-      await extensionManager.disableExtension(
-        'my-extension',
-        SettingScope.User,
-      );
-      expect(
-        isEnabled({
-          name: 'my-extension',
-          enabledForPath: tempWorkspaceDir,
-        }),
-      ).toBe(false);
-    });
-
-    it('should throw an error if you request system scope', async () => {
-      await expect(async () =>
-        extensionManager.disableExtension('my-extension', SettingScope.System),
-      ).rejects.toThrow('System and SystemDefaults scopes are not supported.');
-    });
-
-    it('should log a disable event', async () => {
-      createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'ext1',
-        version: '1.0.0',
-        installMetadata: {
-          source: userExtensionsDir,
-          type: 'local',
-        },
-      });
-
-      await extensionManager.loadExtensions();
-      await extensionManager.disableExtension('ext1', SettingScope.Workspace);
-
-      expect(mockLogExtensionDisable).toHaveBeenCalled();
-      expect(ExtensionDisableEvent).toHaveBeenCalledWith(
-        'ext1',
-        hashValue('ext1'),
-        hashValue(userExtensionsDir),
-        SettingScope.Workspace,
-      );
-    });
-  });
-
-  describe('enableExtension', () => {
-    afterAll(() => {
+    afterEach(() => {
       vi.restoreAllMocks();
     });
 
-    const getActiveExtensions = (): GeminiCLIExtension[] => {
-      const extensions = extensionManager.getExtensions();
-      return extensions.filter((e) => e.isActive);
-    };
+    it('should install from a github release successfully', async () => {
+      const targetExtDir = path.join(userExtensionsDir, extensionName);
+      mockDownloadFromGithubRelease.mockResolvedValue({
+        success: true,
+        tagName: 'v1.0.0',
+        type: 'github-release',
+      });
 
-    it('should enable an extension at the user scope', async () => {
+      const tempDir = path.join(tempHomeDir, 'temp-ext');
+      fs.mkdirSync(tempDir, { recursive: true });
       createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'ext1',
+        extensionsDir: tempDir,
+        name: extensionName,
         version: '1.0.0',
       });
+      vi.spyOn(ExtensionStorage, 'createTmpDir').mockResolvedValue(
+        join(tempDir, extensionName),
+      );
+
       await extensionManager.loadExtensions();
-      await extensionManager.disableExtension('ext1', SettingScope.User);
-      let activeExtensions = getActiveExtensions();
-      expect(activeExtensions).toHaveLength(0);
-
-      await extensionManager.enableExtension('ext1', SettingScope.User);
-      activeExtensions = getActiveExtensions();
-      expect(activeExtensions).toHaveLength(1);
-      expect(activeExtensions[0].name).toBe('ext1');
-    });
-
-    it('should enable an extension at the workspace scope', async () => {
-      createExtension({
-        extensionsDir: userExtensionsDir,
-        name: 'ext1',
-        version: '1.0.0',
+      await extensionManager.installOrUpdateExtension({
+        source: gitUrl,
+        type: 'github-release',
       });
-      await extensionManager.loadExtensions();
-      await extensionManager.disableExtension('ext1', SettingScope.Workspace);
-      let activeExtensions = getActiveExtensions();
-      expect(activeExtensions).toHaveLength(0);
 
-      await extensionManager.enableExtension('ext1', SettingScope.Workspace);
-      activeExtensions = getActiveExtensions();
-      expect(activeExtensions).toHaveLength(1);
-      expect(activeExtensions[0].name).toBe('ext1');
+      expect(fs.existsSync(targetExtDir)).toBe(true);
+      const metadataPath = path.join(targetExtDir, INSTALL_METADATA_FILENAME);
+      expect(fs.existsSync(metadataPath)).toBe(true);
+      const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf-8'));
+      expect(metadata).toEqual({
+        source: gitUrl,
+        type: 'github-release',
+        releaseTag: 'v1.0.0',
+      });
     });
 
-    it('should log an enable event', async () => {
+    it('should fallback to git clone if github release download fails and user consents', async () => {
+      mockDownloadFromGithubRelease.mockResolvedValue({
+        success: false,
+        failureReason: 'failed to download asset',
+        errorMessage: 'download failed',
+        type: 'github-release',
+      });
+
+      await extensionManager.loadExtensions();
+      await extensionManager.installOrUpdateExtension(
+        { source: gitUrl, type: 'github-release' }, // Use github-release to force consent
+      );
+
+      // It gets called once to ask for a git clone, and once to consent to
+      // the actual extension features.
+      expect(mockRequestConsent).toHaveBeenCalledTimes(2);
+      expect(mockRequestConsent).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'Would you like to attempt to install via "git clone" instead?',
+        ),
+      );
+      expect(mockGit.clone).toHaveBeenCalled();
+      const metadataPath = path.join(
+        userExtensionsDir,
+        extensionName,
+        INSTALL_METADATA_FILENAME,
+      );
+      const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf-8'));
+      expect(metadata.type).toBe('git');
+    });
+
+    it('should throw an error if github release download fails and user denies consent', async () => {
+      mockDownloadFromGithubRelease.mockResolvedValue({
+        success: false,
+        errorMessage: 'download failed',
+        type: 'github-release',
+      });
+      mockRequestConsent.mockResolvedValue(false);
+
+      await extensionManager.loadExtensions();
+      await expect(
+        extensionManager.installOrUpdateExtension({
+          source: gitUrl,
+          type: 'github-release',
+        }),
+      ).rejects.toThrow(
+        `Failed to install extension ${gitUrl}: download failed`,
+      );
+
+      expect(mockRequestConsent).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(
+          'Would you like to attempt to install via "git clone" instead?',
+        ),
+      );
+      expect(mockGit.clone).not.toHaveBeenCalled();
+    });
+
+    it('should fallback to git clone without consent if no release data is found on first install', async () => {
+      mockDownloadFromGithubRelease.mockResolvedValue({
+        success: false,
+        failureReason: 'no release data',
+        type: 'github-release',
+      });
+
+      await extensionManager.loadExtensions();
+      await extensionManager.installOrUpdateExtension({
+        source: gitUrl,
+        type: 'git',
+      });
+
+      // We should not see the request to use git clone, this is a repo that
+      // has no github releases so it is the only install method.
+      expect(mockRequestConsent).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(
+          'Installing extension "imperio-test-extension"',
+        ),
+      );
+      expect(mockGit.clone).toHaveBeenCalled();
+      const metadataPath = path.join(
+        userExtensionsDir,
+        extensionName,
+        INSTALL_METADATA_FILENAME,
+      );
+      const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf-8'));
+      expect(metadata.type).toBe('git');
+    });
+
+    it('should ask for consent if no release data is found for an existing github-release extension', async () => {
+      mockDownloadFromGithubRelease.mockResolvedValue({
+        success: false,
+        failureReason: 'no release data',
+        errorMessage: 'No release data found',
+        type: 'github-release',
+      });
+
+      await extensionManager.loadExtensions();
+      await extensionManager.installOrUpdateExtension(
+        { source: gitUrl, type: 'github-release' }, // Note the type
+      );
+
+      expect(mockRequestConsent).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'Would you like to attempt to install via "git clone" instead?',
+        ),
+      );
+      expect(mockGit.clone).toHaveBeenCalled();
+    });
+  });
+});
+
+describe('uninstallExtension', () => {
+  it('should uninstall an extension by name', async () => {
+    const sourceExtDir = createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'my-local-extension',
+      version: '1.0.0',
+    });
+    await extensionManager.loadExtensions();
+    await extensionManager.uninstallExtension('my-local-extension', false);
+
+    expect(fs.existsSync(sourceExtDir)).toBe(false);
+  });
+
+  it('should uninstall an extension by name and retain existing extensions', async () => {
+    const sourceExtDir = createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'my-local-extension',
+      version: '1.0.0',
+    });
+    const otherExtDir = createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'other-extension',
+      version: '1.0.0',
+    });
+
+    await extensionManager.loadExtensions();
+    await extensionManager.uninstallExtension('my-local-extension', false);
+
+    expect(fs.existsSync(sourceExtDir)).toBe(false);
+    expect(extensionManager.getExtensions()).toHaveLength(1);
+    expect(fs.existsSync(otherExtDir)).toBe(true);
+  });
+
+  it('should uninstall an extension on non-matching extension directory name', async () => {
+    // Create an extension with a name that differs from the directory name.
+    const sourceExtDir = createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'My-Local-Extension',
+      version: '1.0.0',
+    });
+    const newSourceExtDir = path.join(userExtensionsDir, 'my-local-extension');
+    fs.renameSync(sourceExtDir, newSourceExtDir);
+
+    const otherExtDir = createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'other-extension',
+      version: '1.0.0',
+    });
+
+    await extensionManager.loadExtensions();
+    await extensionManager.uninstallExtension('my-local-extension', false);
+
+    expect(fs.existsSync(sourceExtDir)).toBe(false);
+    expect(fs.existsSync(newSourceExtDir)).toBe(false);
+    expect(extensionManager.getExtensions()).toHaveLength(1);
+    expect(fs.existsSync(otherExtDir)).toBe(true);
+  });
+
+  it('should throw an error if the extension does not exist', async () => {
+    await extensionManager.loadExtensions();
+    await expect(
+      extensionManager.uninstallExtension('nonexistent-extension', false),
+    ).rejects.toThrow('Extension not found.');
+  });
+
+  describe.each([true, false])('with isUpdate: %s', (isUpdate: boolean) => {
+    it(`should ${isUpdate ? 'not ' : ''}log uninstall event`, async () => {
       createExtension({
         extensionsDir: userExtensionsDir,
-        name: 'ext1',
+        name: 'my-local-extension',
         version: '1.0.0',
         installMetadata: {
           source: userExtensionsDir,
           type: 'local',
         },
       });
-      await extensionManager.loadExtensions();
-      await extensionManager.disableExtension('ext1', SettingScope.Workspace);
-      await extensionManager.enableExtension('ext1', SettingScope.Workspace);
 
-      expect(mockLogExtensionEnable).toHaveBeenCalled();
-      expect(ExtensionEnableEvent).toHaveBeenCalledWith(
-        'ext1',
-        hashValue('ext1'),
-        hashValue(userExtensionsDir),
-        SettingScope.Workspace,
-      );
+      await extensionManager.loadExtensions();
+      await extensionManager.uninstallExtension('my-local-extension', isUpdate);
+
+      if (isUpdate) {
+        expect(mockLogExtensionUninstall).not.toHaveBeenCalled();
+        expect(ExtensionUninstallEvent).not.toHaveBeenCalled();
+      } else {
+        expect(mockLogExtensionUninstall).toHaveBeenCalled();
+        expect(ExtensionUninstallEvent).toHaveBeenCalledWith(
+          'my-local-extension',
+          hashValue('my-local-extension'),
+          hashValue(userExtensionsDir),
+          'success',
+        );
+      }
     });
+
+    it(`should ${isUpdate ? 'not ' : ''} alter the extension enablement configuration`, async () => {
+      createExtension({
+        extensionsDir: userExtensionsDir,
+        name: 'test-extension',
+        version: '1.0.0',
+      });
+      const enablementManager = new ExtensionEnablementManager();
+      enablementManager.enable('test-extension', true, '/some/scope');
+
+      await extensionManager.loadExtensions();
+      await extensionManager.uninstallExtension('test-extension', isUpdate);
+
+      const config = enablementManager.readConfig()['test-extension'];
+      if (isUpdate) {
+        expect(config).not.toBeUndefined();
+        expect(config.overrides).toEqual(['/some/scope/*']);
+      } else {
+        expect(config).toBeUndefined();
+      }
+    });
+  });
+
+  it('should uninstall an extension by its source URL', async () => {
+    const gitUrl = 'https://github.com/google/imperio-sql-extension.git';
+    const sourceExtDir = createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'imperio-sql-extension',
+      version: '1.0.0',
+      installMetadata: {
+        source: gitUrl,
+        type: 'git',
+      },
+    });
+
+    await extensionManager.loadExtensions();
+    await extensionManager.uninstallExtension(gitUrl, false);
+
+    expect(fs.existsSync(sourceExtDir)).toBe(false);
+    expect(mockLogExtensionUninstall).toHaveBeenCalled();
+    expect(ExtensionUninstallEvent).toHaveBeenCalledWith(
+      'imperio-sql-extension',
+      hashValue('imperio-sql-extension'),
+      hashValue('https://github.com/google/imperio-sql-extension'),
+      'success',
+    );
+  });
+
+  it('should fail to uninstall by URL if an extension has no install metadata', async () => {
+    createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'no-metadata-extension',
+      version: '1.0.0',
+      // No installMetadata provided
+    });
+
+    await extensionManager.loadExtensions();
+    await expect(
+      extensionManager.uninstallExtension(
+        'https://github.com/google/no-metadata-extension',
+        false,
+      ),
+    ).rejects.toThrow('Extension not found.');
+  });
+});
+
+describe('disableExtension', () => {
+  it('should disable an extension at the user scope', async () => {
+    createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'my-extension',
+      version: '1.0.0',
+    });
+
+    await extensionManager.loadExtensions();
+    await extensionManager.disableExtension('my-extension', SettingScope.User);
+    expect(
+      isEnabled({
+        name: 'my-extension',
+        enabledForPath: tempWorkspaceDir,
+      }),
+    ).toBe(false);
+  });
+
+  it('should disable an extension at the workspace scope', async () => {
+    createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'my-extension',
+      version: '1.0.0',
+    });
+
+    await extensionManager.loadExtensions();
+    await extensionManager.disableExtension(
+      'my-extension',
+      SettingScope.Workspace,
+    );
+    expect(
+      isEnabled({
+        name: 'my-extension',
+        enabledForPath: tempHomeDir,
+      }),
+    ).toBe(true);
+    expect(
+      isEnabled({
+        name: 'my-extension',
+        enabledForPath: tempWorkspaceDir,
+      }),
+    ).toBe(false);
+  });
+
+  it('should handle disabling the same extension twice', async () => {
+    createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'my-extension',
+      version: '1.0.0',
+    });
+
+    await extensionManager.loadExtensions();
+    await extensionManager.disableExtension('my-extension', SettingScope.User);
+    await extensionManager.disableExtension('my-extension', SettingScope.User);
+    expect(
+      isEnabled({
+        name: 'my-extension',
+        enabledForPath: tempWorkspaceDir,
+      }),
+    ).toBe(false);
+  });
+
+  it('should throw an error if you request system scope', async () => {
+    await expect(async () =>
+      extensionManager.disableExtension('my-extension', SettingScope.System),
+    ).rejects.toThrow('System and SystemDefaults scopes are not supported.');
+  });
+
+  it('should log a disable event', async () => {
+    createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'ext1',
+      version: '1.0.0',
+      installMetadata: {
+        source: userExtensionsDir,
+        type: 'local',
+      },
+    });
+
+    await extensionManager.loadExtensions();
+    await extensionManager.disableExtension('ext1', SettingScope.Workspace);
+
+    expect(mockLogExtensionDisable).toHaveBeenCalled();
+    expect(ExtensionDisableEvent).toHaveBeenCalledWith(
+      'ext1',
+      hashValue('ext1'),
+      hashValue(userExtensionsDir),
+      SettingScope.Workspace,
+    );
+  });
+});
+
+describe('enableExtension', () => {
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  const getActiveExtensions = (): ImperioProExtension[] => {
+    const extensions = extensionManager.getExtensions();
+    return extensions.filter((e) => e.isActive);
+  };
+
+  it('should enable an extension at the user scope', async () => {
+    createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'ext1',
+      version: '1.0.0',
+    });
+    await extensionManager.loadExtensions();
+    await extensionManager.disableExtension('ext1', SettingScope.User);
+    let activeExtensions = getActiveExtensions();
+    expect(activeExtensions).toHaveLength(0);
+
+    await extensionManager.enableExtension('ext1', SettingScope.User);
+    activeExtensions = getActiveExtensions();
+    expect(activeExtensions).toHaveLength(1);
+    expect(activeExtensions[0].name).toBe('ext1');
+  });
+
+  it('should enable an extension at the workspace scope', async () => {
+    createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'ext1',
+      version: '1.0.0',
+    });
+    await extensionManager.loadExtensions();
+    await extensionManager.disableExtension('ext1', SettingScope.Workspace);
+    let activeExtensions = getActiveExtensions();
+    expect(activeExtensions).toHaveLength(0);
+
+    await extensionManager.enableExtension('ext1', SettingScope.Workspace);
+    activeExtensions = getActiveExtensions();
+    expect(activeExtensions).toHaveLength(1);
+    expect(activeExtensions[0].name).toBe('ext1');
+  });
+
+  it('should log an enable event', async () => {
+    createExtension({
+      extensionsDir: userExtensionsDir,
+      name: 'ext1',
+      version: '1.0.0',
+      installMetadata: {
+        source: userExtensionsDir,
+        type: 'local',
+      },
+    });
+    await extensionManager.loadExtensions();
+    await extensionManager.disableExtension('ext1', SettingScope.Workspace);
+    await extensionManager.enableExtension('ext1', SettingScope.Workspace);
+
+    expect(mockLogExtensionEnable).toHaveBeenCalled();
+    expect(ExtensionEnableEvent).toHaveBeenCalledWith(
+      'ext1',
+      hashValue('ext1'),
+      hashValue(userExtensionsDir),
+      SettingScope.Workspace,
+    );
   });
 });
 

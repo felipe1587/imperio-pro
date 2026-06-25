@@ -300,4 +300,4 @@ export class McpPromptLoader implements ICommandLoader {
 
     return promptInputs;
   }
-    }
+}

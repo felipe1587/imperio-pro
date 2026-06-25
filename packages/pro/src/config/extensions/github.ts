@@ -9,7 +9,7 @@ import { getErrorMessage } from '../../utils/errors.js';
 import {
   debugLogger,
   type ExtensionInstallMetadata,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
 } from '@imperio-pro/core';
 import { ExtensionUpdateState } from '../../ui/state/extensions.js';
 import * as os from 'node:os';
@@ -168,7 +168,7 @@ export async function fetchReleaseFromGithub(
 }
 
 export async function checkForExtensionUpdate(
-  extension: GeminiCLIExtension,
+  extension: ImperioProExtension,
   extensionManager: ExtensionManager,
 ): Promise<ExtensionUpdateState> {
   const installMetadata = extension.installMetadata;
@@ -518,9 +518,9 @@ export async function downloadFile(
         if (res.statusCode === 302 || res.statusCode === 301) {
           if (redirectCount >= 10) {
             return reject(new Error('Too many redirects'));
-      }
+          }
 
-                    if (!res.headers.location) {
+          if (!res.headers.location) {
             return reject(
               new Error('Redirect response missing Location header'),
             );
@@ -554,4 +554,4 @@ export async function extractFile(file: string, dest: string): Promise<void> {
   } else {
     throw new Error(`Unsupported file extension for extraction: ${file}`);
   }
-           }
+}

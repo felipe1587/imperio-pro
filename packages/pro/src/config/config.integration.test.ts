@@ -18,10 +18,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { tmpdir } from 'node:os';
 import type { ConfigParameters } from '@imperio-pro/core';
-import {
-  Config,
-  DEFAULT_FILE_FILTERING_OPTIONS,
-} from '@imperio-pro/core';
+import { Config, DEFAULT_FILE_FILTERING_OPTIONS } from '@imperio-pro/core';
 import { createTestMergedSettings } from './settings.js';
 import { http, HttpResponse } from 'msw';
 

@@ -5,18 +5,13 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import {
-  ApprovalMode,
-  PolicyDecision,
-  PolicyEngine,
-} from '@imperio-pro/core';
+import { ApprovalMode, PolicyDecision, PolicyEngine } from '@imperio-pro/core';
 import { createPolicyEngineConfig } from './policy.js';
 import type { Settings } from './settings.js';
 
 // Mock Storage to ensure tests are hermetic and don't read from user's home directory
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   const Storage = actual.Storage;
   // Monkey-patch static methods
   Storage.getUserPoliciesDir = () => '/non-existent/user/policies';
@@ -594,7 +589,7 @@ describe('Policy Engine Integration Tests', () => {
       expect(globRule?.priority).toBeCloseTo(1.07, 5); // Auto-accept read-only
 
       // The PolicyEngine will sort these by priority when it's created
-            const engine = new PolicyEngine(config);
+      const engine = new PolicyEngine(config);
       const sortedRules = engine.getRules();
 
       // Verify the engine sorted them correctly
