@@ -9,7 +9,7 @@ import type {
   Config,
   GitService,
   UserTierId,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 
 export interface CommandContext {
   config: Config;

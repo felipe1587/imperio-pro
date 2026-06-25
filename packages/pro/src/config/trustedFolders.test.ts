@@ -9,7 +9,7 @@ import {
   FatalConfigError,
   ideContextStore,
   AuthType,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 import {
   describe,
   it,
@@ -44,9 +44,9 @@ vi.mock('os', async (importOriginal) => {
   };
 });
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     homedir: () => '/mock/home/user',

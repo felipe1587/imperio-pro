@@ -18,8 +18,8 @@ import type {
   ValidatingToolCall,
   WaitingToolCall,
   CancelledToolCall,
-} from '@google/gemini-cli-core';
-import { CoreToolScheduler } from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
+import { CoreToolScheduler } from '@imperio-pro/core';
 import { useCallback, useState, useMemo, useEffect, useRef } from 'react';
 
 export type ScheduleFn = (

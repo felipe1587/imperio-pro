@@ -12,7 +12,7 @@ import { RestoreCommand } from './restore.js';
 import { CommandsGetCommand } from './commands-get.js';
 import { CommandExecuteCommand } from './command-execute.js';
 
-import { debugLogger } from '@google/gemini-cli-core';
+import { debugLogger } from '@imperio-pro/core';
 import type { Command } from './types.js';
 
 export class CommandRegistry {

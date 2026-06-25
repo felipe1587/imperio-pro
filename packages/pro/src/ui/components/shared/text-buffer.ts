@@ -19,7 +19,7 @@ import {
   type EditorType,
   getEditorCommand,
   isGuiEditor,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 import {
   toCodePoints,
   cpLen,

@@ -20,7 +20,7 @@ import {
   SHELL_TOOL_NAME,
   ASK_USER_DISPLAY_NAME,
   type ToolResultDisplay,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 import { useInactivityTimer } from '../../hooks/useInactivityTimer.js';
 import { formatCommand } from '../../utils/keybindingUtils.js';
 import { Command } from '../../../config/keyBindings.js';

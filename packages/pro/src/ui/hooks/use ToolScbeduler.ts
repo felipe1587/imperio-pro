@@ -9,7 +9,7 @@ import type {
   EditorType,
   CompletedToolCall,
   ToolCallRequestInfo,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 import {
   type TrackedScheduledToolCall,
   type TrackedValidatingToolCall,

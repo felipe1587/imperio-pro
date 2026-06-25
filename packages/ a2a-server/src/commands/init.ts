@@ -9,7 +9,7 @@ import * as path from 'node:path';
 
 import { v4 as uuidv4 } from 'uuid';
 
-import { performInit } from '@google/gemini-cli-core';
+import { performInit } from '@imperio-pro/core';
 
 import {
   CoderAgentEvent,

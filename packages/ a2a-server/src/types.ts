@@ -7,7 +7,7 @@
 import type {
   MCPServerStatus,
   ToolConfirmationOutcome,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 import type { TaskState } from '@a2a-js/sdk';
 
 /**

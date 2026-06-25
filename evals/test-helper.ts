@@ -9,13 +9,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
-import { TestRig } from '@google/gemini-cli-test-utils';
+import { TestRig } from '@imperio-pro/test-utils';
 import {
   createUnauthorizedToolError,
   parseAgentMarkdown,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 
-export * from '@google/gemini-cli-test-utils';
+export * from '@imperio-pro/test-utils';
 
 /**
  * Eval consistency policy

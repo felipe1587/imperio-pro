@@ -10,7 +10,7 @@ import {
   refreshMemory,
   showMemory,
   debugLogger,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 
 import type {
   Command,

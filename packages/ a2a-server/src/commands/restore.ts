@@ -10,7 +10,7 @@ import {
   isNodeError,
   performRestore,
   debugLogger,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';

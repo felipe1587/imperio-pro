@@ -17,9 +17,9 @@ import {
   ExtensionRegistryClient,
   type RegistryExtension,
 } from './extensionRegistryClient.js';
-import { fetchWithTimeout } from '@google/gemini-cli-core';
+import { fetchWithTimeout } from '@imperio-pro/core';
 
-vi.mock('@google/gemini-cli-core', () => ({
+vi.mock('@imperio-pro/core', () => ({
   fetchWithTimeout: vi.fn(),
 }));
 

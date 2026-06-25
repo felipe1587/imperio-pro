@@ -11,12 +11,12 @@ import {
   type SlashCommand,
   type CommandContext,
 } from '../ui/commands/types.js';
-import type { MessageActionReturn, Config } from '@google/gemini-cli-core';
+import type { MessageActionReturn, Config } from '@imperio-pro/core';
 import {
   isNightly,
   startupProfiler,
   getAdminErrorMessage,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 import { aboutCommand } from '../ui/commands/aboutCommand.js';
 import { agentsCommand } from '../ui/commands/agentsCommand.js';
 import { authCommand } from '../ui/commands/authCommand.js';

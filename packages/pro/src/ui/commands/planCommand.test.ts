@@ -14,11 +14,11 @@ import {
   coreEvents,
   processSingleFileContent,
   type ProcessedFileReadResult,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     coreEvents: {
