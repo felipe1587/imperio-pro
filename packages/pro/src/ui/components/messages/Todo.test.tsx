@@ -9,8 +9,8 @@ import { describe, it, expect } from 'vitest';
 import { Box } from 'ink';
 import { TodoTray } from './Todo.js';
 import type { Todo } from '@imperio-pro/core';
-import type { UIState } from '../../contexts/UIStateContext.js';
-import { UIStateContext } from '../../contexts/UIStateContext.js';
+import type { UIState } from '../../contexts/UiStateContext.js';
+import { UIStateContext } from '../../contexts/UiStateContext.js';
 import type { HistoryItem } from '../../types.js';
 import { ToolCallStatus } from '../../types.js';
 

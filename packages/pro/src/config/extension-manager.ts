@@ -60,7 +60,7 @@ import {
   recursivelyHydrateStrings,
   type JsonObject,
   type VariableContext,
-} from './extensions/variables.js';
+} from './extensions/variable.js';
 import {
   getEnvContents,
   getEnvFilePath,
@@ -1048,7 +1048,7 @@ export async function copyExtension(
 
 function getContextFileNames(config: ExtensionConfig): string[] {
   if (!config.contextFileName) {
-    return ['GEMINI.md'];
+    return ['IMPERIO.md'];
   } else if (!Array.isArray(config.contextFileName)) {
     return [config.contextFileName];
   }

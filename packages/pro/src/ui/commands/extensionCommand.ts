@@ -266,7 +266,7 @@ async function restartAction(
 }
 
 async function exploreAction(context: CommandContext) {
-  const extensionsUrl = 'https://geminicli.com/extensions/';
+  const extensionsUrl = 'https://github.com/felipe1587/imperio-pro/extensions/';
 
   // Only check for NODE_ENV for explicit test mode, not for unit test framework
   if (process.env['NODE_ENV'] === 'test') {

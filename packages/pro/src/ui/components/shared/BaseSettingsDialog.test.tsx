@@ -14,10 +14,10 @@ import {
   type BaseSettingsDialogProps,
   type SettingsDialogItem,
 } from './BaseSettingsDialog.js';
-import { KeypressProvider } from '../../contexts/KeypressContext.js';
+import { KeypressProvider } from '../../contexts/KeyPressContext.js';
 import { SettingScope } from '../../../config/settings.js';
 
-vi.mock('../../contexts/UIStateContext.js', () => ({
+vi.mock('../../contexts/UiStateContext.js', () => ({
   useUIState: () => ({
     mainAreaWidth: 100,
   }),

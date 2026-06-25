@@ -18,7 +18,7 @@ import {
   isSectionEnabled,
   type ResolvedPath,
 } from './utils.js';
-import { CodebaseInvestigatorAgent } from '../agents/codebase-investigator.js';
+import { CodebaseInvestigatorAgent } from '../agente/codebase-investigator.js';
 import { isGitRepository } from '../utils/gitUtils.js';
 import {
   PLAN_MODE_TOOLS,

@@ -7,7 +7,7 @@
 import { act } from 'react';
 import { render } from '../../test-utils/render.js';
 import { useKeypress } from './useKeypress.js';
-import { KeypressProvider } from '../contexts/KeypressContext.js';
+import { KeypressProvider } from '../contexts/KeyPressContext.js';
 import { useStdin } from 'ink';
 import { EventEmitter } from 'node:events';
 import type { Mock } from 'vitest';

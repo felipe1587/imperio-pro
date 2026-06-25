@@ -31,7 +31,7 @@ vi.mock('./extensions/validate.js', () => ({
 }));
 
 // Mock gemini.js
-vi.mock('../gemini.js', () => ({
+vi.mock('../imperio.js', () => ({
   initializeOutputListenersAndFlush: vi.fn(),
 }));
 
@@ -39,7 +39,7 @@ describe('extensionsCommand', () => {
   it('should have correct command and aliases', () => {
     expect(extensionsCommand.command).toBe('extensions <command>');
     expect(extensionsCommand.aliases).toEqual(['extension']);
-    expect(extensionsCommand.describe).toBe('Manage Gemini CLI extensions.');
+    expect(extensionsCommand.describe).toBe('Manage Imperio PRO extensions.');
   });
 
   it('should register all subcommands in builder', () => {

@@ -79,14 +79,14 @@ const cliConfig = {
   banner: {
     js: `import { createRequire } from 'module'; const require = createRequire(import.meta.url); globalThis.__filename = require('url').fileURLToPath(import.meta.url); globalThis.__dirname = require('path').dirname(globalThis.__filename);`,
   },
-  entryPoints: ['packages/cli/index.ts'],
-  outfile: 'bundle/gemini.js',
+  entryPoints: ['packages/pro/Index.ts'],
+  outfile: 'bundle/imperio.js',
   define: {
     'process.env.CLI_VERSION': JSON.stringify(pkg.version),
   },
   plugins: createWasmPlugins(),
   alias: {
-    'is-in-ci': path.resolve(__dirname, 'packages/cli/src/patches/is-in-ci.ts'),
+    'is-in-ci': path.resolve(__dirname, 'packages/pro/src/patches/is-in-ci.ts'),
   },
   metafile: true,
 };
@@ -114,7 +114,7 @@ Promise.allSettled([
 ]).then((results) => {
   const [cliResult, a2aResult] = results;
   if (cliResult.status === 'rejected') {
-    console.error('gemini.js build failed:', cliResult.reason);
+    console.error('imperio.js build failed:', cliResult.reason);
     process.exit(1);
   }
   // error in a2a-server bundling will not stop gemini.js bundling process

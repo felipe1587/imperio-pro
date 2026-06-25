@@ -7,7 +7,7 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { Box, Text } from 'ink';
-import { useUIState } from '../contexts/UIStateContext.js';
+import { useUIState } from '../contexts/UiStateContext.js';
 import {
   type ConversationRecord,
   type MessageRecord,

@@ -28,7 +28,7 @@ import {
   getCachedStringWidth,
 } from '../../utils/textUtils.js';
 import { parsePastedPaths } from '../../utils/clipboardUtils.js';
-import type { Key } from '../../contexts/KeypressContext.js';
+import type { Key } from '../../contexts/KeyPressContext.js';
 import { keyMatchers, Command } from '../../keyMatchers.js';
 import type { VimAction } from './vim-buffer-actions.js';
 import { handleVimAction } from './vim-buffer-actions.js';

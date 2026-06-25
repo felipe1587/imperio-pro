@@ -21,7 +21,7 @@ import extract from 'extract-zip';
 import { fetchJson, getGitHubToken } from './github_fetch.js';
 import type { ExtensionConfig } from '../extension.js';
 import type { ExtensionManager } from '../extension-manager.js';
-import { EXTENSIONS_CONFIG_FILENAME } from './variables.js';
+import { EXTENSIONS_CONFIG_FILENAME } from './variable.js';
 
 /**
  * Clones a Git repository to a specified local path.
@@ -503,7 +503,7 @@ export async function downloadFile(
   redirectCount: number = 0,
 ): Promise<void> {
   const headers: Record<string, string> = {
-    'User-agent': 'gemini-cli',
+    'User-agent': 'imperio-pro',
     Accept: 'application/octet-stream',
     ...options?.headers,
   };

@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { render, Box, Text } from 'ink';
 import { AskUserDialog } from '../src/ui/components/AskUserDialog.js';
-import { KeypressProvider } from '../src/ui/contexts/KeypressContext.js';
+import { KeypressProvider } from '../src/ui/contexts/KeyPressContext.js';
 import { QuestionType, type Question } from '@imperio-pro/core';
 
 const DEMO_QUESTIONS: Question[] = [

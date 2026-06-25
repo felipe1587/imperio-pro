@@ -605,3 +605,5 @@ ${tail}`;
 
 /**
  * Saves tool output to a temporary file for
+ * later inspection.
+ */

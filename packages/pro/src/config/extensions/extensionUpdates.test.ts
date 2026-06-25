@@ -18,7 +18,7 @@ import {
   type GeminiCLIExtension,
   coreEvents,
 } from '@imperio-pro/core';
-import { EXTENSION_SETTINGS_FILENAME } from './variables.js';
+import { EXTENSION_SETTINGS_FILENAME } from './variable.js';
 import { ExtensionManager } from '../extension-manager.js';
 import { createTestMergedSettings } from '../settings.js';
 
@@ -106,10 +106,10 @@ describe('extensionUpdates', () => {
 
     // Setup Temp Dirs
     tempHomeDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-cli-test-home-'),
+      path.join(os.tmpdir(), 'imperio-pro-test-home-'),
     );
     tempWorkspaceDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-cli-test-workspace-'),
+      path.join(os.tmpdir(), 'imperio-pro-test-workspace-'),
     );
     extensionDir = path.join(tempHomeDir, '.gemini', 'extensions', 'test-ext');
 
@@ -151,7 +151,7 @@ describe('extensionUpdates', () => {
 
       // Setup Keychain
       const userKeychain = new KeychainTokenStorage(
-        `Gemini CLI Extensions test-ext ${extensionId}`,
+        `Imperio PRO Extensions test-ext ${extensionId}`,
       );
       await userKeychain.setSecret('VAR2', 'val2');
 

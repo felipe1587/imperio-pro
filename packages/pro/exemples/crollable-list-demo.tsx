@@ -12,7 +12,7 @@ import {
 } from '../src/ui/components/shared/ScrollableList.js';
 import { ScrollProvider } from '../src/ui/contexts/ScrollProvider.js';
 import { MouseProvider } from '../src/ui/contexts/MouseContext.js';
-import { KeypressProvider } from '../src/ui/contexts/KeypressContext.js';
+import { KeypressProvider } from '../src/ui/contexts/KeyPressContext.js';
 import {
   enableMouseEvents,
   disableMouseEvents,

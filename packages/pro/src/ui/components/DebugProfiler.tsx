@@ -8,7 +8,7 @@ import { Text } from 'ink';
 import { useEffect, useState } from 'react';
 import { FixedDeque } from 'mnemonist';
 import { theme } from '../semantic-colors.js';
-import { useUIState } from '../contexts/UIStateContext.js';
+import { useUIState } from '../contexts/UiStateContext.js';
 import { debugState } from '../debug.js';
 import { appEvents, AppEvent } from '../../utils/events.js';
 import { coreEvents, CoreEvent, debugLogger } from '@imperio-pro/core';

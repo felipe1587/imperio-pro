@@ -7,7 +7,7 @@
 import { Box, Text, useIsScreenReaderEnabled } from 'ink';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../contexts/AppContext.js';
-import { useUIState } from '../contexts/UIStateContext.js';
+import { useUIState } from '../contexts/UiStateContext.js';
 import { theme } from '../semantic-colors.js';
 import { StreamingState } from '../types.js';
 import { UpdateNotification } from './UpdateNotification.js';

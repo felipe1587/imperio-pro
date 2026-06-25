@@ -15,7 +15,7 @@ import {
 import {
   EXTENSIONS_CONFIG_FILENAME,
   INSTALL_METADATA_FILENAME,
-} from '../config/extensions/variables.js';
+} from '../config/extensions/variable.js';
 
 export function createExtension({
   extensionsDir = 'extensions-dir',
@@ -43,7 +43,7 @@ export function createExtension({
   );
 
   if (addContextFile) {
-    fs.writeFileSync(path.join(extDir, 'GEMINI.md'), 'context');
+    fs.writeFileSync(path.join(extDir, 'IMPERIO.md'), 'context');
   }
 
   if (contextFileName) {

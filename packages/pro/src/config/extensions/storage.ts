@@ -10,7 +10,7 @@ import * as os from 'node:os';
 import {
   EXTENSION_SETTINGS_FILENAME,
   EXTENSIONS_CONFIG_FILENAME,
-} from './variables.js';
+} from './variable.js';
 import { Storage, homedir } from '@imperio-pro/core';
 
 export class ExtensionStorage {

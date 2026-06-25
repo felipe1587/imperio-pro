@@ -12,7 +12,7 @@ import { AnsiOutputText, AnsiLineText } from '../AnsiOutput.js';
 import { MaxSizedBox } from '../shared/MaxSizedBox.js';
 import { theme } from '../../semantic-colors.js';
 import type { AnsiOutput, AnsiLine } from '@imperio-pro/core';
-import { useUIState } from '../../contexts/UIStateContext.js';
+import { useUIState } from '../../contexts/UiStateContext.js';
 import { tryParseJSON } from '../../../utils/jsonoutput.js';
 import { useAlternateBuffer } from '../../hooks/useAlternateBuffer.js';
 import { Scrollable } from '../shared/Scrollable.js';

@@ -5,7 +5,7 @@
  */
 
 import { Box } from 'ink';
-import { useUIState } from '../contexts/UIStateContext.js';
+import { useUIState } from '../contexts/UiStateContext.js';
 import { HistoryItemDisplay } from './HistoryItemDisplay.js';
 import { useTerminalSize } from '../hooks/useTerminalSize.js';
 

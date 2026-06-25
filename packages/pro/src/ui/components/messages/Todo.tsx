@@ -6,7 +6,7 @@
 
 import type React from 'react';
 import { type TodoList } from '@imperio-pro/core';
-import { useUIState } from '../../contexts/UIStateContext.js';
+import { useUIState } from '../../contexts/UiStateContext.js';
 import { useMemo } from 'react';
 import type { HistoryItemToolGroup } from '../../types.js';
 import { Checklist } from '../Checklist.js';

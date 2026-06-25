@@ -103,16 +103,16 @@ import type { RetrieveUserQuotaResponse } from '../code_assist/types.js';
 import type { AdminControlsSettings } from '../code_assist/types.js';
 import { getCodeAssistServer } from '../code_assist/codeAssist.js';
 import type { Experiments } from '../code_assist/experiments/experiments.js';
-import { AgentRegistry } from '../agents/registry.js';
-import { AcknowledgedAgentsService } from '../agents/acknowledgedAgents.js';
+import { AgentRegistry } from '../agente/registry.js';
+import { AcknowledgedAgentsService } from '../agente/acknowledgedAgents.js';
 import { setGlobalProxy } from '../utils/fetch.js';
-import { SubagentTool } from '../agents/subagent-tool.js';
+import { SubagentTool } from '../agente/subagent-tool.js';
 import { getExperiments } from '../code_assist/experiments/experiments.js';
 import { ExperimentFlags } from '../code_assist/experiments/flagNames.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { SkillManager, type SkillDefinition } from '../skills/skillManager.js';
 import { startupProfiler } from '../telemetry/startupProfiler.js';
-import type { AgentDefinition } from '../agents/types.js';
+import type { AgentDefinition } from '../agente/types.js';
 import {
   logApprovalModeSwitch,
   logApprovalModeDuration,
@@ -1636,7 +1636,7 @@ export class Config {
 
   /**
    * Updates the system instruction with the latest user memory.
-   * Whenever the user memory (GEMINI.md files) is updated.
+   * Whenever the user memory (IMPERIO.md files) is updated.
    */
   updateSystemInstructionIfInitialized(): void {
     const geminiClient = this.getGeminiClient();

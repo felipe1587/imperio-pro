@@ -8,10 +8,10 @@ import type React from 'react';
 import { Box } from 'ink';
 import { MarkdownDisplay } from '../../utils/MarkdownDisplay.js';
 import { ShowMoreLines } from '../ShowMoreLines.js';
-import { useUIState } from '../../contexts/UIStateContext.js';
+import { useUIState } from '../../contexts/UiStateContext.js';
 import { useAlternateBuffer } from '../../hooks/useAlternateBuffer.js';
 
-interface GeminiMessageContentProps {
+interface ImperioMessageContentProps {
   text: string;
   isPending: boolean;
   availableTerminalHeight?: number;
@@ -19,12 +19,12 @@ interface GeminiMessageContentProps {
 }
 
 /*
- * Gemini message content is a semi-hacked component. The intention is to represent a partial
- * of GeminiMessage and is only used when a response gets too long. In that instance messages
- * are split into multiple GeminiMessageContent's to enable the root <Static> component in
+ * Imperio PRO message content is a semi-hacked component. The intention is to represent a partial
+ * of ImperioMessage and is only used when a response gets too long. In that instance messages
+ * are split into multiple ImperioMessageContent's to enable the root <Static> component in
  * App.tsx to be as performant as humanly possible.
  */
-export const GeminiMessageContent: React.FC<GeminiMessageContentProps> = ({
+export const ImperioMessageContent: React.FC<ImperioMessageContentProps> = ({
   text,
   isPending,
   availableTerminalHeight,

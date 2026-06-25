@@ -6,7 +6,7 @@
 
 import { render } from '../../test-utils/render.js';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { LoginWithGoogleRestartDialog } from './LoginWithGoogleRestartDialog.js';
+import { LoginWithImperioRestartDialog } from './LoginWithImperioRestartDialog.js';
 import { useKeypress } from '../hooks/useKeypress.js';
 import { runExitCleanup } from '../../utils/cleanup.js';
 import { RELAUNCH_EXIT_CODE } from '../../utils/processUtils.js';
@@ -24,7 +24,7 @@ vi.mock('../../utils/cleanup.js', () => ({
 const mockedUseKeypress = useKeypress as Mock;
 const mockedRunExitCleanup = runExitCleanup as Mock;
 
-describe('LoginWithGoogleRestartDialog', () => {
+describe('LoginWithImperioRestartDialog', () => {
   const onDismiss = vi.fn();
   const exitSpy = vi
     .spyOn(process, 'exit')
@@ -42,7 +42,7 @@ describe('LoginWithGoogleRestartDialog', () => {
 
   it('renders correctly', () => {
     const { lastFrame } = render(
-      <LoginWithGoogleRestartDialog
+      <LoginWithImperioRestartDialog
         onDismiss={onDismiss}
         config={mockConfig}
       />,
@@ -52,7 +52,7 @@ describe('LoginWithGoogleRestartDialog', () => {
 
   it('calls onDismiss when escape is pressed', () => {
     render(
-      <LoginWithGoogleRestartDialog
+      <LoginWithImperioRestartDialog
         onDismiss={onDismiss}
         config={mockConfig}
       />,
@@ -76,7 +76,7 @@ describe('LoginWithGoogleRestartDialog', () => {
       vi.useFakeTimers();
 
       render(
-        <LoginWithGoogleRestartDialog
+        <LoginWithImperioRestartDialog
           onDismiss={onDismiss}
           config={mockConfig}
         />,

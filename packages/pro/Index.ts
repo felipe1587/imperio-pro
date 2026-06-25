@@ -7,7 +7,7 @@
  */
 
 import { main } from './src/imperio.js';
-import { FatalError, writeToStderr } from '@felipe1587/imperio-core';
+import { FatalError, writeToStderr } from '@felipe1587-pro/core';
 import { runExitCleanup } from './src/utils/cleanup.js';
 
 // -----------------------------------------------------------------------------

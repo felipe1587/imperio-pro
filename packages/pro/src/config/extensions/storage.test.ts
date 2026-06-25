@@ -12,7 +12,7 @@ import * as fs from 'node:fs';
 import {
   EXTENSION_SETTINGS_FILENAME,
   EXTENSIONS_CONFIG_FILENAME,
-} from './variables.js';
+} from './variable.js';
 import { Storage } from '@imperio-pro/core';
 
 vi.mock('node:os');

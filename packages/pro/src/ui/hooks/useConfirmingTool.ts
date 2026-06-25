@@ -5,7 +5,7 @@
  */
 
 import { useMemo } from 'react';
-import { useUIState } from '../contexts/UIStateContext.js';
+import { useUIState } from '../contexts/UiStateContext.js';
 import {
   ToolCallStatus,
   type IndividualToolCallDisplay,

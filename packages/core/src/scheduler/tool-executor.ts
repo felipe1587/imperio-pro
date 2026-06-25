@@ -10,13 +10,13 @@ import type {
   ToolResult,
   Config,
   AnsiOutput,
-} from '../index.js';
+} from '../Index.js';
 import {
   ToolErrorType,
   ToolOutputTruncatedEvent,
   logToolOutputTruncated,
   runInDevTraceSpan,
-} from '../index.js';
+} from '../Index.js';
 import { SHELL_TOOL_NAME } from '../tools/tool-names.js';
 import { ShellToolInvocation } from '../tools/shell.js';
 import { executeToolWithHooks } from '../core/coreToolHookTriggers.js';
@@ -24,7 +24,7 @@ import {
   saveTruncatedToolOutput,
   formatTruncatedToolOutput,
 } from '../utils/fileUtils.js';
-import { convertToFunctionResponse } from '../utils/generateContentResponseUtilities.js';
+import { convertToFunctionResponse } from '../utils/generateContentResponseUtils.js';
 import type {
   CompletedToolCall,
   ToolCall,

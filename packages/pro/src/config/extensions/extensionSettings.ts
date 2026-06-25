@@ -14,7 +14,7 @@ import type { ExtensionConfig } from '../extension.js';
 
 import prompts from 'prompts';
 import { debugLogger, KeychainTokenStorage } from '@imperio-pro/core';
-import { EXTENSION_SETTINGS_FILENAME } from './variables.js';
+import { EXTENSION_SETTINGS_FILENAME } from './variable.js';
 
 export enum ExtensionSettingScope {
   USER = 'user',
@@ -35,7 +35,7 @@ const getKeychainStorageName = (
   scope: ExtensionSettingScope,
   workspaceDir?: string,
 ): string => {
-  const base = `Gemini CLI Extensions ${extensionName} ${extensionId}`;
+  const base = `Imperio PRO Extensions ${extensionName} ${extensionId}`;
   if (scope === ExtensionSettingScope.WORKSPACE) {
     if (!workspaceDir) {
       throw new Error('Workspace directory is required for workspace scope');

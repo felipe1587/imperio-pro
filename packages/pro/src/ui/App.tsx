@@ -5,7 +5,7 @@
  */
 
 import { useIsScreenReaderEnabled } from 'ink';
-import { useUIState } from './contexts/UIStateContext.js';
+import { useUIState } from './contexts/UiStateContext.js';
 import { StreamingContext } from './contexts/StreamingContext.js';
 import { QuittingDisplay } from './components/QuittingDisplay.js';
 import { ScreenReaderAppLayout } from './layouts/ScreenReaderAppLayout.js';

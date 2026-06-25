@@ -12,7 +12,7 @@ import { DialogManager } from '../components/DialogManager.js';
 import { Composer } from '../components/Composer.js';
 import { Footer } from '../components/Footer.js';
 import { ExitWarning } from '../components/ExitWarning.js';
-import { useUIState } from '../contexts/UIStateContext.js';
+import { useUIState } from '../contexts/UiStateContext.js';
 import { useFlickerDetector } from '../hooks/useFlickerDetector.js';
 
 export const ScreenReaderAppLayout: React.FC = () => {

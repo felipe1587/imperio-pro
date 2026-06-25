@@ -1,10 +1,10 @@
 name	skill-creator
-description	Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends Gemini CLI's capabilities with specialized knowledge, workflows, or tool integrations.
+description	Guide for creating effective skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends Imperio PRO's capabilities with specialized knowledge, workflows, or tool integrations.
 Skill Creator
 This skill provides guidance for creating effective skills.
 
 About Skills
-Skills are modular, self-contained packages that extend Gemini CLI's capabilities by providing specialized knowledge, workflows, and tools. Think of them as "onboarding guides" for specific domains or tasks—they transform Gemini CLI from a general-purpose agent into a specialized agent equipped with procedural knowledge that no model can fully possess.
+Skills are modular, self-contained packages that extend Imperio PRO's capabilities by providing specialized knowledge, workflows, and tools. Think of them as "onboarding guides" for specific domains or tasks—they transform Imperio PRO from a general-purpose agent into a specialized agent equipped with procedural knowledge that no model can fully possess.
 
 What Skills Provide
 Specialized workflows - Multi-step procedures for specific domains
@@ -13,9 +13,9 @@ Domain expertise - Company-specific knowledge, schemas, business logic
 Bundled resources - Scripts, references, and assets for complex and repetitive tasks
 Core Principles
 Concise is Key
-The context window is a public good. Skills share the context window with everything else Gemini CLI needs: system prompt, conversation history, other Skills' metadata, and the actual user request.
+The context window is a public good. Skills share the context window with everything else Imperio PRO needs: system prompt, conversation history, other Skills' metadata, and the actual user request.
 
-Default assumption: Gemini CLI is already very smart. Only add context Gemini CLI doesn't already have. Challenge each piece of information: "Does Gemini CLI really need this explanation?" and "Does this paragraph justify its token cost?"
+Default assumption: Imperio PRO is already very smart. Only add context Imperio PRO doesn't already have. Challenge each piece of information: "Does Imperio PRO really need this explanation?" and "Does this paragraph justify its token cost?"
 
 Prefer concise examples over verbose explanations.
 
@@ -28,7 +28,7 @@ Medium freedom (pseudocode or scripts with parameters): Use when a preferred pat
 
 Low freedom (specific scripts, few parameters): Use when operations are fragile and error-prone, consistency is critical, or a specific sequence must be followed.
 
-Think of Gemini CLI as exploring a path: a narrow bridge with cliffs needs specific guardrails (low freedom), while an open field allows many routes (high freedom).
+Think of Imperio PRO as exploring a path: a narrow bridge with cliffs needs specific guardrails (low freedom), while an open field allows many routes (high freedom).
 
 Anatomy of a Skill
 Every skill consists of a required SKILL.md file and optional bundled resources:
@@ -46,7 +46,7 @@ skill-name/
 SKILL.md (required)
 Every SKILL.md consists of:
 
-Frontmatter (YAML): Contains name and description fields. These are the only fields that Gemini CLI reads to determine when the skill gets used, thus it is very important to be clear and comprehensive in describing what the skill is, and when it should be used.
+Frontmatter (YAML): Contains name and description fields. These are the only fields that Imperio PRO reads to determine when the skill gets used, thus it is very important to be clear and comprehensive in describing what the skill is, and when it should be used.
 Body (Markdown): Instructions and guidance for using the skill. Only loaded AFTER the skill triggers (if at all).
 Bundled Resources (optional)
 Scripts (scripts/)
@@ -56,23 +56,23 @@ When to include: When the same code is being rewritten repeatedly or determinist
 Example: scripts/rotate_pdf.cjs for PDF rotation tasks
 Benefits: Token efficient, deterministic, may be executed without loading into context
 Agentic Ergonomics: Scripts must output LLM-friendly stdout. Suppress standard tracebacks. Output clear, concise success/failure messages, and paginate or truncate outputs (e.g., "Success: First 50 lines of processed file...") to prevent context window overflow.
-Note: Scripts may still need to be read by Gemini CLI for patching or environment-specific adjustments
+Note: Scripts may still need to be read by Imperio PRO for patching or environment-specific adjustments
 References (references/)
-Documentation and reference material intended to be loaded as needed into context to inform Gemini CLI's process and thinking.
+Documentation and reference material intended to be loaded as needed into context to inform Imperio PRO's process and thinking.
 
-When to include: For documentation that Gemini CLI should reference while working
+When to include: For documentation that Imperio PRO should reference while working
 Examples: references/finance.md for financial schemas, references/mnda.md for company NDA template, references/policies.md for company policies, references/api_docs.md for API specifications
 Use cases: Database schemas, API documentation, domain knowledge, company policies, detailed workflow guides
-Benefits: Keeps SKILL.md lean, loaded only when Gemini CLI determines it's needed
+Benefits: Keeps SKILL.md lean, loaded only when Imperio PRO determines it's needed
 Best practice: If files are large (>10k words), include grep search patterns in SKILL.md
 Avoid duplication: Information should live in either SKILL.md or references files, not both. Prefer references files for detailed information unless it's truly core to the skill—this keeps SKILL.md lean while making information discoverable without hogging the context window. Keep only essential procedural instructions and workflow guidance in SKILL.md; move detailed reference material, schemas, and examples to references files.
 Assets (assets/)
-Files not intended to be loaded into context, but rather used within the output Gemini CLI produces.
+Files not intended to be loaded into context, but rather used within the output Imperio PRO produces.
 
 When to include: When the skill needs files that will be used in the final output
 Examples: assets/logo.png for brand assets, assets/slides.pptx for PowerPoint templates, assets/frontend-template/ for HTML/React boilerplate, assets/font.ttf for typography
 Use cases: Templates, images, icons, boilerplate code, fonts, sample documents that get copied or modified
-Benefits: Separates output resources from documentation, enables Gemini CLI to use files without loading them into context
+Benefits: Separates output resources from documentation, enables Imperio PRO to use files without loading them into context
 What to Not Include in a Skill
 A skill should only contain essential files that directly support its functionality. Do NOT create extraneous documentation or auxiliary files, including:
 
@@ -88,7 +88,7 @@ Skills use a three-level loading system to manage context efficiently:
 
 Metadata (name + description) - Always in context (~100 words)
 SKILL.md body - When skill triggers (<5k words)
-Bundled resources - As needed by Gemini CLI (Unlimited because scripts can be executed without reading into context window)
+Bundled resources - As needed by Imperio PRO (Unlimited because scripts can be executed without reading into context window)
 Progressive Disclosure Patterns
 Keep SKILL.md body to the essentials and under 500 lines to minimize context bloat. Split content into separate files when approaching this limit. When splitting out content into other files, it is very important to reference them from SKILL.md and describe clearly when to read them, to ensure the reader of the skill knows they exist and when to use them.
 
@@ -107,7 +107,7 @@ Extract text with pdfplumber: [code example]
 - **Form filling**: See [FORMS.md](FORMS.md) for complete guide
 - **API reference**: See [REFERENCE.md](REFERENCE.md) for all methods
 - **Examples**: See [EXAMPLES.md](EXAMPLES.md) for common patterns
-Gemini CLI loads FORMS.md, REFERENCE.md, or EXAMPLES.md only when needed.
+Imperio PRO loads FORMS.md, REFERENCE.md, or EXAMPLES.md only when needed.
 
 Pattern 2: Domain-specific organization
 
@@ -120,7 +120,7 @@ bigquery-skill/
     ├── sales.md (opportunities, pipeline)
     ├── product.md (API usage, features)
     └── marketing.md (campaigns, attribution)
-When a user asks about sales metrics, Gemini CLI only reads sales.md.
+When a user asks about sales metrics, Imperio PRO only reads sales.md.
 
 Similarly, for skills supporting multiple frameworks or variants, organize by variant:
 
@@ -130,7 +130,7 @@ cloud-deploy/
     ├── aws.md (AWS deployment patterns)
     ├── gcp.md (GCP deployment patterns)
     └── azure.md (Azure deployment patterns)
-When the user chooses AWS, Gemini CLI only reads aws.md.
+When the user chooses AWS, Imperio PRO only reads aws.md.
 
 Pattern 3: Conditional details
 
@@ -146,11 +146,11 @@ Use pandas for loading and basic queries. See [PANDAS.md](PANDAS.md).
 
 For massive files that exceed memory, see [STREAMING.md](STREAMING.md). For timestamp normalization, see [TIMESTAMPS.md](TIMESTAMPS.md).
 
-Gemini CLI reads REDLINING.md or OOXML.md only when the user needs those features.
+Imperio PRO reads REDLINING.md or OOXML.md only when the user needs those features.
 Important guidelines:
 
 Avoid deeply nested references - Keep references one level deep from SKILL.md. All reference files should link directly from SKILL.md.
-Structure longer reference files - For files longer than 100 lines, include a table of contents at the top so Gemini CLI can see the full scope when previewing.
+Structure longer reference files - For files longer than 100 lines, include a table of contents at the top so Imperio PRO can see the full scope when previewing.
 Skill Creation Process
 Skill creation involves these steps:
 
@@ -224,7 +224,7 @@ Adds example files (scripts/example_script.cjs, references/example_reference.md,
 After initialization, customize or remove the generated SKILL.md and example files as needed.
 
 Step 4: Edit the Skill
-When editing the (newly-generated or existing) skill, remember that the skill is being created for another instance of Gemini CLI to use. Include information that would be beneficial and non-obvious to Gemini CLI. Consider what procedural knowledge, domain-specific details, or reusable assets would help another Gemini CLI instance execute these tasks more effectively.
+When editing the (newly-generated or existing) skill, remember that the skill is being created for another instance of Imperio PRO to use. Include information that would be beneficial and non-obvious to Imperio PRO. Consider what procedural knowledge, domain-specific details, or reusable assets would help another Imperio PRO instance execute these tasks more effectively.
 
 Learn Proven Design Patterns
 Consult these helpful guides based on your skill's needs:
@@ -247,11 +247,11 @@ Frontmatter
 Write the YAML frontmatter with name and description:
 
 name: The skill name
-description: This is the primary triggering mechanism for your skill, and helps Gemini CLI understand when to use the skill.
+description: This is the primary triggering mechanism for your skill, and helps Imperio PRO understand when to use the skill.
 Include both what the Skill does and specific triggers/contexts for when to use it.
 Must be a single-line string (e.g., description: Data ingestion...). Quotes are optional.
-Include all "when to use" information here - Not in the body. The body is only loaded after triggering, so "When to Use This Skill" sections in the body are not helpful to Gemini CLI.
-Example: description: Data ingestion, cleaning, and transformation for tabular data. Use when Gemini CLI needs to work with CSV/TSV files to analyze large datasets, normalize schemas, or merge sources.
+Include all "when to use" information here - Not in the body. The body is only loaded after triggering, so "When to Use This Skill" sections in the body are not helpful to Imperio PRO.
+Example: description: Data ingestion, cleaning, and transformation for tabular data. Use when Imperio PRO needs to work with CSV/TSV files to analyze large datasets, normalize schemas, or merge sources.
 Do not include any other fields in YAML frontmatter.
 
 Body
@@ -287,9 +287,9 @@ Locally (workspace scope):
 gemini skills install <path/to/skill-name.skill> --scope workspace
 User level (user scope):
 gemini skills install <path/to/skill-name.skill> --scope user
-Important: After the installation is complete, notify the user that they MUST manually execute the /skills reload command in their interactive Gemini CLI session to enable the new skill. They can then verify the installation by running /skills list.
+Important: After the installation is complete, notify the user that they MUST manually execute the /skills reload command in their interactive Imperio PRO session to enable the new skill. They can then verify the installation by running /skills list.
 
-Note: You (the agent) cannot execute the /skills reload command yourself; it must be done by the user in an interactive instance of Gemini CLI. Do not attempt to run it on their behalf.
+Note: You (the agent) cannot execute the /skills reload command yourself; it must be done by the user in an interactive instance of Imperio PRO. Do not attempt to run it on their behalf.
 
 Step 7: Iterate
 After testing the skill, users may request improvements. Often this happens right after using the skill, with fresh context of how the skill performed.

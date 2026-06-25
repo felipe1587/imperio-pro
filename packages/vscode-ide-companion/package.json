@@ -1,0 +1,144 @@
+{
+  "name": "imperio-pro-vscode-ide-companion",
+  "displayName": "Imperio PRO Companion",
+  "description": "Enable Imperio PRO with direct access to your IDE workspace.",
+  "version": "0.29.0-nightly.20260203.71f46f116",
+  "publisher": "felipe1587",
+  "icon": "assets/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/felipe1587/imperio-pro.git",
+    "directory": "packages/vscode-ide-companion"
+  },
+  "engines": {
+    "vscode": "^1.99.0"
+  },
+  "license": "LICENSE",
+  "preview": true,
+  "categories": [
+    "AI"
+  ],
+  "keywords": [
+    "imperio-pro",
+    "imperio pro",
+    "imperio",
+    "cli",
+    "ide integration",
+    "ide companion"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "Imperio PRO",
+      "properties": {
+        "imperio-pro.debug.logging.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable detailed logging for debugging the Imperio PRO Companion."
+        }
+      }
+    },
+    "languages": [
+      {
+        "id": "imperio-diff-editable"
+      }
+    ],
+    "commands": [
+      {
+        "command": "imperio.diff.accept",
+        "title": "Imperio PRO: Accept Diff",
+        "icon": "$(check)"
+      },
+      {
+        "command": "imperio.diff.cancel",
+        "title": "Imperio PRO: Close Diff Editor",
+        "icon": "$(close)"
+      },
+      {
+        "command": "imperio-pro.runImperioPRO",
+        "title": "Imperio PRO: Run"
+      },
+      {
+        "command": "imperio-pro.showNotices",
+        "title": "Imperio PRO: View Third-Party Notices"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "imperio.diff.accept",
+          "when": "imperio.diff.isVisible"
+        },
+        {
+          "command": "imperio.diff.cancel",
+          "when": "imperio.diff.isVisible"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "imperio.diff.accept",
+          "when": "imperio.diff.isVisible",
+          "group": "navigation"
+        },
+        {
+          "command": "imperio.diff.cancel",
+          "when": "imperio.diff.isVisible",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "imperio.diff.accept",
+        "key": "ctrl+s",
+        "when": "imperio.diff.isVisible"
+      },
+      {
+        "command": "imperio.diff.accept",
+        "key": "cmd+s",
+        "when": "imperio.diff.isVisible"
+      }
+    ]
+  },
+  "main": "./dist/extension.cjs",
+  "type": "module",
+  "scripts": {
+    "prepackage": "npm run generate:notices && npm run check-types && npm run lint && npm run build:prod",
+    "build": "npm run build:dev",
+    "build:dev": "npm run check-types && npm run lint && node esbuild.js",
+    "build:prod": "node esbuild.js --production",
+    "generate:notices": "node ./scripts/generate-notices.js",
+    "prepare": "npm run generate:notices",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint src",
+    "watch": "npm-run-all2 -p watch:*",
+    "watch:esbuild": "node esbuild.js --watch",
+    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+    "package": "vsce package --no-dependencies",
+    "test": "vitest run",
+    "test:ci": "vitest run --coverage",
+    "validate:notices": "node ./scripts/validate-notices.js"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/node": "20.x",
+    "@types/vscode": "^1.99.0",
+    "@typescript-eslint/eslint-plugin": "^8.31.1",
+    "@typescript-eslint/parser": "^8.31.1",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.3",
+    "eslint": "^9.25.1",
+    "npm-run-all2": "^8.0.2",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.23.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "zod": "^3.25.76"
+  }
+}

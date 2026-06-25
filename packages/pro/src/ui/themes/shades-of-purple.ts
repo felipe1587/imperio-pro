@@ -8,7 +8,7 @@
  * Shades of Purple Theme — for Highlight.js.
  * @author Ahmad Awais <https://twitter.com/mrahmadawais/>
  */
-import { type ColorsTheme, Theme } from './theme.js';
+import { type ColorsTheme, Theme } from './themes.js';
 import { interpolateColor } from './color-utils.js';
 
 const shadesOfPurpleColors: ColorsTheme = {

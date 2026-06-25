@@ -15,7 +15,7 @@ vi.mock('./skills/disable.js', () => ({
   disableCommand: { command: 'disable <name>' },
 }));
 
-vi.mock('../gemini.js', () => ({
+vi.mock('../imperio.js', () => ({
   initializeOutputListenersAndFlush: vi.fn(),
 }));
 

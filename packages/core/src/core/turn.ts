@@ -28,7 +28,7 @@ import { InvalidStreamError } from './geminiChat.js';
 import { parseThought, type ThoughtSummary } from '../utils/thoughtUtils.js';
 import { createUserContent } from '@google/genai';
 import type { ModelConfigKey } from '../services/modelConfigService.js';
-import { getCitations } from '../utils/generateContentResponseUtilities.js';
+import { getCitations } from '../utils/generateContentResponseUtils.js';
 
 import {
   type ToolCallRequestInfo,

@@ -114,7 +114,7 @@ describe('ExtensionRegistryClient', () => {
     expect(result.total).toBe(3);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://geminicli.com/extensions.json',
+      'https://github.com/felipe1587/imperio-pro/extensions.json',
       10000,
     );
   });

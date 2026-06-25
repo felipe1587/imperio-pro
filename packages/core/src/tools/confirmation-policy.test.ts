@@ -32,7 +32,7 @@ describe('Tool Confirmation Policy Updates', () => {
   let mockMessageBus: MessageBus;
   const rootDir = path.join(
     os.tmpdir(),
-    `gemini-cli-policy-test-${Date.now()}`,
+    `imperio-pro-policy-test-${Date.now()}`,
   );
 
   beforeEach(() => {
@@ -72,7 +72,7 @@ describe('Tool Confirmation Policy Updates', () => {
         getDirectories: () => [rootDir],
       }),
       storage: {
-        getProjectTempDir: () => path.join(os.tmpdir(), 'gemini-cli-temp'),
+        getProjectTempDir: () => path.join(os.tmpdir(), 'imperio-pro-temp'),
       },
       isPathAllowed(this: Config, absolutePath: string): boolean {
         const workspaceContext = this.getWorkspaceContext();

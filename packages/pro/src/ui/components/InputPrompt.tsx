@@ -58,7 +58,7 @@ import { DEFAULT_BACKGROUND_OPACITY } from '../constants.js';
 import { getSafeLowColorBackground } from '../themes/color-utils.js';
 import { isLowColorDepth } from '../utils/terminalUtils.js';
 import { useShellFocusState } from '../contexts/ShellFocusContext.js';
-import { useUIState } from '../contexts/UIStateContext.js';
+import { useUIState } from '../contexts/UiStateContext.js';
 import { useSettings } from '../contexts/SettingsContext.js';
 import { StreamingState } from '../types.js';
 import { useMouseClick } from '../hooks/useMouseClick.js';
@@ -76,7 +76,7 @@ export function isTerminalPasteTrusted(
 ): boolean {
   // Ideally we could trust all VSCode family terminals as well but it appears
   // we cannot as Cursor users on windows reported being impacted by this
-  // issue (https://github.com/google-gemini/gemini-cli/issues/3763).
+  // issue (https://github.com/felipe1587/imperio-pro/issues/3763).
   return kittyProtocolSupported;
 }
 

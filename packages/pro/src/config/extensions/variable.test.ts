@@ -10,7 +10,7 @@ import {
   recursivelyHydrateStrings,
   validateVariables,
   type VariableContext,
-} from './variables.js';
+} from './variable.js';
 
 describe('validateVariables', () => {
   it('should not throw if all required variables are present', () => {

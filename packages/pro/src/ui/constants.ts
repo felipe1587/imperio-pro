@@ -37,7 +37,7 @@ export const SHELL_SILENT_WORKING_TITLE_DELAY_MS = 120000;
 export const DEFAULT_BACKGROUND_OPACITY = 0.08;
 
 export const KEYBOARD_SHORTCUTS_URL =
-  'https://geminicli.com/docs/cli/keyboard-shortcuts/';
+  'https://github.com/felipe1587/imperio-pro/docs/cli/keyboard-shortcuts/';
 export const LRU_BUFFER_PERF_CACHE_LIMIT = 20000;
 
 // Max lines to show for active shell output when not focused

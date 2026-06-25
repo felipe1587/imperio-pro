@@ -15,7 +15,7 @@ import {
 import { type DOMElement, measureElement } from 'ink';
 import { App } from './App.js';
 import { AppContext } from './contexts/AppContext.js';
-import { UIStateContext, type UIState } from './contexts/UIStateContext.js';
+import { UIStateContext, type UIState } from './contexts/UiStateContext.js';
 import {
   UIActionsContext,
   type UIActions,
@@ -42,7 +42,7 @@ import {
   IdeClient,
   ideContextStore,
   getErrorMessage,
-  getAllGeminiMdFilenames,
+  getAllImperioPromptFilenames,
   AuthType,
   clearCachedCredentialFile,
   type ResumedSessionData,
@@ -91,7 +91,7 @@ import { basename } from 'node:path';
 import { computeTerminalTitle } from '../utils/windowTitle.js';
 import { useTextBuffer } from './components/shared/text-buffer.js';
 import { useLogger } from './hooks/useLogger.js';
-import { useGeminiStream } from './hooks/useGeminiStream.js';
+import { useImperio PROStream } from './hooks/useImperio PROStream.js';
 import { type BackgroundShell } from './hooks/shellCommandProcessor.js';
 import { useVim } from './hooks/vim.js';
 import { type LoadableSettingScope, SettingScope } from '../config/settings.js';
@@ -137,7 +137,7 @@ import {
   WARNING_PROMPT_DURATION_MS,
   QUEUE_ERROR_DISPLAY_DURATION_MS,
 } from './constants.js';
-import { LoginWithGoogleRestartDialog } from './auth/LoginWithGoogleRestartDialog.js';
+import { LoginWithImperioRestartDialog } from './auth/LoginWithImperioRestartDialog.js';
 import { NewAgentsChoice } from './components/NewAgentsNotification.js';
 import { isSlashCommand } from './utils/commandUtils.js';
 import { useTerminalTheme } from './hooks/useTerminalTheme.js';
@@ -189,7 +189,7 @@ export const AppContainer = (props: AppContainerProps) => {
   const settings = useSettings();
 
   const historyManager = useHistory({
-    chatRecordingService: config.getGeminiClient()?.getChatRecordingService(),
+    chatRecordingService: config.getImperio PROClient()?.getChatRecordingService(),
   });
 
   useMemoryMonitor(historyManager);
@@ -371,7 +371,7 @@ export const AppContainer = (props: AppContainerProps) => {
         }
 
         const additionalContext = result.getAdditionalContext();
-        const geminiClient = config.getGeminiClient();
+        const geminiClient = config.getImperio PROClient();
         if (additionalContext && geminiClient) {
           await geminiClient.addHistory({
             role: 'user',
@@ -610,13 +610,13 @@ export const AppContainer = (props: AppContainerProps) => {
   const isAuthenticating = authState === AuthState.Unauthenticated;
 
   // Session browser and resume functionality
-  const isGeminiClientInitialized = config.getGeminiClient()?.isInitialized();
+  const isImperio PROClientInitialized = config.getImperio PROClient()?.isInitialized();
 
   const { loadHistoryForResume, isResuming } = useSessionResume({
     config,
     historyManager,
     refreshStatic,
-    isGeminiClientInitialized,
+    isImperio PROClientInitialized,
     setQuittingMessages,
     resumedSessionData,
     isAuthenticating,
@@ -668,7 +668,7 @@ export const AppContainer = (props: AppContainerProps) => {
           await runExitCleanup();
           writeToStdout(`
 ----------------------------------------------------------------
-Logging in with Google... Restarting Gemini CLI to continue.
+Logging in with Google... Restarting Imperio PRO to continue.
 ----------------------------------------------------------------
           `);
           process.exit(RELAUNCH_EXIT_CODE);
@@ -731,7 +731,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
       settings.merged.security.auth.selectedType &&
       !settings.merged.security.auth.useExternal
     ) {
-      // We skip validation for Gemini API key here because it might be stored
+      // We skip validation for Imperio PRO API key here because it might be stored
       // in the keychain, which we can't check synchronously.
       // The useAuth hook handles validation for this case.
       if (settings.merged.security.auth.selectedType === AuthType.USE_GEMINI) {
@@ -866,7 +866,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
     historyManager.addItem(
       {
         type: MessageType.INFO,
-        text: 'Refreshing hierarchical memory (GEMINI.md or other context files)...',
+        text: 'Refreshing hierarchical memory (IMPERIO.md or other context files)...',
       },
       Date.now(),
     );
@@ -941,7 +941,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
     streamingState,
     submitQuery,
     initError,
-    pendingHistoryItems: pendingGeminiHistoryItems,
+    pendingHistoryItems: pendingImperio PROHistoryItems,
     thought,
     cancelOngoingRequest,
     pendingToolCalls,
@@ -956,8 +956,8 @@ Logging in with Google... Restarting Gemini CLI to continue.
     backgroundShells,
     dismissBackgroundShell,
     retryStatus,
-  } = useGeminiStream(
-    config.getGeminiClient(),
+  } = useImperio PROStream(
+    config.getImperio PROClient(),
     historyManager.history,
     historyManager.addItem,
     config,
@@ -1044,7 +1044,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
     (shouldRestorePrompt: boolean = true) => {
       const pendingHistoryItems = [
         ...pendingSlashCommandHistoryItems,
-        ...pendingGeminiHistoryItems,
+        ...pendingImperio PROHistoryItems,
       ];
       if (isToolAwaitingConfirmation(pendingHistoryItems)) {
         return; // Don't clear - user may be composing a follow-up message
@@ -1073,7 +1073,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
       getQueuedMessagesText,
       clearQueue,
       pendingSlashCommandHistoryItems,
-      pendingGeminiHistoryItems,
+      pendingImperio PROHistoryItems,
     ],
   );
 
@@ -1176,12 +1176,12 @@ Logging in with Google... Restarting Gemini CLI to continue.
       ? Array.isArray(fromSettings)
         ? fromSettings
         : [fromSettings]
-      : getAllGeminiMdFilenames();
+      : getAllImperioPromptFilenames();
   }, [settings.merged.context.fileName]);
   // Initial prompt handling
   const initialPrompt = useMemo(() => config.getQuestion(), [config]);
   const initialPromptSubmitted = useRef(false);
-  const geminiClient = config.getGeminiClient();
+  const geminiClient = config.getImperio PROClient();
 
   useEffect(() => {
     if (activePtyId) {
@@ -1629,7 +1629,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
       lastTitleRef.current = paddedTitle;
       stdout.write(`\x1b]0;${paddedTitle}\x07`);
     }
-    // Note: We don't need to reset the window title on exit because Gemini CLI is already doing that elsewhere
+    // Note: We don't need to reset the window title on exit because Imperio PRO is already doing that elsewhere
   }, [
     streamingState,
     thought,
@@ -1734,8 +1734,8 @@ Logging in with Google... Restarting Gemini CLI to continue.
     !!newAgents;
 
   const pendingHistoryItems = useMemo(
-    () => [...pendingSlashCommandHistoryItems, ...pendingGeminiHistoryItems],
-    [pendingSlashCommandHistoryItems, pendingGeminiHistoryItems],
+    () => [...pendingSlashCommandHistoryItems, ...pendingImperio PROHistoryItems],
+    [pendingSlashCommandHistoryItems, pendingImperio PROHistoryItems],
   );
 
   const allToolCalls = useMemo(
@@ -1748,12 +1748,12 @@ Logging in with Google... Restarting Gemini CLI to continue.
     [pendingHistoryItems],
   );
 
-  const [geminiMdFileCount, setGeminiMdFileCount] = useState<number>(
-    config.getGeminiMdFileCount(),
+  const [geminiMdFileCount, setImperio PROMdFileCount] = useState<number>(
+    config.getImperio PROMdFileCount(),
   );
   useEffect(() => {
     const handleMemoryChanged = (result: MemoryChangedPayload) => {
-      setGeminiMdFileCount(result.fileCount);
+      setImperio PROMdFileCount(result.fileCount);
     };
     coreEvents.on(CoreEvent.MemoryChanged, handleMemoryChanged);
     return () => {
@@ -1822,7 +1822,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
       geminiMdFileCount,
       streamingState,
       initError,
-      pendingGeminiHistoryItems,
+      pendingImperio PROHistoryItems,
       thought,
       shellModeActive,
       userMessages: inputHistory,
@@ -1928,7 +1928,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
       geminiMdFileCount,
       streamingState,
       initError,
-      pendingGeminiHistoryItems,
+      pendingImperio PROHistoryItems,
       thought,
       shellModeActive,
       inputHistory,
@@ -2141,7 +2141,7 @@ Logging in with Google... Restarting Gemini CLI to continue.
 
   if (authState === AuthState.AwaitingGoogleLoginRestart) {
     return (
-      <LoginWithGoogleRestartDialog
+      <LoginWithImperioRestartDialog
         onDismiss={() => {
           setAuthContext({});
           setAuthState(AuthState.Updating);

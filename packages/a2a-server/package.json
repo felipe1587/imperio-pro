@@ -1,0 +1,63 @@
+{
+  "name": "@imperio-pro/a2a-server",
+  "version": "1.0.0-alpha.0",
+  "description": "Imperio PRO A2A Server",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/felipe1587/imperio-pro.git",
+    "directory": "packages/a2a-server"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "imperio-a2a-server": "dist/a2a-server.mjs"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build_package.js",
+    "start": "node dist/src/http/server.js",
+    "dev": "tsx watch src/index.ts",
+    "lint": "eslint . --ext .ts,.tsx",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ci": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@a2a-js/sdk": "^0.3.8",
+    "express": "^5.1.0",
+    "fs-extra": "^11.3.0",
+    "tar": "^7.5.2",
+    "uuid": "^13.0.0",
+    "winston": "^3.17.0",
+    "@imperio-pro/core": "file:../core"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/fs-extra": "^11.0.4",
+    "@types/supertest": "^6.0.3",
+    "@types/tar": "^6.1.13",
+    "dotenv": "^16.4.5",
+    "supertest": "^7.1.4",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "imperio",
+    "agent",
+    "a2a",
+    "cognition",
+    "reasoning",
+    "memory",
+    "automation",
+    "ai"
+  ],
+  "license": "Apache-2.0"
+}

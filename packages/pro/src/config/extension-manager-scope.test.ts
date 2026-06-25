@@ -49,10 +49,10 @@ describe('ExtensionManager Settings Scope', () => {
     });
     vi.mocked(loadSkillsFromDir).mockResolvedValue([]);
     currentTempHome = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-cli-test-home-'),
+      path.join(os.tmpdir(), 'imperio-pro-test-home-'),
     );
     tempWorkspace = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-cli-test-workspace-'),
+      path.join(os.tmpdir(), 'imperio-pro-test-workspace-'),
     );
     extensionsDir = path.join(currentTempHome, '.gemini', 'extensions');
     extensionDir = path.join(extensionsDir, extensionName);

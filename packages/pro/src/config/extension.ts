@@ -11,7 +11,7 @@ import type {
 } from '@imperio-pro/core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { INSTALL_METADATA_FILENAME } from './extensions/variables.js';
+import { INSTALL_METADATA_FILENAME } from './extensions/variable.js';
 import type { ExtensionSetting } from './extensions/extensionSettings.js';
 
 /**

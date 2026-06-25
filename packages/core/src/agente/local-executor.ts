@@ -1040,7 +1040,7 @@ export class LocalAgentExecutor<TOutput extends z.ZodTypeAny> {
         toolResponseParts.push(part);
       }
   }
-    / Use curre
+    // Use curre
     // If all authorized tool calls failed (and task isn't complete), provide a generic error.
     if (
       functionCalls.length > 0 &&

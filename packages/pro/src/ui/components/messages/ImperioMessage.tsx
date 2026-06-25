@@ -10,17 +10,17 @@ import { MarkdownDisplay } from '../../utils/MarkdownDisplay.js';
 import { ShowMoreLines } from '../ShowMoreLines.js';
 import { theme } from '../../semantic-colors.js';
 import { SCREEN_READER_MODEL_PREFIX } from '../../textConstants.js';
-import { useUIState } from '../../contexts/UIStateContext.js';
+import { useUIState } from '../../contexts/UiStateContext.js';
 import { useAlternateBuffer } from '../../hooks/useAlternateBuffer.js';
 
-interface GeminiMessageProps {
+interface ImperioMessageProps {
   text: string;
   isPending: boolean;
   availableTerminalHeight?: number;
   terminalWidth: number;
 }
 
-export const GeminiMessage: React.FC<GeminiMessageProps> = ({
+export const ImperioMessage: React.FC<ImperioMessageProps> = ({
   text,
   isPending,
   availableTerminalHeight,

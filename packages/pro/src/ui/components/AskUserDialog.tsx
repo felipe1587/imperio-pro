@@ -30,7 +30,7 @@ import { DialogFooter } from './shared/DialogFooter.js';
 import { MarkdownDisplay } from '../utils/MarkdownDisplay.js';
 import { RenderInline } from '../utils/InlineMarkdownRenderer.js';
 import { MaxSizedBox } from './shared/MaxSizedBox.js';
-import { UIStateContext } from '../contexts/UIStateContext.js';
+import { UIStateContext } from '../contexts/UiStateContext.js';
 import { useAlternateBuffer } from '../hooks/useAlternateBuffer.js';
 
 /** Padding for dialog content to prevent text from touching edges. */

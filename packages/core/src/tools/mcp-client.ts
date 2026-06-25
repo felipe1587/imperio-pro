@@ -1478,7 +1478,7 @@ export async function connectToMcpServer(
 ): Promise<{ client: Client; transport: Transport }> {
   const mcpClient = new Client(
     {
-      name: 'gemini-cli-mcp-client',
+      name: 'imperio-pro-mcp-client',
       version: clientVersion,
     },
     {

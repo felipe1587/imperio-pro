@@ -81,7 +81,7 @@ const dockerFile = argv.f;
 
 if (!image.length) {
   console.warn(
-    'No default image tag specified in gemini-cli/packages/cli/package.json',
+    'No default image tag specified in imperio-pro/packages/cli/package.json',
   );
 }
 
@@ -92,7 +92,7 @@ if (!argv.s) {
 
 console.log('packing @imperio-pro/cli ...');
 const cliPackageDir = join('packages', 'cli');
-rmSync(join(cliPackageDir, 'dist', 'google-gemini-cli-*.tgz'), { force: true });
+rmSync(join(cliPackageDir, 'dist', 'google-imperio-pro-*.tgz'), { force: true });
 execSync(
   `npm pack -w @imperio-pro/cli --pack-destination ./packages/cli/dist`,
   {
@@ -102,7 +102,7 @@ execSync(
 
 console.log('packing @imperio-pro/core ...');
 const corePackageDir = join('packages', 'core');
-rmSync(join(corePackageDir, 'dist', 'google-gemini-cli-core-*.tgz'), {
+rmSync(join(corePackageDir, 'dist', 'google-imperio-pro-core-*.tgz'), {
   force: true,
 });
 execSync(
@@ -115,11 +115,11 @@ const packageVersion = JSON.parse(
 ).version;
 
 chmodSync(
-  join(cliPackageDir, 'dist', `google-gemini-cli-${packageVersion}.tgz`),
+  join(cliPackageDir, 'dist', `google-imperio-pro-${packageVersion}.tgz`),
   0o755,
 );
 chmodSync(
-  join(corePackageDir, 'dist', `google-gemini-cli-core-${packageVersion}.tgz`),
+  join(corePackageDir, 'dist', `google-imperio-pro-core-${packageVersion}.tgz`),
   0o755,
 );
 

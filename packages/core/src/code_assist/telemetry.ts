@@ -5,7 +5,7 @@
  */
 
 import { FinishReason, type GenerateContentResponse } from '@google/genai';
-import { getCitations } from '../utils/generateContentResponseUtilities.js';
+import { getCitations } from '../utils/generateContentResponseUtils.js';
 import {
   ActionStatus,
   ConversationInteractionInteraction,

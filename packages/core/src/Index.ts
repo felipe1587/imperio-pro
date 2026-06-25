@@ -65,7 +65,7 @@ export * from './utils/exitCodes.js';
 export * from './utils/getFolderStructure.js';
 export * from './utils/memoryDiscovery.js';
 export * from './utils/getPty.js';
-export * from './utils/gitIgnoreParser.js';
+export * from './utils/gitignoreParser.js';
 export * from './utils/gitUtils.js';
 export * from './utils/editor.js';
 export * from './utils/quotaErrorDetection.js';
@@ -83,7 +83,7 @@ export * from './utils/terminalSerializer.js';
 export * from './utils/systemEncoding.js';
 export * from './utils/textUtils.js';
 export * from './utils/formatters.js';
-export * from './utils/generateContentResponseUtilities.js';
+export * from './utils/generateContentResponseUtils.js';
 export * from './utils/filesearch/fileSearch.js';
 export * from './utils/errorParsing.js';
 export * from './utils/workspaceContext.js';
@@ -135,9 +135,9 @@ export * from './resources/resource-registry.js';
 export * from './prompts/mcp-prompts.js';
 
 // Export agent definitions
-export * from './agents/types.js';
-export * from './agents/agentLoader.js';
-export * from './agents/local-executor.js';
+export * from './agente/types.js';
+export * from './agente/agentLoader.js';
+export * from './agente/local-executor.js';
 
 // Export specific tool logic
 export * from './tools/read-file.js';
@@ -183,7 +183,7 @@ export * from './hooks/index.js';
 export * from './hooks/types.js';
 
 // Export agent types
-export * from './agents/types.js';
+export * from './agente/types.js';
 
 // Export stdio utils
 export * from './utils/stdio.js';

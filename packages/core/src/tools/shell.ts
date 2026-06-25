@@ -9,7 +9,7 @@ import path from 'node:path';
 import os, { EOL } from 'node:os';
 import crypto from 'node:crypto';
 import type { Config } from '../config/config.js';
-import { debugLogger } from '../index.js';
+import { debugLogger } from '../Index.js';
 import { ToolErrorType } from './tool-error.js';
 import type {
   ToolInvocation,

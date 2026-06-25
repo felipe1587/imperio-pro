@@ -6,7 +6,7 @@
 
 import type React from 'react';
 import { Box, Text } from 'ink';
-import { useUIState } from '../../contexts/UIStateContext.js';
+import { useUIState } from '../../contexts/UiStateContext.js';
 import { ExtensionUpdateState } from '../../state/extensions.js';
 import { debugLogger, type GeminiCLIExtension } from '@imperio-pro/core';
 import { getFormattedSettingValue } from '../../../commands/extensions/utils.js';

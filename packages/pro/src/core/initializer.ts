@@ -16,7 +16,7 @@ import {
 } from '@imperio-pro/core';
 import { type LoadedSettings } from '../config/settings.js';
 import { performInitialAuth } from './auth.js';
-import { validateTheme } from './theme.js';
+import { validateTheme } from './themes.js';
 
 export interface InitializationResult {
   authError: string | null;

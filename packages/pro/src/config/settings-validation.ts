@@ -324,7 +324,7 @@ export function formatValidationError(
 
   lines.push('Please fix the configuration.');
   lines.push(
-    'See: https://github.com/google-gemini/gemini-cli/blob/main/docs/get-started/configuration.md',
+    'See: https://github.com/felipe1587/imperio-pro/blob/main/docs/get-started/configuration.md',
   );
 
   return lines.join('\n');

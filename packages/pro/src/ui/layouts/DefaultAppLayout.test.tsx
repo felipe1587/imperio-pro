@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DefaultAppLayout } from './DefaultAppLayout.js';
 import { StreamingState } from '../types.js';
 import { Text } from 'ink';
-import type { UIState } from '../contexts/UIStateContext.js';
+import type { UIState } from '../contexts/UiStateContext.js';
 import type { BackgroundShell } from '../hooks/shellCommandProcessor.js';
 
 // Mock dependencies
@@ -37,7 +37,7 @@ const mockUIState = {
   isBackgroundShellVisible: true,
 } as unknown as UIState;
 
-vi.mock('../contexts/UIStateContext.js', () => ({
+vi.mock('../contexts/UiStateContext.js', () => ({
   useUIState: () => mockUIState,
 }));
 

@@ -11,7 +11,7 @@ import { renderHookWithProviders } from '../../test-utils/render.js';
 import { act } from 'react';
 import { debugState } from '../debug.js';
 import type { Theme } from '../themes/theme.js';
-import type { UIState } from '../contexts/UIStateContext.js';
+import type { UIState } from '../contexts/UiStateContext.js';
 
 vi.mock('../themes/theme-manager.js', () => ({
   themeManager: {

@@ -11,13 +11,13 @@ import { renderHook } from '../../test-utils/render.js';
 import { waitFor } from '../../test-utils/async.js';
 import type { Mock } from 'vitest';
 import { vi, afterAll, beforeAll } from 'vitest';
-import type { Key } from './KeypressContext.js';
+import type { Key } from './KeyPressContext.js';
 import {
   KeypressProvider,
   useKeypressContext,
   ESC_TIMEOUT,
   FAST_RETURN_TIMEOUT,
-} from './KeypressContext.js';
+} from './KeyPressContext.js';
 import { terminalCapabilityManager } from '../utils/terminalCapabilityManager.js';
 import { useStdin } from 'ink';
 import { EventEmitter } from 'node:events';

@@ -1006,7 +1006,7 @@ export class CoreToolScheduler {
     private setToolCallOutcome(callId: string, outcome: ToolConfirmationOutcome) {
     this.toolCalls = this.toolCalls.map((call) => {
       if (call.request.callId !== callId) return call;
-      return {⁷
+      return {
         ...call,
         outcome,
       };

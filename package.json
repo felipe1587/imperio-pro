@@ -11,10 +11,10 @@
   "private": "true",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/google-gemini/gemini-cli.git"
+    "url": "git+https://github.com/felipe1587/imperio-pro.git"
   },
   "config": {
-    "sandboxImageUri": "us-docker.pkg.dev/gemini-code-dev/gemini-cli/sandbox:0.29.0-nightly.20260203.71f46f116"
+    "sandboxImageUri": "us-docker.pkg.dev/imperio-code-dev/imperio-pro/sandbox:0.29.0-nightly.20260203.71f46f116"
   },
   "scripts": {
     "start": "cross-env NODE_ENV=development node scripts/start.js",
@@ -71,7 +71,8 @@
     }
   },
   "bin": {
-    "gemini": "bundle/gemini.js"
+    "imperio": "bundle/imperio.js",
+    "imperio-pro": "bundle/imperio.js"
   },
   "files": [
     "bundle/",

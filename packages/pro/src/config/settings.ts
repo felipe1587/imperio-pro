@@ -99,9 +99,9 @@ export function getSystemSettingsPath(): string {
   if (platform() === 'darwin') {
     return '/Library/Application Support/GeminiCli/settings.json';
   } else if (platform() === 'win32') {
-    return 'C:\\ProgramData\\gemini-cli\\settings.json';
+    return 'C:\\ProgramData\\imperio-pro\\settings.json';
   } else {
-    return '/etc/gemini-cli/settings.json';
+    return '/etc/imperio-pro/settings.json';
   }
 }
 

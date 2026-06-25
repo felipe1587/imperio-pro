@@ -24,7 +24,7 @@ import { MessageType } from '../types.js';
 import {
   type ProQuotaDialogRequest,
   type ValidationDialogRequest,
-} from '../contexts/UIStateContext.js';
+} from '../contexts/UiStateContext.js';
 
 interface UseQuotaAndFallbackArgs {
   config: Config;

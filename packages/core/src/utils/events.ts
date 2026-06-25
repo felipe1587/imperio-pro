@@ -5,7 +5,7 @@
  */
 
 import { EventEmitter } from 'node:events';
-import type { AgentDefinition } from '../agents/types.js';
+import type { AgentDefinition } from '../agente/types.js';
 import type { McpClient } from '../tools/mcp-client.js';
 import type { ExtensionEvents } from './extensionLoader.js';
 import type { EditorType } from './editor.js';

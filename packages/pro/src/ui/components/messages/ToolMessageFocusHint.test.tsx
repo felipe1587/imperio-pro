@@ -16,8 +16,8 @@ import {
 } from '../../constants.js';
 import type { Config, ToolResultDisplay } from '@imperio-pro/core';
 
-vi.mock('../GeminiRespondingSpinner.js', () => ({
-  GeminiRespondingSpinner: () => null,
+vi.mock('../ImperioRespondingSpinner.js', () => ({
+  ImperioRespondingSpinner: () => null,
 }));
 
 vi.mock('./ToolResultDisplay.js', () => ({

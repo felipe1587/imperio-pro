@@ -11,9 +11,9 @@ import type { AnsiOutput } from '@imperio-pro/core';
 
 // Mock UIStateContext partially
 const mockUseUIState = vi.fn();
-vi.mock('../../contexts/UIStateContext.js', async (importOriginal) => {
+vi.mock('../../contexts/UiStateContext.js', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('../../contexts/UIStateContext.js')>();
+    await importOriginal<typeof import('../../contexts/UiStateContext.js')>();
   return {
     ...actual,
     useUIState: () => mockUseUIState(),

@@ -131,7 +131,7 @@ async function addMcpServer(
   if (transport === 'stdio') {
     debugLogger.warn(
       'Security Warning: Running MCP servers with stdio transport can expose inherited environment variables. ' +
-        'While the Gemini CLI redacts common API keys and secrets by default, you should only run servers from trusted sources.',
+        'While the Imperio PRO redacts common API keys and secrets by default, you should only run servers from trusted sources.',
     );
   }
 

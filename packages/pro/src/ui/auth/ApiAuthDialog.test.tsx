@@ -33,7 +33,7 @@ vi.mock('../components/shared/text-buffer.js', () => ({
   useTextBuffer: vi.fn(),
 }));
 
-vi.mock('../contexts/UIStateContext.js', () => ({
+vi.mock('../contexts/UiStateContext.js', () => ({
   useUIState: vi.fn(() => ({
     terminalWidth: 80,
   })),

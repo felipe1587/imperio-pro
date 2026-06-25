@@ -12,7 +12,7 @@ import { ExtensionManager } from './extension-manager.js';
 import { debugLogger } from '@imperio-pro/core';
 import { createTestMergedSettings } from './settings.js';
 import { createExtension } from '../test-utils/createExtension.js';
-import { EXTENSIONS_DIRECTORY_NAME } from './extensions/variables.js';
+import { EXTENSIONS_DIRECTORY_NAME } from './extensions/variable.js';
 
 const mockHomedir = vi.hoisted(() => vi.fn(() => '/tmp/mock-home'));
 

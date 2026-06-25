@@ -30,7 +30,7 @@ export interface RegistryExtension {
 
 export class ExtensionRegistryClient {
   private static readonly REGISTRY_URL =
-    'https://geminicli.com/extensions.json';
+    'https://github.com/felipe1587/imperio-pro/extensions.json';
   private static readonly FETCH_TIMEOUT_MS = 10000; // 10 seconds
 
   private static fetchPromise: Promise<RegistryExtension[]> | null = null;

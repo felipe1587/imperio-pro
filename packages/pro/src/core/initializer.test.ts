@@ -13,7 +13,7 @@ import {
   type Config,
 } from '@imperio-pro/core';
 import { performInitialAuth } from './auth.js';
-import { validateTheme } from './theme.js';
+import { validateTheme } from './themes.js';
 import { type LoadedSettings } from '../config/settings.js';
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
@@ -35,7 +35,7 @@ vi.mock('./auth.js', () => ({
   performInitialAuth: vi.fn(),
 }));
 
-vi.mock('./theme.js', () => ({
+vi.mock('./themes.js', () => ({
   validateTheme: vi.fn(),
 }));
 

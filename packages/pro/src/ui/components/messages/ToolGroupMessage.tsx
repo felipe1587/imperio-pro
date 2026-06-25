@@ -17,7 +17,7 @@ import { useConfig } from '../../contexts/ConfigContext.js';
 import { isShellTool, isThisShellFocused } from './ToolShared.js';
 import { ASK_USER_DISPLAY_NAME } from '@imperio-pro/core';
 import { ShowMoreLines } from '../ShowMoreLines.js';
-import { useUIState } from '../../contexts/UIStateContext.js';
+import { useUIState } from '../../contexts/UiStateContext.js';
 
 interface ToolGroupMessageProps {
   groupId: number;
