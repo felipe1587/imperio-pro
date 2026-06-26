@@ -544,10 +544,9 @@ export class GeminiChat {
             if (!candidate.finishReason) {
               candidate.finishReason = FinishReason.STOP;
             }
-  }
+          }
 
-
-                  throw new AgentExecutionBlockedError(
+          throw new AgentExecutionBlockedError(
             beforeModelResult.reason || 'Model call blocked by hook',
             syntheticResponse,
           );
@@ -577,7 +576,7 @@ export class GeminiChat {
           toolSelectionResult.tools &&
           Array.isArray(toolSelectionResult.tools)
         ) {
-          config.tools = toolSelectionResult.tools as Tool[];
+          config.tools = toolSelectionResult.tools;
         }
       }
 
@@ -816,7 +815,7 @@ export class GeminiChat {
         (candidate) => candidate.finishReason,
       );
       if (candidateWithReason) {
-        finishReason = candidateWithReason.finishReason as FinishReason;
+        finishReason = candidateWithReason.finishReason;
       }
 
       if (isValidResponse(chunk)) {
@@ -1006,4 +1005,4 @@ export function isSchemaDepthError(errorMessage: string): boolean {
 
 export function isInvalidArgumentError(errorMessage: string): boolean {
   return errorMessage.includes('Request contains an invalid argument');
-          }
+}
