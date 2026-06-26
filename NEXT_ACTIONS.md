@@ -54,7 +54,7 @@ git push origin <your-branch>
 If you want complete consistency across internal naming:
 
 ```bash
-# Rebrand .gemini/ → .imperio/
+# Rebrand .imperio/ → .imperio/
 # Update GEMINI_CLI_HOME → IMPERIO_CLI_HOME
 # Files affected: ~15
 # Risk: MEDIUM (requires full test suite)
@@ -62,7 +62,7 @@ If you want complete consistency across internal naming:
 
 **Steps:**
 
-1. Find all references: `grep -r "\.gemini" --include="*.ts"`
+1. Find all references: `grep -r "\.imperio" --include="*.ts"`
 2. Find env var refs: `grep -r "GEMINI_CLI_HOME" --include="*.ts"`
 3. Update file paths and environment variables
 4. Run full test suite
@@ -93,7 +93,7 @@ Minor refactor for consistency:
 
 ### Completed Items ✅
 
-- [x] Full codebase scan for Google/Gemini refs
+- [x] Full codebase scan for Imperio Team/Imperio refs
 - [x] Risk assessment by category
 - [x] Safe copyright header updates (880 files)
 - [x] Git commit with detailed message
@@ -167,16 +167,16 @@ git reset --hard HEAD~1
 ### What to Tell Stakeholders
 
 "Successfully completed Priority 1 rebrand of Imperio PRO codebase. All 880
-copyright headers updated from 'Google LLC' to 'Imperio Team'. Zero breaking
+copyright headers updated from 'Imperio Team' to 'Imperio Team'. Zero breaking
 changes - all critical APIs, dependencies, and infrastructure preserved. Ready
 for testing before deployment."
 
 ### Important Reminders
 
-- ✅ DO keep: Model API IDs, GeminiClient class, Google Cloud SDKs
+- ✅ DO keep: Model API IDs, GeminiClient class, Imperio Team Cloud SDKs
 - ✅ DO test thoroughly before pushing
 - ✅ DO archive these report files after validation completes
-- 🔴 DO NOT remove: @google/genai, google-auth-library, @google-cloud/\*
+- 🔴 DO NOT remove: @imperio/genai, imperio-auth-library, @imperio-cloud/\*
   packages
 - 🔴 DO NOT rename: GeminiClient class, model constants
 
