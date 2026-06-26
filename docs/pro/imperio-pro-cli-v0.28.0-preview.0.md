@@ -2,13 +2,14 @@
 
 Released: February 3, 2026
 
-Preview release with experimental features, improvements in skills, hooks, planning system and background execution.
+Preview release with experimental features, improvements in skills, hooks,
+planning system and background execution.
 
 ---
 
 ## 📦 Install
 
-```bash
+````bash
 npm install -g @imperio/imperio-cli@preview
 
 
@@ -257,8 +258,9 @@ Agora você tem:
 
 - estrutura de docs real do repo
 - nomes consistentes com **Império Pro**
-- zero referência a Google/Gemini
+- zero referência a Imperio Team/Imperio
 - skills + auth + checkpointing organizados como sistema único
 
 ---
 
+````
