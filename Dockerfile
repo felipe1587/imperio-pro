@@ -40,11 +40,11 @@ ENV PATH=$PATH:/usr/local/share/npm-global/bin
 USER node
 
 # install imperio-pro and clean up
-COPY packages/cli/dist/google-imperio-pro-*.tgz /tmp/imperio-pro.tgz
-COPY packages/core/dist/google-imperio-pro-core-*.tgz /tmp/gemini-core.tgz
-RUN npm install -g /tmp/imperio-pro.tgz /tmp/gemini-core.tgz \
+COPY packages/cli/dist/imperio-imperio-pro-*.tgz /tmp/imperio-pro.tgz
+COPY packages/core/dist/imperio-imperio-pro-core-*.tgz /tmp/imperio-core.tgz
+RUN npm install -g /tmp/imperio-pro.tgz /tmp/imperio-core.tgz \
   && npm cache clean --force \
-  && rm -f /tmp/gemini-{cli,core}.tgz
+  && rm -f /tmp/imperio-{cli,core}.tgz
 
 # default entrypoint when none specified
-CMD ["gemini"]
+CMD ["imperio"]
