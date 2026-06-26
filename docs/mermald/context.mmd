@@ -34,7 +34,7 @@ end
 subgraph "App Shell"
     App["App"]
     Container["AppContainer"]
-    Gemini["gemini.tsx"]
+    Imperio["imperio.tsx"]
 end
 
 %% =========================
@@ -53,7 +53,7 @@ end
 %% FLOW
 %% =========================
 
-Gemini --> Session
+Imperio --> Session
 Container --> Session
 
 Container --> Config
@@ -87,5 +87,5 @@ App --> Main
 class Session,Config,Settings core
 class UIStore ui
 class Actions edge
-class App,Container,Gemini legacy
+class App,Container,Imperio legacy
 class Header,Composer,Dialog,Main,History,Notifications ui
