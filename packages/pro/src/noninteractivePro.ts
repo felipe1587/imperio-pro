@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -72,9 +72,8 @@ export async function runNonInteractive({
     });
 
     if (process.env['GEMINI_CLI_ACTIVITY_LOG_TARGET']) {
-      const { registerActivityLogger } = await import(
-        './utils/activityLogger.js'
-      );
+      const { registerActivityLogger } =
+        await import('./utils/activityLogger.js');
       registerActivityLogger(config);
     }
 

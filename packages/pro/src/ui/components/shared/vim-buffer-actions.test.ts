@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -419,7 +419,7 @@ describe('vim-buffer-actions', () => {
         expect(result.cursorCol).toBe(9); // At 't' of "test"
       });
 
-            it('should handle precomposed characters with diacritics', () => {
+      it('should handle precomposed characters with diacritics', () => {
         // Test case with precomposed é for comparison
         const state = createTestState(['café test'], 0, 0);
 
@@ -965,7 +965,7 @@ describe('vim-buffer-actions', () => {
       expect(result).toHaveOnlyValidCharacters();
       // Should move to next line with content
       expect(result.cursorRow).toBe(2);
-            expect(result.cursorCol).toBe(0);
+      expect(result.cursorCol).toBe(0);
     });
 
     it('should preserve undo stack in operations', () => {

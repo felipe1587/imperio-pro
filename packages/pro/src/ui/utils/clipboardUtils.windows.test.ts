@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -11,8 +11,7 @@ import { saveClipboardImage } from './clipboardUtils.js';
 // Mock dependencies
 vi.mock('node:fs/promises');
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     spawnAsync: vi.fn(),

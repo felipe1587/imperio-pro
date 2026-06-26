@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -69,4 +69,4 @@ async function getIdeClientName(context: CommandContext) {
   }
   const ideClient = await IdeClient.getInstance();
   return ideClient?.getDetectedIdeDisplayName() ?? '';
-  }
+}

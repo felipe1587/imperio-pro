@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -17,8 +17,7 @@ import { clearApiKey } from '@imperio-pro/core';
 
 // Mocks
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     clearApiKey: vi.fn().mockResolvedValue(undefined),

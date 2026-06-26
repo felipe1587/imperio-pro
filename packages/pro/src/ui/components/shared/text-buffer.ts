@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -688,9 +688,9 @@ export const replaceRangeInternal = (
     (endRow < state.lines.length && endCol > currentLineLen(endRow))
   ) {
     return state; // Invalid range
-}
+  }
 
-        const newLines = [...state.lines];
+  const newLines = [...state.lines];
 
   const sCol = clamp(startCol, 0, currentLineLen(startRow));
   const eCol = clamp(endCol, 0, currentLineLen(endRow));
@@ -1310,7 +1310,7 @@ function calculateLayout(
       return;
     }
 
-        // Not in cache, calculate
+    // Not in cache, calculate
     const transformations = calculateTransformationsForLine(logLine);
     const { transformedLine, transformedToLogMap } = calculateTransformedLine(
       logLine,
@@ -1808,7 +1808,7 @@ function textBufferReducerLogic(
         newCursorCol = cpLen(before) + cpLen(parts[0]);
       }
 
-            const { newInfo: newExpandedPaste, isDetached } = shiftExpandedRegions(
+      const { newInfo: newExpandedPaste, isDetached } = shiftExpandedRegions(
         nextState.expandedPaste,
         nextState.cursorRow,
         lineDelta,
@@ -2442,7 +2442,7 @@ function textBufferReducerLogic(
     case 'vim_move_word_forward':
     case 'vim_move_word_backward':
     case 'vim_move_word_end':
-        case 'vim_move_big_word_forward':
+    case 'vim_move_big_word_forward':
     case 'vim_move_big_word_backward':
     case 'vim_move_big_word_end':
     case 'vim_delete_char':
@@ -3057,7 +3057,7 @@ export function useTextBuffer({
     const filePath = pathMod.join(tmpDir, 'buffer.txt');
     // Expand paste placeholders so user sees full content in editor
     const expandedText = text.replace(
-            PASTED_TEXT_PLACEHOLDER_REGEX,
+      PASTED_TEXT_PLACEHOLDER_REGEX,
       (match) => pastedContent[match] || match,
     );
     fs.writeFileSync(filePath, expandedText, 'utf8');
@@ -3658,8 +3658,7 @@ export interface TextBuffer {
   transformationsByLine: Transformation[][];
   visualLayout: VisualLayout;
 
-
-    // Actions
+  // Actions
 
   /**
    * Replaces the entire buffer content with the provided text.
@@ -3934,5 +3933,4 @@ export interface TextBuffer {
    * Handle escape from insert mode (moves cursor left if not at line start)
    */
   vimEscapeInsertMode: () => void;
-  }
-    
+}

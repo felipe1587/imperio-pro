@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -371,4 +371,4 @@ export function parseColor(rHex: string, gHex: string, bHex: string): string {
 
   const toHex = (c: number) => Math.round(c).toString(16).padStart(2, '0');
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-  }
+}

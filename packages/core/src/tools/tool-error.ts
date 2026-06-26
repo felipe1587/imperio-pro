@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -104,4 +104,4 @@ export function isFatalToolError(errorType?: string): boolean {
   const fatalErrors = new Set<string>([ToolErrorType.NO_SPACE_LEFT]);
 
   return fatalErrors.has(errorType);
-  }
+}

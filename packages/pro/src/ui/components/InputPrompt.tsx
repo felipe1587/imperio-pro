@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -560,9 +560,9 @@ export const InputPrompt: React.FC<InputPromptProps> = ({
           streamingState === StreamingState.WaitingForConfirmation)
       ) {
         return false;
-  }
+      }
 
-            if (key.name === 'paste') {
+      if (key.name === 'paste') {
         if (shortcutsHelpVisible) {
           setShortcutsHelpVisible(false);
         }
@@ -1000,9 +1000,9 @@ export const InputPrompt: React.FC<InputPromptProps> = ({
       if (keyMatchers[Command.END](key)) {
         buffer.move('end');
         return true;
-        }
+      }
 
-            // Kill line commands
+      // Kill line commands
       if (keyMatchers[Command.KILL_LINE_RIGHT](key)) {
         buffer.killLineRight();
         return true;

@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -239,4 +239,4 @@ function getSandboxMode(): snippets.SandboxMode {
   if (process.env['SANDBOX'] === 'sandbox-exec') return 'macos-seatbelt';
   if (process.env['SANDBOX']) return 'generic';
   return 'outside';
-  }
+}

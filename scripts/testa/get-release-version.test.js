@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -55,10 +55,7 @@ describe('getVersion', () => {
     if (command.includes('git rev-parse --short HEAD')) return 'd3bf8a3d';
 
     // For doesVersionExist checks - default to not found
-    if (
-      command.includes('npm view') &&
-      command.includes('@imperio-pro/cli@')
-    ) {
+    if (command.includes('npm view') && command.includes('@imperio-pro/cli@')) {
       throw new Error('NPM version not found');
     }
     if (command.includes('git tag -l')) return '';
@@ -167,16 +164,12 @@ describe('getVersion', () => {
       const mockWithConflict = (command) => {
         // The calculated preview 0.8.0-preview.0 already exists on NPM
         if (
-          command.includes(
-            'npm view @imperio-pro/cli@0.8.0-preview.0 version',
-          )
+          command.includes('npm view @imperio-pro/cli@0.8.0-preview.0 version')
         )
           return '0.8.0-preview.0';
         // The next one is available
         if (
-          command.includes(
-            'npm view @imperio-pro/cli@0.8.0-preview.1 version',
-          )
+          command.includes('npm view @imperio-pro/cli@0.8.0-preview.1 version')
         )
           throw new Error('Not found');
 

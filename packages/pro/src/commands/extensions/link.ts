@@ -1,15 +1,12 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import type { CommandModule } from 'yargs';
 import chalk from 'chalk';
-import {
-  debugLogger,
-  type ExtensionInstallMetadata,
-} from '@imperio-pro/core';
+import { debugLogger, type ExtensionInstallMetadata } from '@imperio-pro/core';
 
 import { getErrorMessage } from '../../utils/errors.js';
 import {

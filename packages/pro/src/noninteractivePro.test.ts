@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -55,8 +55,7 @@ const mockCoreEvents = vi.hoisted(() => ({
 const mockSchedulerSchedule = vi.hoisted(() => vi.fn());
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const original = await importOriginal<typeof import('@imperio-pro/core')>();
 
   class MockChatRecordingService {
     initialize = vi.fn();
@@ -211,9 +210,8 @@ describe('runNonInteractive', () => {
       computeMergedSettings: vi.fn(),
     } as unknown as LoadedSettings;
 
-    const { handleAtCommand } = await import(
-      './ui/hooks/atCommandProcessor.js'
-    );
+    const { handleAtCommand } =
+      await import('./ui/hooks/atCommandProcessor.js');
     vi.mocked(handleAtCommand).mockImplementation(async ({ query }) => ({
       processedQuery: [{ text: query }],
     }));
@@ -550,7 +548,7 @@ describe('runNonInteractive', () => {
       throw apiError;
     });
 
-        await expect(
+    await expect(
       runNonInteractive({
         config: mockConfig,
         settings: mockSettings,
@@ -635,9 +633,8 @@ describe('runNonInteractive', () => {
 
   it('should preprocess @include commands before sending to the model', async () => {
     // 1. Mock the imported atCommandProcessor
-    const { handleAtCommand } = await import(
-      './ui/hooks/atCommandProcessor.js'
-    );
+    const { handleAtCommand } =
+      await import('./ui/hooks/atCommandProcessor.js');
     const mockHandleAtCommand = vi.mocked(handleAtCommand);
 
     // 2. Define the raw input and the expected processed output
@@ -994,9 +991,8 @@ describe('runNonInteractive', () => {
   });
 
   it('should handle slash commands', async () => {
-    const nonInteractiveCliCommands = await import(
-      './nonInteractiveCliCommands.js'
-    );
+    const nonInteractiveCliCommands =
+      await import('./nonInteractiveCliCommands.js');
     const handleSlashCommandSpy = vi.spyOn(
       nonInteractiveCliCommands,
       'handleSlashCommand',
@@ -1052,9 +1048,9 @@ describe('runNonInteractive', () => {
     if (!originalSetRawMode) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (process.stdin as any).setRawMode = vi.fn();
-        }
+    }
 
-        const stdinOnSpy = vi
+    const stdinOnSpy = vi
       .spyOn(process.stdin, 'on')
       .mockImplementation(() => process.stdin);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1275,13 +1271,11 @@ describe('runNonInteractive', () => {
 
   it('should instantiate CommandService with correct loaders for slash commands', async () => {
     // This test indirectly checks that handleSlashCommand is using the right loaders.
-    const { FileCommandLoader } = await import(
-      './services/FileCommandLoader.js'
-    );
+    const { FileCommandLoader } =
+      await import('./services/FileCommandLoader.js');
     const { McpPromptLoader } = await import('./services/McpPromptLoader.js');
-    const { BuiltinCommandLoader } = await import(
-      './services/BuiltinCommandLoader.js'
-    );
+    const { BuiltinCommandLoader } =
+      await import('./services/BuiltinCommandLoader.js');
     mockGetCommands.mockReturnValue([]); // No commands found, so it will fall through
     const events: ServerGeminiStreamEvent[] = [
       { type: GeminiEventType.Content, value: 'Acknowledged' },
@@ -1624,7 +1618,7 @@ describe('runNonInteractive', () => {
     );
   });
 
-    it('should resume chat when resumedSessionData is provided', async () => {
+  it('should resume chat when resumedSessionData is provided', async () => {
     const events: ServerGeminiStreamEvent[] = [
       { type: GeminiEventType.Content, value: 'Resumed' },
       {
@@ -2131,7 +2125,7 @@ describe('runNonInteractive', () => {
         createStreamFromEvents(events),
       );
 
-            vi.mocked(mockConfig.getRawOutput).mockReturnValue(true);
+      vi.mocked(mockConfig.getRawOutput).mockReturnValue(true);
       vi.mocked(mockConfig.getAcceptRawOutputRisk).mockReturnValue(false);
 
       await runNonInteractive({

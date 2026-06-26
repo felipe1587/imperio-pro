@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -599,7 +599,6 @@ describe('ShellProcessor', () => {
       expect(result).toEqual([{ text: `Outside: ${rawArgs}. Inside: hello` }]);
     });
 
-  
     it('should perform escaped replacement inside !{} blocks', async () => {
       const processor = new ShellProcessor('test-command');
       const prompt: PromptPipelineContent = createPromptPipelineContent(

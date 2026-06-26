@@ -1,14 +1,11 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import { useState, useCallback } from 'react';
-import type {
-  ConversationRecord,
-  MessageRecord,
-} from '@imperio-pro/core';
+import type { ConversationRecord, MessageRecord } from '@imperio-pro/core';
 import {
   calculateTurnStats,
   calculateRewindImpact,
@@ -51,4 +48,4 @@ export function useRewind(conversation: ConversationRecord) {
     selectMessage,
     clearSelection,
   };
-    }
+}

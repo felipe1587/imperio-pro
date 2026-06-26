@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -519,9 +519,9 @@ async function linkAction(context: CommandContext, args: string) {
       text: `Source file path contains disallowed characters: ${sourceFilepath}`,
     });
     return;
-      }
+  }
 
-    try {
+  try {
     await stat(sourceFilepath);
   } catch (error) {
     context.ui.addItem({
@@ -825,4 +825,4 @@ export function extensionsCommand(
       // Default to list if no subcommand is provided
       listExtensionsCommand.action!(context, args),
   };
-                }
+}

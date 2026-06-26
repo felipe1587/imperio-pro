@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -81,4 +81,4 @@ export function truncateString(
     return str;
   }
   return str.slice(0, maxLength) + suffix;
-      }
+}

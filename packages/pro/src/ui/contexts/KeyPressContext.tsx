@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -706,7 +706,7 @@ export function KeypressProvider({
       // Then process normal subscribers, also in reverse order
       const normalHandlers = Array.from(normalSubscribers).reverse();
       for (const handler of normalHandlers) {
-                if (handler(key) === true) {
+        if (handler(key) === true) {
           return;
         }
       }

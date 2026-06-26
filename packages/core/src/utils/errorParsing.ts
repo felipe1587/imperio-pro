@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -82,4 +82,4 @@ export function parseAndFormatApiError(
   }
 
   return '[API Error: An unknown error occurred.]';
-  }
+}

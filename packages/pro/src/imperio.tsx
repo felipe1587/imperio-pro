@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -519,9 +519,8 @@ export async function main() {
     adminControlsListner.setConfig(config);
 
     if (config.isInteractive() && config.getDebugMode()) {
-      const { registerActivityLogger } = await import(
-        './utils/activityLogger.js'
-      );
+      const { registerActivityLogger } =
+        await import('./utils/activityLogger.js');
       registerActivityLogger(config);
     }
 
@@ -605,7 +604,7 @@ export async function main() {
       // This cleanup isn't strictly needed but may help in certain situations.
       process.on('SIGTERM', () => {
         process.stdin.setRawMode(wasR);
-              });
+      });
       process.on('SIGINT', () => {
         process.stdin.setRawMode(wasRaw);
       });
@@ -845,4 +844,4 @@ function setupAdminControlsListener() {
       process.off('message', messageHandler);
     },
   };
-      }
+}

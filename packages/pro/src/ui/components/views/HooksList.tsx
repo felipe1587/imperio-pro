@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -61,7 +61,9 @@ export const HooksList: React.FC<HooksListProps> = ({ hooks }) => {
       <Box marginTop={1}>
         <Text>
           Learn more:{' '}
-          <Text color={theme.text.link}>https://github.com/felipe1587/imperio-pro/docs/hooks</Text>
+          <Text color={theme.text.link}>
+            https://github.com/felipe1587/imperio-pro/docs/hooks
+          </Text>
         </Text>
       </Box>
 

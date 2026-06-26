@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -22,8 +22,7 @@ import {
 } from '@imperio-pro/core';
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const original = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...original,
     getErrorMessage: vi.fn((error: unknown) => {

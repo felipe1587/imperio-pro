@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -512,7 +512,7 @@ export class Session {
                 text: part.text,
               };
 
-                          // eslint-disable-next-line @typescript-eslint/no-floating-promises
+              // eslint-disable-next-line @typescript-eslint/no-floating-promises
               this.sendUpdate({
                 sessionUpdate: part.thought
                   ? 'agent_thought_chunk'
@@ -1050,7 +1050,7 @@ export class Session {
           kind: toAcpToolKind(readManyFilesTool.kind),
         });
 
-              const result = await invocation.execute(abortSignal);
+        const result = await invocation.execute(abortSignal);
         const content = toToolCallContent(result) || {
           type: 'content',
           content: {
@@ -1264,4 +1264,4 @@ function toAcpToolKind(kind: Kind): acp.ToolKind {
     default:
       return 'other';
   }
-              }
+}

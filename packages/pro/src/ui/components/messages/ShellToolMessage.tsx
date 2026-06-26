@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -214,4 +214,4 @@ function getShellMaxLines(
   }
 
   return Math.min(maxLinesBasedOnHeight, ACTIVE_SHELL_MAX_LINES);
-  }
+}

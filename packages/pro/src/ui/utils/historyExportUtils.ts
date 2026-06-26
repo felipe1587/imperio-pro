@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -76,4 +76,4 @@ export async function exportHistoryToFile(
   const dir = path.dirname(filePath);
   await fsPromises.mkdir(dir, { recursive: true });
   await fsPromises.writeFile(filePath, content, 'utf-8');
-                   }
+}

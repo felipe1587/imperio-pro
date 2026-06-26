@@ -1,15 +1,12 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { ToolConfirmationMessage } from './ToolConfirmationMessage.js';
-import type {
-  ToolCallConfirmationDetails,
-  Config,
-} from '@imperio-pro/core';
+import type { ToolCallConfirmationDetails, Config } from '@imperio-pro/core';
 import { initializeShellParsers } from '@imperio-pro/core';
 import { renderWithProviders } from '../../../test-utils/render.js';
 

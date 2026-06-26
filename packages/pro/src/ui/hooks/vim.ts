@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -664,9 +664,9 @@ export function useVim(buffer: TextBuffer, onSubmit?: (value: string) => void) {
             updateMode('INSERT');
             dispatch({ type: 'CLEAR_COUNT' });
             return true;
-  }
+          }
 
-                      case 'a': {
+          case 'a': {
             // Enter INSERT mode after current position
             buffer.vimAppendAtCursor();
             updateMode('INSERT');
@@ -908,4 +908,4 @@ export function useVim(buffer: TextBuffer, onSubmit?: (value: string) => void) {
     vimModeEnabled: vimEnabled,
     handleInput, // Expose the input handler for InputPrompt to use
   };
-          }
+}

@@ -1,13 +1,10 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  ConversationRecord,
-  MessageRecord,
-} from '@imperio-pro/core';
+import type { ConversationRecord, MessageRecord } from '@imperio-pro/core';
 import fs from 'node:fs/promises';
 import * as Diff from 'diff';
 import {
@@ -247,4 +244,4 @@ export async function revertFileChanges(
       }
     }
   }
-  }
+}

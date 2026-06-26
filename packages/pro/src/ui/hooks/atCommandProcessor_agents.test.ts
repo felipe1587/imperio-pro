@@ -1,16 +1,12 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { handleAtCommand } from './atCommandProcessor.js';
-import type {
-  Config,
-  AgentDefinition,
-  MessageBus,
-} from '@imperio-pro/core';
+import type { Config, AgentDefinition, MessageBus } from '@imperio-pro/core';
 import {
   FileDiscoveryService,
   GlobTool,

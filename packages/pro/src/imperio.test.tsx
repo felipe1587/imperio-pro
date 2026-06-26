@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -57,8 +57,7 @@ vi.mock('./nonInteractiveCli.js', () => ({
 }));
 
 vi.mock('@imperio-pro/core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@imperio-pro/core')>();
+  const actual = await importOriginal<typeof import('@imperio-pro/core')>();
   return {
     ...actual,
     recordSlowRender: vi.fn(),
@@ -532,7 +531,7 @@ describe('gemini.tsx main function kitty protocol', () => {
       }),
     );
 
-        vi.mocked(parseArguments).mockResolvedValue({
+    vi.mocked(parseArguments).mockResolvedValue({
       promptInteractive: false,
     } as any); // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -745,9 +744,8 @@ describe('gemini.tsx main function kitty protocol', () => {
   });
 
   it.skip('should log error when cleanupExpiredSessions fails', async () => {
-    const { cleanupExpiredSessions } = await import(
-      './utils/sessionCleanup.js'
-    );
+    const { cleanupExpiredSessions } =
+      await import('./utils/sessionCleanup.js');
     vi.mocked(cleanupExpiredSessions).mockRejectedValue(
       new Error('Cleanup failed'),
     );
@@ -1038,9 +1036,9 @@ describe('gemini.tsx main function exit codes', () => {
     } finally {
       delete process.env['GEMINI_API_KEY'];
       processExitSpy.mockRestore();
-        }
+    }
 
-        expect(refreshAuthSpy).toHaveBeenCalledWith(AuthType.USE_GEMINI);
+    expect(refreshAuthSpy).toHaveBeenCalledWith(AuthType.USE_GEMINI);
   });
 });
 

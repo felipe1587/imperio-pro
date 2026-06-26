@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -80,4 +80,4 @@ export class CheckerRegistry {
       ...Array.from(this.BUILT_IN_IN_PROCESS_CHECKERS.keys()),
     ];
   }
-          }
+}

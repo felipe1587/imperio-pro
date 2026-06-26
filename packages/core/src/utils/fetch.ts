@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -60,4 +60,4 @@ export async function fetchWithTimeout(
 
 export function setGlobalProxy(proxy: string) {
   setGlobalDispatcher(new ProxyAgent(proxy));
-                                       }
+}

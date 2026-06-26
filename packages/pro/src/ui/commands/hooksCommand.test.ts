@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -526,7 +526,7 @@ describe('hooksCommand', () => {
         (cmd) => cmd.name === 'disable',
       )!;
 
-            const enableResult = enableCmd.completion!(mockContext, 'test');
+      const enableResult = enableCmd.completion!(mockContext, 'test');
       expect(enableResult).toEqual(['test-hook-disabled']);
 
       const disableResult = disableCmd.completion!(mockContext, 'test');
@@ -844,4 +844,4 @@ function createMockHook(
     sequential: false,
     enabled,
   };
-        }
+}

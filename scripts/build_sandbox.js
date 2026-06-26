@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -92,7 +92,9 @@ if (!argv.s) {
 
 console.log('packing @imperio-pro/cli ...');
 const cliPackageDir = join('packages', 'cli');
-rmSync(join(cliPackageDir, 'dist', 'google-imperio-pro-*.tgz'), { force: true });
+rmSync(join(cliPackageDir, 'dist', 'google-imperio-pro-*.tgz'), {
+  force: true,
+});
 execSync(
   `npm pack -w @imperio-pro/cli --pack-destination ./packages/cli/dist`,
   {

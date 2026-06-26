@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -585,7 +585,7 @@ export const useSlashCommandProcessor = (
                     // Pass the approved commands as a one-time grant for this execution.
                     new Set(approvedCommands),
                     undefined,
-                                        false, // Do not add to history again
+                    false, // Do not add to history again
                   );
                 }
                 case 'confirm_action': {

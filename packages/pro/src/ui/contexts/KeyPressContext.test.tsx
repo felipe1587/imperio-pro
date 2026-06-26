@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -533,7 +533,7 @@ describe('KeypressContext', () => {
         vi.advanceTimersByTime(0);
       });
 
-            expect(keyHandler).not.toHaveBeenCalled();
+      expect(keyHandler).not.toHaveBeenCalled();
     });
 
     it('should ignore invalid OSC 52 format', async () => {
@@ -1035,7 +1035,7 @@ describe('KeypressContext', () => {
     );
   });
 
-    it('should handle mixed valid and invalid sequences', async () => {
+  it('should handle mixed valid and invalid sequences', async () => {
     const keyHandler = vi.fn();
     const { result } = renderHook(() => useKeypressContext(), { wrapper });
 

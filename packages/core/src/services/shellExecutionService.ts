@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -527,7 +527,7 @@ export class ShellExecutionService {
     }
   }
 
-    private static async executeWithPty(
+  private static async executeWithPty(
     commandToExecute: string,
     cwd: string,
     onOutputEvent: (event: ShellOutputEvent) => void,
@@ -1040,8 +1040,8 @@ export class ShellExecutionService {
 
       this.activeResolvers.delete(pid);
     }
-        }
-            static subscribe(
+  }
+  static subscribe(
     pid: number,
     listener: (event: ShellOutputEvent) => void,
   ): () => void {
@@ -1169,4 +1169,4 @@ export class ShellExecutionService {
       }
     }
   }
-    }
+}

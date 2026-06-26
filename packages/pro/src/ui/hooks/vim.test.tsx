@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -527,7 +527,7 @@ describe('useVim hook', () => {
         result.current.handleInput(createKey({ sequence: 'e' }));
       });
 
-            expect(testBuffer.vimMoveWordEnd).toHaveBeenCalledWith(1);
+      expect(testBuffer.vimMoveWordEnd).toHaveBeenCalledWith(1);
     });
 
     it('should handle w when cursor is on the last word', () => {
@@ -1072,7 +1072,7 @@ describe('useVim hook', () => {
           result.current.handleInput(createKey({ sequence: '.' }));
         });
 
-                 expect(testBuffer.vimDeleteWordForward).toHaveBeenCalledWith(1);
+        expect(testBuffer.vimDeleteWordForward).toHaveBeenCalledWith(1);
       });
     });
 
@@ -1544,7 +1544,7 @@ describe('useVim hook', () => {
       expectedCursorCol: number;
     };
 
-               const testCases: VimReducerTestCase[] = [
+    const testCases: VimReducerTestCase[] = [
       {
         command: 'de',
         desc: 'delete from cursor to end of current word',

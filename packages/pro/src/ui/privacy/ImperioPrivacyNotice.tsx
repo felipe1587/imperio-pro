@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -31,8 +31,8 @@ export const ImperioPrivacyNotice = ({ onExit }: ImperioPrivacyNoticeProps) => {
       </Text>
       <Newline />
       <Text color={theme.text.primary}>
-        By using the Imperio PRO API<Text color={theme.text.link}>[1]</Text>, Google
-        AI Studio
+        By using the Imperio PRO API<Text color={theme.text.link}>[1]</Text>,
+        Google AI Studio
         <Text color={theme.status.error}>[2]</Text>, and the other Google
         developer services that reference these terms (collectively, the
         &quot;APIs&quot; or &quot;Services&quot;), you are agreeing to Google

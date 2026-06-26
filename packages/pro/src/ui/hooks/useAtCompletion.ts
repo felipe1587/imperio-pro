@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio Team
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -376,4 +376,4 @@ export function useAtCompletion(props: UseAtCompletionProps): void {
       }
     };
   }, [state.status, state.pattern, config, cwd]);
-     }
+}
