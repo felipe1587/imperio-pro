@@ -18,7 +18,7 @@ help:
         @echo "  make debug            - Start the Imperio PRO in debug mode"
         @echo ""
         @echo "  make run-npx          - Run the CLI using npx (for testing the published package)"
-        @echo "  make create-alias     - Create a 'gemini' alias for your shell"
+        @echo "  make create-alias     - Create a 'imperio' alias for your shell"
 
 install:
         npm install
