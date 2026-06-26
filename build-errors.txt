@@ -158,7 +158,7 @@
       1009 │       return {⁷
            ╵               ~
 
-gemini.js build failed: Error: Build failed with 1 error:
+imperio.js build failed: Error: Build failed with 1 error:
 error: Could not resolve "packages/cli/index.ts"
     at failureErrorWithLog (/home/userland/imperio-pro/node_modules/esbuild/lib/main.js:1467:15)
     at /home/userland/imperio-pro/node_modules/esbuild/lib/main.js:926:25
