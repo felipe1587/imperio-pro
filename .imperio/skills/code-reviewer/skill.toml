@@ -1,94 +1,45 @@
-name = "imperio.skill.code_reviewer"
+name	code-reviewer
+description	Use this skill to review code. It supports both local changes (staged or working tree) and remote Pull Requests (by ID or URL). It focuses on correctness, maintainability, and adherence to project standards.
+Code Reviewer
+This skill guides the agent in conducting professional and thorough code reviews for both local development and remote Pull Requests.
 
-description = """
-Skill responsável por revisão de código.
-Suporta tanto mudanças locais (working tree e staged) quanto Pull Requests remotos via ID ou URL.
-Foca em corretude, manutenibilidade, segurança, performance e aderência aos padrões do projeto.
-"""
+Workflow
+1. Determine Review Target
+Remote PR: If the user provides a PR number or URL (e.g., "Review PR #123"), target that remote PR.
+Local Changes: If no specific PR is mentioned, or if the user asks to "review my changes", target the current local file system states (staged and unstaged changes).
+2. Preparation
+For Remote PRs:
+Checkout: Use the GitHub CLI to checkout the PR.
+gh pr checkout <PR_NUMBER>
+Preflight: Execute the project's standard verification suite to catch automated failures early.
+npm run preflight
+Context: Read the PR description and any existing comments to understand the goal and history.
+For Local Changes:
+Identify Changes:
+Check status: git status
+Read diffs: git diff (working tree) and/or git diff --staged (staged).
+Preflight (Optional): If the changes are substantial, ask the user if they want to run npm run preflight before reviewing.
+3. In-Depth Analysis
+Analyze the code changes based on the following pillars:
 
-version = "1.0.0"
-
-[capabilities]
-supports_local_changes = true
-supports_remote_prs = true
-git_integration = true
-preflight_checks = true
-
-[workflow]
-
-[[workflow.steps]]
-name = "determine_review_target"
-description = "Identifica se a revisão é de PR remoto ou mudanças locais"
-
-[[workflow.steps]]
-name = "preparation_remote_pr"
-condition = "remote_pr"
-actions = [
-  "gh pr checkout <PR_NUMBER>",
-  "npm run preflight",
-  "read_pr_description",
-  "fetch_pr_comments"
-]
-
-[[workflow.steps]]
-name = "preparation_local_changes"
-condition = "local_changes"
-actions = [
-  "git status",
-  "git diff",
-  "git diff --staged"
-]
-
-[[workflow.steps]]
-name = "in_depth_analysis"
-description = "Análise técnica completa do código"
-focus = [
-  "correctness",
-  "maintainability",
-  "readability",
-  "performance",
-  "security",
-  "edge_cases",
-  "testability"
-]
-
-[analysis_pillars]
-
-correctness = "Verifica se a lógica implementa corretamente o comportamento esperado sem bugs."
-maintainability = "Avalia estrutura, modularidade e facilidade de evolução do código."
-readability = "Analisa clareza, padronização e consistência do código."
-efficiency = "Identifica gargalos de performance ou uso excessivo de recursos."
-security = "Detecta vulnerabilidades, más práticas ou exposições de risco."
-edge_cases = "Verifica tratamento de casos extremos e erros."
-testability = "Avalia cobertura e sugere testes adicionais."
-
-[report_format]
-
-summary = true
-
-[[report_format.sections]]
-name = "Findings"
-
-[[report_format.findings]]
-type = "critical"
-description = "Bugs, falhas de segurança ou breaking changes"
-
-[[report_format.findings]]
-type = "improvements"
-description = "Melhorias de estrutura, performance ou qualidade"
-
-[[report_format.findings]]
-type = "nitpicks"
-description = "Ajustes menores de estilo (opcional)"
-
-[output]
-
-tone = "professional_constructive"
-require_explanations = true
-
-conclusion_format = "Approved | Request Changes"
-
-[post_actions]
-remote_pr_only = true
-ask_return_to_branch = true
-default_branch = "main"
+Correctness: Does the code achieve its stated purpose without bugs or logical errors?
+Maintainability: Is the code clean, well-structured, and easy to understand and modify in the future? Consider factors like code clarity, modularity, and adherence to established design patterns.
+Readability: Is the code well-commented (where necessary) and consistently formatted according to our project's coding style guidelines?
+Efficiency: Are there any obvious performance bottlenecks or resource inefficiencies introduced by the changes?
+Security: Are there any potential security vulnerabilities or insecure coding practices?
+Edge Cases and Error Handling: Does the code appropriately handle edge cases and potential errors?
+Testability: Is the new or modified code adequately covered by tests (even if preflight checks pass)? Suggest additional test cases that would improve coverage or robustness.
+4. Provide Feedback
+Structure
+Summary: A high-level overview of the review.
+Findings:
+Critical: Bugs, security issues, or breaking changes.
+Improvements: Suggestions for better code quality or performance.
+Nitpicks: Formatting or minor style issues (optional).
+Conclusion: Clear recommendation (Approved / Request Changes).
+Tone
+Be constructive, professional, and friendly.
+Explain why a change is requested.
+For approvals, acknowledge the specific value of the contribution.
+5. Cleanup (Remote PRs only)
+After the review, ask the user if they want to switch back to the default branch (e.g., main or master).
