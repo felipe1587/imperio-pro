@@ -5,7 +5,7 @@
  */
 
 import type { Content } from '@google/genai';
-import type { GeminiClient } from '../core/client.js';
+import type { ImperioClient } from '../core/client.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import type { EditToolParams } from '../tools/edit.js';
 import {
@@ -84,12 +84,12 @@ function getTimestampFromFunctionId(fcnId: string): number {
  * Will look through the gemini client history and determine when the most recent
  * edit to a target file occurred. If no edit happened, it will return -1
  * @param filePath the path to the file
- * @param client the geminiClient, so that we can get the history
+ * @param client the imperioClient, so that we can get the history
  * @returns a DateTime (as a number) of when the last edit occurred, or -1 if no edit was found.
  */
 async function findLastEditTimestamp(
   filePath: string,
-  client: GeminiClient,
+  client: ImperioClient,
 ): Promise<number> {
   const history = client.getHistory() ?? [];
 
@@ -160,7 +160,7 @@ async function findLastEditTimestamp(
  *
  * @param currentContent The current content of the file.
  * @param originalParams The original EditToolParams
- * @param client The GeminiClient for LLM calls.
+ * @param client The ImperioClient for LLM calls.
  * @returns A promise resolving to an object containing the (potentially corrected)
  *          EditToolParams (as CorrectedEditParams) and the final occurrences count.
  */
@@ -168,7 +168,7 @@ export async function ensureCorrectEdit(
   filePath: string,
   currentContent: string,
   originalParams: EditToolParams, // This is the EditToolParams from edit.ts, without 'corrected'
-  geminiClient: GeminiClient,
+  imperioClient: ImperioClient,
   baseLlmClient: BaseLlmClient,
   abortSignal: AbortSignal,
   disableLLMCorrection: boolean,
@@ -253,7 +253,7 @@ export async function ensureCorrectEdit(
         // our system has done
         const lastEditedByUsTime = await findLastEditTimestamp(
           filePath,
-          geminiClient,
+          imperioClient,
         );
 
         // Add a 1-second buffer to account for timing inaccuracies. If the file

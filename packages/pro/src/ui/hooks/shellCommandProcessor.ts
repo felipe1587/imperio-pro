@@ -10,7 +10,7 @@ import type {
 } from '../types.js';
 import { ToolCallStatus } from '../types.js';
 import { useCallback, useReducer, useRef, useEffect } from 'react';
-import type { AnsiOutput, Config, GeminiClient } from '@imperio-pro/core';
+import type { AnsiOutput, Config, ImperioClient } from '@imperio-pro/core';
 import { isBinary, ShellExecutionService } from '@imperio-pro/core';
 import { type PartListUnion } from '@google/genai';
 import type { UseHistoryManagerReturn } from './useHistoryManager.js';
@@ -33,7 +33,7 @@ const RESTORE_VISIBILITY_DELAY_MS = 300;
 const MAX_OUTPUT_LENGTH = 10000;
 
 function addShellCommandToGeminiHistory(
-  geminiClient: GeminiClient,
+  imperioClient: ImperioClient,
   rawQuery: string,
   resultText: string,
 ) {
@@ -43,7 +43,7 @@ function addShellCommandToGeminiHistory(
       : resultText;
 
   // eslint-disable-next-line @typescript-eslint/no-floating-promises
-  geminiClient.addHistory({
+  imperioClient.addHistory({
     role: 'user',
     parts: [
       {
@@ -73,7 +73,7 @@ export const useShellCommandProcessor = (
   onExec: (command: Promise<void>) => void,
   onDebugMessage: (message: string) => void,
   config: Config,
-  geminiClient: GeminiClient,
+  imperioClient: ImperioClient,
   setShellInputFocused: (value: boolean) => void,
   terminalWidth?: number,
   terminalHeight?: number,
@@ -490,7 +490,7 @@ export const useShellCommandProcessor = (
             );
           }
 
-          addShellCommandToGeminiHistory(geminiClient, rawQuery, finalOutput);
+          addShellCommandToGeminiHistory(imperioClient, rawQuery, finalOutput);
         } catch (err) {
           setPendingHistoryItem(null);
           const errorMessage = err instanceof Error ? err.message : String(err);
@@ -521,7 +521,7 @@ export const useShellCommandProcessor = (
       addItemToHistory,
       setPendingHistoryItem,
       onExec,
-      geminiClient,
+      imperioClient,
       setShellInputFocused,
       terminalHeight,
       terminalWidth,

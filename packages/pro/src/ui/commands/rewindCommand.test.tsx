@@ -97,7 +97,7 @@ describe('rewindCommand', () => {
     mockContext = createMockCommandContext({
       services: {
         config: {
-          getGeminiClient: () => ({
+          getImperioClient: () => ({
             getChatRecordingService: mockGetChatRecordingService,
             setHistory: mockSetHistory,
             sendMessageStream: mockSendMessageStream,
@@ -292,7 +292,7 @@ describe('rewindCommand', () => {
   it('should fail if client is not initialized', () => {
     const context = createMockCommandContext({
       services: {
-        config: { getGeminiClient: () => undefined },
+        config: { getImperioClient: () => undefined },
       },
     }) as unknown as CommandContext;
 
@@ -309,7 +309,7 @@ describe('rewindCommand', () => {
     const context = createMockCommandContext({
       services: {
         config: {
-          getGeminiClient: () => ({ getChatRecordingService: () => undefined }),
+          getImperioClient: () => ({ getChatRecordingService: () => undefined }),
         },
       },
     }) as unknown as CommandContext;

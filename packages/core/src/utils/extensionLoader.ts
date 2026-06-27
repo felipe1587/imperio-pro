@@ -33,7 +33,7 @@ export abstract class ExtensionLoader {
    * Fully initializes all active extensions.
    *
    * Called within `Config.initialize`, which must already have an
-   * McpClientManager, PromptRegistry, and GeminiChat set up.
+   * McpClientManager, PromptRegistry, and ImperioChat set up.
    */
   async start(config: Config): Promise<void> {
     this.isStarting = true;
@@ -125,9 +125,9 @@ export abstract class ExtensionLoader {
     extension: ImperioProExtension,
   ): Promise<void> {
     if (extension.excludeTools && extension.excludeTools.length > 0) {
-      const geminiClient = this.config?.getGeminiClient();
-      if (geminiClient?.isInitialized()) {
-        await geminiClient.setTools();
+      const imperioClient = this.config?.getImperioClient();
+      if (imperioClient?.isInitialized()) {
+        await imperioClient.setTools();
       }
     }
   }

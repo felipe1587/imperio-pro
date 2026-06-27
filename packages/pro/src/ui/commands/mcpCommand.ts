@@ -136,9 +136,9 @@ const authCommand: SlashCommand = {
         await mcpClientManager.restartServer(serverName);
       }
       // Update the client with the new tools
-      const geminiClient = config.getGeminiClient();
-      if (geminiClient?.isInitialized()) {
-        await geminiClient.setTools();
+      const imperioClient = config.getImperioClient();
+      if (imperioClient?.isInitialized()) {
+        await imperioClient.setTools();
       }
 
       // Reload the slash commands to reflect the changes.
@@ -345,9 +345,9 @@ const refreshCommand: SlashCommand = {
     await mcpClientManager.restart();
 
     // Update the client with the new tools
-    const geminiClient = config.getGeminiClient();
-    if (geminiClient?.isInitialized()) {
-      await geminiClient.setTools();
+    const imperioClient = config.getImperioClient();
+    if (imperioClient?.isInitialized()) {
+      await imperioClient.setTools();
     }
 
     // Reload the slash commands to reflect the changes.
@@ -448,8 +448,8 @@ async function handleEnableDisable(
     );
     await mcpClientManager.restart();
   }
-  if (config.getGeminiClient()?.isInitialized())
-    await config.getGeminiClient().setTools();
+  if (config.getImperioClient()?.isInitialized())
+    await config.getImperioClient().setTools();
   context.ui.reloadCommands();
 
   return { type: 'message', messageType: 'info', content: msg };

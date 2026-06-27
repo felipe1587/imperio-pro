@@ -22,7 +22,7 @@ import {
   StreamEventType,
   isWithinRoot,
   ReadManyFilesTool,
-  type GeminiChat,
+  type ImperioChat,
   type Config,
   type MessageBus,
 } from '@imperio-pro/core';
@@ -108,7 +108,7 @@ describe('GeminiAgent', () => {
       getContentGeneratorConfig: vi.fn(),
       getActiveModel: vi.fn().mockReturnValue('gemini-pro'),
       getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getGeminiClient: vi.fn().mockReturnValue({
+      getImperioClient: vi.fn().mockReturnValue({
         startChat: vi.fn().mockResolvedValue({}),
       }),
       getMessageBus: vi.fn().mockReturnValue({
@@ -179,7 +179,7 @@ describe('GeminiAgent', () => {
     expect(response.sessionId).toBe('test-session-id');
     expect(loadCliConfig).toHaveBeenCalled();
     expect(mockConfig.initialize).toHaveBeenCalled();
-    expect(mockConfig.getGeminiClient).toHaveBeenCalled();
+    expect(mockConfig.getImperioClient).toHaveBeenCalled();
   });
 
   it('should fail session creation if Gemini API key is missing', async () => {
@@ -306,7 +306,7 @@ describe('GeminiAgent', () => {
 });
 
 describe('Session', () => {
-  let mockChat: Mocked<GeminiChat>;
+  let mockChat: Mocked<ImperioChat>;
   let mockConfig: Mocked<Config>;
   let mockConnection: Mocked<acp.AgentSideConnection>;
   let session: Session;
@@ -319,7 +319,7 @@ describe('Session', () => {
       sendMessageStream: vi.fn(),
       addHistory: vi.fn(),
       recordCompletedToolCalls: vi.fn(),
-    } as unknown as Mocked<GeminiChat>;
+    } as unknown as Mocked<ImperioChat>;
     mockTool = {
       kind: 'native',
       build: vi.fn().mockReturnValue({

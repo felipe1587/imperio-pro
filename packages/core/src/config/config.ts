@@ -36,7 +36,7 @@ import { WebSearchTool } from '../tools/web-search.js';
 import { AskUserTool } from '../tools/ask-user.js';
 import { ExitPlanModeTool } from '../tools/exit-plan-mode.js';
 import { EnterPlanModeTool } from '../tools/enter-plan-mode.js';
-import { GeminiClient } from '../core/client.js';
+import { ImperioClient } from '../core/client.js';
 import { BaseLlmClient } from '../core/baseLlmClient.js';
 import type { HookDefinition, HookEventName } from '../hooks/types.js';
 import { FileDiscoveryService } from '../services/fileDiscoveryService.js';
@@ -526,7 +526,7 @@ export class Config {
   private readonly accessibility: AccessibilitySettings;
   private readonly telemetrySettings: TelemetrySettings;
   private readonly usageStatisticsEnabled: boolean;
-  private geminiClient!: GeminiClient;
+  private imperioClient!: ImperioClient;
   private baseLlmClient!: BaseLlmClient;
   private modelRouterService: ModelRouterService;
   private readonly modelAvailabilityService: ModelAvailabilityService;
@@ -843,7 +843,7 @@ export class Config {
         );
       }
     }
-    this.geminiClient = new GeminiClient(this);
+    this.imperioClient = new ImperioClient(this);
     this.modelRouterService = new ModelRouterService(this);
 
     // HACK: The settings loading logic doesn't currently merge the default
@@ -967,7 +967,7 @@ export class Config {
       await this.contextManager.refresh();
     }
 
-    await this.geminiClient.initialize();
+    await this.imperioClient.initialize();
     this.syncPlanModeTools();
   }
 
@@ -986,7 +986,7 @@ export class Config {
       authMethod !== AuthType.USE_GEMINI
     ) {
       // Restore the conversation history to the new client
-      this.geminiClient.stripThoughtsFromHistory();
+      this.imperioClient.stripThoughtsFromHistory();
     }
 
     // Reset availability status when switching auth (e.g. from limited key to OAuth)
@@ -1402,9 +1402,9 @@ export class Config {
         await import('../utils/memoryDiscovery.js');
       await refreshServerHierarchicalMemory(this);
     }
-    if (this.geminiClient?.isInitialized()) {
-      await this.geminiClient.setTools();
-      this.geminiClient.updateSystemInstruction();
+    if (this.imperioClient?.isInitialized()) {
+      await this.imperioClient.setTools();
+      this.imperioClient.updateSystemInstruction();
     }
   }
 
@@ -1550,8 +1550,8 @@ export class Config {
       }
     }
 
-    if (this.geminiClient?.isInitialized()) {
-      this.geminiClient.setTools().catch((err) => {
+    if (this.imperioClient?.isInitialized()) {
+      this.imperioClient.setTools().catch((err) => {
         debugLogger.error('Failed to update tools', err);
       });
     }
@@ -1629,8 +1629,8 @@ export class Config {
     return this.telemetrySettings.useCliAuth ?? false;
   }
 
-  getGeminiClient(): GeminiClient {
-    return this.geminiClient;
+  getImperioClient(): ImperioClient {
+    return this.imperioClient;
   }
 
   /**
@@ -1638,9 +1638,9 @@ export class Config {
    * Whenever the user memory (IMPERIO.md files) is updated.
    */
   updateSystemInstructionIfInitialized(): void {
-    const geminiClient = this.getGeminiClient();
-    if (geminiClient?.isInitialized()) {
-      geminiClient.updateSystemInstruction();
+    const imperioClient = this.getImperioClient();
+    if (imperioClient?.isInitialized()) {
+      imperioClient.updateSystemInstruction();
     }
   }
 
@@ -2349,13 +2349,13 @@ export class Config {
       this.registerSubAgentTools(this.toolRegistry);
     }
     // Propagate updates to the active chat session
-    const client = this.getGeminiClient();
+    const client = this.getImperioClient();
     if (client?.isInitialized()) {
       await client.setTools();
       client.updateSystemInstruction();
     } else {
       debugLogger.debug(
-        '[Config] GeminiClient not initialized; skipping live prompt/tool refresh.',
+        '[Config] ImperioClient not initialized; skipping live prompt/tool refresh.',
       );
     }
   };
@@ -2367,7 +2367,7 @@ export class Config {
     this.logCurrentModeDuration(this.getApprovalMode());
     coreEvents.off(CoreEvent.AgentsRefreshed, this.onAgentsRefreshed);
     this.agentRegistry?.dispose();
-    this.geminiClient?.dispose();
+    this.imperioClient?.dispose();
     if (this.mcpClientManager) {
       await this.mcpClientManager.stop();
     }

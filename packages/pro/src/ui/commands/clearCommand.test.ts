@@ -21,7 +21,7 @@ vi.mock('@imperio-pro/core', async () => {
   };
 });
 
-import type { GeminiClient } from '@imperio-pro/core';
+import type { ImperioClient } from '@imperio-pro/core';
 import { uiTelemetryService } from '@imperio-pro/core';
 
 describe('clearCommand', () => {
@@ -36,13 +36,13 @@ describe('clearCommand', () => {
     mockContext = createMockCommandContext({
       services: {
         config: {
-          getGeminiClient: () =>
+          getImperioClient: () =>
             ({
               resetChat: mockResetChat,
               getChat: () => ({
                 getChatRecordingService: mockGetChatRecordingService,
               }),
-            }) as unknown as GeminiClient,
+            }) as unknown as ImperioClient,
           setSessionId: vi.fn(),
           getEnableHooks: vi.fn().mockReturnValue(false),
           getMessageBus: vi.fn().mockReturnValue(undefined),

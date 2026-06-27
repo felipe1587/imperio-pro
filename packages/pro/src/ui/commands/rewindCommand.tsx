@@ -22,7 +22,7 @@ import {
   logRewind,
   RewindEvent,
   type ChatRecordingService,
-  type GeminiClient,
+  type ImperioClient,
 } from '@imperio-pro/core';
 
 /**
@@ -38,7 +38,7 @@ import {
  */
 async function rewindConversation(
   context: CommandContext,
-  client: GeminiClient,
+  client: ImperioClient,
   recordingService: ChatRecordingService,
   messageId: string,
   newText: string,
@@ -102,7 +102,7 @@ export const rewindCommand: SlashCommand = {
         content: 'Config not found',
       };
 
-    const client = config.getGeminiClient();
+    const client = config.getImperioClient();
     if (!client)
       return {
         type: 'message',

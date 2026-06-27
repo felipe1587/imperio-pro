@@ -86,7 +86,7 @@ describe('bugCommand', () => {
           getModel: () => 'gemini-pro',
           getBugCommand: () => undefined,
           getIdeMode: () => true,
-          getGeminiClient: () => ({
+          getImperioClient: () => ({
             getChat: () => ({
               getHistory: () => [],
             }),
@@ -129,7 +129,7 @@ describe('bugCommand', () => {
           getModel: () => 'gemini-pro',
           getBugCommand: () => undefined,
           getIdeMode: () => true,
-          getGeminiClient: () => ({
+          getImperioClient: () => ({
             getChat: () => ({
               getHistory: () => history,
             }),
@@ -175,7 +175,7 @@ describe('bugCommand', () => {
           getModel: () => 'gemini-pro',
           getBugCommand: () => ({ urlTemplate: customTemplate }),
           getIdeMode: () => true,
-          getGeminiClient: () => ({
+          getImperioClient: () => ({
             getChat: () => ({
               getHistory: () => [],
             }),

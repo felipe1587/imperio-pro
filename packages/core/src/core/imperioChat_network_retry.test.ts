@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { GenerateContentResponse } from '@google/genai';
 import { ApiError } from '@google/genai';
 import type { ContentGenerator } from '../core/contentGenerator.js';
-import { GeminiChat, StreamEventType, type StreamEvent } from './geminiChat.js';
+import { ImperioChat, StreamEventType, type StreamEvent } from './imperioChat.js';
 import type { Config } from '../config/config.js';
 import { setSimulate429 } from '../utils/testUtils.js';
 import { HookSystem } from '../hooks/hookSystem.js';
@@ -57,9 +57,9 @@ vi.mock('../telemetry/loggers.js', () => ({
   logContentRetryFailure: mockLogContentRetryFailure,
 }));
 
-describe('GeminiChat Network Retries', () => {
+describe('ImperioChat Network Retries', () => {
   let mockContentGenerator: ContentGenerator;
-  let chat: GeminiChat;
+  let chat: ImperioChat;
   let mockConfig: Config;
 
   beforeEach(() => {
@@ -112,7 +112,7 @@ describe('GeminiChat Network Retries', () => {
       .mockReturnValue(new HookSystem(mockConfig));
 
     setSimulate429(false);
-    chat = new GeminiChat(mockConfig);
+    chat = new ImperioChat(mockConfig);
   });
 
   afterEach(() => {

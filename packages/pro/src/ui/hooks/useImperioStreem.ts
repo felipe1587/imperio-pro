@@ -36,7 +36,7 @@ import {
 import type {
   Config,
   EditorType,
-  GeminiClient,
+  ImperioClient,
   ServerGeminiChatCompressedEvent,
   ServerGeminiContentEvent as ContentEvent,
   ServerGeminiFinishedEvent,
@@ -164,7 +164,7 @@ function calculateStreamingState(
  * API interaction, and tool call lifecycle.
  */
 export const useGeminiStream = (
-  geminiClient: GeminiClient,
+  imperioClient: ImperioClient,
   history: HistoryItem[],
   addItem: UseHistoryManagerReturn['addItem'],
   config: Config,
@@ -253,10 +253,10 @@ export const useGeminiStream = (
         // Record tool calls with full metadata before sending responses.
         try {
           const currentModel =
-            config.getGeminiClient().getCurrentSequenceModel() ??
+            config.getImperioClient().getCurrentSequenceModel() ??
             config.getModel();
           config
-            .getGeminiClient()
+            .getImperioClient()
             .getChat()
             .recordCompletedToolCalls(
               currentModel,
@@ -463,7 +463,7 @@ export const useGeminiStream = (
     onExec,
     onDebugMessage,
     config,
-    geminiClient,
+    imperioClient,
     setShellInputFocused,
     terminalWidth,
     terminalHeight,
@@ -1243,7 +1243,7 @@ export const useGeminiStream = (
             lastPromptIdRef.current = prompt_id!;
 
             try {
-              const stream = geminiClient.sendMessageStream(
+              const stream = imperioClient.sendMessageStream(
                 queryToSend,
                 abortSignal,
                 prompt_id!,
@@ -1276,7 +1276,7 @@ export const useGeminiStream = (
 
                     if (result.userSelection === 'disable') {
                       config
-                        .getGeminiClient()
+                        .getImperioClient()
                         .getLoopDetectionService()
                         .disableForSession();
                       addItem({
@@ -1343,7 +1343,7 @@ export const useGeminiStream = (
       addItem,
       setPendingHistoryItem,
       setInitError,
-      geminiClient,
+      imperioClient,
       onAuthError,
       config,
       startNewPrompt,
@@ -1503,14 +1503,14 @@ export const useGeminiStream = (
         }
         setIsResponding(false);
 
-        if (geminiClient) {
+        if (imperioClient) {
           // We need to manually add the function responses to the history
           // so the model knows the tools were cancelled.
           const combinedParts = geminiTools.flatMap(
             (toolCall) => toolCall.response.responseParts,
           );
           // eslint-disable-next-line @typescript-eslint/no-floating-promises
-          geminiClient.addHistory({
+          imperioClient.addHistory({
             role: 'user',
             parts: combinedParts,
           });
@@ -1553,7 +1553,7 @@ export const useGeminiStream = (
     [
       submitQuery,
       markToolsAsSubmitted,
-      geminiClient,
+      imperioClient,
       performMemoryRefresh,
       modelSwitchedFromQuotaError,
       addItem,
@@ -1593,7 +1593,7 @@ export const useGeminiStream = (
         >(
           restorableToolCalls.map((call) => call.request),
           gitService,
-          geminiClient,
+          imperioClient,
           history,
         );
 
@@ -1625,7 +1625,7 @@ export const useGeminiStream = (
     onDebugMessage,
     gitService,
     history,
-    geminiClient,
+    imperioClient,
     storage,
   ]);
 

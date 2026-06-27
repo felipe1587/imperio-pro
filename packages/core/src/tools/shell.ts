@@ -422,7 +422,7 @@ export class ShellToolInvocation extends BaseToolInvocation<
           this.config,
           { model: 'summarizer-shell' },
           llmContent,
-          this.config.getGeminiClient(),
+          this.config.getImperioClient(),
           signal,
         );
         return {

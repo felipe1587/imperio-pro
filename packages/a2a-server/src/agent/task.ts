@@ -6,7 +6,7 @@
 
 import {
   CoreToolScheduler,
-  type GeminiClient,
+  type ImperioClient,
   GeminiEventType,
   ToolConfirmationOutcome,
   ApprovalMode,
@@ -64,7 +64,7 @@ export class Task {
   contextId: string;
   scheduler: CoreToolScheduler;
   config: Config;
-  geminiClient: GeminiClient;
+  imperioClient: ImperioClient;
   pendingToolConfirmationDetails: Map<string, ToolCallConfirmationDetails>;
   taskState: TaskState;
   eventBus?: ExecutionEventBus;
@@ -94,7 +94,7 @@ export class Task {
     this.contextId = contextId;
     this.config = config;
     this.scheduler = this.createScheduler();
-    this.geminiClient = this.config.getGeminiClient();
+    this.imperioClient = this.config.getImperioClient();
     this.pendingToolConfirmationDetails = new Map();
     this.taskState = 'submitted';
     this.eventBus = eventBus;
@@ -585,7 +585,7 @@ export class Task {
           await processRestorableToolCalls(
             restorableToolCalls,
             gitService,
-            this.geminiClient,
+            this.imperioClient,
           );
 
         if (errors.length > 0) {

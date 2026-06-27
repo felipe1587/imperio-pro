@@ -373,9 +373,9 @@ export const AppContainer = (props: AppContainerProps) => {
         }
 
         const additionalContext = result.getAdditionalContext();
-        const geminiClient = config.getImperioProClient();
-        if (additionalContext && geminiClient) {
-          await geminiClient.addHistory({
+        const imperioClient = config.getImperioProClient();
+        if (additionalContext && imperioClient) {
+          await imperioClient.addHistory({
             role: 'user',
             parts: [
               { text: `<hook_context>${additionalContext}</hook_context>` },
@@ -1185,7 +1185,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
   // Initial prompt handling
   const initialPrompt = useMemo(() => config.getQuestion(), [config]);
   const initialPromptSubmitted = useRef(false);
-  const geminiClient = config.getImperioProClient();
+  const imperioClient = config.getImperioProClient();
 
   useEffect(() => {
     if (activePtyId) {
@@ -1223,7 +1223,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
       !isThemeDialogOpen &&
       !isEditorDialogOpen &&
       !showPrivacyNotice &&
-      geminiClient?.isInitialized?.()
+      imperioClient?.isInitialized?.()
     ) {
       handleFinalSubmit(initialPrompt);
       initialPromptSubmitted.current = true;
@@ -1237,7 +1237,7 @@ Logging in with Google... Restarting Imperio PRO to continue.
     isThemeDialogOpen,
     isEditorDialogOpen,
     showPrivacyNotice,
-    geminiClient,
+    imperioClient,
   ]);
 
   const [idePromptAnswered, setIdePromptAnswered] = useState(false);

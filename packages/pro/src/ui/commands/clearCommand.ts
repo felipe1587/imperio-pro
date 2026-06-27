@@ -21,10 +21,10 @@ export const clearCommand: SlashCommand = {
   kind: CommandKind.BUILT_IN,
   autoExecute: true,
   action: async (context, _args) => {
-    const geminiClient = context.services.config?.getGeminiClient();
+    const imperioClient = context.services.config?.getImperioClient();
     const config = context.services.config;
     const chatRecordingService = context.services.config
-      ?.getGeminiClient()
+      ?.getImperioClient()
       ?.getChat()
       .getChatRecordingService();
 
@@ -34,11 +34,11 @@ export const clearCommand: SlashCommand = {
       await hookSystem.fireSessionEndEvent(SessionEndReason.Clear);
     }
 
-    if (geminiClient) {
+    if (imperioClient) {
       context.ui.setDebugMessage('Clearing terminal and resetting chat.');
       // If resetChat fails, the exception will propagate and halt the command,
       // which is the correct behavior to signal a failure to the user.
-      await geminiClient.resetChat();
+      await imperioClient.resetChat();
     } else {
       context.ui.setDebugMessage('Clearing terminal.');
     }

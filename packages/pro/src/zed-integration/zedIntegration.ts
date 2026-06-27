@@ -6,7 +6,7 @@
 
 import type {
   Config,
-  GeminiChat,
+  ImperioChat,
   ToolResult,
   ToolCallConfirmationDetails,
   FilterFilesOptions,
@@ -214,8 +214,8 @@ export class GeminiAgent {
     await config.initialize();
     startupProfiler.flush(config);
 
-    const geminiClient = config.getGeminiClient();
-    const chat = await geminiClient.startChat();
+    const imperioClient = config.getImperioClient();
+    const chat = await imperioClient.startChat();
     const session = new Session(sessionId, chat, config, this.connection);
     this.sessions.set(sessionId, session);
 
@@ -253,16 +253,16 @@ export class GeminiAgent {
       sessionData.messages,
     );
 
-    const geminiClient = config.getGeminiClient();
-    await geminiClient.initialize();
-    await geminiClient.resumeChat(clientHistory, {
+    const imperioClient = config.getImperioClient();
+    await imperioClient.initialize();
+    await imperioClient.resumeChat(clientHistory, {
       conversation: sessionData,
       filePath: sessionPath,
     });
 
     const session = new Session(
       sessionId,
-      geminiClient.getChat(),
+      imperioClient.getChat(),
       config,
       this.connection,
     );
@@ -380,7 +380,7 @@ export class Session {
 
   constructor(
     private readonly id: string,
-    private readonly chat: GeminiChat,
+    private readonly chat: ImperioChat,
     private readonly config: Config,
     private readonly connection: acp.AgentSideConnection,
   ) {}
