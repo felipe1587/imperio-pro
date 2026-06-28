@@ -25,7 +25,7 @@ const { execFileSync } = require('child_process');
 const CONFIG = {
 REPO:
 process.env.GITHUB_REPOSITORY ||
-'felipe1587/imperio-cli',
+'felipe1587/imperio-pro',
 
 TRIAGE_LABEL: 'status/need-triage',
 

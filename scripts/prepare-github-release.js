@@ -37,9 +37,9 @@ if (fs.existsSync(sourceBundleDir)) {
 const coreNpmrcPath = path.resolve(rootDir, 'packages/core/.npmrc');
 fs.writeFileSync(
   coreNpmrcPath,
-  '@google-gemini:registry=https://npm.pkg.github.com/',
+  '@imperio-pro:registry=https://npm.pkg.github.com/',
 );
-console.log('Wrote .npmrc for @google-gemini scope to packages/core/');
+console.log('Wrote .npmrc for @imperio-pro scope to packages/core/');
 
 // Update @imperio-pro/pro
 updatePackageJson('packages/pro/package.json', (pkg) => {

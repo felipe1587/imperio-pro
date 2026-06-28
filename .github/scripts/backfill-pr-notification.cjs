@@ -31,7 +31,7 @@ const { execFileSync } = require('child_process');
 const CONFIG = {
 REPO:
 process.env.GITHUB_REPOSITORY ||
-'felipe1587/imperio-cli',
+'felipe1587/imperio-pro',
 
 ORG:
 process.env.GITHUB_ORG ||
@@ -43,7 +43,7 @@ process.env.MAINTAINERS_TEAM ||
 
 DISCUSSION_URL:
 process.env.GOVERNANCE_DISCUSSION_URL ||
-'https://github.com/felipe1587/imperio-cli/discussions',
+'https://github.com/felipe1587/imperio-pro/discussions',
 
 MAX_BUFFER: 20 * 1024 * 1024,
 };
