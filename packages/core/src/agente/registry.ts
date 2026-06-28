@@ -75,6 +75,7 @@ export class AgentRegistry {
     await this.config.reloadAgents();
     this.agents.clear();
     this.allDefinitions.clear();
+    this.discovered.clear();
     await this.loadAgents();
     coreEvents.emitAgentsRefreshed();
   }
@@ -106,6 +107,7 @@ export class AgentRegistry {
   private async loadAgents(): Promise<void> {
     this.agents.clear();
     this.allDefinitions.clear();
+    this.discovered.clear();
     this.loadBuiltInAgents();
 
     if (!this.config.isAgentsEnabled()) {
