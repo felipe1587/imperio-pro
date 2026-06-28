@@ -203,4 +203,12 @@ export interface RunConfig {
    * If not specified, defaults to DEFAULT_MAX_TURNS (15).
    */
   maxTurns?: number;
-  }
+}
+
+export interface DiscoveredAgent {
+  name: string;
+  kind: 'local' | 'remote';
+  endpoint?: string;
+  skills?: string[];
+  discoveredAt: number;
+}

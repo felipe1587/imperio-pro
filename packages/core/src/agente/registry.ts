@@ -7,7 +7,11 @@
 import { Storage } from '../config/storage.js';
 import { CoreEvent, coreEvents } from '../utils/events.js';
 import type { AgentOverride, Config } from '../config/config.js';
-import type { AgentDefinition, LocalAgentDefinition } from './types.js';
+import type {
+  AgentDefinition,
+  LocalAgentDefinition,
+  DiscoveredAgent,
+} from './types.js';
 import { loadAgentsFromDirectory } from './agentLoader.js';
 import { CodebaseInvestigatorAgent } from './codebase-investigator.js';
 import { CliHelpAgent } from './cli-help-agent.js';
@@ -41,6 +45,7 @@ export class AgentRegistry {
   private readonly agents = new Map<string, AgentDefinition<any>>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private readonly allDefinitions = new Map<string, AgentDefinition<any>>();
+  private readonly discovered = new Map<string, DiscoveredAgent>();
 
   constructor(private readonly config: Config) {}
 
@@ -266,6 +271,13 @@ export class AgentRegistry {
     const mergedDefinition = this.applyOverrides(definition, settingsOverrides);
     this.agents.set(mergedDefinition.name, mergedDefinition);
 
+    this.discovered.set(mergedDefinition.name, {
+      name: mergedDefinition.name,
+      kind: 'local',
+      skills: [],
+      discoveredAt: Date.now(),
+    });
+
     this.registerModelConfigs(mergedDefinition);
     this.addAgentPolicy(mergedDefinition);
   }
@@ -376,6 +388,14 @@ export class AgentRegistry {
         );
       }
       this.agents.set(definition.name, definition);
+
+      this.discovered.set(definition.name, {
+        name: definition.name,
+        kind: 'remote',
+        endpoint: definition.agentCardUrl,
+        skills: agentCard.skills?.map((s) => s.name),
+        discoveredAt: Date.now(),
+      });
       this.addAgentPolicy(definition);
     } catch (e) {
       debugLogger.warn(
@@ -481,4 +501,8 @@ export class AgentRegistry {
   getDiscoveredDefinition(name: string): AgentDefinition | undefined {
     return this.allDefinitions.get(name);
   }
+
+  getDiscoveredAgents() {
+    return Array.from(this.discovered.values());
   }
+}
