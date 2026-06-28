@@ -11,7 +11,7 @@
 /.github/workflows/ @felipe1587
 
 # CLI core packages
-/packages/cli/package.json @felipe1587
+/packages/pro/package.json @felipe1587
 /packages/core/package.json @felipe1587
 
 # Documentation
