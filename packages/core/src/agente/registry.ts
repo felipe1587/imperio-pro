@@ -502,7 +502,7 @@ export class AgentRegistry {
     return this.allDefinitions.get(name);
   }
 
-  getDiscoveredAgents() {
+  getDiscoveredAgents(): DiscoveredAgent[] {
     return Array.from(this.discovered.values());
   }
 }
