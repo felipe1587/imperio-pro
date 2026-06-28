@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 //
@@ -27,7 +29,7 @@ const root = join(__dirname, '..');
 // remove npm install/build artifacts
 rmSync(join(root, 'node_modules'), { recursive: true, force: true });
 rmSync(join(root, 'bundle'), { recursive: true, force: true });
-rmSync(join(root, 'packages/cli/src/generated/'), {
+rmSync(join(root, 'packages/pro/src/generated/'), {
   recursive: true,
   force: true,
 });

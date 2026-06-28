@@ -11,14 +11,14 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { quote, parse } from 'shell-quote';
 import { promisify } from 'node:util';
-import type { Config, SandboxConfig } from '@google/gemini-cli-core';
+import type { Config, SandboxConfig } from '@imperio-pro/core';
 import {
   coreEvents,
   debugLogger,
   FatalSandboxError,
   GEMINI_DIR,
   homedir,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/core';
 import { ConsolePatcher } from '../ui/utils/ConsolePatcher.js';
 import { randomBytes } from 'node:crypto';
 import {
@@ -222,7 +222,7 @@ export async function start_sandbox(
       if (!gcPath.includes('gemini-cli/packages/')) {
         throw new FatalSandboxError(
           'Cannot build sandbox using installed gemini binary; ' +
-            'run `npm link ./packages/cli` under gemini-cli repo to switch to linked binary.',
+            'run `npm link ./packages/pro` under gemini-cli repo to switch to linked binary.',
         );
       } else {
         debugLogger.log('building sandbox ...');

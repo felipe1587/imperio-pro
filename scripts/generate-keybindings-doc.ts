@@ -1,19 +1,21 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFile, writeFile } from 'node:fs/promises';
 
-import type { KeyBinding } from '../packages/cli/src/config/keyBindings.js';
+import type { KeyBinding } from '../packages/pro/src/config/keyBindings.js';
 import {
   commandCategories,
   commandDescriptions,
   defaultKeyBindings,
-} from '../packages/cli/src/config/keyBindings.js';
+} from '../packages/pro/src/config/keyBindings.js';
 import {
   formatWithPrettier,
   injectBetweenMarkers,

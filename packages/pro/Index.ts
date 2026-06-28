@@ -2,8 +2,10 @@
 
 /**
  * @license
- * Copyright 2026 Felipe Pupo
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import { main } from './src/imperio.js';

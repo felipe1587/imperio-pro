@@ -16,8 +16,8 @@ import type {
   SettingsValue,
 } from '../config/settingsSchema.js';
 import { getSettingsSchema } from '../config/settingsSchema.js';
-import type { Config } from '@google/gemini-cli-core';
-import { ExperimentFlags } from '@google/gemini-cli-core';
+import type { Config } from '@imperio-pro/core';
+import { ExperimentFlags } from '@imperio-pro/core';
 
 // The schema is now nested, but many parts of the UI and logic work better
 // with a flattened structure and dot-notation keys. This section flattens the
@@ -167,13 +167,13 @@ export function getEffectiveValue(
   const path = key.split('.');
 
   // Check the current scope's settings first
-  let value = getNestedValue(settings as Record<string, unknown>, path);
+  let value = getNestedValue(settings, path);
   if (value !== undefined) {
     return value as SettingsValue;
   }
 
   // Check the merged settings for an inherited value
-  value = getNestedValue(mergedSettings as Record<string, unknown>, path);
+  value = getNestedValue(mergedSettings, path);
   if (value !== undefined) {
     return value as SettingsValue;
   }
@@ -328,7 +328,7 @@ export function settingExistsInScope(
   scopeSettings: Settings,
 ): boolean {
   const path = key.split('.');
-  const value = getNestedValue(scopeSettings as Record<string, unknown>, path);
+  const value = getNestedValue(scopeSettings, path);
   return value !== undefined;
 }
 
@@ -416,7 +416,7 @@ export function saveModifiedSettings(
   modifiedSettings.forEach((settingKey) => {
     const path = settingKey.split('.');
     const value = getNestedValue(
-      pendingSettings as Record<string, unknown>,
+      pendingSettings,
       path,
     );
 

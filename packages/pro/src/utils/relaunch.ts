@@ -6,10 +6,7 @@
 
 import { spawn } from 'node:child_process';
 import { RELAUNCH_EXIT_CODE } from './processUtils.js';
-import {
-  writeToStderr,
-  type AdminControlsSettings,
-} from '@google/gemini-cli-core';
+import { writeToStderr, type AdminControlsSettings } from '@imperio-pro/core';
 
 export async function relaunchOnExitCode(runner: () => Promise<number>) {
   while (true) {
@@ -71,7 +68,7 @@ export async function relaunchAppInChildProcess(
 
     child.on('message', (msg: { type?: string; settings?: unknown }) => {
       if (msg.type === 'admin-settings-update' && msg.settings) {
-        latestAdminSettings = msg.settings as AdminControlsSettings;
+        latestAdminSettings = msg.settings;
       }
     });
 
@@ -86,4 +83,4 @@ export async function relaunchAppInChildProcess(
   };
 
   await relaunchOnExitCode(runner);
-  }
+}

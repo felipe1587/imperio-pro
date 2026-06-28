@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 //
@@ -29,7 +31,7 @@ import { join } from 'node:path';
 import os from 'node:os';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
-import cliPkgJson from '../packages/cli/package.json' with { type: 'json' };
+import proPkgJson from '../packages/pro/package.json' with { type: 'json' };
 
 const argv = yargs(hideBin(process.argv))
   .option('s', {
@@ -47,7 +49,7 @@ const argv = yargs(hideBin(process.argv))
   .option('i', {
     alias: 'image',
     type: 'string',
-    default: cliPkgJson.config.sandboxImageUri,
+    default: proPkgJson.config.sandboxImageUri,
     description: 'use <image> name for custom image',
   })
   .option('output-file', {
@@ -81,7 +83,7 @@ const dockerFile = argv.f;
 
 if (!image.length) {
   console.warn(
-    'No default image tag specified in imperio-pro/packages/cli/package.json',
+    'No default image tag specified in imperio-pro/packages/pro/package.json',
   );
 }
 
@@ -90,13 +92,13 @@ if (!argv.s) {
   execSync('npm run build --workspaces', { stdio: 'inherit' });
 }
 
-console.log('packing @imperio-pro/cli ...');
-const cliPackageDir = join('packages', 'cli');
-rmSync(join(cliPackageDir, 'dist', 'google-imperio-pro-*.tgz'), {
+console.log('packing @felipe1587/imperio-pro ...');
+const proPackageDir = join('packages', 'cli');
+rmSync(join(proPackageDir, 'dist', 'google-imperio-pro-*.tgz'), {
   force: true,
 });
 execSync(
-  `npm pack -w @imperio-pro/cli --pack-destination ./packages/cli/dist`,
+  `npm pack -w @felipe1587/imperio-pro --pack-destination ./packages/pro/dist`,
   {
     stdio: 'ignore',
   },
@@ -117,7 +119,7 @@ const packageVersion = JSON.parse(
 ).version;
 
 chmodSync(
-  join(cliPackageDir, 'dist', `google-imperio-pro-${packageVersion}.tgz`),
+  join(proPackageDir, 'dist', `google-imperio-pro-${packageVersion}.tgz`),
   0o755,
 );
 chmodSync(

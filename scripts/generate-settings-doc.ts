@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import path from 'node:path';
@@ -20,7 +22,7 @@ import type {
   SettingDefinition,
   SettingsSchema,
   SettingsSchemaType,
-} from '../packages/cli/src/config/settingsSchema.js';
+} from '../packages/pro/src/config/settingsSchema.js';
 
 const START_MARKER = '<!-- SETTINGS-AUTOGEN:START -->';
 const END_MARKER = '<!-- SETTINGS-AUTOGEN:END -->';
@@ -106,7 +108,7 @@ async function updateFile(
 }
 
 async function loadSettingsSchemaModule() {
-  const modulePath = '../packages/cli/src/config/settingsSchema.ts';
+  const modulePath = '../packages/pro/src/config/settingsSchema.ts';
   return import(modulePath);
 }
 

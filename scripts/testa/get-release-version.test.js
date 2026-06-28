@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import { vi, describe, it, expect, beforeEach } from 'vitest';
@@ -55,7 +57,7 @@ describe('getVersion', () => {
     if (command.includes('git rev-parse --short HEAD')) return 'd3bf8a3d';
 
     // For doesVersionExist checks - default to not found
-    if (command.includes('npm view') && command.includes('@imperio-pro/cli@')) {
+    if (command.includes('npm view') && command.includes('@imperio-pro/pro@')) {
       throw new Error('NPM version not found');
     }
     if (command.includes('git tag -l')) return '';
@@ -124,7 +126,7 @@ describe('getVersion', () => {
         // Mock the deprecation check
         if (
           command.includes(
-            'npm view @imperio-pro/cli@0.9.0-nightly.20250917.deprecated deprecated',
+            'npm view @imperio-pro/pro@0.9.0-nightly.20250917.deprecated deprecated',
           )
         )
           return 'This version is deprecated';
@@ -164,12 +166,12 @@ describe('getVersion', () => {
       const mockWithConflict = (command) => {
         // The calculated preview 0.8.0-preview.0 already exists on NPM
         if (
-          command.includes('npm view @imperio-pro/cli@0.8.0-preview.0 version')
+          command.includes('npm view @imperio-pro/pro@0.8.0-preview.0 version')
         )
           return '0.8.0-preview.0';
         // The next one is available
         if (
-          command.includes('npm view @imperio-pro/cli@0.8.0-preview.1 version')
+          command.includes('npm view @imperio-pro/pro@0.8.0-preview.1 version')
         )
           throw new Error('Not found');
 

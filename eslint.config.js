@@ -55,7 +55,7 @@ export default tseslint.config(
   },
   {
     // Import specific config
-    files: ['packages/cli/src/**/*.{ts,tsx}'], // Target only TS/TSX in the cli package
+    files: ['packages/pro/src/**/*.{ts,tsx}'], // Target only TS/TSX in the cli package
     plugins: {
       import: importPlugin,
     },
@@ -220,13 +220,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/cli/src/**/*.{ts,tsx}'],
+    files: ['packages/pro/src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          name: '@imperio-pro/cli',
-          message: 'Please use relative imports within the @imperio-pro/cli package.',
+          name: '@imperio-pro/pro',
+          message: 'Please use relative imports within the @imperio-pro/pro package.',
         },
       ],
     },
@@ -306,7 +306,7 @@ export default tseslint.config(
   },
   // Examples should have access to standard globals like fetch
   {
-    files: ['packages/cli/src/commands/extensions/examples/**/*.js'],
+    files: ['packages/pro/src/commands/extensions/examples/**/*.js'],
     languageOptions: {
       globals: {
         ...globals.node,

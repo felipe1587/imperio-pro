@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import fs from 'node:fs/promises';
@@ -95,7 +97,7 @@ export function isInSettingsList(
  * Used by: isAllowedMcpServer(), connectServer(), CLI handlers, slash handlers.
  *
  * Uses callbacks instead of direct enablementManager reference to keep
- * packages/core independent of packages/cli.
+ * packages/core independent of packages/pro.
  */
 export async function canLoadServer(
   serverId: string,

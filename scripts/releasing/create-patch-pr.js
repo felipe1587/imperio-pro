@@ -2,8 +2,10 @@
 
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import { execSync } from 'node:child_process';
@@ -32,9 +34,9 @@ async function main() {
     })
     .option('cli-package-name', {
       description:
-        'fully qualified package name with scope (e.g @imperio-pro/cli)',
+        'fully qualified package name with scope (e.g @imperio-pro/pro)',
       string: true,
-      default: '@imperio-pro/cli',
+      default: '@imperio-pro/pro',
     })
     .option('dry-run', {
       description: 'Whether to run in dry-run mode.',

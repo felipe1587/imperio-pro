@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import fs from 'node:fs';
@@ -16,14 +18,14 @@ function updatePackageJson(packagePath, updateFn) {
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
 }
 
-// Copy bundle directory into packages/cli
+// Copy bundle directory into packages/pro
 const sourceBundleDir = path.resolve(rootDir, 'bundle');
-const destBundleDir = path.resolve(rootDir, 'packages/cli/bundle');
+const destBundleDir = path.resolve(rootDir, 'packages/pro/bundle');
 
 if (fs.existsSync(sourceBundleDir)) {
   fs.rmSync(destBundleDir, { recursive: true, force: true });
   fs.cpSync(sourceBundleDir, destBundleDir, { recursive: true });
-  console.log('Copied bundle/ directory to packages/cli/');
+  console.log('Copied bundle/ directory to packages/pro/');
 } else {
   console.error(
     'Error: bundle/ directory not found at project root. Please run `npm run bundle` first.',
@@ -39,8 +41,8 @@ fs.writeFileSync(
 );
 console.log('Wrote .npmrc for @google-gemini scope to packages/core/');
 
-// Update @imperio-pro/cli
-updatePackageJson('packages/cli/package.json', (pkg) => {
+// Update @imperio-pro/pro
+updatePackageJson('packages/pro/package.json', (pkg) => {
   pkg.name = '@felipe1587/imperio-pro';
   pkg.files = ['bundle/'];
   pkg.bin = {

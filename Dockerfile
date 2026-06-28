@@ -40,7 +40,7 @@ ENV PATH=$PATH:/usr/local/share/npm-global/bin
 USER node
 
 # install imperio-pro and clean up
-COPY packages/cli/dist/imperio-imperio-pro-*.tgz /tmp/imperio-pro.tgz
+COPY packages/pro/dist/imperio-imperio-pro-*.tgz /tmp/imperio-pro.tgz
 COPY packages/core/dist/imperio-imperio-pro-core-*.tgz /tmp/imperio-core.tgz
 RUN npm install -g /tmp/imperio-pro.tgz /tmp/imperio-core.tgz \
   && npm cache clean --force \

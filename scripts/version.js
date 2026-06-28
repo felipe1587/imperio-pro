@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import { execSync } from 'node:child_process';
@@ -90,7 +92,7 @@ if (rootPackageJson.config?.sandboxImageUri) {
 }
 
 // 5. Update the sandboxImageUri in the cli package.json
-const cliPackageJsonPath = resolve(process.cwd(), 'packages/cli/package.json');
+const cliPackageJsonPath = resolve(process.cwd(), 'packages/pro/package.json');
 const cliPackageJson = readJson(cliPackageJsonPath);
 if (cliPackageJson.config?.sandboxImageUri) {
   cliPackageJson.config.sandboxImageUri =
@@ -103,7 +105,7 @@ if (cliPackageJson.config?.sandboxImageUri) {
 
 // 6. Run `npm install` to update package-lock.json.
 run(
-  'npm install --workspace packages/cli --workspace packages/core --package-lock-only',
+  'npm install --workspace packages/pro --workspace packages/core --package-lock-only',
 );
 
 console.log(`Successfully bumped versions to v${newVersion}.`);

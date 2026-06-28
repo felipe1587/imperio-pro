@@ -2,8 +2,10 @@
 
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 /**
@@ -140,7 +142,7 @@ async function main() {
 
 **📝 What's Available:**
 - **GitHub Release**: [View release ${releaseTag}](https://github.com/${repo.owner}/${repo.repo}/releases/tag/${releaseTag})
-- **NPM Package**: \`npm install @imperio-pro/cli@${npmTag}\`
+- **NPM Package**: \`npm install @imperio-pro/pro@${npmTag}\`
 
 **🔗 Links:**
 - [GitHub Release](https://github.com/${repo.owner}/${repo.repo}/releases/tag/${releaseTag})
