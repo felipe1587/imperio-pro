@@ -164,10 +164,10 @@ jobs:
           NO_COLOR: true
         run: |
           if [[ "${{ matrix.shard }}" == "cli" ]]; then
-            npm run test:ci --workspace @google/gemini-cli
+            npm run test:ci --workspace @imperio-pro/pro
           else
             # Explicitly list non-cli packages to ensure they are sharded correctly
-            npm run test:ci --workspace @google/gemini-cli-core --workspace @google/gemini-cli-a2a-server --workspace gemini-cli-vscode-ide-companion --workspace @google/gemini-cli-test-utils --if-present
+            npm run test:ci --workspace @imperio-pro/core --workspace @imperio-pro/a2a-server --workspace imperio-pro-vscode-ide-companion --workspace @imperio-pro/test-utils --if-present
             npm run test:scripts
           fi
 
@@ -252,10 +252,10 @@ jobs:
           NO_COLOR: true
         run: |
           if [[ "${{ matrix.shard }}" == "cli" ]]; then
-            npm run test:ci --workspace @google/gemini-cli -- --coverage.enabled=false
+            npm run test:ci --workspace @imperio-pro/pro -- --coverage.enabled=false
           else
             # Explicitly list non-cli packages to ensure they are sharded correctly
-            npm run test:ci --workspace @google/gemini-cli-core --workspace @google/gemini-cli-a2a-server --workspace gemini-cli-vscode-ide-companion --workspace @google/gemini-cli-test-utils --if-present -- --coverage.enabled=false
+            npm run test:ci --workspace @imperio-pro/core --workspace @imperio-pro/a2a-server --workspace imperio-pro-vscode-ide-companion --workspace @imperio-pro/test-utils --if-present -- --coverage.enabled=false
             npm run test:scripts
           fi
 
