@@ -10,7 +10,7 @@ planning system and background execution.
 ## 📦 Install
 
 ````bash
-npm install -g @imperio/imperio-cli@preview
+npm install -g @imperio-pro/pro@preview
 
 
 ---
