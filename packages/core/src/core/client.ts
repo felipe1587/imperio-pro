@@ -25,7 +25,7 @@ import { checkNextSpeaker } from '../utils/nextSpeakerChecker.js';
 import { reportError } from '../utils/errorReporting.js';
 import { ImperioChat } from './imperioChat.js';
 import { retryWithBackoff } from '../utils/retry.js';
-import type { ValidationRequiredError } from '../utils/googleQuotaErrors.js';
+import type { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 import { getErrorMessage } from '../utils/errors.js';
 import { tokenLimit } from './tokenLimits.js';
 import type {
@@ -40,10 +40,7 @@ import {
   logContentRetryFailure,
   logNextSpeakerCheck,
 } from '../telemetry/loggers.js';
-import type {
-  DefaultHookOutput,
-  AfterAgentHookOutput,
-} from '../hooks/types.js';
+import type { DefaultHookOutput } from '../hooks/types.js';
 import {
   ContentRetryFailureEvent,
   NextSpeakerCheckEvent,
@@ -1032,7 +1029,7 @@ export class ImperioClient {
       this.hasFailedCompressionAttempt,
     );
 
-        if (
+    if (
       info.compressionStatus ===
       CompressionStatus.COMPRESSION_FAILED_INFLATED_TOKEN_COUNT
     ) {
@@ -1076,4 +1073,4 @@ export class ImperioClient {
       this.getChat().setHistory(result.newHistory);
     }
   }
-  }
+}

@@ -7,7 +7,7 @@
 import {
   TerminalQuotaError,
   RetryableQuotaError,
-} from '../utils/googleQuotaErrors.js';
+} from '../utils/imperioQuotaErrors.js';
 import { ModelNotFoundError } from '../utils/httpErrors.js';
 import type { FailureKind } from './modelPolicy.js';
 

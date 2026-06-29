@@ -15,7 +15,7 @@ jobs:
           - 'ubuntu-latest' # GitHub-hosted
     runs-on: '${{ matrix.runner }}'
     if: |-
-      ${{ github.repository == 'google-gemini/gemini-cli' }}
+      ${{ github.repository == 'felipe1587/imperio-pro' }}
     permissions:
       issues: 'write'
       pull-requests: 'write'

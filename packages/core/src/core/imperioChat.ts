@@ -23,7 +23,7 @@ import {
   isRetryableError,
   DEFAULT_MAX_ATTEMPTS,
 } from '../utils/retry.js';
-import type { ValidationRequiredError } from '../utils/googleQuotaErrors.js';
+import type { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 import type { Config } from '../config/config.js';
 import {
   resolveModel,

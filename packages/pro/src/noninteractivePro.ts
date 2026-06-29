@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import type {
@@ -36,7 +38,7 @@ import readline from 'node:readline';
 import stripAnsi from 'strip-ansi';
 
 import { convertSessionToHistoryFormats } from './ui/hooks/useSessionBrowser.js';
-import { handleSlashCommand } from './nonInteractiveCliCommands.js';
+import { handleSlashCommand } from './noninteractiveProCommands.js';
 import { ConsolePatcher } from './ui/utils/ConsolePatcher.js';
 import { handleAtCommand } from './ui/hooks/atCommandProcessor.js';
 import {

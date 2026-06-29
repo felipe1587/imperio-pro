@@ -16,7 +16,7 @@ import { CodeAssistServer } from './server.js';
 import type { AuthClient } from 'google-auth-library';
 import type { ValidationHandler } from '../fallback/types.js';
 import { ChangeAuthRequestedError } from '../utils/errors.js';
-import { ValidationRequiredError } from '../utils/googleQuotaErrors.js';
+import { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 
 export class ProjectIdRequiredError extends Error {
   constructor() {

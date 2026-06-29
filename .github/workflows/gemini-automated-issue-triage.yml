@@ -40,7 +40,7 @@ permissions:
 jobs:
   triage-issue:
     if: |-
-      (github.repository == 'google-gemini/gemini-cli' || github.repository == 'google-gemini/maintainers-gemini-cli') &&
+      (github.repository == 'felipe1587/imperio-pro' || github.repository == 'felipe1587/imperio-pro') &&
       (
         github.event_name == 'workflow_dispatch' ||
         (

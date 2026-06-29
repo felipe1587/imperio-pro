@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import type {
@@ -10,8 +12,8 @@ import type {
   Help,
   QuotaFailure,
   RetryInfo,
-} from './googleErrors.js';
-import { parseGoogleApiError } from './googleErrors.js';
+} from './imperioErrors.js';
+import { parseGoogleApiError } from './imperioErrors.js';
 import { getErrorStatus, ModelNotFoundError } from './httpErrors.js';
 
 /**

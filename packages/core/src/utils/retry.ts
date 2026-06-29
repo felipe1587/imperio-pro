@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import type { GenerateContentResponse } from '@google/genai';
@@ -11,7 +13,7 @@ import {
   RetryableQuotaError,
   ValidationRequiredError,
   classifyGoogleError,
-} from './googleQuotaErrors.js';
+} from './imperioQuotaErrors.js';
 import { delay, createAbortError } from './delay.js';
 import { debugLogger } from './debugLogger.js';
 import { getErrorStatus, ModelNotFoundError } from './httpErrors.js';
@@ -67,7 +69,7 @@ function getNetworkErrorCode(error: unknown): string | undefined {
     if (typeof obj !== 'object' || obj === null) {
       return undefined;
     }
-    if ('code' in obj && typeof (obj as { code: unknown }).code === 'string') {
+    if ('code' in obj && typeof (obj).code === 'string') {
       return (obj as { code: string }).code;
     }
     return undefined;
@@ -89,7 +91,7 @@ function getNetworkErrorCode(error: unknown): string | undefined {
     ) {
       break;
     }
-    current = (current as { cause: unknown }).cause;
+    current = (current).cause;
     const code = getCode(current);
     if (code) {
       return code;
@@ -327,7 +329,7 @@ export async function retryWithBackoff<T>(
       // Generic retry logic for other errors
       if (
         attempt >= maxAttempts ||
-        !shouldRetryOnError(error as Error, retryFetchErrors)
+        !shouldRetryOnError(error, retryFetchErrors)
       ) {
         throw error;
       }
