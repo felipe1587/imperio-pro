@@ -2,7 +2,7 @@ Gemini CLI releases dev vs prod environment Our release flows support both dev
 and prod environments.
 
 The dev environment pushes to a private Github-hosted NPM repository, with the
-package names beginning with @google-gemini/** instead of @google/**.
+package names beginning with @imperio-pro/** instead of @google/**.
 
 The prod environment pushes to the public global NPM registry via Wombat
 Dressing Room, which is Google's system for managing NPM packages in the
@@ -11,9 +11,9 @@ Dressing Room, which is Google's system for managing NPM packages in the
 More information can be found about these systems in the NPM Package Overview
 
 Package scopes Package prod (Wombat Dressing Room) dev (Github Private NPM Repo)
-CLI @imperio-pro/pro @google-gemini/gemini-cli Core @imperio-pro/core
-@google-gemini/imperio-pro-core A2A Server A2A Server @imperio-pro/a2a-server
-@google-gemini/imperio-pro-a2a-server Release cadence and tags We will follow
+CLI @imperio-pro/pro @imperio-pro/gemini-cli Core @imperio-pro/core
+@imperio-pro/imperio-pro-core A2A Server A2A Server @imperio-pro/a2a-server
+@imperio-pro/imperio-pro-a2a-server Release cadence and tags We will follow
 https://semver.org/ as closely as possible but will call out when or if we have
 to deviate from it. Our weekly releases will be minor version increments and any
 bug or hotfixes between releases will go out as patch versions on the most
