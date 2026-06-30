@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2025 Imperio Team
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 import type React from 'react';
@@ -44,7 +46,7 @@ interface HistoryItemDisplayProps {
   commands?: readonly SlashCommand[];
   activeShellPtyId?: number | null;
   embeddedShellFocused?: boolean;
-  availableTerminalHeightImperio PRO?: number;
+  availableTerminalHeightImperioPro?: number;
 }
 
 export const HistoryItemDisplay: React.FC<HistoryItemDisplayProps> = ({
@@ -56,7 +58,7 @@ export const HistoryItemDisplay: React.FC<HistoryItemDisplayProps> = ({
   isFocused = true,
   activeShellPtyId,
   embeddedShellFocused,
-  availableTerminalHeightImperio PRO,
+  availableTerminalHeightImperioPro,
 }) => {
   const itemForDisplay = useMemo(() => escapeAnsiCtrlCodes(item), [item]);
 
@@ -74,7 +76,7 @@ export const HistoryItemDisplay: React.FC<HistoryItemDisplayProps> = ({
           text={itemForDisplay.text}
           isPending={isPending}
           availableTerminalHeight={
-            availableTerminalHeightImperio PRO ?? availableTerminalHeight
+            availableTerminalHeightImperioPro ?? availableTerminalHeight
           }
           terminalWidth={terminalWidth}
         />
@@ -84,7 +86,7 @@ export const HistoryItemDisplay: React.FC<HistoryItemDisplayProps> = ({
           text={itemForDisplay.text}
           isPending={isPending}
           availableTerminalHeight={
-            availableTerminalHeightImperio PRO ?? availableTerminalHeight
+            availableTerminalHeightImperioPro ?? availableTerminalHeight
           }
           terminalWidth={terminalWidth}
         />
