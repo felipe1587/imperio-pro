@@ -1,0 +1,12 @@
+
+> @imperio-pro/pro@0.29.0-nightly.20260203.71f46f116 build
+> node scripts/build.js
+
+
+> @imperio-pro/pro@0.29.0-nightly.20260203.71f46f116 generate
+> node scripts/generate-git-commit-info.js
+
+
+> @imperio-pro/a2a-server@1.0.0-alpha.0 build
+> node ../../scripts/build_package.js
+
