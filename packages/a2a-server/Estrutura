@@ -1,0 +1,18 @@
+packages/
+└── a2a-server/
+    ├── README.md
+    ├── imperio-pro-cognitive-extension-v1.md
+    └── rust/
+        ├── .gitignore
+        ├── Cargo.toml
+        ├── Cargo.lock
+        └── src/
+            ├── agent/
+            ├── commands/
+            ├── config/
+            ├── http/
+            ├── persistence/
+            ├── types/
+            ├── utils/
+            ├── lib.rs
+            └── main.rs
