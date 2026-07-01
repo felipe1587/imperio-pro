@@ -1,5 +1,6 @@
 packages/
 └── a2a-server/
+    ├── Estrutura 
     ├── README.md
     ├── imperio-pro-cognitive-extension-v1.md
     └── rust/
