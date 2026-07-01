@@ -61,3 +61,4 @@ imperio-debug.log
 .imperio-clipboard/
 .eslintcache
 evals/logs/
+packages/core/rust/target/
