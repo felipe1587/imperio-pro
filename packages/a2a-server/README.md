@@ -1,6 +1,4 @@
-Pode substituir o README inteiro por este comando no terminal:
 
-cat > README.md <<'EOF'
 # 🚀 Imperio-Pro A2A Server
 
 > **High-Performance Agent-to-Agent Runtime written in Rust for the Imperio-Pro Cognitive Platform.**
