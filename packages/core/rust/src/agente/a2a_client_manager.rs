@@ -202,12 +202,6 @@ impl A2AClient {
 
 impl A2AClientManager {
 
-    pub async fn get_client(
-        &self,
-        _name: &str,
-    ) -> Option<A2AClient> {
-        None
-    }
 }
 
 impl A2AClientManager {

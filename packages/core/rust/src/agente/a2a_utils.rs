@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 //! A2A Utility Functions
 //!
 //! Funções auxiliares para extração de texto e identificação

@@ -96,16 +96,14 @@ impl AgentRegistry {
 
         if let (Some(service), Some(hash)) =
             (&self.acknowledged, &hash)
-        {
-            if service
+            && service
                 .lock()
                 .await
                 .is_acknowledged(project, &name, hash)
                 .await
                 .unwrap_or(false)
-            {
-                return;
-            }
+        {
+            return;
         }
 
         self.register_with_hash(agent, hash);

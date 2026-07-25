@@ -18,14 +18,13 @@ const DEFAULT_MAX_TURNS: usize = 50;
 
 pub enum AgentTurnResult {
     Continue {
-        next_message: serde_json::Value,
+        next_message: Value,
     },
     Stop {
         terminate_reason: AgentTerminateMode,
         final_result: Option<String>,
     },
 }
-
 
 pub struct LocalAgentExecutor {
     definition: LocalAgentDefinition,
@@ -34,95 +33,62 @@ pub struct LocalAgentExecutor {
 
 impl LocalAgentExecutor {
 
+    pub fn new(definition: LocalAgentDefinition) -> Self {
+        Self {
+            definition,
+            on_activity: None,
+        }
+    }
+
     fn emit_activity(
         &self,
         activity: SubagentActivityEvent,
     ) {
-        (self.on_activity)(activity);
+        if let Some(callback) = &self.on_activity {
+            callback(activity);
+        }
     }
 
     fn emit_event(
         &self,
         event_type: impl Into<String>,
-        data: serde_json::Map<String, serde_json::Value>,
+        data: std::collections::HashMap<String, Value>,
     ) {
         self.emit_activity(SubagentActivityEvent {
             agent_name: self.definition.base.name.clone(),
             event_type: event_type.into(),
-            data: data.into_iter().collect(),
+            data,
         });
-    }
-
-    fn emit_thought(
-        &self,
-        text: impl Into<String>,
-    ) {
-        self.emit_activity(SubagentActivityEvent::ThoughtChunk {
-            text: text.into(),
-        });
-    }
-
-
-
-    pub async fn create(
-        definition: LocalAgentDefinition,
-        on_activity: Option<ActivityCallback>,
-    ) -> Result<Self> {
-        Ok(Self {
-            definition,
-            on_activity,
-        })
-    }
-
-    async fn try_compress_chat(
-        &self,
-        _prompt_id: &str,
-    ) -> anyhow::Result<()> {
-        Ok(())
     }
 
     async fn call_model(
         &self,
-        _message: serde_json::Value,
-    ) -> anyhow::Result<serde_json::Value> {
-        Ok(serde_json::Value::Null)
-    }
-
-    fn check_cancelled(&self) -> Result<()> {
-        Ok(())
+        _message: Value,
+    ) -> Result<Value> {
+        Ok(Value::Null)
     }
 
     async fn execute_turn(
         &self,
-        message: serde_json::Value,
+        message: Value,
         turn: usize,
     ) -> Result<AgentTurnResult> {
-        self.check_cancelled()?;
-
-        self.try_compress_chat(&format!(
-            "{}:{}",
-            self.definition.base.name,
-            turn
-        ))
-        .await?;
 
         self.emit_event(
             "turn_started",
-            serde_json::Map::new(),
+            std::collections::HashMap::new(),
         );
-
-        self.emit_thought("processing agent turn");
 
         let response = self.call_model(message).await?;
 
-        if response.is_null() {
+        if response.is_null() && turn < DEFAULT_MAX_TURNS {
             return Ok(AgentTurnResult::Continue {
-                next_message: serde_json::Value::Null,
+                next_message: Value::Null,
             });
         }
 
         Ok(AgentTurnResult::Stop {
-            terminate_reason: AgentTerminateMode::Completed,
+            terminate_reason: AgentTerminateMode::MaxTurns,
             final_result: Some(response.to_string()),
         })
     }
@@ -131,36 +97,25 @@ impl LocalAgentExecutor {
         &self,
         _inputs: AgentInputs,
     ) -> Result<OutputObject> {
-        let mut turn = 0usize;
-
-        loop {
-            if turn >= DEFAULT_MAX_TURNS {
-                return Ok(OutputObject {
-                    result: String::from("Maximum number of turns reached."),
-                    terminate_reason: AgentTerminateMode::MaxTurns,
-                });
-            }
-
-            turn += 1;
-
-        if let Some(cb) = &self.on_activity {
-            cb(SubagentActivityEvent {
-                event_type: "executor_started".to_string(),
-                payload: Value::Null,
-            });
-        }
 
         let mut turn = 0usize;
-        let mut message = serde_json::Value::Null;
+        let mut message = Value::Null;
 
         while turn < DEFAULT_MAX_TURNS {
-            let outcome = self.execute_turn(message.clone(), turn).await?;
 
-            match outcome {
-                AgentTurnResult::Continue { next_message } => {
+            let result = self
+                .execute_turn(message.clone(), turn)
+                .await?;
+
+            match result {
+
+                AgentTurnResult::Continue {
+                    next_message,
+                } => {
                     message = next_message;
                     turn += 1;
                 }
+
                 AgentTurnResult::Stop {
                     terminate_reason,
                     final_result,
@@ -174,9 +129,8 @@ impl LocalAgentExecutor {
         }
 
         Ok(OutputObject {
-            result: String::new(),
-            terminate_reason: AgentTerminateMode::Timeout,
+            result: "Maximum number of turns reached.".into(),
+            terminate_reason: AgentTerminateMode::MaxTurns,
         })
     }
 }
-
