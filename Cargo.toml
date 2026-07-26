@@ -1,0 +1,25 @@
+[workspace]
+members = [
+    "rust-crates/imperio-core",
+    "rust-crates/imperio-cli",
+    "rust-crates/imperio-test-utils",
+    "rust-crates/imperio-a2a-server",
+    "rust-crates/imperio-pro",
+    # "rust-crates/imperio-bindings"  # FFI layer - requires native build environment
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.29.0"
+edition = "2021"
+authors = ["Imperio Team"]
+license = "Apache-2.0"
+repository = "https://github.com/felipe1587/imperio-pro"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+[profile.dev]
+opt-level = 0

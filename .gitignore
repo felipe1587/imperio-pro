@@ -62,3 +62,8 @@ imperio-debug.log
 .eslintcache
 evals/logs/
 packages/core/rust/target/
+
+
+# Added by cargo
+
+/target
