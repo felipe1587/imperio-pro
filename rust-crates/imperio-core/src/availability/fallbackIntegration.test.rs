@@ -1,0 +1,1 @@
+// fallbackIntegration.test module placeholder
