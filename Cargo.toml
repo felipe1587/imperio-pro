@@ -23,3 +23,14 @@ codegen-units = 1
 
 [profile.dev]
 opt-level = 0
+
+[workspace.lints.clippy]
+pedantic = "warn"
+nursery = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+missing_docs = "warn"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"

@@ -11,10 +11,10 @@ pub mod utils;
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn test_core_loads() {
-        // Module placeholder test
-        assert!(true);
-    }
+  #[test]
+  fn test_core_loads() {
+    // Module placeholder test
+    assert!(true);
+  }
 }
 pub mod agents;

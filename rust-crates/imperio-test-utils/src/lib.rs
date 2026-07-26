@@ -9,23 +9,24 @@
 pub mod fs;
 pub mod test_rig;
 
-pub use fs::{create_tmp_dir, cleanup_tmp_dir, FileSystemStructure, FileSystemItem};
-pub use test_rig::{TestRig, get_default_timeout, poll, sanitize_test_name};
+pub use fs::{cleanup_tmp_dir, create_tmp_dir, FileSystemItem, FileSystemStructure};
+pub use test_rig::{get_default_timeout, poll, sanitize_test_name, TestRig};
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+  use super::*;
 
-    #[tokio::test]
-    async fn test_create_tmp_dir() {
-        let structure = std::collections::BTreeMap::from([
-            ("test.txt".to_string(), FileSystemItem::File("Hello, world!".to_string())),
-        ]);
-        
-        let tmpdir = create_tmp_dir(&structure).await.expect("Failed to create tmpdir");
-        assert!(tokio::fs::metadata(&tmpdir).await.is_ok());
-        
-        cleanup_tmp_dir(&tmpdir).await.expect("Failed to cleanup");
-        assert!(tokio::fs::metadata(&tmpdir).await.is_err());
-    }
+  #[tokio::test]
+  async fn test_create_tmp_dir() {
+    let structure = std::collections::BTreeMap::from([(
+      "test.txt".to_string(),
+      FileSystemItem::File("Hello, world!".to_string()),
+    )]);
+
+    let tmpdir = create_tmp_dir(&structure).await.expect("Failed to create tmpdir");
+    assert!(tokio::fs::metadata(&tmpdir).await.is_ok());
+
+    cleanup_tmp_dir(&tmpdir).await.expect("Failed to cleanup");
+    assert!(tokio::fs::metadata(&tmpdir).await.is_err());
+  }
 }

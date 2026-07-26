@@ -5,8 +5,8 @@
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn test_module_loads() {
-        assert!(true);
-    }
+  #[test]
+  fn test_module_loads() {
+    assert!(true);
+  }
 }
