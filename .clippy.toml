@@ -1,0 +1,4 @@
+disallowed-types = [
+    "std::os::unix::fs::PermissionsExt",
+]
+warn-on-all-wildcard-imports = true
