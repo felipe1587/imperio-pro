@@ -13,6 +13,6 @@ impl OAuth2Client {
     }
 
     pub fn get_authorization_url(&self) -> String {
-        format!("https://accounts.google.com/o/oauth2/v2/auth?client_id={}", self.client_id)
+        format!("https://accounts.imperio.com/o/oauth2/v2/auth?client_id={}", self.client_id)
     }
 }
