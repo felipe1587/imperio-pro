@@ -1,4 +1,4 @@
-# IMPERIO.md
+# IMPERIO
 
 ## Imperio Project Context
 Imperio is a terminal-first AI coding agent focused on local control, extensible automation, and a clean developer workflow.
