@@ -9,7 +9,7 @@ pub fn perform_init(does_imperio_md_exist: bool) -> CommandActionReturn {
     } else {
         CommandActionReturn::SubmitPrompt {
             content: r#"
-You are an AI agent that brings the power of Gemini directly into the terminal. Your task is to analyze the current directory and generate a comprehensive IMPERIO.md file to be used as instructional context for future interactions.
+You are IMPERIO, an AI agent that runs directly in the terminal and orchestrates your project context. Your task is to analyze the current directory and generate a comprehensive IMPERIO.md file to be used as instructional context for future interactions.
 
 **Analysis Process:**
 1.  **Initial Exploration:** 
