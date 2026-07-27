@@ -67,3 +67,4 @@ packages/core/rust/target/
 # Added by cargo
 
 /target
+*.rlib
