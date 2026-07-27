@@ -4,3 +4,4 @@ pub mod services;
 
 
 pub mod llm;
+pub mod confirmation_bus;

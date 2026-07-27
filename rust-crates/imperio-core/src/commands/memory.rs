@@ -20,6 +20,6 @@ pub fn list_imperio_md_files(config: &Config) -> String {
     if paths.is_empty() {
         "No .gemini.md files found".to_string()
     } else {
-        paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("\n")
+        paths.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")
     }
 }
