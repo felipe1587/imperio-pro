@@ -18,7 +18,7 @@ pub fn show_memory(config: &Config) -> String {
 pub fn list_imperio_md_files(config: &Config) -> String {
     let paths = config.get_imperio_md_file_paths();
     if paths.is_empty() {
-        "No .gemini.md files found".to_string()
+        "No .imperio.md files found".to_string()
     } else {
         paths.iter().map(|p| p.to_string()).collect::<Vec<_>>().join("\n")
     }

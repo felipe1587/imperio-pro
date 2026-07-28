@@ -1,20 +1,20 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import type { Config } from '../config/config.js';
 import { reportError } from '../utils/errorReporting.js';
 import { ImperioChat, StreamEventType } from '../core/imperioChat.js';
-import { Type } from '@google/genai';
+import { Type } from '@imperio/genai';
 import type {
   Content,
   Part,
   FunctionCall,
   FunctionDeclaration,
   Schema,
-} from '@google/genai';
+} from '@imperio/genai';
 import { ToolRegistry } from '../tools/tool-registry.js';
 import {
   DiscoveredMCPTool,
@@ -781,7 +781,7 @@ export class LocalAgentExecutor<TOutput extends z.ZodTypeAny> {
     } catch (error) {
       await reportError(
         error,
-        `Error initializing Gemini chat for agent ${this.definition.name}.`,
+        `Error initializing Imperio chat for agent ${this.definition.name}.`,
         startHistory,
         'startChat',
       );

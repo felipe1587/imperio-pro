@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -23,15 +23,15 @@ import {
   extractTaskText,
   extractIdsFromResponse,
 } from './a2aUtils.js';
-import { GoogleAuth } from 'google-auth-library';
+import { ImperioAuth } from 'imperio-auth-library';
 import type { AuthenticationHandler } from '@a2a-js/sdk/client';
 import { debugLogger } from '../utils/debugLogger.js';
 
 /**
- * Authentication handler implementation using Google Application Default Credentials (ADC).
+ * Authentication handler implementation using Imperio Application Default Credentials (ADC).
  */
 export class ADCHandler implements AuthenticationHandler {
-  private auth = new GoogleAuth({
+  private auth = new ImperioAuth({
     scopes: ['https://www.googleapis.com/auth/cloud-platform'],
   });
 

@@ -52,9 +52,9 @@ impl Logger {
     pub async fn initialize(&mut self) -> Result<()> {
         if self.initialized { return Ok(()); }
         self.storage.initialize().await?;
-        self.gemini_dir = Some(self.storage.get_project_temp_dir());
-        self.log_file_path = Some(self.gemini_dir.as_ref().unwrap().join(LOG_FILE_NAME));
-        fs::create_dir_all(self.gemini_dir.as_ref().unwrap()).await?;
+        self.imperio_dir = Some(self.storage.get_project_temp_dir());
+        self.log_file_path = Some(self.imperio_dir.as_ref().unwrap().join(LOG_FILE_NAME));
+        fs::create_dir_all(self.imperio_dir.as_ref().unwrap()).await?;
         let file_existed = fs::try_exists(self.log_file_path.as_ref().unwrap()).await.unwrap_or(false);
         self.logs = self._read_log_file().await.unwrap_or_default();
         if !file_existed && self.logs.is_empty() { fs::write(self.log_file_path.as_ref().unwrap(), "[]").await?; }
@@ -98,7 +98,7 @@ impl Logger {
         Ok(serde_json::from_str(&content).unwrap_or(Checkpoint { history: vec![] }))
     }
     fn _checkpoint_path(&self, tag: &str) -> Result<PathBuf> {
-        let dir = self.gemini_dir.as_ref().context("gemini dir not set")?;
+        let dir = self.imperio_dir.as_ref().context("imperio dir not set")?;
         Ok(dir.join(format!("checkpoint-{}.json", urlencoding::encode(tag))))
     }
     pub fn close(&mut self) { self.initialized = false; self.log_file_path = None; self.logs.clear(); self.session_id = None; self.message_id = 0; }

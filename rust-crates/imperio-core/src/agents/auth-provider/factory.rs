@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2026 Google LLC
+ * Copyright 2026 Imperio LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -39,9 +39,9 @@ export class A2AAuthProviderFactory {
     }
 
     switch (authConfig.type) {
-      case 'google-credentials':
+      case 'imperio-credentials':
         // TODO: Implement
-        throw new Error('google-credentials auth provider not yet implemented');
+        throw new Error('imperio-credentials auth provider not yet implemented');
 
       case 'apiKey':
         // TODO: Implement
@@ -154,7 +154,7 @@ export class A2AAuthProviderFactory {
               `Scheme '${schemeName}' requires HTTP ${scheme.scheme} authentication, but ${authConfig.scheme} was configured`,
             );
           } else if (
-            authConfig.type === 'google-credentials' &&
+            authConfig.type === 'imperio-credentials' &&
             scheme.scheme.toLowerCase() === 'bearer'
           ) {
             return { matched: true, missingConfig: [] };

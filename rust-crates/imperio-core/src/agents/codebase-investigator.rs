@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2025 Imperio LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -19,7 +19,7 @@ import {
 } from '../config/models.js';
 import { z } from 'zod';
 import type { Config } from '../config/config.js';
-import { ThinkingLevel } from '@google/genai';
+import { ThinkingLevel } from '@imperio/genai';
 
 // Define a type that matches the outputConfig schema for type safety.
 const CodebaseInvestigationReportSchema = z.object({

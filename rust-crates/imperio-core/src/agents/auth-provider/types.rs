@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2026 Google LLC
+ * Copyright 2026 Imperio LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -13,7 +13,7 @@
 import type { AuthenticationHandler } from '@a2a-js/sdk/client';
 
 export type A2AAuthProviderType =
-  | 'google-credentials'
+  | 'imperio-credentials'
   | 'apiKey'
   | 'http'
   | 'oauth2'
@@ -28,9 +28,9 @@ export interface BaseAuthConfig {
   agent_card_requires_auth?: boolean;
 }
 
-/** Client config for google-credentials (not in A2A spec, Gemini-specific). */
+/** Client config for imperio-credentials (not in A2A spec, Imperio-specific). */
 export interface GoogleCredentialsAuthConfig extends BaseAuthConfig {
-  type: 'google-credentials';
+  type: 'imperio-credentials';
   scopes?: string[];
 }
 
