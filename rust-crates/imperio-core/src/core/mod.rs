@@ -6,8 +6,10 @@ pub mod client;
 pub mod api_key_credential_storage;
 pub mod base_llm_client;
 pub mod tool_executor_with_hooks;
+pub mod core_tool_scheduler;
 
 pub use client::{ImperioClient, ImperioClientConfig};
 pub use api_key_credential_storage::ApiKeyCredentialStorage;
 pub use base_llm_client::BaseLlmClient;
 pub use tool_executor_with_hooks::execute_tool_with_hooks;
+pub use core_tool_scheduler::CoreToolScheduler;
