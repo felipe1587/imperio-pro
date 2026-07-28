@@ -1,4 +1,4 @@
-use crate::core::content_generator::ContentGenerator;
+use crate::content_generator::ContentGenerator;
 use crate::config::Config;
 use anyhow::Result;
 

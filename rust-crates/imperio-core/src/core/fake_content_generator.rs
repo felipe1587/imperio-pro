@@ -9,7 +9,7 @@ use tokio::fs;
 use tokio_stream::{iter, Stream, StreamExt};
 
 use crate::code_assist::types::UserTierId;
-use crate::core::content_generator::ContentGenerator;
+use crate::content_generator::ContentGenerator;
 use crate::llm::types::{
     CountTokensParameters, CountTokensResponse, EmbedContentParameters, EmbedContentResponse,
     GenerateContentParameters, GenerateContentResponse,

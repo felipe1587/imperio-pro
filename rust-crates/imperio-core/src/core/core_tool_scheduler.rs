@@ -1,55 +1,60 @@
-// rust-crates/imperio-core/src/core_tool_scheduler.rs
-// SPDX-License-Identifier: Apache-2.0
-// Copyright 2025 Imperio
-
 use anyhow::{anyhow, Result};
-use std::collections::HashMap;
-use std::sync::{Arc, Weak};
-use tokio::sync::{mpsc, Mutex, Notify};
-use uuid::Uuid;
-
+use std::sync::Arc;
+use tokio::sync::Notify;
 use crate::config::Config;
-use crate::confirmation_bus::{MessageBus, MessageBusType, ToolConfirmationRequest};
-use crate::policy::{PolicyDecision, PolicyEngine};
-use crate::scheduler::tool_executor::ToolExecutor;
-use crate::scheduler::tool_modifier::ToolModificationHandler;
-use crate::telemetry::{log_tool_call, run_in_dev_trace_span, ToolCallEvent};
-use crate::tools::{
-    AnyDeclarativeTool, AnyToolInvocation, ToolCallConfirmationDetails, ToolConfirmationOutcome,
-    ToolErrorType, ToolRegistry, ToolResultDisplay,
-};
+use crate::policy::PolicyDecision;
+use crate::scheduler::types::{Status, ValidatingToolCall, ToolConfirmationOutcome, ToolErrorType, ToolCallRequestInfo, ToolCallResponseInfo};
+use crate::tools::ToolResultDisplay;
 use crate::tools::mcp_tool::DiscoveredMCPTool;
-use crate::utils::{editor::EditorType, tool_utils::get_tool_suggestion};
-use crate::core::tool_executor_with_hooks::execute_tool_with_hooks;
 
-/// Re-exports dos tipos do scheduler
-pub use crate::scheduler::types::{
-    AllToolCallsCompleteHandler, CancelledToolCall, CompletedToolCall, ConfirmHandler,
-    ErroredToolCall, ExecutingToolCall, OutputUpdateHandler, ScheduledToolCall, Status,
-    SuccessfulToolCall, ToolCall, ToolCallRequestInfo, ToolCallResponseInfo, ToolCallsUpdateHandler,
-    ValidatingToolCall, WaitingToolCall,
-};
+#[derive(Debug, Clone)]
+pub struct CoreToolSchedulerOptions {}
 
-fn create_error_response(
-    request: &ToolCallRequestInfo,
-    error: anyhow::Error,
-    error_type: Option<ToolErrorType>,
-) -> ToolCallResponseInfo {
-    let msg = error.to_string();
-    ToolCallResponseInfo {
-        call_id: request.call_id.clone(),
-        error: Some(error),
-        response_parts: vec![serde_json::json!({
-            "functionResponse": {
-                "id": request.call_id,
-                "name": request.name,
-                "response": { "error": msg }
-            }
-        })],
-        result_display: ToolResultDisplay::Text(msg.clone()),
-        error_type,
-        content_length: msg.len(),
-    }
+impl CoreToolSchedulerOptions {
+    pub fn new() -> Self { Self {} }
 }
 
-pub struct CoreToolSchedulerOptions
+pub struct CoreToolScheduler {
+    pub config: Arc<Config>,
+}
+
+impl CoreToolScheduler {
+    pub fn new(config: Arc<Config>) -> Self { Self { config } }
+
+    async fn set_status_internal(&self, _id: &str, _status: Status, _signal: &Arc<Notify>, _data: Option<serde_json::Value>) {}
+    async fn check_and_notify_completion(&self, _signal: Arc<Notify>) {}
+    async fn set_tool_call_outcome(&self, _id: &str, _outcome: ToolConfirmationOutcome) {}
+
+    pub async fn handle_validating(&self, v: ValidatingToolCall, signal: Arc<Notify>) -> Result<()> {
+        let req_info = v.request.clone();
+        if signal.is_notified() {
+            self.set_status_internal(&req_info.call_id, Status::Cancelled, &signal, Some(serde_json::json!("Tool call cancelled by user."))).await;
+            self.check_and_notify_completion(signal).await;
+            return Ok(());
+        }
+        let policy_engine = self.config.get_policy_engine();
+        let server_name = v.tool.as_any().downcast_ref::<DiscoveredMCPTool>().map(|t| t.server_name.clone());
+        let (decision, rule) = policy_engine.check(&req_info, server_name).await?;
+        match decision {
+            PolicyDecision::Deny => {
+                let msg = "Policy denied".to_string();
+                let err_type = ToolErrorType::PolicyDenied;
+                let err_response = ToolCallResponseInfo { 
+                    call_id: req_info.call_id.clone(), 
+                    error: Some(anyhow!(msg.clone())), 
+                    response_parts: vec![serde_json::json!({"functionResponse": {"id": req_info.call_id, "name": req_info.name, "response": { "error": msg }}})], 
+                    result_display: ToolResultDisplay::Text(msg.clone()), 
+                    error_type: Some(err_type), 
+                    content_length: msg.len(), 
+                };
+                self.set_status_internal(&req_info.call_id, Status::Error, &signal, Some(serde_json::to_value(err_response)?)).await;
+            }
+            PolicyDecision::Allow => {
+                self.set_tool_call_outcome(&req_info.call_id, ToolConfirmationOutcome::ProceedAlways).await;
+                self.set_status_internal(&req_info.call_id, Status::Scheduled, &signal, None).await;
+            }
+            PolicyDecision::AskUser => {}
+        }
+        Ok(())
+    }
+}

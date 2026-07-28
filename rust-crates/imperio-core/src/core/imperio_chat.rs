@@ -15,7 +15,7 @@ use crate::llm::types::{
     PartListUnion, Tool, FinishReason,
 };
 use crate::llm::converter::to_parts;
-use crate::services::chat_recording_service::{ChatRecordingService, ResumedSessionData};
+use crate::core::services::chat_recording_service::{ChatRecordingService, ResumedSessionData};
 use crate::telemetry::{log_content_retry, log_content_retry_failure, ContentRetryEvent, ContentRetryFailureEvent};
 use crate::utils::events::core_events;
 use crate::utils::message_inspectors::is_function_response;
@@ -183,7 +183,7 @@ impl ImperioChat {
         let _guard = self.send_promise.lock().await;
 
         let user_content = create_user_content(message.clone());
-        let { model } = self.config.model_config_service().get_resolved_config(model_config_key.clone());
+        let model = self.config.model_config_service().get_resolved_config(model_config_key.clone());
 
         // Grava input do usuario
         if!is_function_response(&user_content) {
@@ -298,7 +298,7 @@ impl ImperioChat {
     ) -> Result<impl Stream<Item = Result<GenerateContentResponse>>> {
         let contents_for_preview = self.ensure_active_loop_has_thought_signatures(request_contents.clone());
 
-        let { model: availability_final_model, config: availability_config } =
+        let (availability_final_model, config) =
             apply_model_selection(&self.config, model_config_key.clone());
 
         let mut model_to_use = resolve_model(availability_final_model);
