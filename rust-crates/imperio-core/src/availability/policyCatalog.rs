@@ -1,4 +1,4 @@
-use super::model_policy::{
+use super::modelPolicy::{
     FailureKind, FallbackAction, ModelHealthStatus, ModelPolicy, ModelPolicyChain,
     ModelPolicyActionMap, ModelPolicyStateMap, ModelId,
 };

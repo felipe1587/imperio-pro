@@ -1,4 +1,4 @@
-/use std::collections::HashMap;
+use std::collections::HashMap;
 
 pub type ModelId = String;
 
@@ -58,9 +58,7 @@ pub struct ModelAvailabilityService {
 
 impl ModelAvailabilityService {
     pub fn new() -> Self {
-        Self {
-            health: HashMap::new(),
-        }
+        Self { health: HashMap::new() }
     }
 
     pub fn mark_terminal(&mut self, model: &ModelId, reason: TerminalUnavailabilityReason) {
@@ -73,15 +71,13 @@ impl ModelAvailabilityService {
 
     pub fn mark_retry_once_per_turn(&mut self, model: &ModelId) {
         let current_state = self.health.get(model);
-        if let Some(HealthState::Terminal { .. }) = current_state {
+        if let Some(HealthState::Terminal {.. }) = current_state {
             return;
         }
-
         let mut consumed = false;
-        if let Some(HealthState::StickyRetry { consumed: c, .. }) = current_state {
+        if let Some(HealthState::StickyRetry { consumed: c,.. }) = current_state {
             consumed = *c;
         }
-
         self.set_state(
             model,
             HealthState::StickyRetry {
@@ -92,7 +88,7 @@ impl ModelAvailabilityService {
     }
 
     pub fn consume_sticky_attempt(&mut self, model: &ModelId) {
-        if let Some(HealthState::StickyRetry { reason, .. }) = self.health.get(model) {
+        if let Some(HealthState::StickyRetry { reason,.. }) = self.health.get(model) {
             let reason = *reason;
             self.set_state(
                 model,
@@ -109,7 +105,6 @@ impl ModelAvailabilityService {
             Some(s) => s,
             None => return ModelAvailabilitySnapshot { available: true, reason: None },
         };
-
         match state {
             HealthState::Terminal { reason } => ModelAvailabilitySnapshot {
                 available: false,
@@ -130,13 +125,12 @@ impl ModelAvailabilityService {
 
     pub fn select_first_available(&self, models: &[ModelId]) -> ModelSelectionResult {
         let mut skipped = Vec::new();
-
         for model in models {
             let snap = self.snapshot(model);
             if snap.available {
                 let state = self.health.get(model);
                 let attempts = match state {
-                    Some(HealthState::StickyRetry { .. }) => Some(1),
+                    Some(HealthState::StickyRetry {.. }) => Some(1),
                     _ => None,
                 };
                 return ModelSelectionResult {
@@ -152,7 +146,6 @@ impl ModelAvailabilityService {
                 });
             }
         }
-
         ModelSelectionResult {
             selected_model: None,
             attempts: None,
@@ -162,7 +155,7 @@ impl ModelAvailabilityService {
 
     pub fn reset_turn(&mut self) {
         for (model, state) in self.health.clone().iter() {
-            if let HealthState::StickyRetry { reason, .. } = state {
+            if let HealthState::StickyRetry { reason,.. } = state {
                 self.set_state(
                     model,
                     HealthState::StickyRetry {
@@ -185,5 +178,4 @@ impl ModelAvailabilityService {
     fn clear_state(&mut self, model: &ModelId) {
         self.health.remove(model);
     }
-  }
-      / modelAvailabilityService module placeholder
+}

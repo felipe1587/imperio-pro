@@ -1,18 +1,16 @@
-// Caminho: imperio-pro/rust-crates/imperio-core/src/agents/demon_hacker.rs
-
 use std::collections::HashMap;
 use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum AgentMode {
     // Modos Base da Ficha Técnica Original
-    Infiltrator, 
-    Architect, 
+    Infiltrator,
+    Architect,
     Manipulator,
     // Modos de Alta Intensidade da Automação Central
-    SilentInfiltration, 
-    OverdriveBreaker,   
-    TotalAnnihilation,  
+    SilentInfiltration,
+    OverdriveBreaker,
+    TotalAnnihilation,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -48,8 +46,8 @@ impl DemonHackerAgent {
     }
 
     /// Altera dinamicamente o modo operacional do agente
-    pub fn switch_mode(&mut self, new_mode: AgentMode) { 
-        self.current_mode = new_mode; 
+    pub fn switch_mode(&mut self, new_mode: AgentMode) {
+        self.current_mode = new_mode;
     }
 
     /// Configura os parâmetros de alta intensidade e arma o payload fatal
@@ -62,11 +60,10 @@ impl DemonHackerAgent {
     pub fn break_barrier(&mut self, defense_system: &str) -> String {
         self.bypassed_barriers += 1;
         let exploit_id = format!("EXPL-ZDAY-{:X}", self.bypassed_barriers * 999);
-        
         self.adaptive_exploits.insert(defense_system.to_string(), exploit_id.clone());
-        
+
         format!(
-            "[DEMON-{}]: Sistema de defesa '{}' interceptado. Barreira simulada quebrada via exploit {}.", 
+            "[DEMON-{}]: Sistema de defesa '{}' interceptado. Barreira simulada quebrada via exploit {}.",
             self.code_name, defense_system, exploit_id
         )
     }
@@ -76,7 +73,7 @@ impl DemonHackerAgent {
         // O multiplicador ajusta proporcionalmente o tempo de espera simulado
         let sleep_time = 100 / self.processing_speed_multiplier;
         tokio::time::sleep(Duration::from_millis(sleep_time as u64)).await;
-        
+
         match self.current_mode {
             AgentMode::Infiltrator => Ok(format!("[{}] INFILTRATOR ativando bypass furtivo em {}", self.code_name, target_ip)),
             AgentMode::Architect => Ok(format!("[{}] ARCHITECT injetando malware vivo em {}", self.code_name, target_ip)),
@@ -89,7 +86,6 @@ impl DemonHackerAgent {
     pub async fn execute_fatal_strike(&mut self, target_domain: &str) -> Result<String, String> {
         // Força transição automática para o modo agressivo de destruição de dados
         self.current_mode = AgentMode::TotalAnnihilation;
-        
         tokio::time::sleep(Duration::from_millis(500)).await;
 
         match self.active_payload {
@@ -114,10 +110,9 @@ impl DemonHackerAgent {
             FatalPayload::ZeroDayCascade => {
                 Ok(format!(
                     "[FATAL-CRITICAL]: Cascata Zero-Day simulada ativada em {}. Controladores, roteadores e backups fictícios comprometidos simultaneamente.",
-                    self.code_name, target_domain
+                    target_domain
                 ))
             }
         }
     }
-        }
-            
+}

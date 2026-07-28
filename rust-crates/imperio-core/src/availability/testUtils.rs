@@ -1,4 +1,4 @@
-use super::model_availability_service::{ModelAvailabilityService, ModelSelectionResult};
+use super::modelAvailabilityService::{ModelAvailabilityService, ModelSelectionResult};
 
 pub fn create_availability_service_mock(selection: ModelSelectionResult) -> ModelAvailabilityService {
     let mut service = ModelAvailabilityService::new();
