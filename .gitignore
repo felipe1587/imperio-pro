@@ -3,9 +3,7 @@
 .env~
 
 # imperio-cli settings
-# We want to keep the .imperio in the root of the repo and ignore any .imperio
-# in subdirectories. In our root .imperio we want to allow for version control
-# for subcommands.
+# Keep root .imperio tracked, ignore nested ones
 **/.imperio/
 !/.imperio/
 .imperio/*
@@ -14,32 +12,32 @@
 !.imperio/skills/
 !.imperio/settings.json
 
-# Note: .imperio-clipboard/ is NOT in gitignore so Imperio can access pasted images
+# Note: .imperio-clipboard/ is NOT ignored so Imperio can access pasted images
 
-# Dependency directory
+# Dependencies
 node_modules
 bower_components
 
 # Editors
 .idea
 *.iml
+.vscode/
 
 # OS metadata
 .DS_Store
 Thumbs.db
 
-# TypeScript build info files
+# TypeScript
 *.tsbuildinfo
 
-# Ignore built ts files
+# Build outputs
 dist
-
-# Docker folder to help skip auth refreshes
-.docker
-
 bundle
 
-# Test report files
+# Docker
+.docker
+
+# Test reports
 junit.xml
 packages/*/coverage/
 
@@ -48,23 +46,26 @@ packages/cli/src/generated/
 packages/core/src/generated/
 .integration-tests/
 packages/vscode-ide-companion/*.vsix
-packages/cli/download-ripgrep*/
 
 # GHA credentials
 gha-creds-*.json
 
-# Log files
+# Logs
 patch_output.log
 imperio-debug.log
 
+# Imperio tools
 .genkit
 .imperio-clipboard/
 .eslintcache
 evals/logs/
-packages/core/rust/target/
 
-
-# Added by cargo
-
-/target
+# Rust / Cargo
+target/
+**/target/
 *.rlib
+*.rmeta
+Cargo.lock
+
+# Exceptions
+!Cargo.lock
