@@ -1,13 +1,14 @@
-// imperio-core/src/agents/mod.rs
-pub mod demon_hacker;
-pub use demon_hacker::DemonHackerAgent;
+// Caminho: imperio-pro/rust-crates/imperio-core/src/agents/demon_hacker.rs
 
-// imperio-core/src/agents/demon_hacker.rs
 use std::collections::HashMap;
 use std::time::Duration;
 
 #[derive(Debug, Clone)]
-pub enum AgentMode { Infiltrator, Architect, Manipulator }
+pub enum AgentMode { 
+    Infiltrator, 
+    Architect, 
+    Manipulator 
+}
 
 pub struct DemonHackerAgent {
     pub code_name: String,
@@ -25,14 +26,19 @@ impl DemonHackerAgent {
             processing_speed_multiplier: 10,
         }
     }
-    pub fn switch_mode(&mut self, new_mode: AgentMode) { self.current_mode = new_mode; }
+
+    pub fn switch_mode(&mut self, new_mode: AgentMode) { 
+        self.current_mode = new_mode; 
+    }
+
     pub async fn execute_payload(&self, target_ip: &str) -> Result<String, String> {
         tokio::time::sleep(Duration::from_millis(100)).await;
+        
         match self.current_mode {
-            AgentMode::Infiltrator => Ok(format!("[{}] INFILTRATOR...", self.code_name)),
-            AgentMode::Architect => Ok(format!("[{}] ARCHITECT...", self.code_name)),
-            AgentMode::Manipulator => Ok(format!("[{}] MANIPULATOR...", self.code_name)),
+            AgentMode::Infiltrator => Ok(format!("[{}] INFILTRATOR ativando bypass furtivo em {}", self.code_name, target_ip)),
+            AgentMode::Architect => Ok(format!("[{}] ARCHITECT injetando malware vivo em {}", self.code_name, target_ip)),
+            AgentMode::Manipulator => Ok(format!("[{}] MANIPULATOR iniciando engenharia social em {}", self.code_name, target_ip)),
         }
     }
-                                                        }
+}
 
