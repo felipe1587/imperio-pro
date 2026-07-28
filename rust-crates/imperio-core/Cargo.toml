@@ -20,7 +20,7 @@ reqwest = { version = "0.12", features = ["json"] }
 anyhow = "1.0"
 once_cell = "1.19"
 uuid = { version = "1.10", features = ["v4"] } # usado no scheduler
-zeroize = "1.8" # usado no agent_phantom pra limpar memória
+zeroize = { version = "1.8", features = ["derive"] } # usado no agent_phantom pra limpar memória
 regex = "1.11" # pra parse de OSINT/HLR
 
 [dev-dependencies]

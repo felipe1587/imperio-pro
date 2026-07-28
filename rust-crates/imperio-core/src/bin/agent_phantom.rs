@@ -16,7 +16,7 @@ PRÓXIMOS PASSOS (SUGESTÕES):
 
 use std::env;
 use std::error::Error;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 // 1. FICHA TÉCNICA DO AGENTE
 struct PhantomAgent {
@@ -26,7 +26,7 @@ struct PhantomAgent {
 }
 
 // 2. ESTRUTURA DOS DADOS DO ALVO (COM DESTRUIÇÃO AUTOMÁTICA VIA ZEROIZE)
-#[derive(Zeroize)]
+#[derive(ZeroizeOnDrop)]
 #[zeroize(drop)]
 struct TargetData {
     phone_number: String,
@@ -68,9 +68,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     }
     
     let mut input_phone = args.clone();
-    
-    // Executa a busca em memória
-    let target_info = agent.locate_target(&input_phone).await?;
+    let target_info = agent.locate_target(&input_phone[1]).await?;
     
     // Exibe o resultado na tela de forma volátil
     println!("[{}] Alvo localizado com sucesso.", agent.codename);
