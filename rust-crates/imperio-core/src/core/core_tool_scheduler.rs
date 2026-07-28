@@ -24,4 +24,32 @@ use crate::core::tool_executor_with_hooks::execute_tool_with_hooks;
 
 /// Re-exports dos tipos do scheduler
 pub use crate::scheduler::types::{
-    AllToolCallsCompleteHandler, CancelledToolCall, CompletedToolCall,
+    AllToolCallsCompleteHandler, CancelledToolCall, CompletedToolCall, ConfirmHandler,
+    ErroredToolCall, ExecutingToolCall, OutputUpdateHandler, ScheduledToolCall, Status,
+    SuccessfulToolCall, ToolCall, ToolCallRequestInfo, ToolCallResponseInfo, ToolCallsUpdateHandler,
+    ValidatingToolCall, WaitingToolCall,
+};
+
+fn create_error_response(
+    request: &ToolCallRequestInfo,
+    error: anyhow::Error,
+    error_type: Option<ToolErrorType>,
+) -> ToolCallResponseInfo {
+    let msg = error.to_string();
+    ToolCallResponseInfo {
+        call_id: request.call_id.clone(),
+        error: Some(error),
+        response_parts: vec![serde_json::json!({
+            "functionResponse": {
+                "id": request.call_id,
+                "name": request.name,
+                "response": { "error": msg }
+            }
+        })],
+        result_display: ToolResultDisplay::Text(msg.clone()),
+        error_type,
+        content_length: msg.len(),
+    }
+}
+
+pub struct CoreToolSchedulerOptions
