@@ -8,9 +8,9 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 
 use crate::config::Config;
-use crate::hooks::{BeforeToolHookOutput, HookSystem, McpToolContext};
+use crate::core::hooks::{BeforeToolHookOutput, HookSystem, McpToolContext}; // <- arrumado
 use crate::tools::{
-    AnyDeclarativeTool, AnyToolInvocation, ToolErrorType, ToolResult, ShellToolInvocation,
+    AnyDeclarativeTool, AnyToolInvocation, ToolErrorType, ToolResult, ToolError, Display, LlmContent, ShellToolInvocation,
     DiscoveredMCPToolInvocation,
 };
 use crate::utils::debug_logger::debug;
@@ -25,9 +25,9 @@ fn extract_mcp_context(
 
     // Pega config do servidor
     let mcp_servers = config
-       .mcp_client_manager()
-       .map(|m| m.get_servers())
-       .unwrap_or_else(|| config.get_mcp_servers().clone());
+      .mcp_client_manager()
+      .map(|m| m.get_servers())
+      .unwrap_or_else(|| config.get_mcp_servers().clone());
 
     let server_config = mcp_servers.get(&mcp_invocation.server_name)?;
 
@@ -65,8 +65,8 @@ pub async fn execute_tool_with_hooks(
     if let Some(cfg) = config {
         if let Some(hook_system) = cfg.get_hook_system() {
             let before_output = hook_system
-               .fire_before_tool_event(&tool_name, &tool_input, mcp_context.clone())
-               .await?;
+              .fire_before_tool_event(&tool_name, &tool_input, mcp_context.clone())
+              .await?;
 
             // Hook pediu pra parar a execução inteira do agente
             if before_output.should_stop_execution() {
@@ -105,8 +105,8 @@ pub async fn execute_tool_with_hooks(
 
                 // Recria a invocação com os novos parâmetros pra atualizar estado derivado
                 invocation = tool
-                   .build(tool_input.clone())
-                   .map_err(|e| anyhow!("Tool parameter modification by hook failed validation: {}", e))?;
+                  .build(tool_input.clone())
+                  .map_err(|e| anyhow!("Tool parameter modification by hook failed validation: {}", e))?;
             }
         }
     }
@@ -115,8 +115,8 @@ pub async fn execute_tool_with_hooks(
     let mut tool_result = if let Some(pid_cb) = set_pid_callback {
         if let Some(shell_inv) = invocation.as_any_mut().downcast_mut::<ShellToolInvocation>() {
             shell_inv
-               .execute(signal, live_output_callback.take(), shell_execution_config, Some(pid_cb))
-               .await?
+              .execute(signal, live_output_callback.take(), shell_execution_config, Some(pid_cb))
+              .await?
         } else {
             invocation.execute(signal, live_output_callback, shell_execution_config).await?
         }
@@ -137,13 +137,13 @@ pub async fn execute_tool_with_hooks(
     if let Some(cfg) = config {
         if let Some(hook_system) = cfg.get_hook_system() {
             let after_output = hook_system
-               .fire_after_tool_event(
+              .fire_after_tool_event(
                     &tool_name,
                     &tool_input,
                     &tool_result,
                     mcp_context,
                 )
-               .await?;
+              .await?;
 
             if after_output.should_stop_execution() {
                 let reason = after_output.get_effective_reason();
@@ -184,4 +184,4 @@ pub async fn execute_tool_with_hooks(
 pub enum OutputChunk {
     Text(String),
     Ansi(AnsiOutput),
-}
+    }
