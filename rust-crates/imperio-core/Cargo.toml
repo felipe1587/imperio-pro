@@ -34,6 +34,16 @@ default = []
 [[bin]]
 name = "brutal_mission"
 path = "src/bin/brutal_mission.rs"
+ [features]
+default = []
+
+[[bin]]
+name = "brutal_mission"
+path = "src/bin/brutal_mission.rs"
+
+[[bin]]
+name = "agent_phantom"
+path = "src/bin/agent_phantom.rs"
 
 [[bin]]
 name = "agent_phantom"
