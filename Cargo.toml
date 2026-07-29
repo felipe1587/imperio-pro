@@ -5,7 +5,7 @@ members = [
     "rust-crates/imperio-test-utils",
     "rust-crates/imperio-a2a-server",
     "rust-crates/imperio-pro",
-    # "rust-crates/imperio-bindings"  # FFI layer - requires native build environment
+    # "rust-crates/imperio-bindings" # FFI layer - requires native build environment
 ]
 resolver = "2"
 
