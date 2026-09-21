@@ -33,7 +33,7 @@
     "@imperio-pro/core": "file:../core",
 
     "@agentclientprotocol/sdk": "^0.12.0",
-    "@google/genai": "1.30.0",
+    "@google/genai": "2.23.0",
     "@iarna/toml": "^2.2.5",
     "@modelcontextprotocol/sdk": "^1.23.0",
 
