@@ -1,34 +1,47 @@
 # Imperio PRO Roadmap
 
-This roadmap tracks the practical direction for Imperio PRO as a local-first, extensible AI coding agent.
+This roadmap tracks the active Rust workspace and the remaining repository-alignment work.
 
 ## Principles
 
 - Local control: keep developer data, configuration, and workflow ownership clear.
-- Terminal-first productivity: fast startup, predictable commands, strong keyboard flow, and scriptable output.
-- Extensibility: MCP, skills, custom commands, hooks, and Agent-to-Agent surfaces should compose cleanly.
-- Reliability: build, typecheck, tests, and package metadata must stay aligned before release.
-- Clear identity: package names, docs, commands, and UI copy should consistently use Imperio PRO.
+- Terminal-first productivity: predictable commands and scriptable output.
+- Reliability: format, check, lint, and test the workspace before release.
+- Maintainability: keep crate boundaries explicit and avoid duplicated implementations.
+- Documentation accuracy: describe only build paths that exist and can be validated.
 
-## Focus Areas
+## Priorities
 
-- Rebrand completion: remove inherited branding from public docs, package metadata, command labels, and UI copy.
-- Package alignment: standardize workspace names under the Imperio PRO namespace and keep imports resolvable.
-- Local model readiness: strengthen support for local and configurable providers without hard-coding one vendor path.
-- A2A runtime: stabilize `packages/a2a-server` as an installable workspace package.
-- IDE companion: publish a clean Imperio PRO VS Code companion with matching commands and settings.
-- Documentation: keep setup, authentication, MCP, extensions, and release guides current.
-- Quality gate: maintain build, lint, typecheck, and targeted test coverage for changed surfaces.
+1. **Rust workspace health**
+   - Run formatting, workspace checks, Clippy, and all crate tests.
+   - Resolve compile errors and test failures before release work.
+   - Keep Cargo manifests and `Cargo.lock` consistent.
 
-## Release Readiness
+2. **Repository consistency**
+   - Keep README, project context, contribution guidance, and module map aligned with `Cargo.toml`.
+   - Identify stale paths and commands that refer to removed workspace layouts.
+   - Do not add new GitHub Actions workflows as a substitute for local validation.
 
-- `npm install` resolves all workspaces.
-- `npm run build` succeeds.
-- `npm run typecheck` succeeds or known gaps are documented.
-- Root README, project context, package metadata, and docs reference the Imperio PRO repository.
-- No broken imports from renamed files or folders.
-- Git status is reviewable with intentional renames and scoped edits.
+3. **TypeScript compatibility tree**
+   - Decide whether `packages/` is maintained, archived, or migrated.
+   - If it remains supported, restore the root npm workspace and all required package manifests/configuration, regenerate the lockfile, and run the complete npm preflight before describing it as buildable.
+   - Until that work is completed, document it as incomplete and do not merge dependency updates blindly.
+
+4. **Open dependency pull requests**
+   - Review each open PR against the current target architecture.
+   - Treat major-version updates as compatibility work, not automatic upgrades.
+   - Merge only changes whose package is still supported and whose validation succeeds.
+
+## Release readiness
+
+- `cargo fmt --all -- --check` passes.
+- `cargo check --workspace` passes.
+- `cargo test --workspace` passes.
+- `cargo clippy --workspace --all-targets` has been reviewed.
+- README and contributor documentation match the active build.
+- The TypeScript tree's support status is explicit.
+- No history rewriting or unrelated branch deletion is required.
 
 ## Contribution
 
-Contributions should be small, testable, and aligned with the focus areas above. Prefer issue-linked pull requests and conventional commit messages.
+Keep changes focused, reviewable, and testable. Prefer conventional commit messages and include validation output with each change.
