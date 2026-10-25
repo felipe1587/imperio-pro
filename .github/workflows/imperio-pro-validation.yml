@@ -1,0 +1,45 @@
+name: Imperio Pro Module Validation
+
+on:
+  push:
+    branches:
+      - main
+      - "fix/cli-imperio-migration-*"
+  pull_request:
+    branches:
+      - main
+      - "release/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: imperio-pro-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Modules, code and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate modules, code and tests
+        run: node scripts/imperio-pro-ci.mjs --run=build,lint:ci,typecheck,test:ci,audit:migration,scan:providers,check:lockfile
+
+      - name: Upload validation report on failure
+        if: failure()
+        run: |
+          echo "Validation failed. Expand the failed step above to see the exact command output, error message, and test/module details."
