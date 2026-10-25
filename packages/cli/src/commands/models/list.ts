@@ -125,7 +125,9 @@ export async function handleList(
 
   process.stdout.write(chalk.bold('Available Gemini Models:') + '\n\n');
   if (models.length === 0) {
-    process.stdout.write('No models available. Check your model provider configuration.\n');
+    process.stdout.write(
+      'No models available. Check your model provider configuration.\n',
+    );
     return;
   }
 
