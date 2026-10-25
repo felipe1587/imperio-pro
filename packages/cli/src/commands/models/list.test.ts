@@ -190,7 +190,7 @@ describe('models list command', () => {
     it('should explain when no models are available', async () => {
       mockBuildAvailableModels.mockReturnValue({
         availableModels: [],
-        currentModelId: undefined,
+        currentModelId: 'auto',
       });
 
       await handleList({ outputFormat: 'text' });
@@ -209,7 +209,7 @@ describe('models list command', () => {
     it('should return an empty array in JSON format when no models are available', async () => {
       mockBuildAvailableModels.mockReturnValue({
         availableModels: [],
-        currentModelId: undefined,
+        currentModelId: 'auto',
       });
 
       await handleList({ outputFormat: 'json' });
