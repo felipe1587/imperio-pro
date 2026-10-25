@@ -351,16 +351,12 @@ for (const file of textFiles.filter((item) => /\.mdx?$/.test(item))) {
 }
 if (missingImageReferences.length) add('FAIL', 'assets', `${missingImageReferences.length} local documentation image references are broken.`, missingImageReferences.join(', '));
 else add('PASS', 'assets', `All ${localImageReferences.length} local documentation image references resolve.`);
-const legacyVisualAssets = allFiles.filter((file) => file.includes(`${path.sep}docs${path.sep}assets${path.sep}`)
-  && /(?:google|gemini).*(?:\.png|\.jpe?g|\.webp|\.svg)$/i.test(path.basename(file)));
-const staleScreenshot = path.join(root, 'docs/assets/gemini-screenshot.png');
-if (fs.existsSync(staleScreenshot)) {
-  const projectLogo = path.join(root, 'packages/vscode-ide-companion/assets/icon.png');
-  if (fs.existsSync(projectLogo) && fs.readFileSync(staleScreenshot).equals(fs.readFileSync(projectLogo))) {
-    add('PASS', 'assets', 'The legacy screenshot path is retained and now contains the Imperio Pro logo.');
-  } else add('WARN', 'assets', 'The legacy Gemini screenshot path exists but does not contain the current Imperio Pro logo.');
-  add('INFO', 'assets', `Legacy-named image paths retained for compatibility: ${legacyVisualAssets.length}.`, legacyVisualAssets.map((file) => path.relative(root, file)).join(', '));
-} else add('WARN', 'assets', 'The legacy screenshot path is missing; retain it with current Imperio Pro artwork to avoid breaking external references.');
+const imperioLogo = path.join(root, 'docs/assets/imperio-pro-logo.png');
+const projectLogo = path.join(root, 'packages/vscode-ide-companion/assets/icon.png');
+if (fs.existsSync(imperioLogo) && fs.existsSync(projectLogo)
+  && fs.readFileSync(imperioLogo).equals(fs.readFileSync(projectLogo))) {
+  add('PASS', 'assets', 'The documentation and companion extension use the same Imperio Pro logo.');
+} else add('WARN', 'assets', 'The Imperio Pro logo is missing or differs from the companion extension icon.');
 
 const npmrc = fs.existsSync(path.join(root, '.npmrc')) ? fs.readFileSync(path.join(root, '.npmrc'), 'utf8') : '';
 const setupNpmrcPath = path.join(root, '.github/actions/setup-npmrc/action.yml');
