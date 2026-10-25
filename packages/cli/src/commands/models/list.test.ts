@@ -206,6 +206,20 @@ describe('models list command', () => {
       );
     });
 
+    it('should return an empty array in JSON format when no models are available', async () => {
+      mockBuildAvailableModels.mockReturnValue({
+        availableModels: [],
+        currentModelId: undefined,
+      });
+
+      await handleList({ outputFormat: 'json' });
+
+      const output = stdoutWriteSpy.mock.calls
+        .map((call) => call[0].toString())
+        .join('');
+      expect(JSON.parse(output)).toEqual([]);
+    });
+
     it('should output models in JSON format when outputFormat is json', async () => {
       await handleList({ outputFormat: 'json' });
 
