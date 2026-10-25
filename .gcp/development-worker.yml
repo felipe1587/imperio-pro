@@ -1,28 +1,28 @@
 substitutions:
   _IMAGE_NAME: 'development'
-  _ARTIFACT_REGISTRY_REPO: 'us-docker.pkg.dev/gemini-code-dev/gemini-cli'
+  _ARTIFACT_REGISTRY_REPO: 'us-west1-docker.pkg.dev/$PROJECT_ID/imperio-pro'
 
 steps:
   # Step 1: Install root dependencies
-  - name: 'us-west1-docker.pkg.dev/gemini-code-dev/gemini-code-containers/gemini-code-builder'
+  - name: 'us-west1-docker.pkg.dev/$PROJECT_ID/imperio-pro/imperio-pro-code-builder:node20-docker26.1.3'
     id: 'Install Dependencies'
     entrypoint: 'npm'
     args: ['install']
 
   # Step 2: Authenticate for Docker
-  - name: 'us-west1-docker.pkg.dev/gemini-code-dev/gemini-code-containers/gemini-code-builder'
+  - name: 'us-west1-docker.pkg.dev/$PROJECT_ID/imperio-pro/imperio-pro-code-builder:node20-docker26.1.3'
     id: 'Authenticate docker'
     entrypoint: 'npm'
     args: ['run', 'auth']
 
   # Step 3: Build workspace packages
-  - name: 'us-west1-docker.pkg.dev/gemini-code-dev/gemini-code-containers/gemini-code-builder'
+  - name: 'us-west1-docker.pkg.dev/$PROJECT_ID/imperio-pro/imperio-pro-code-builder:node20-docker26.1.3'
     id: 'Build packages'
     entrypoint: 'npm'
     args: ['run', 'build:packages']
 
   # Step 4: Build Development Image
-  - name: 'us-west1-docker.pkg.dev/gemini-code-dev/gemini-code-containers/gemini-code-builder'
+  - name: 'us-west1-docker.pkg.dev/$PROJECT_ID/imperio-pro/imperio-pro-code-builder:node20-docker26.1.3'
     id: 'Build Development Image'
     entrypoint: 'bash'
     env:

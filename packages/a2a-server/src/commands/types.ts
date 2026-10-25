@@ -5,7 +5,7 @@
  */
 
 import type { ExecutionEventBus, AgentExecutor } from '@a2a-js/sdk/server';
-import type { Config, GitService } from '@google/gemini-cli-core';
+import type { Config, GitService } from '@imperio-pro/imperio-pro-core';
 
 export interface CommandContext {
   config: Config;

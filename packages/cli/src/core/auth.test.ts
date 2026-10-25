@@ -11,11 +11,11 @@ import {
   ValidationRequiredError,
   ProjectIdRequiredError,
   AuthType,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
   };
@@ -127,7 +127,7 @@ describe('auth', () => {
     );
     expect(result).toEqual({
       authError:
-        'This account requires setting the GOOGLE_CLOUD_PROJECT or GOOGLE_CLOUD_PROJECT_ID env var. See https://geminicli.com/docs/get-started/authentication/#set-gcp',
+        'This account requires setting the GOOGLE_CLOUD_PROJECT or GOOGLE_CLOUD_PROJECT_ID env var. See https://imperio-pro.github.io/imperio-pro/docs/get-started/authentication/#set-gcp',
       accountSuspensionInfo: null,
     });
     expect(result.authError).not.toContain('Failed to login');

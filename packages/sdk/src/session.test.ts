@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { GeminiCliSession } from './session.js';
-import type { GeminiCliAgent } from './agent.js';
-import type { GeminiCliAgentOptions } from './types.js';
+import { ImperioProSession } from './session.js';
+import type { ImperioProAgent } from './agent.js';
+import type { ImperioProAgentOptions } from './types.js';
 
 // Mutable mock client so individual tests can override sendMessageStream
 const mockClient = {
@@ -39,10 +39,10 @@ const mockConfig = {
 // Mock scheduleAgentTools at module level so tests can override it
 const mockScheduleAgentTools = vi.fn().mockResolvedValue([]);
 
-// Mock @google/gemini-cli-core to avoid heavy filesystem/auth/telemetry setup
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+// Mock @imperio-pro/imperio-pro-core to avoid heavy filesystem/auth/telemetry setup
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     Config: vi.fn().mockImplementation(() => mockConfig),
@@ -56,9 +56,9 @@ vi.mock('@google/gemini-cli-core', async (importOriginal) => {
   };
 });
 
-const mockAgent = {} as unknown as GeminiCliAgent;
+const mockAgent = {} as unknown as ImperioProAgent;
 
-const baseOptions: GeminiCliAgentOptions = {
+const baseOptions: ImperioProAgentOptions = {
   instructions: 'You are a helpful assistant.',
 };
 
@@ -69,53 +69,53 @@ beforeEach(() => {
   mockScheduleAgentTools.mockResolvedValue([]);
 });
 
-describe('GeminiCliSession constructor', () => {
+describe('ImperioProSession constructor', () => {
   it('accepts string instructions', () => {
     expect(
-      () => new GeminiCliSession(baseOptions, 'session-1', mockAgent),
+      () => new ImperioProSession(baseOptions, 'session-1', mockAgent),
     ).not.toThrow();
   });
 
   it('accepts function instructions', () => {
-    const options: GeminiCliAgentOptions = {
+    const options: ImperioProAgentOptions = {
       instructions: async () => 'dynamic instructions',
     };
     expect(
-      () => new GeminiCliSession(options, 'session-2', mockAgent),
+      () => new ImperioProSession(options, 'session-2', mockAgent),
     ).not.toThrow();
   });
 
   it('throws when instructions is an object (not string or function)', () => {
     const options = {
       instructions: { invalid: true },
-    } as unknown as GeminiCliAgentOptions;
-    expect(() => new GeminiCliSession(options, 'session-3', mockAgent)).toThrow(
-      'Instructions must be a string or a function.',
-    );
+    } as unknown as ImperioProAgentOptions;
+    expect(
+      () => new ImperioProSession(options, 'session-3', mockAgent),
+    ).toThrow('Instructions must be a string or a function.');
   });
 
   it('throws when instructions is a number', () => {
     const options = {
       instructions: 42,
-    } as unknown as GeminiCliAgentOptions;
-    expect(() => new GeminiCliSession(options, 'session-4', mockAgent)).toThrow(
-      'Instructions must be a string or a function.',
-    );
+    } as unknown as ImperioProAgentOptions;
+    expect(
+      () => new ImperioProSession(options, 'session-4', mockAgent),
+    ).toThrow('Instructions must be a string or a function.');
   });
 
   it('throws when instructions is an array', () => {
     const options = {
       instructions: ['step1', 'step2'],
-    } as unknown as GeminiCliAgentOptions;
-    expect(() => new GeminiCliSession(options, 'session-5', mockAgent)).toThrow(
-      'Instructions must be a string or a function.',
-    );
+    } as unknown as ImperioProAgentOptions;
+    expect(
+      () => new ImperioProSession(options, 'session-5', mockAgent),
+    ).toThrow('Instructions must be a string or a function.');
   });
 });
 
-describe('GeminiCliSession id getter', () => {
+describe('ImperioProSession id getter', () => {
   it('returns the sessionId passed to the constructor', () => {
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       baseOptions,
       'my-session-id',
       mockAgent,
@@ -124,15 +124,15 @@ describe('GeminiCliSession id getter', () => {
   });
 
   it('returns different ids for different sessions', () => {
-    const s1 = new GeminiCliSession(baseOptions, 'session-a', mockAgent);
-    const s2 = new GeminiCliSession(baseOptions, 'session-b', mockAgent);
+    const s1 = new ImperioProSession(baseOptions, 'session-a', mockAgent);
+    const s2 = new ImperioProSession(baseOptions, 'session-b', mockAgent);
     expect(s1.id).not.toBe(s2.id);
   });
 });
 
-describe('GeminiCliSession initialize()', () => {
+describe('ImperioProSession initialize()', () => {
   it('initializes successfully with string instructions', async () => {
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       baseOptions,
       'session-init-1',
       mockAgent,
@@ -141,7 +141,7 @@ describe('GeminiCliSession initialize()', () => {
   });
 
   it('is idempotent — calling initialize() twice does not throw', async () => {
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       baseOptions,
       'session-init-2',
       mockAgent,
@@ -151,40 +151,40 @@ describe('GeminiCliSession initialize()', () => {
   });
 
   it('initializes with empty tools array', async () => {
-    const options: GeminiCliAgentOptions = { ...baseOptions, tools: [] };
-    const session = new GeminiCliSession(options, 'session-init-3', mockAgent);
+    const options: ImperioProAgentOptions = { ...baseOptions, tools: [] };
+    const session = new ImperioProSession(options, 'session-init-3', mockAgent);
     await expect(session.initialize()).resolves.toBeUndefined();
   });
 
   it('initializes with empty skills array', async () => {
-    const options: GeminiCliAgentOptions = { ...baseOptions, skills: [] };
-    const session = new GeminiCliSession(options, 'session-init-4', mockAgent);
+    const options: ImperioProAgentOptions = { ...baseOptions, skills: [] };
+    const session = new ImperioProSession(options, 'session-init-4', mockAgent);
     await expect(session.initialize()).resolves.toBeUndefined();
   });
 
   it('initializes with custom model', async () => {
-    const options: GeminiCliAgentOptions = {
+    const options: ImperioProAgentOptions = {
       ...baseOptions,
       model: 'gemini-2.0-flash',
     };
-    const session = new GeminiCliSession(options, 'session-init-5', mockAgent);
+    const session = new ImperioProSession(options, 'session-init-5', mockAgent);
     await expect(session.initialize()).resolves.toBeUndefined();
   });
 
   it('initializes with custom cwd', async () => {
-    const options: GeminiCliAgentOptions = {
+    const options: ImperioProAgentOptions = {
       ...baseOptions,
       cwd: '/custom/working/dir',
     };
-    const session = new GeminiCliSession(options, 'session-init-6', mockAgent);
+    const session = new ImperioProSession(options, 'session-init-6', mockAgent);
     await expect(session.initialize()).resolves.toBeUndefined();
   });
 });
 
 // TODO(#24999): Mock uses getGeminiClient() method but session.ts expects geminiClient property.
-describe.skip('GeminiCliSession sendStream()', () => {
+describe.skip('ImperioProSession sendStream()', () => {
   it('auto-initializes if not yet initialized', async () => {
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       baseOptions,
       'session-stream-1',
       mockAgent,
@@ -197,7 +197,7 @@ describe.skip('GeminiCliSession sendStream()', () => {
   });
 
   it('completes cleanly when model returns no tool calls', async () => {
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       baseOptions,
       'session-stream-2',
       mockAgent,
@@ -211,7 +211,7 @@ describe.skip('GeminiCliSession sendStream()', () => {
   });
 
   it('accepts an AbortSignal without throwing', async () => {
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       baseOptions,
       'session-stream-3',
       mockAgent,
@@ -225,7 +225,7 @@ describe.skip('GeminiCliSession sendStream()', () => {
   });
 
   it('executes tool call loop and sends function response back to model', async () => {
-    const { GeminiEventType } = await import('@google/gemini-cli-core');
+    const { GeminiEventType } = await import('@imperio-pro/imperio-pro-core');
 
     // First call: yield a ToolCallRequest, then end
     // Second call: empty stream (model is done after tool result)
@@ -262,7 +262,7 @@ describe.skip('GeminiCliSession sendStream()', () => {
       },
     ]);
 
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       baseOptions,
       'session-stream-4',
       mockAgent,
@@ -287,11 +287,11 @@ describe.skip('GeminiCliSession sendStream()', () => {
     const dynamicInstructions = vi
       .fn()
       .mockResolvedValue('updated instructions');
-    const options: GeminiCliAgentOptions = {
+    const options: ImperioProAgentOptions = {
       instructions: dynamicInstructions,
     };
 
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       options,
       'session-stream-5',
       mockAgent,
@@ -318,7 +318,7 @@ describe.skip('GeminiCliSession sendStream()', () => {
   });
 
   it('does not call setUserMemory when instructions is a string', async () => {
-    const session = new GeminiCliSession(
+    const session = new ImperioProSession(
       baseOptions,
       'session-stream-6',
       mockAgent,

@@ -15,12 +15,12 @@ import {
   disableWorkspacePolicies,
   setDisableWorkspacePolicies,
 } from './policy.js';
-import { writeToStderr } from '@google/gemini-cli-core';
+import { writeToStderr } from '@imperio-pro/imperio-pro-core';
 
 // Mock debugLogger to avoid noise in test output
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     debugLogger: {
@@ -39,7 +39,7 @@ describe('resolveWorkspacePolicyState', () => {
 
   beforeEach(() => {
     // Create a temporary directory for the test
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemini-cli-test-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-pro-test-'));
     // Redirect GEMINI_CLI_HOME to the temp directory to isolate integrity storage
     vi.stubEnv('GEMINI_CLI_HOME', tempDir);
 
@@ -226,7 +226,7 @@ describe('resolveWorkspacePolicyState', () => {
     // Create a symlink to the home directory
     const symlinkDir = path.join(
       os.tmpdir(),
-      `gemini-cli-symlink-${Date.now()}`,
+      `imperio-pro-symlink-${Date.now()}`,
     );
     fs.symlinkSync(tempDir, symlinkDir, 'dir');
 

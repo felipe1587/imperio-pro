@@ -62,7 +62,7 @@ export async function runTest() {
 
   // 1. Ensure the extension is activated
   const extension = vscode.extensions.getExtension(
-    'google.gemini-cli-vscode-ide-companion',
+    'imperio-pro.imperio-pro-vscode-ide-companion',
   );
   if (!extension) {
     throw new Error('Extension not found');
@@ -96,7 +96,7 @@ export async function runTest() {
 
   // 4. Open a diff
   const testFile = 'e2e-test-file.ts';
-  await vscode.commands.executeCommand('gemini.diff.open', {
+  await vscode.commands.executeCommand('imperio.diff.open', {
     filePath: testFile,
     newContent: '// Modified in E2E test',
   });
@@ -107,7 +107,7 @@ export async function runTest() {
 
   // 6. Accept the diff (triggering the close logic)
   console.log('Accepting diff...');
-  await vscode.commands.executeCommand('gemini.diff.accept');
+  await vscode.commands.executeCommand('imperio.diff.accept');
 
   // 7. Verify focus: Attempt to "type" into the editor area.
   await sleep(3000);

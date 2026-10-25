@@ -1,6 +1,6 @@
 # Get started with Agent Skills
 
-Agent Skills extend Gemini CLI with specialized expertise. In this tutorial,
+Agent Skills extend Imperio Pro with specialized expertise. In this tutorial,
 you'll learn how to create your first skill, bundle custom logic, and activate
 it during a session.
 
@@ -78,10 +78,10 @@ fetch(url, { method: 'HEAD' })
 
 ## Verify discovery
 
-Gemini CLI automatically discovers skills in the `.gemini/skills` directory (as
+Imperio Pro automatically discovers skills in the `.gemini/skills` directory (as
 well as the `.agents/skills` alias).
 
-To check if Gemini CLI found your new skill, use the `/skills list` command
+To check if Imperio Pro found your new skill, use the `/skills list` command
 within an interactive session:
 
 ```bash
@@ -127,8 +127,8 @@ relevant question.
 2.  **Activation**: Gemini identifies that the request matches the `api-auditor`
     description and calls the `activate_skill` tool.
 3.  **Consent**: You will see a confirmation prompt. Type **y** to approve.
-4.  **Execution**: Once activated, Gemini uses the `run_shell_command` tool to
-    execute your bundled script:
+4.  **Execution**: Once activated, Imperio Pro uses the `run_shell_command` tool
+    to execute your bundled script:
     `node .gemini/skills/api-auditor/scripts/audit.js https://google.com`
 
 ## Pro tip: Use the skill-creator
@@ -142,11 +142,12 @@ The `skill-creator` will handle the directory structure and boilerplate for you.
 
 ## Manage skills
 
-You can also manage skills using the `gemini skills` command from your terminal:
+You can also manage skills using the `imperio skills` command from your
+terminal:
 
-- **Install**: `gemini skills install <url-or-path>`
-- **Link**: `gemini skills link <path>` (useful for local development)
-- **Uninstall**: `gemini skills uninstall <name>`
+- **Install**: `imperio skills install <url-or-path>`
+- **Link**: `imperio skills link <path>` (useful for local development)
+- **Uninstall**: `imperio skills uninstall <name>`
 
 ## Next steps
 

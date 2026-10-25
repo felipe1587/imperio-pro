@@ -1,5 +1,5 @@
 """
-Evaluation Judge Module for Gemini CLI Triage Worker.
+Evaluation Judge Module for Imperio Pro Triage Worker.
 
 Provides evaluation functions:
 1. evaluate_categorization: Exact match string evaluation for quality & effort.

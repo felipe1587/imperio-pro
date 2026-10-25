@@ -52,14 +52,14 @@ vi.mock('../ui/commands/permissionsCommand.js', async () => {
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { BuiltinCommandLoader } from './BuiltinCommandLoader.js';
-import { isNightly, type Config } from '@google/gemini-cli-core';
+import { isNightly, type Config } from '@imperio-pro/imperio-pro-core';
 import { CommandKind } from '../ui/commands/types.js';
 
 import { restoreCommand } from '../ui/commands/restoreCommand.js';
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     isNightly: vi.fn().mockResolvedValue(false),
@@ -189,7 +189,7 @@ describe('BuiltinCommandLoader', () => {
   });
 
   it('should include upgrade command when authType is login_with_google', async () => {
-    const { AuthType } = await import('@google/gemini-cli-core');
+    const { AuthType } = await import('@imperio-pro/imperio-pro-core');
     (mockConfig.getContentGeneratorConfig as Mock).mockReturnValue({
       authType: AuthType.LOGIN_WITH_GOOGLE,
     });

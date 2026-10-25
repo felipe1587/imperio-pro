@@ -73,8 +73,8 @@ describe('Egress Service App Router', () => {
     const validEvent = {
       action: 'COMMENT',
       payload: {
-        owner: 'google-gemini',
-        repo: 'gemini-cli',
+        owner: 'imperio-pro',
+        repo: 'imperio-pro',
         issueNumber: 100,
         commentBody: 'Test comment',
       },
@@ -93,8 +93,8 @@ describe('Egress Service App Router', () => {
     const validEvent = {
       action: 'LABEL',
       payload: {
-        owner: 'google-gemini',
-        repo: 'gemini-cli',
+        owner: 'imperio-pro',
+        repo: 'imperio-pro',
         issueNumber: 42,
         labels: ['bug'],
       },

@@ -1,4 +1,4 @@
-# Gemini CLI releases
+# Imperio Pro releases
 
 <!-- prettier-ignore -->
 > [!IMPORTANT]
@@ -8,23 +8,25 @@
 
 Our release flows support both `dev` and `prod` environments.
 
-The `dev` environment pushes to a private GitHub-hosted NPM repository, with the
-package names beginning with `@google-gemini/**` instead of `@google/**`.
-
-The `prod` environment pushes to the public global NPM registry via Wombat
-Dressing Room, which is Google's system for managing NPM packages in the
-`@google/**` namespace. The packages are all named `@google/**`.
+The `dev` environment publishes to the private GitHub Packages npm registry. The
+`prod` environment publishes to the registry configured by the release workflow
+(`NPM_REGISTRY_URL` and `NPM_REGISTRY_PUBLISH_URL`). Release workflows default
+to the public npm registry; repository variables can select another registry.
+Both environments use the `@imperio-pro` package scope. Publishing to the public
+npm registry requires the `NPM_TOKEN_CORE`, `NPM_TOKEN_CLI`, and
+`NPM_TOKEN_A2A_SERVER` GitHub Actions secrets. GitHub Packages uses
+`GITHUB_TOKEN`.
 
 More information can be found about these systems in the
 [NPM Package Overview](npm.md)
 
 ### Package scopes
 
-| Package    | `prod` (Wombat Dressing Room) | `dev` (GitHub Private NPM Repo)           |
-| ---------- | ----------------------------- | ----------------------------------------- |
-| CLI        | @google/gemini-cli            | @google-gemini/gemini-cli                 |
-| Core       | @google/gemini-cli-core       | @google-gemini/gemini-cli-core A2A Server |
-| A2A Server | @google/gemini-cli-a2a-server | @google-gemini/gemini-cli-a2a-server      |
+| Package    | `prod` (configured registry)          | `dev` (GitHub Packages)               |
+| ---------- | ------------------------------------- | ------------------------------------- |
+| CLI        | `@imperio-pro/imperio-pro`            | `@imperio-pro/imperio-pro`            |
+| Core       | `@imperio-pro/imperio-pro-core`       | `@imperio-pro/imperio-pro-core`       |
+| A2A Server | `@imperio-pro/imperio-pro-a2a-server` | `@imperio-pro/imperio-pro-a2a-server` |
 
 ## Release cadence and tags
 
@@ -48,7 +50,7 @@ These releases will not have been fully vetted and may contain regressions or
 other outstanding issues. Help us test and install with `preview` tag.
 
 ```bash
-npm install -g @google/gemini-cli@preview
+npm install -g @imperio-pro/imperio-pro@preview
 ```
 
 ### Stable
@@ -57,7 +59,7 @@ This will be the full promotion of last week's release + any bug fixes and
 validations. Use `latest` tag.
 
 ```bash
-npm install -g @google/gemini-cli@latest
+npm install -g @imperio-pro/imperio-pro@latest
 ```
 
 ### Nightly
@@ -67,7 +69,7 @@ npm install -g @google/gemini-cli@latest
   there are pending validations and issues. Use `nightly` tag.
 
 ```bash
-npm install -g @google/gemini-cli@nightly
+npm install -g @imperio-pro/imperio-pro@nightly
 ```
 
 ## Weekly release promotion
@@ -177,8 +179,8 @@ require a full release cycle.
       release administrator.
 5.  Click **Run workflow**.
 
-The workflow will then run `npm dist-tag add` for the appropriate `gemini-cli`,
-`gemini-cli-core` and `gemini-cli-a2a-server` packages, pointing the specified
+The workflow will then run `npm dist-tag add` for the appropriate `imperio-pro`,
+`imperio-pro-core` and `imperio-pro-a2a-server` packages, pointing the specified
 channel to the specified version.
 
 ## Patching
@@ -380,12 +382,12 @@ packages are working as expected. This can be done by installing the packages
 locally and running a set of tests to ensure that they are functioning
 correctly.
 
-- `npx -y @google/gemini-cli@latest --version` to validate the push worked as
-  expected if you were not doing a rc or dev tag
-- `npx -y @google/gemini-cli@<release tag> --version` to validate the tag pushed
-  appropriately
+- `npx -y @imperio-pro/imperio-pro@latest --version` to validate the push worked
+  as expected if you were not doing a rc or dev tag
+- `npx -y @imperio-pro/imperio-pro@<release tag> --version` to validate the tag
+  pushed appropriately
 - _This is destructive locally_
-  `npm uninstall @google/gemini-cli && npm uninstall -g @google/gemini-cli && npm cache clean --force &&  npm install @google/gemini-cli@<version>`
+  `npm uninstall @imperio-pro/imperio-pro && npm uninstall -g @imperio-pro/imperio-pro && npm cache clean --force &&  npm install @imperio-pro/imperio-pro@<version>`
 - Smoke testing a basic run through of exercising a few llm commands and tools
   is recommended to ensure that the packages are working as expected. We'll
   codify this more in the future.
@@ -397,7 +399,7 @@ creating a public GitHub release, you can trigger the workflow manually from the
 GitHub UI.
 
 1.  Go to the
-    [Actions tab](https://github.com/google-gemini/gemini-cli/actions/workflows/release-manual.yml)
+    [Actions tab](https://github.com/imperio-pro/imperio-pro/actions/workflows/release-manual.yml)
     of the repository.
 2.  Click on the "Run workflow" dropdown.
 3.  Leave the `dry_run` option checked (`true`).
@@ -429,16 +431,17 @@ This command will do the following:
 You can then inspect the generated tarballs to ensure that they contain the
 correct files and that the `package.json` files have been updated correctly. The
 tarballs will be created in the root of each package's directory (for example,
-`packages/cli/google-gemini-cli-0.1.6.tgz`).
+`packages/cli/imperio-pro-imperio-pro-<version>.tgz`).
 
 By performing a dry run, you can be confident that your changes to the packaging
 process are correct and that the packages will be published successfully.
 
 ## Release deep dive
 
-The release process creates two distinct types of artifacts for different
-distribution channels: standard packages for the NPM registry and a single,
-self-contained executable for GitHub Releases.
+The release process prepares packages for the configured npm registry and a
+single, self-contained executable for GitHub Releases. The registry setting
+selects the package layout: npm releases use a bundled CLI package, while GitHub
+Packages releases use the workspace package layout.
 
 Here are the key stages:
 
@@ -460,27 +463,29 @@ Here are the key stages:
   into plain JavaScript that can be run by Node.js. The `core` package is built
   first as the `cli` package depends on it.
 
-**Stage 3: Publishing standard packages to NPM**
+**Stage 3: Publishing packages to the configured registry**
 
-- **What happens:** The `npm publish` command is run for the
-  `@google/gemini-cli-core` and `@google/gemini-cli` packages.
-- **Why:** This publishes them as standard Node.js packages. Users installing
-  via `npm install -g @google/gemini-cli` will download these packages, and
-  `npm` will handle installing the `@google/gemini-cli-core` dependency
-  automatically. The code in these packages is not bundled into a single file.
+- **What happens:** The core and A2A server workspaces are published with their
+  runtime dependencies. For the npm registry, `prepare-npm-release.js` adds the
+  built CLI bundle to `@imperio-pro/imperio-pro` and removes its workspace-only
+  dependencies. For GitHub Packages, the release workflow publishes the
+  workspace CLI package.
+- **Why:** The released CLI package has a single `imperio` executable and
+  carries its bundled application code. Core and A2A packages remain separately
+  installable for consumers that need them.
 
 **Stage 4: Assembling and creating the GitHub release asset**
 
-This stage happens _after_ the NPM publish and creates the single-file
-executable that enables `npx` usage directly from the GitHub repository.
+This stage happens _after_ package publication and creates the single-file
+executable attached to the GitHub Release.
 
 1.  **The JavaScript bundle is created:**
 
     - **What happens:** The built JavaScript from both `packages/core/dist` and
       `packages/cli/dist`, along with all third-party JavaScript dependencies,
       are bundled by `esbuild` into a single, executable JavaScript file (for
-      example, `gemini.js`). The `node-pty` library is excluded from this bundle
-      as it contains native binaries.
+      example, `imperio.js`). The `node-pty` library is excluded from this
+      bundle as it contains native binaries.
     - **Why:** This creates a single, optimized file that contains all the
       necessary application code. It simplifies execution for users who want to
       run the CLI without a full `npm install`, as all dependencies (including
@@ -489,10 +494,10 @@ executable that enables `npx` usage directly from the GitHub repository.
 2.  **The `bundle` directory is assembled:**
 
     - **What happens:** A temporary `bundle` folder is created at the project
-      root. The single `gemini.js` executable is placed inside it, along with
+      root. The single `imperio.js` executable is placed inside it, along with
       other essential files.
     - **File movement:**
-      - `gemini.js` (from esbuild) -> `bundle/gemini.js`
+      - `imperio.js` (from esbuild) -> `bundle/imperio.js`
       - `README.md` -> `bundle/README.md`
       - `LICENSE` -> `bundle/LICENSE`
       - `packages/cli/src/utils/*.sb` (sandbox profiles) -> `bundle/`
@@ -501,22 +506,21 @@ executable that enables `npx` usage directly from the GitHub repository.
 
 3.  **The GitHub release is created:**
     - **What happens:** The contents of the `bundle` directory, including the
-      `gemini.js` executable, are attached as assets to a new GitHub Release.
+      `imperio.js` executable, are attached as assets to a new GitHub Release.
     - **Why:** This makes the single-file version of the CLI available for
-      direct download and enables the
-      `npx https://github.com/google-gemini/gemini-cli` command, which downloads
-      and runs this specific bundled asset.
+      direct download. For `npx` usage, install the published
+      `@imperio-pro/imperio-pro` package from the registry configured for the
+      release channel.
 
 **Summary of artifacts**
 
-- **NPM:** Publishes standard, un-bundled Node.js packages. The primary artifact
-  is the code in `packages/cli/dist`, which depends on
-  `@google/gemini-cli-core`.
-- **GitHub release:** Publishes a single, bundled `gemini.js` file that contains
-  all dependencies, for easy execution via `npx`.
+- **Configured npm registry:** Publishes the CLI package with the bundled
+  executable, plus the core and A2A server packages.
+- **GitHub release:** Publishes a single, bundled `imperio.js` file that
+  contains application code for direct download.
 
-This dual-artifact process ensures that both traditional `npm` users and those
-who prefer the convenience of `npx` have an optimized experience.
+Use `npx @imperio-pro/imperio-pro` to run the published CLI without a global
+installation.
 
 ## Notifications
 

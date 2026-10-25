@@ -32,7 +32,7 @@ import {
   type ExtensionLoader,
   resolveToRealPath,
   checkPathTrust,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
 import { logger } from '../utils/logger.js';
 import { type Settings, loadSettings } from './settings.js';

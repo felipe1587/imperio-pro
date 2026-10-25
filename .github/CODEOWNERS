@@ -1,22 +1,22 @@
 # By default, require reviews from the maintainers for all files.
-* @google-gemini/gemini-cli-maintainers
+* @imperio-pro/imperio-pro-maintainers
 
 # Require reviews from the release approvers for critical files.
 # These patterns override the rule above.
-/package.json @google-gemini/gemini-cli-askmode-approvers
-/package-lock.json @google-gemini/gemini-cli-askmode-approvers
-/GEMINI.md @google-gemini/gemini-cli-askmode-approvers
-/SECURITY.md @google-gemini/gemini-cli-askmode-approvers
-/LICENSE @google-gemini/gemini-cli-askmode-approvers
-/.github/workflows/ @google-gemini/gemini-cli-askmode-approvers
-/packages/cli/package.json @google-gemini/gemini-cli-askmode-approvers
-/packages/core/package.json @google-gemini/gemini-cli-askmode-approvers
+/package.json @imperio-pro/imperio-pro-askmode-approvers
+/package-lock.json @imperio-pro/imperio-pro-askmode-approvers
+/GEMINI.md @imperio-pro/imperio-pro-askmode-approvers
+/SECURITY.md @imperio-pro/imperio-pro-askmode-approvers
+/LICENSE @imperio-pro/imperio-pro-askmode-approvers
+/.github/workflows/ @imperio-pro/imperio-pro-askmode-approvers
+/packages/cli/package.json @imperio-pro/imperio-pro-askmode-approvers
+/packages/core/package.json @imperio-pro/imperio-pro-askmode-approvers
 
 # Docs have a dedicated approver group in addition to maintainers
-/docs/ @google-gemini/gemini-cli-maintainers @google-gemini/gemini-cli-docs
-/README.md @google-gemini/gemini-cli-maintainers @google-gemini/gemini-cli-docs
+/docs/ @imperio-pro/imperio-pro-maintainers @imperio-pro/imperio-pro-docs
+/README.md @imperio-pro/imperio-pro-maintainers @imperio-pro/imperio-pro-docs
 
 # Prompt contents, tool definitions, and evals require reviews from prompt approvers
-/packages/core/src/prompts/ @google-gemini/gemini-cli-prompt-approvers
-/packages/core/src/tools/ @google-gemini/gemini-cli-prompt-approvers
-/evals/ @google-gemini/gemini-cli-prompt-approvers
+/packages/core/src/prompts/ @imperio-pro/imperio-pro-prompt-approvers
+/packages/core/src/tools/ @imperio-pro/imperio-pro-prompt-approvers
+/evals/ @imperio-pro/imperio-pro-prompt-approvers

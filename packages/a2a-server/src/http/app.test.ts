@@ -9,7 +9,7 @@ import {
   ApprovalMode,
   type Config,
   type ToolCallConfirmationDetails,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import type {
   TaskStatusUpdateEvent,
   SendStreamingMessageSuccessResponse,
@@ -36,7 +36,7 @@ import {
   createMockConfig,
 } from '../utils/testing_utils.js';
 // Import MockTool from specific path to avoid vitest dependency in main core bundle
-import { MockTool } from '@google/gemini-cli-core/src/test-utils/mock-tool.js';
+import { MockTool } from '@imperio-pro/imperio-pro-core/src/test-utils/mock-tool.js';
 import type { Command, CommandContext } from '../commands/types.js';
 
 const mockToolConfirmationFn = async () =>
@@ -94,8 +94,8 @@ vi.mock('../config/config.js', async () => {
 
 // Mock the GeminiClient to avoid actual API calls
 const sendMessageStreamSpy = vi.fn();
-vi.mock('@google/gemini-cli-core', async () => {
-  const actual = await vi.importActual('@google/gemini-cli-core');
+vi.mock('@imperio-pro/imperio-pro-core', async () => {
+  const actual = await vi.importActual('@imperio-pro/imperio-pro-core');
   return {
     ...actual,
     GeminiClient: vi.fn().mockImplementation(() => ({
@@ -420,7 +420,7 @@ describe('E2E Tests', () => {
   });
 
   it('should continue to the next sequential edit tool call when the first is rejected', async () => {
-    const coreMod = await import('@google/gemini-cli-core');
+    const coreMod = await import('@imperio-pro/imperio-pro-core');
     const originalGetMessageBus = config?.getMessageBus;
 
     sendMessageStreamSpy.mockImplementationOnce(async function* () {
@@ -1503,7 +1503,7 @@ describe('E2E Tests', () => {
   describe('createApp V2 settings compatibility', () => {
     it('should read V2 security.folderTrust.enabled from loadSettings during app initialization', async () => {
       const settingsMod = await import('../config/settings.js');
-      const coreMod = await import('@google/gemini-cli-core');
+      const coreMod = await import('@imperio-pro/imperio-pro-core');
       const configMod = await import('../config/config.js');
 
       const loadSettingsSpy = vi

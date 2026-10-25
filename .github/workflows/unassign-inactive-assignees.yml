@@ -32,7 +32,7 @@ defaults:
 
 jobs:
   unassign-inactive-assignees:
-    if: "github.repository == 'google-gemini/gemini-cli'"
+    if: "github.repository == 'imperio-pro/imperio-pro'"
     runs-on: 'ubuntu-latest'
     permissions:
       issues: 'write'
@@ -65,7 +65,7 @@ jobs:
             const now = new Date();
 
             let maintainerLogins = new Set();
-            const teams = ['gemini-cli-maintainers', 'gemini-cli-askmode-approvers', 'gemini-cli-docs'];
+            const teams = ['imperio-pro-maintainers', 'imperio-pro-askmode-approvers', 'imperio-pro-docs'];
 
             for (const team_slug of teams) {
               try {

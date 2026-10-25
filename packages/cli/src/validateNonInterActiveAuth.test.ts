@@ -21,8 +21,8 @@ import {
   debugLogger,
   ExitCodes,
   coreEvents,
-} from '@google/gemini-cli-core';
-import type { Config } from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
+import type { Config } from '@imperio-pro/imperio-pro-core';
 import * as auth from './config/auth.js';
 import { type LoadedSettings } from './config/settings.js';
 

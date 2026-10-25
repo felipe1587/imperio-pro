@@ -25,7 +25,7 @@ import type { AddressInfo } from 'node:net';
 import { createApp, updateCoderAgentCardUrl } from './app.js';
 import type { TaskMetadata } from '../types.js';
 import { createMockConfig } from '../utils/testing_utils.js';
-import { debugLogger, type Config } from '@google/gemini-cli-core';
+import { debugLogger, type Config } from '@imperio-pro/imperio-pro-core';
 import { logger } from '../utils/logger.js';
 
 // Mock the logger to avoid polluting test output
@@ -186,7 +186,7 @@ describe('Agent Server Endpoints', () => {
     const response = await request(app).get('/.well-known/agent-card.json');
     const port = (server.address() as AddressInfo).port;
     expect(response.status).toBe(200);
-    expect(response.body.name).toBe('Gemini SDLC Agent');
+    expect(response.body.name).toBe('Imperio Pro SDLC Agent');
     expect(response.body.url).toBe(`http://localhost:${port}/`);
   });
 

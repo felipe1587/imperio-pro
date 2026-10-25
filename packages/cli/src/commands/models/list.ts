@@ -9,13 +9,13 @@ import {
   type Config,
   tokenLimit,
   DEFAULT_TOKEN_LIMIT,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import chalk from 'chalk';
 import { loadSettings, type LoadedSettings } from '../../config/settings.js';
 import { loadCliConfig, type CliArgs } from '../../config/config.js';
 import { buildAvailableModels } from '../../acp/acpUtils.js';
 import { exitCli } from '../utils.js';
-import { initializeOutputListenersAndFlush } from '../../gemini.js';
+import { initializeOutputListenersAndFlush } from '../../imperio.js';
 
 export interface ModelListing {
   modelId: string;

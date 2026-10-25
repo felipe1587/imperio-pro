@@ -116,14 +116,14 @@ jobs:
         run: 'npm run build:binary'
 
       - name: 'Build Core Package'
-        run: 'npm run build -w @google/gemini-cli-core'
+        run: 'npm run build -w @imperio-pro/imperio-pro-core'
 
       - name: 'Verify Output Exists'
         run: |
-          if [ -f "dist/${{ matrix.platform_name }}/gemini" ]; then
-            echo "Binary found at dist/${{ matrix.platform_name }}/gemini"
-          elif [ -f "dist/${{ matrix.platform_name }}/gemini.exe" ]; then
-            echo "Binary found at dist/${{ matrix.platform_name }}/gemini.exe"
+          if [ -f "dist/${{ matrix.platform_name }}/imperio" ]; then
+            echo "Binary found at dist/${{ matrix.platform_name }}/imperio"
+          elif [ -f "dist/${{ matrix.platform_name }}/imperio.exe" ]; then
+            echo "Binary found at dist/${{ matrix.platform_name }}/imperio.exe"
           else
             echo "Error: Binary not found in dist/${{ matrix.platform_name }}/"
             ls -R dist/
@@ -133,10 +133,10 @@ jobs:
       - name: 'Smoke Test Binary'
         run: |
           echo "Running binary smoke test..."
-          if [ -f "dist/${{ matrix.platform_name }}/gemini.exe" ]; then
-            "./dist/${{ matrix.platform_name }}/gemini.exe" --version
+          if [ -f "dist/${{ matrix.platform_name }}/imperio.exe" ]; then
+            "./dist/${{ matrix.platform_name }}/imperio.exe" --version
           else
-            "./dist/${{ matrix.platform_name }}/gemini" --version
+            "./dist/${{ matrix.platform_name }}/imperio" --version
           fi
 
       - name: 'Run Integration Tests'
@@ -147,17 +147,17 @@ jobs:
         run: |
           echo "Running integration tests with binary..."
           if [[ "${{ matrix.os }}" == 'windows-latest' ]]; then
-            BINARY_PATH="$(cygpath -m "$(pwd)/dist/${{ matrix.platform_name }}/gemini.exe")"
+            BINARY_PATH="$(cygpath -m "$(pwd)/dist/${{ matrix.platform_name }}/imperio.exe")"
           else
-            BINARY_PATH="$(pwd)/dist/${{ matrix.platform_name }}/gemini"
+            BINARY_PATH="$(pwd)/dist/${{ matrix.platform_name }}/imperio"
           fi
           echo "Using binary at $BINARY_PATH"
-          export INTEGRATION_TEST_GEMINI_BINARY_PATH="$BINARY_PATH"
+          export INTEGRATION_TEST_IMPERIO_BINARY_PATH="$BINARY_PATH"
           npm run test:integration:sandbox:none -- --testTimeout=600000
 
       - name: 'Upload Artifact'
         uses: 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' # ratchet:actions/upload-artifact@v4
         with:
-          name: 'gemini-cli-${{ matrix.platform_name }}'
+          name: 'imperio-pro-${{ matrix.platform_name }}'
           path: 'dist/${{ matrix.platform_name }}/'
           retention-days: 5

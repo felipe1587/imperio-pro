@@ -14,7 +14,7 @@ import {
   type ExecuteOptions,
   Kind,
   type MessageBus,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import type { SessionContext } from './types.js';
 
 export { z };
@@ -206,11 +206,11 @@ export class SdkTool<T extends z.ZodTypeAny> extends BaseDeclarativeTool<
  * @param definition - The tool's name, description, and input schema.
  * @param action - The async function to execute when the tool is invoked.
  * @returns A complete {@link Tool} object ready to be passed to
- *   {@link GeminiCliAgentOptions.tools}.
+ *   {@link ImperioProAgentOptions.tools}.
  *
  * @example
  * ```typescript
- * import { z, tool } from '@google/gemini-cli-sdk';
+ * import { z, tool } from '@imperio-pro/imperio-pro-sdk';
  *
  * const myTool = tool(
  *   {

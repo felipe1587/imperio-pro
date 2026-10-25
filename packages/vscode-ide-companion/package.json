@@ -1,13 +1,13 @@
 {
-  "name": "gemini-cli-vscode-ide-companion",
-  "displayName": "Gemini CLI Companion",
-  "description": "Enable Gemini CLI with direct access to your IDE workspace.",
+  "name": "imperio-pro-vscode-ide-companion",
+  "displayName": "Imperio Pro Companion",
+  "description": "Enable Imperio Pro with direct access to your IDE workspace.",
   "version": "0.67.0-nightly.20261020.gb041de017",
-  "publisher": "google",
+  "publisher": "imperio-pro",
   "icon": "assets/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/google-gemini/gemini-cli.git",
+    "url": "https://github.com/imperio-pro/imperio-pro.git",
     "directory": "packages/vscode-ide-companion"
   },
   "engines": {
@@ -19,8 +19,8 @@
     "AI"
   ],
   "keywords": [
-    "gemini-cli",
-    "gemini cli",
+    "imperio-pro",
+    "imperio pro",
     "gemini",
     "gemini code",
     "cli",
@@ -32,74 +32,74 @@
   ],
   "contributes": {
     "configuration": {
-      "title": "Gemini CLI",
+      "title": "Imperio Pro",
       "properties": {
-        "gemini-cli.debug.logging.enabled": {
+        "imperio-pro.debug.logging.enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Enable detailed logging for debugging the Gemini CLI Companion."
+          "description": "Enable detailed logging for debugging the Imperio Pro Companion."
         }
       }
     },
     "languages": [
       {
-        "id": "gemini-diff-editable"
+        "id": "imperio-diff-editable"
       }
     ],
     "commands": [
       {
-        "command": "gemini.diff.accept",
-        "title": "Gemini CLI: Accept Diff",
+        "command": "imperio.diff.accept",
+        "title": "Imperio Pro: Accept Diff",
         "icon": "$(check)"
       },
       {
-        "command": "gemini.diff.cancel",
-        "title": "Gemini CLI: Close Diff Editor",
+        "command": "imperio.diff.cancel",
+        "title": "Imperio Pro: Close Diff Editor",
         "icon": "$(close)"
       },
       {
-        "command": "gemini-cli.runGeminiCLI",
-        "title": "Gemini CLI: Run"
+        "command": "imperio-pro.runImperioPro",
+        "title": "Imperio Pro: Run"
       },
       {
-        "command": "gemini-cli.showNotices",
-        "title": "Gemini CLI: View Third-Party Notices"
+        "command": "imperio-pro.showNotices",
+        "title": "Imperio Pro: View Third-Party Notices"
       }
     ],
     "menus": {
       "commandPalette": [
         {
-          "command": "gemini.diff.accept",
-          "when": "gemini.diff.isVisible"
+          "command": "imperio.diff.accept",
+          "when": "imperio.diff.isVisible"
         },
         {
-          "command": "gemini.diff.cancel",
-          "when": "gemini.diff.isVisible"
+          "command": "imperio.diff.cancel",
+          "when": "imperio.diff.isVisible"
         }
       ],
       "editor/title": [
         {
-          "command": "gemini.diff.accept",
-          "when": "gemini.diff.isVisible",
+          "command": "imperio.diff.accept",
+          "when": "imperio.diff.isVisible",
           "group": "navigation"
         },
         {
-          "command": "gemini.diff.cancel",
-          "when": "gemini.diff.isVisible",
+          "command": "imperio.diff.cancel",
+          "when": "imperio.diff.isVisible",
           "group": "navigation"
         }
       ]
     },
     "keybindings": [
       {
-        "command": "gemini.diff.accept",
+        "command": "imperio.diff.accept",
         "key": "ctrl+s",
-        "when": "gemini.diff.isVisible"
+        "when": "imperio.diff.isVisible"
       },
       {
-        "command": "gemini.diff.accept",
+        "command": "imperio.diff.accept",
         "key": "cmd+s",
-        "when": "gemini.diff.isVisible"
+        "when": "imperio.diff.isVisible"
       }
     ]
   },

@@ -21,7 +21,7 @@ class Config:
         """Initializes the configuration with environment variables and defaults."""
         # Target repository configuration
         self.repo_url: str = os.environ.get(
-            "REPO_URL", "https://github.com/joneba-google/gemini-cli-clone"
+            "REPO_URL", "https://github.com/imperio-pro/imperio-pro"
         )
         self.git_token: str | None = os.environ.pop("GIT_TOKEN", None)
         self.firestore_doc_raw: str | None = os.environ.get("FIRESTORE_DOC")

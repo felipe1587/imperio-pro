@@ -1,13 +1,13 @@
-# Gemini CLI extensions
+# Imperio Pro extensions
 
-Gemini CLI extensions package prompts, MCP servers, custom commands, themes,
+Imperio Pro extensions package prompts, MCP servers, custom commands, themes,
 hooks, sub-agents, and agent skills into a familiar and user-friendly format.
-With extensions, you can expand the capabilities of Gemini CLI and share those
+With extensions, you can expand the capabilities of Imperio Pro and share those
 capabilities with others. They are designed to be easily installable and
 shareable.
 
 To see what's possible, browse the
-[Gemini CLI extension gallery](https://geminicli.com/extensions/browse/).
+[Imperio Pro extension gallery](https://imperio-pro.github.io/imperio-pro/extensions/browse/).
 
 ## Choose your path
 
@@ -15,8 +15,8 @@ Choose the guide that best fits your needs.
 
 ### I want to use extensions
 
-Learn how to discover, install, and manage extensions to enhance your Gemini CLI
-experience.
+Learn how to discover, install, and manage extensions to enhance your Imperio
+Pro experience.
 
 - **[Manage extensions](#manage-extensions):** List and verify your installed
   extensions.
@@ -42,11 +42,11 @@ and their status:
 /extensions list
 ```
 
-You can also manage extensions from your terminal using the `gemini extensions`
+You can also manage extensions from your terminal using the `imperio extensions`
 command group:
 
 ```bash
-gemini extensions list
+imperio extensions list
 ```
 
 ## Installation
@@ -54,7 +54,7 @@ gemini extensions list
 Install an extension by providing its GitHub repository URL. For example:
 
 ```bash
-gemini extensions install https://github.com/gemini-cli-extensions/workspace
+imperio extensions install https://github.com/imperio-pro-extensions/workspace
 ```
 
 For more advanced installation options, see the

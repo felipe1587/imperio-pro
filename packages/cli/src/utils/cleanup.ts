@@ -12,8 +12,8 @@ import {
   isTelemetrySdkInitialized,
   ExitCodes,
   resetBrowserSession,
-} from '@google/gemini-cli-core';
-import type { Config } from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
+import type { Config } from '@imperio-pro/imperio-pro-core';
 
 const cleanupFunctions: Array<(() => void) | (() => Promise<void>)> = [];
 const syncCleanupFunctions: Array<() => void> = [];
@@ -95,7 +95,7 @@ export async function runExitCleanup(): Promise<void> {
   cleanupPromise = (async () => {
     try {
       // drain stdin to prevent printing garbage on exit
-      // https://github.com/google-gemini/gemini-cli/issues/16801
+      // https://github.com/imperio-pro/imperio-pro/issues/16801
       try {
         await drainStdin();
       } catch {
@@ -162,7 +162,7 @@ async function drainStdin() {
  * Guards against concurrent shutdown from signals (SIGHUP, SIGTERM, SIGINT)
  * and TTY loss detection racing each other.
  *
- * @see https://github.com/google-gemini/gemini-cli/issues/15874
+ * @see https://github.com/imperio-pro/imperio-pro/issues/15874
  */
 async function gracefulShutdown(reason: string) {
   if (isShuttingDown) {

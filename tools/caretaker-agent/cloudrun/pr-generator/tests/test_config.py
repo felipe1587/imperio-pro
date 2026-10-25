@@ -19,12 +19,12 @@ def test_config_defaults(monkeypatch):
     monkeypatch.delenv("MAX_ATTEMPTS", raising=False)
 
     cfg = Config()
-    assert cfg.repo_url == "https://github.com/joneba-google/gemini-cli-clone"
+    assert cfg.repo_url == "https://github.com/imperio-pro/imperio-pro"
     assert cfg.project_id == "gcli-intern-project-2026"
     assert cfg.location == "global"
     assert cfg.model_name == "gemini-3.5-flash"
     assert cfg.max_attempts == 5
-    assert cfg.repo_name == "gemini-cli-clone"
+    assert cfg.repo_name == "imperio-pro"
 
 
 def test_config_max_attempts_valid(monkeypatch):

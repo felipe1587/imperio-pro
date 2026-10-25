@@ -204,19 +204,19 @@ export enum EventMetadataKey {
   // Logs the total number of Google accounts ever used.
   GEMINI_CLI_GOOGLE_ACCOUNTS_COUNT = 37,
 
-  // Logs the Surface from where the Gemini CLI was invoked, eg: VSCode.
+  // Logs the Surface from where the Imperio Pro was invoked, eg: VSCode.
   GEMINI_CLI_SURFACE = 39,
 
   // Logs the session id
   GEMINI_CLI_SESSION_ID = 40,
 
-  // Logs the Gemini CLI version
+  // Logs the Imperio Pro version
   GEMINI_CLI_VERSION = 54,
 
-  // Logs the Gemini CLI Git commit hash
+  // Logs the Imperio Pro Git commit hash
   GEMINI_CLI_GIT_COMMIT_HASH = 55,
 
-  // Logs the Gemini CLI OS
+  // Logs the Imperio Pro OS
   GEMINI_CLI_OS = 82,
 
   // Logs active user settings
@@ -285,7 +285,7 @@ export enum EventMetadataKey {
   // ===========================================================================
 
   // Logs the type of the IDE connection.
-  GEMINI_CLI_IDE_CONNECTION_TYPE = 46,
+  IMPERIO_PRO_IDE_CONNECTION_TYPE = 46,
 
   // Logs AI added lines in edit/write tool response.
   GEMINI_CLI_AI_ADDED_LINES = 47,

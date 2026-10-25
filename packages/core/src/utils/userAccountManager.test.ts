@@ -35,7 +35,7 @@ describe('UserAccountManager', () => {
 
   beforeEach(() => {
     tempHomeDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-cli-test-home-'),
+      path.join(os.tmpdir(), 'imperio-pro-test-home-'),
     );
     (pathsHomedir as Mock).mockReturnValue(tempHomeDir);
     accountsFile = () =>

@@ -16,7 +16,7 @@ type IdeContextSubscriber = (ideContext?: IdeContext) => void;
  * Patterns of IDE/CLI configuration and instruction metadata files that should
  * be excluded from IDE open-file context synchronization to prevent leaking
  * IDE plugin rules (such as VS Code Gemini Code Assist settings or GEMINI.md)
- * into Gemini CLI prompts.
+ * into Imperio Pro prompts.
  */
 const EXCLUDED_IDE_CONTEXT_PATH_PATTERNS: readonly RegExp[] = [
   /(?:^|\/)\.(?:vscode|gemini)\/settings\.json$/i,

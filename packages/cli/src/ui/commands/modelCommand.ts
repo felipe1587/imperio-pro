@@ -7,7 +7,7 @@
 import {
   ModelSlashCommandEvent,
   logModelSlashCommand,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import {
   type CommandContext,
   CommandKind,

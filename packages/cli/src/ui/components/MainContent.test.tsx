@@ -6,7 +6,10 @@
 
 import { renderWithProviders } from '../../test-utils/render.js';
 import { createMockSettings } from '../../test-utils/settings.js';
-import { makeFakeConfig, CoreToolCallStatus } from '@google/gemini-cli-core';
+import {
+  makeFakeConfig,
+  CoreToolCallStatus,
+} from '@imperio-pro/imperio-pro-core';
 import { waitFor } from '../../test-utils/async.js';
 import { MainContent } from './MainContent.js';
 import { Composer } from './Composer.js';
@@ -26,9 +29,9 @@ const scrollableListMocks = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     validatePlanPath: vi
@@ -518,8 +521,8 @@ describe('MainContent', () => {
     const uiState = {
       ...defaultMockUiState,
       history: [
-        { id: 1, type: 'gemini', text: 'Gemini message 1\n'.repeat(10) },
-        { id: 2, type: 'gemini', text: 'Gemini message 2\n'.repeat(10) },
+        { id: 1, type: 'gemini', text: 'Assistant message 1\n'.repeat(10) },
+        { id: 2, type: 'gemini', text: 'Assistant message 2\n'.repeat(10) },
       ],
       constrainHeight: true,
       staticAreaMaxItemHeight: 5,
@@ -536,13 +539,13 @@ describe('MainContent', () => {
     unmount();
   });
 
-  it('renders mixed history items (user + gemini) with single line padding between them', async () => {
+  it('renders mixed history items (user + assistant) with single line padding between them', async () => {
     vi.mocked(useAlternateBuffer).mockReturnValue(true);
     const uiState = {
       ...defaultMockUiState,
       history: [
         { id: 1, type: 'user', text: 'User message' },
-        { id: 2, type: 'gemini', text: 'Gemini response\n'.repeat(10) },
+        { id: 2, type: 'gemini', text: 'Assistant response\n'.repeat(10) },
       ],
       constrainHeight: true,
       staticAreaMaxItemHeight: 5,
@@ -666,7 +669,7 @@ describe('MainContent', () => {
 
   it('renders a ToolConfirmationQueue without an extra line when preceded by hidden tools', async () => {
     const { ApprovalMode, WRITE_FILE_DISPLAY_NAME } = await import(
-      '@google/gemini-cli-core'
+      '@imperio-pro/imperio-pro-core'
     );
     const hiddenToolCalls = [
       {
@@ -744,7 +747,7 @@ describe('MainContent', () => {
 
   it('renders a spurious line when a tool group has only hidden tools and borderBottom true', async () => {
     const { ApprovalMode, WRITE_FILE_DISPLAY_NAME } = await import(
-      '@google/gemini-cli-core'
+      '@imperio-pro/imperio-pro-core'
     );
     const uiState = {
       ...defaultMockUiState,
@@ -1285,7 +1288,7 @@ describe('MainContent', () => {
           update: {
             latest: '2.0.0',
             current: '1.0.0',
-            name: '@google/gemini-cli',
+            name: '@imperio-pro/imperio-pro',
           },
         },
       } as Partial<UIState>,

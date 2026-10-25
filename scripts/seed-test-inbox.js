@@ -104,7 +104,7 @@ await seed(
     `+# Verify Workflow`,
     `+`,
     `+- Run \`npm run typecheck\` after editing any *.ts file.`,
-    `+- Run \`npm run build --workspace @google/gemini-cli-core\` before testing CLI changes.`,
+    `+- Run \`npm run build --workspace @imperio-pro/imperio-pro-core\` before testing CLI changes.`,
     `+- Inbox patches are guarded by /memory inbox.`,
     ``,
   ].join('\n'),
@@ -169,7 +169,7 @@ console.log(`
 
      npm run start
 
-   (or, equivalently: node ${path.relative(cwd, REPO_ROOT)}/bundle/gemini.js)
+   (or, equivalently: node ${path.relative(cwd, REPO_ROOT)}/bundle/imperio.js)
 
    Sanity check before launching:
      node ${path.relative(cwd, path.join(REPO_ROOT, 'scripts/check-inbox.js'))}

@@ -14,7 +14,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   PREVIEW_GEMINI_FLASH_MODEL,
   GEMINI_DIR,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 export { GEMINI_DIR };
 import * as pty from '@lydell/node-pty';
 import stripAnsi from 'strip-ansi';
@@ -22,7 +22,7 @@ import * as os from 'node:os';
 import type { TestMcpConfig } from './test-mcp-server.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const BUNDLE_PATH = join(__dirname, '..', '..', '..', 'bundle/gemini.js');
+const BUNDLE_PATH = join(__dirname, '..', '..', '..', 'bundle/imperio.js');
 
 // Get timeout based on environment
 export function getDefaultTimeout() {
@@ -385,7 +385,8 @@ export class TestRig {
     this.testName = testName;
     const sanitizedName = sanitizeTestName(testName);
     const testFileDir =
-      env['INTEGRATION_TEST_FILE_DIR'] || join(os.tmpdir(), 'gemini-cli-tests');
+      env['INTEGRATION_TEST_FILE_DIR'] ||
+      join(os.tmpdir(), 'imperio-pro-tests');
     this.testDir = join(testFileDir, sanitizedName);
     this.homeDir = join(testFileDir, sanitizedName + '-home');
 
@@ -524,25 +525,26 @@ export class TestRig {
   }
 
   /**
-   * The command and args to use to invoke Gemini CLI. Allows us to switch
-   * between using the bundled gemini.js (the default) and using the installed
-   * 'gemini' (used to verify npm bundles).
+   * The command and args to use to invoke Imperio Pro. Allows us to switch
+   * between using the bundled imperio.js (the default) and using the installed
+   * 'imperio' (used to verify npm bundles).
    */
   private _getCommandAndArgs(extraInitialArgs: string[] = []): {
     command: string;
     initialArgs: string[];
   } {
-    const binaryPath = env['INTEGRATION_TEST_GEMINI_BINARY_PATH'];
+    const binaryPath = env['INTEGRATION_TEST_IMPERIO_BINARY_PATH'];
     const isNpmReleaseTest =
-      env['INTEGRATION_TEST_USE_INSTALLED_GEMINI'] === 'true';
-    const geminiCommand = os.platform() === 'win32' ? 'gemini.cmd' : 'gemini';
+      env['INTEGRATION_TEST_USE_INSTALLED_IMPERIO'] === 'true';
+    const imperioCommand =
+      os.platform() === 'win32' ? 'imperio.cmd' : 'imperio';
     let command = 'node';
     let initialArgs = [BUNDLE_PATH, ...extraInitialArgs];
     if (binaryPath) {
       command = binaryPath;
       initialArgs = extraInitialArgs;
     } else if (isNpmReleaseTest) {
-      command = geminiCommand;
+      command = imperioCommand;
       initialArgs = extraInitialArgs;
     }
     if (this.fakeResponsesPath) {

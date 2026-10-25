@@ -19,7 +19,7 @@ import {
   clearCachedCredentialFile,
   type Config,
   debugLogger,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import { useKeypress } from '../hooks/useKeypress.js';
 import { AuthState } from '../types.js';
 import { validateAuthMethodWithSettings } from './useAuth.js';
@@ -230,7 +230,7 @@ export function AuthDialog({
         alignItems="flex-start"
       >
         <Text color={theme.text.primary}>
-          Logging in with Google... Restarting Gemini CLI to continue.
+          Logging in with Google... Restarting Imperio Pro to continue.
         </Text>
       </Box>
     );
@@ -275,12 +275,14 @@ export function AuthDialog({
         </Box>
         <Box marginTop={1}>
           <Text color={theme.text.primary}>
-            Terms of Services and Privacy Notice for Gemini CLI
+            Terms of Services and Privacy Notice for Imperio Pro
           </Text>
         </Box>
         <Box marginTop={1}>
           <Text color={theme.text.link}>
-            {'https://geminicli.com/docs/resources/tos-privacy/'}
+            {
+              'https://imperio-pro.github.io/imperio-pro/docs/resources/tos-privacy/'
+            }
           </Text>
         </Box>
       </Box>

@@ -203,7 +203,7 @@ jobs:
           working-directory: './release'
 
   build-mac:
-    if: "github.repository == 'google-gemini/gemini-cli'"
+    if: "github.repository == 'imperio-pro/imperio-pro'"
     uses: './.github/workflows/build-unsigned-mac-binaries.yml'
     with:
       ref: '${{ github.event.inputs.ref }}'
@@ -253,9 +253,9 @@ jobs:
           release-version: '${{ needs.calculate-versions.outputs.PREVIEW_VERSION }}'
           release-tag: 'v${{ needs.calculate-versions.outputs.PREVIEW_VERSION }}'
           npm-tag: 'preview'
-          wombat-token-core: '${{ secrets.WOMBAT_TOKEN_CORE }}'
-          wombat-token-cli: '${{ secrets.WOMBAT_TOKEN_CLI }}'
-          wombat-token-a2a-server: '${{ secrets.WOMBAT_TOKEN_A2A_SERVER }}'
+          npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
+          npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
+          npm-token-a2a-server: '${{ secrets.NPM_TOKEN_A2A_SERVER }}'
           github-token: '${{ secrets.GITHUB_TOKEN }}'
           github-release-token: '${{ secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'
           dry-run: '${{ github.event.inputs.dry_run }}'
@@ -263,12 +263,12 @@ jobs:
           working-directory: './release'
           gemini_api_key: '${{ secrets.GEMINI_API_KEY }}'
           force-skip-tests: '${{ github.event.inputs.force_skip_tests }}'
-          npm-registry-publish-url: '${{ vars.NPM_REGISTRY_PUBLISH_URL }}'
-          npm-registry-url: '${{ vars.NPM_REGISTRY_URL }}'
-          npm-registry-scope: '${{ vars.NPM_REGISTRY_SCOPE }}'
-          cli-package-name: '${{ vars.CLI_PACKAGE_NAME }}'
-          core-package-name: '${{ vars.CORE_PACKAGE_NAME }}'
-          a2a-package-name: '${{ vars.A2A_PACKAGE_NAME }}'
+          npm-registry-publish-url: "${{ vars.NPM_REGISTRY_PUBLISH_URL || 'https://registry.npmjs.org/' }}"
+          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
+          npm-registry-scope: "${{ vars.NPM_REGISTRY_SCOPE || '@imperio-pro' }}"
+          cli-package-name: "${{ vars.CLI_PACKAGE_NAME || '@imperio-pro/imperio-pro' }}"
+          core-package-name: "${{ vars.CORE_PACKAGE_NAME || '@imperio-pro/imperio-pro-core' }}"
+          a2a-package-name: "${{ vars.A2A_PACKAGE_NAME || '@imperio-pro/imperio-pro-a2a-server' }}"
 
       - name: 'Create Issue on Failure'
         if: '${{ failure() && github.event.inputs.dry_run == false }}'
@@ -327,9 +327,9 @@ jobs:
           release-version: '${{ needs.calculate-versions.outputs.STABLE_VERSION }}'
           release-tag: 'v${{ needs.calculate-versions.outputs.STABLE_VERSION }}'
           npm-tag: 'latest'
-          wombat-token-core: '${{ secrets.WOMBAT_TOKEN_CORE }}'
-          wombat-token-cli: '${{ secrets.WOMBAT_TOKEN_CLI }}'
-          wombat-token-a2a-server: '${{ secrets.WOMBAT_TOKEN_A2A_SERVER }}'
+          npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
+          npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
+          npm-token-a2a-server: '${{ secrets.NPM_TOKEN_A2A_SERVER }}'
           github-token: '${{ secrets.GITHUB_TOKEN }}'
           github-release-token: '${{ secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'
           dry-run: '${{ github.event.inputs.dry_run }}'
@@ -337,12 +337,12 @@ jobs:
           working-directory: './release'
           gemini_api_key: '${{ secrets.GEMINI_API_KEY }}'
           force-skip-tests: '${{ github.event.inputs.force_skip_tests }}'
-          npm-registry-publish-url: '${{ vars.NPM_REGISTRY_PUBLISH_URL }}'
-          npm-registry-url: '${{ vars.NPM_REGISTRY_URL }}'
-          npm-registry-scope: '${{ vars.NPM_REGISTRY_SCOPE }}'
-          cli-package-name: '${{ vars.CLI_PACKAGE_NAME }}'
-          core-package-name: '${{ vars.CORE_PACKAGE_NAME }}'
-          a2a-package-name: '${{ vars.A2A_PACKAGE_NAME }}'
+          npm-registry-publish-url: "${{ vars.NPM_REGISTRY_PUBLISH_URL || 'https://registry.npmjs.org/' }}"
+          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
+          npm-registry-scope: "${{ vars.NPM_REGISTRY_SCOPE || '@imperio-pro' }}"
+          cli-package-name: "${{ vars.CLI_PACKAGE_NAME || '@imperio-pro/imperio-pro' }}"
+          core-package-name: "${{ vars.CORE_PACKAGE_NAME || '@imperio-pro/imperio-pro-core' }}"
+          a2a-package-name: "${{ vars.A2A_PACKAGE_NAME || '@imperio-pro/imperio-pro-a2a-server' }}"
 
       - name: 'Create Issue on Failure'
         if: '${{ failure() && github.event.inputs.dry_run == false }}'
@@ -383,8 +383,8 @@ jobs:
 
       - name: 'Configure Git User'
         run: |-
-          git config user.name "gemini-cli-robot"
-          git config user.email "gemini-cli-robot@google.com"
+          git config user.name "imperio-pro-robot"
+          git config user.email "imperio-pro-robot@google.com"
 
       - name: 'Create and switch to a new branch'
         id: 'release_branch'

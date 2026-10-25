@@ -16,7 +16,7 @@ import {
 import {
   getCompatibilityWarnings,
   WarningPriority,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
 // Mock os.homedir to control the home directory in tests
 vi.mock('node:os', async (importOriginal) => {
@@ -27,9 +27,9 @@ vi.mock('node:os', async (importOriginal) => {
   };
 });
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     getCompatibilityWarnings: vi.fn().mockReturnValue([]),
@@ -76,7 +76,7 @@ describe('getUserStartupWarnings', () => {
         expect.objectContaining({
           id: 'home-directory',
           message: expect.stringContaining(
-            'Warning you are running Gemini CLI in your home directory',
+            'Warning you are running Imperio Pro in your home directory',
           ),
           priority: WarningPriority.Low,
         }),
@@ -130,7 +130,7 @@ describe('getUserStartupWarnings', () => {
         expect.objectContaining({
           id: 'home-directory',
           message: expect.stringContaining(
-            'Warning you are running Gemini CLI in your home directory',
+            'Warning you are running Imperio Pro in your home directory',
           ),
           priority: WarningPriority.Low,
         }),
@@ -195,12 +195,12 @@ describe('getUserStartupWarnings', () => {
   describe('folder trust check', () => {
     it('should throw FatalUntrustedWorkspaceError when untrusted in headless mode', async () => {
       const { isHeadlessMode, FatalUntrustedWorkspaceError } = await import(
-        '@google/gemini-cli-core'
+        '@imperio-pro/imperio-pro-core'
       );
       vi.mocked(isFolderTrustEnabled).mockReturnValue(true);
       vi.mocked(isWorkspaceTrusted).mockImplementation(() => {
         throw new FatalUntrustedWorkspaceError(
-          'Gemini CLI is not running in a trusted directory',
+          'Imperio Pro is not running in a trusted directory',
         );
       });
       vi.mocked(isHeadlessMode).mockReturnValue(true);
@@ -211,7 +211,7 @@ describe('getUserStartupWarnings', () => {
     });
 
     it('should not return a warning when trusted in headless mode', async () => {
-      const { isHeadlessMode } = await import('@google/gemini-cli-core');
+      const { isHeadlessMode } = await import('@imperio-pro/imperio-pro-core');
       vi.mocked(isFolderTrustEnabled).mockReturnValue(true);
       vi.mocked(isWorkspaceTrusted).mockReturnValue({
         isTrusted: true,
@@ -224,7 +224,7 @@ describe('getUserStartupWarnings', () => {
     });
 
     it('should not return a warning when untrusted in interactive mode', async () => {
-      const { isHeadlessMode } = await import('@google/gemini-cli-core');
+      const { isHeadlessMode } = await import('@imperio-pro/imperio-pro-core');
       vi.mocked(isFolderTrustEnabled).mockReturnValue(true);
       vi.mocked(isWorkspaceTrusted).mockReturnValue({
         isTrusted: false,

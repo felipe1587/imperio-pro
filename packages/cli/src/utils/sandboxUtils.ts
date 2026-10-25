@@ -14,11 +14,11 @@ import {
   GEMINI_DIR,
   homedir,
   resolveToRealPath,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
-export const LOCAL_DEV_SANDBOX_IMAGE_NAME = 'gemini-cli-sandbox';
-export const SANDBOX_NETWORK_NAME = 'gemini-cli-sandbox';
-export const SANDBOX_PROXY_NAME = 'gemini-cli-sandbox-proxy';
+export const LOCAL_DEV_SANDBOX_IMAGE_NAME = 'imperio-pro-sandbox';
+export const SANDBOX_NETWORK_NAME = 'imperio-pro-sandbox';
+export const SANDBOX_PROXY_NAME = 'imperio-pro-sandbox-proxy';
 export const BUILTIN_SEATBELT_PROFILES = [
   'permissive-open',
   'permissive-closed',

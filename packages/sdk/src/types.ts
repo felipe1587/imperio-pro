@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Content } from '@google/gemini-cli-core';
+import type { Content } from '@imperio-pro/imperio-pro-core';
 import type { Tool } from './tool.js';
 import type { SkillReference } from './skills.js';
-import type { GeminiCliAgent } from './agent.js';
-import type { GeminiCliSession } from './session.js';
+import type { ImperioProAgent } from './agent.js';
+import type { ImperioProSession } from './session.js';
 
 /**
- * System instructions for a Gemini CLI agent.
+ * System instructions for a Imperio Pro agent.
  *
  * Can be either a static string or a function that receives the current
  * session context and returns a string (or a promise of one), allowing
@@ -26,9 +26,9 @@ export type SystemInstructions =
   | ((context: SessionContext) => string | Promise<string>);
 
 /**
- * Configuration options for creating a {@link GeminiCliAgent}.
+ * Configuration options for creating a {@link ImperioProAgent}.
  */
-export interface GeminiCliAgentOptions {
+export interface ImperioProAgentOptions {
   /**
    * System instructions that define the agent's behavior.
    * Can be a static string or a dynamic function that receives session context.
@@ -232,10 +232,13 @@ export interface SessionContext {
   /**
    * The parent agent that owns this session.
    */
-  agent: GeminiCliAgent;
+  agent: ImperioProAgent;
 
   /**
    * The current session instance.
    */
-  session: GeminiCliSession;
+  session: ImperioProSession;
 }
+
+/** @deprecated Use ImperioProAgentOptions. */
+export type GeminiCliAgentOptions = ImperioProAgentOptions;

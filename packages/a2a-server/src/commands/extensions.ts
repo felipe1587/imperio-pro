@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { listExtensions } from '@google/gemini-cli-core';
+import { listExtensions } from '@imperio-pro/imperio-pro-core';
 import type {
   Command,
   CommandContext,

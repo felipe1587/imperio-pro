@@ -1,7 +1,7 @@
 # Web fetch tool (`web_fetch`)
 
-The `web_fetch` tool allows the Gemini agent to retrieve and process content
-from specific URLs provided in your prompt.
+The `web_fetch` tool allows the Imperio Pro agent to retrieve and process
+content from specific URLs provided in your prompt.
 
 ## Technical reference
 

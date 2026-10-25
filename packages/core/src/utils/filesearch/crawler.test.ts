@@ -9,7 +9,10 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as cache from './crawlCache.js';
 import { crawl } from './crawler.js';
-import { createTmpDir, cleanupTmpDir } from '@google/gemini-cli-test-utils';
+import {
+  createTmpDir,
+  cleanupTmpDir,
+} from '@imperio-pro/imperio-pro-test-utils';
 import { loadIgnoreRules, type Ignore } from './ignore.js';
 import { GEMINI_IGNORE_FILE_NAME } from '../../config/constants.js';
 import { FileDiscoveryService } from '../../services/fileDiscoveryService.js';
@@ -60,7 +63,7 @@ describe('crawler', () => {
       '.gitignore': 'dist/',
       [GEMINI_IGNORE_FILE_NAME]: 'build/',
       dist: ['ignored-by-git.js'],
-      build: ['ignored-by-gemini.js'],
+      build: ['ignored-by-imperio.js'],
       src: ['not-ignored.js'],
     });
 

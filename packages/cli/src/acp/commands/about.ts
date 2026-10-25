@@ -8,7 +8,7 @@ import {
   IdeClient,
   UserAccountManager,
   getVersion,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import type {
   Command,
   CommandContext,
@@ -60,7 +60,7 @@ export class AboutCommand implements Command {
 
     return {
       name: this.name,
-      data: `Gemini CLI Info:\n${info}`,
+      data: `Imperio Pro Info:\n${info}`,
     };
   }
 }

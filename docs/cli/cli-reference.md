@@ -1,23 +1,23 @@
-# Gemini CLI cheatsheet
+# Imperio Pro cheatsheet
 
-This page provides a reference for commonly used Gemini CLI commands, options,
+This page provides a reference for commonly used Imperio Pro commands, options,
 and parameters.
 
 ## CLI commands
 
-| Command                            | Description                        | Example                                                      |
-| ---------------------------------- | ---------------------------------- | ------------------------------------------------------------ |
-| `gemini`                           | Start interactive REPL             | `gemini`                                                     |
-| `gemini -p "query"`                | Query non-interactively            | `gemini -p "summarize README.md"`                            |
-| gemini "query"                     | Query and continue interactively   | gemini "explain this project"                                |
-| `cat file \| gemini`               | Process piped content              | `cat logs.txt \| gemini`<br>`Get-Content logs.txt \| gemini` |
-| `gemini -i "query"`                | Execute and continue interactively | `gemini -i "What is the purpose of this project?"`           |
-| `gemini -r "latest"`               | Continue most recent session       | `gemini -r "latest"`                                         |
-| `gemini -r "latest" "query"`       | Continue session with a new prompt | `gemini -r "latest" "Check for type errors"`                 |
-| `gemini -r "<session-id>" "query"` | Resume session by ID               | `gemini -r "abc123" "Finish this PR"`                        |
-| `gemini update`                    | Update to latest version           | `gemini update`                                              |
-| `gemini extensions`                | Manage extensions                  | See [Extensions Management](#extensions-management)          |
-| `gemini mcp`                       | Configure MCP servers              | See [MCP Server Management](#mcp-server-management)          |
+| Command                             | Description                        | Example                                                        |
+| ----------------------------------- | ---------------------------------- | -------------------------------------------------------------- |
+| `imperio`                           | Start interactive REPL             | `imperio`                                                      |
+| `imperio -p "query"`                | Query non-interactively            | `imperio -p "summarize README.md"`                             |
+| `imperio "query"`                   | Query and continue interactively   | `imperio "explain this project"`                               |
+| `cat file \| imperio`               | Process piped content              | `cat logs.txt \| imperio`<br>`Get-Content logs.txt \| imperio` |
+| `imperio -i "query"`                | Execute and continue interactively | `imperio -i "What is the purpose of this project?"`            |
+| `imperio -r "latest"`               | Continue most recent session       | `imperio -r "latest"`                                          |
+| `imperio -r "latest" "query"`       | Continue session with a new prompt | `imperio -r "latest" "Check for type errors"`                  |
+| `imperio -r "<session-id>" "query"` | Resume session by ID               | `imperio -r "abc123" "Finish this PR"`                         |
+| `imperio update`                    | Update to latest version           | `imperio update`                                               |
+| `imperio extensions`                | Manage extensions                  | See [Extensions Management](#extensions-management)            |
+| `imperio mcp`                       | Configure MCP servers              | See [MCP Server Management](#mcp-server-management)            |
 
 ### Positional arguments
 
@@ -87,48 +87,48 @@ These are convenient shortcuts that map to specific models:
 
 ## Extensions management
 
-| Command                                            | Description                                  | Example                                                                        |
-| -------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| `gemini extensions install <source>`               | Install extension from Git URL or local path | `gemini extensions install https://github.com/user/my-extension`               |
-| `gemini extensions install <source> --ref <ref>`   | Install from specific branch/tag/commit      | `gemini extensions install https://github.com/user/my-extension --ref develop` |
-| `gemini extensions install <source> --auto-update` | Install with auto-update enabled             | `gemini extensions install https://github.com/user/my-extension --auto-update` |
-| `gemini extensions uninstall <name>`               | Uninstall one or more extensions             | `gemini extensions uninstall my-extension`                                     |
-| `gemini extensions list`                           | List all installed extensions                | `gemini extensions list`                                                       |
-| `gemini extensions update <name>`                  | Update a specific extension                  | `gemini extensions update my-extension`                                        |
-| `gemini extensions update --all`                   | Update all extensions                        | `gemini extensions update --all`                                               |
-| `gemini extensions enable <name>`                  | Enable an extension                          | `gemini extensions enable my-extension`                                        |
-| `gemini extensions disable <name>`                 | Disable an extension                         | `gemini extensions disable my-extension`                                       |
-| `gemini extensions link <path>`                    | Link local extension for development         | `gemini extensions link /path/to/extension`                                    |
-| `gemini extensions new <path>`                     | Create new extension from template           | `gemini extensions new ./my-extension`                                         |
-| `gemini extensions validate <path>`                | Validate extension structure                 | `gemini extensions validate ./my-extension`                                    |
+| Command                                             | Description                                  | Example                                                                         |
+| --------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| `imperio extensions install <source>`               | Install extension from Git URL or local path | `imperio extensions install https://github.com/user/my-extension`               |
+| `imperio extensions install <source> --ref <ref>`   | Install from specific branch/tag/commit      | `imperio extensions install https://github.com/user/my-extension --ref develop` |
+| `imperio extensions install <source> --auto-update` | Install with auto-update enabled             | `imperio extensions install https://github.com/user/my-extension --auto-update` |
+| `imperio extensions uninstall <name>`               | Uninstall one or more extensions             | `imperio extensions uninstall my-extension`                                     |
+| `imperio extensions list`                           | List all installed extensions                | `imperio extensions list`                                                       |
+| `imperio extensions update <name>`                  | Update a specific extension                  | `imperio extensions update my-extension`                                        |
+| `imperio extensions update --all`                   | Update all extensions                        | `imperio extensions update --all`                                               |
+| `imperio extensions enable <name>`                  | Enable an extension                          | `imperio extensions enable my-extension`                                        |
+| `imperio extensions disable <name>`                 | Disable an extension                         | `imperio extensions disable my-extension`                                       |
+| `imperio extensions link <path>`                    | Link local extension for development         | `imperio extensions link /path/to/extension`                                    |
+| `imperio extensions new <path>`                     | Create new extension from template           | `imperio extensions new ./my-extension`                                         |
+| `imperio extensions validate <path>`                | Validate extension structure                 | `imperio extensions validate ./my-extension`                                    |
 
 See [Extensions Documentation](../extensions/index.md) for more details.
 
 ## MCP server management
 
-| Command                                                       | Description                     | Example                                                                                              |
-| ------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `gemini mcp add <name> <command>`                             | Add stdio-based MCP server      | `gemini mcp add github npx -y @modelcontextprotocol/server-github`                                   |
-| `gemini mcp add <name> <url> --transport http`                | Add HTTP-based MCP server       | `gemini mcp add api-server http://localhost:3000 --transport http`                                   |
-| `gemini mcp add <name> <command> --env KEY=value`             | Add with environment variables  | `gemini mcp add slack node server.js --env SLACK_TOKEN=xoxb-xxx`                                     |
-| `gemini mcp add <name> <command> --scope user`                | Add with user scope             | `gemini mcp add db node db-server.js --scope user`                                                   |
-| `gemini mcp add <name> <command> --include-tools tool1,tool2` | Add with specific tools         | `gemini mcp add github npx -y @modelcontextprotocol/server-github --include-tools list_repos,get_pr` |
-| `gemini mcp remove <name>`                                    | Remove an MCP server            | `gemini mcp remove github`                                                                           |
-| `gemini mcp list`                                             | List all configured MCP servers | `gemini mcp list`                                                                                    |
+| Command                                                        | Description                     | Example                                                                                               |
+| -------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `imperio mcp add <name> <command>`                             | Add stdio-based MCP server      | `imperio mcp add github npx -y @modelcontextprotocol/server-github`                                   |
+| `imperio mcp add <name> <url> --transport http`                | Add HTTP-based MCP server       | `imperio mcp add api-server http://localhost:3000 --transport http`                                   |
+| `imperio mcp add <name> <command> --env KEY=value`             | Add with environment variables  | `imperio mcp add slack node server.js --env SLACK_TOKEN=xoxb-xxx`                                     |
+| `imperio mcp add <name> <command> --scope user`                | Add with user scope             | `imperio mcp add db node db-server.js --scope user`                                                   |
+| `imperio mcp add <name> <command> --include-tools tool1,tool2` | Add with specific tools         | `imperio mcp add github npx -y @modelcontextprotocol/server-github --include-tools list_repos,get_pr` |
+| `imperio mcp remove <name>`                                    | Remove an MCP server            | `imperio mcp remove github`                                                                           |
+| `imperio mcp list`                                             | List all configured MCP servers | `imperio mcp list`                                                                                    |
 
 See [MCP Server Integration](../tools/mcp-server.md) for more details.
 
 ## Skills management
 
-| Command                          | Description                           | Example                                           |
-| -------------------------------- | ------------------------------------- | ------------------------------------------------- |
-| `gemini skills list`             | List all discovered agent skills      | `gemini skills list`                              |
-| `gemini skills install <source>` | Install skill from Git, path, or file | `gemini skills install https://github.com/u/repo` |
-| `gemini skills link <path>`      | Link local agent skills via symlink   | `gemini skills link /path/to/my-skills`           |
-| `gemini skills uninstall <name>` | Uninstall an agent skill              | `gemini skills uninstall my-skill`                |
-| `gemini skills enable <name>`    | Enable an agent skill                 | `gemini skills enable my-skill`                   |
-| `gemini skills disable <name>`   | Disable an agent skill                | `gemini skills disable my-skill`                  |
-| `gemini skills enable --all`     | Enable all skills                     | `gemini skills enable --all`                      |
-| `gemini skills disable --all`    | Disable all skills                    | `gemini skills disable --all`                     |
+| Command                           | Description                           | Example                                            |
+| --------------------------------- | ------------------------------------- | -------------------------------------------------- |
+| `imperio skills list`             | List all discovered agent skills      | `imperio skills list`                              |
+| `imperio skills install <source>` | Install skill from Git, path, or file | `imperio skills install https://github.com/u/repo` |
+| `imperio skills link <path>`      | Link local agent skills via symlink   | `imperio skills link /path/to/my-skills`           |
+| `imperio skills uninstall <name>` | Uninstall an agent skill              | `imperio skills uninstall my-skill`                |
+| `imperio skills enable <name>`    | Enable an agent skill                 | `imperio skills enable my-skill`                   |
+| `imperio skills disable <name>`   | Disable an agent skill                | `imperio skills disable my-skill`                  |
+| `imperio skills enable --all`     | Enable all skills                     | `imperio skills enable --all`                      |
+| `imperio skills disable --all`    | Disable all skills                    | `imperio skills disable --all`                     |
 
 See [Agent Skills Documentation](./skills.md) for more details.

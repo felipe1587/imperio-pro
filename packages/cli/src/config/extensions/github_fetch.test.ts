@@ -12,14 +12,14 @@ import {
   getErrorMessage,
   PrivateIpError,
   validateUrlDestination,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import { fetchJson, getGitHubToken } from './github_fetch.js';
 import type { ClientRequest, IncomingMessage } from 'node:http';
 
 vi.mock('node:https');
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     validateUrlDestination: vi.fn(),
@@ -393,7 +393,7 @@ describe('fetchJson', () => {
     it('should include Authorization header if token is present for github.com domains', async () => {
       getMock.mockImplementationOnce((_url, options, callback) => {
         expect(options.headers).toEqual({
-          'User-Agent': 'gemini-cli',
+          'User-Agent': 'imperio-pro',
           Authorization: 'token my-secret-token',
         });
         const res = new EventEmitter() as IncomingMessage;
@@ -411,7 +411,7 @@ describe('fetchJson', () => {
     it('should strip Authorization header when redirecting to a non-GitHub domain', async () => {
       getMock.mockImplementationOnce((_url, options, callback) => {
         expect(options.headers).toEqual({
-          'User-Agent': 'gemini-cli',
+          'User-Agent': 'imperio-pro',
           Authorization: 'token my-secret-token',
         });
         const res = new EventEmitter() as IncomingMessage;
@@ -427,7 +427,7 @@ describe('fetchJson', () => {
 
       getMock.mockImplementationOnce((_url, options, callback) => {
         expect(options.headers).toEqual({
-          'User-Agent': 'gemini-cli',
+          'User-Agent': 'imperio-pro',
         });
         const res = new EventEmitter() as IncomingMessage;
         res.statusCode = 200;
@@ -457,7 +457,7 @@ describe('fetchJson', () => {
     it('should not include Authorization header if token is not present', async () => {
       getMock.mockImplementationOnce((_url, options, callback) => {
         expect(options.headers).toEqual({
-          'User-Agent': 'gemini-cli',
+          'User-Agent': 'imperio-pro',
         });
         const res = new EventEmitter() as IncomingMessage;
         res.statusCode = 200;

@@ -1,11 +1,11 @@
 # Local development guide
 
 This guide provides instructions for setting up and using local development
-features for Gemini CLI.
+features for Imperio Pro.
 
 ## Tracing
 
-Gemini CLI uses OpenTelemetry (OTel) to record traces that help you debug agent
+Imperio Pro uses OpenTelemetry (OTel) to record traces that help you debug agent
 behavior. Traces instrument key events like model calls, tool scheduler
 operations, and tool calls.
 
@@ -31,12 +31,12 @@ Genkit provides a web-based UI for viewing traces and other telemetry data.
     The script will output the URL for the Genkit Developer UI. For example:
     `Genkit Developer UI: http://localhost:4000`
 
-2.  **Run Gemini CLI:**
+2.  **Run Imperio Pro:**
 
-    In a separate terminal, run your Gemini CLI command:
+    In a separate terminal, run your Imperio Pro command:
 
     ```bash
-    gemini
+    imperio
     ```
 
 3.  **View the traces:**
@@ -62,12 +62,12 @@ You can view traces in the Jaeger UI for local development.
 
     - **Collector logs:** `~/.gemini/tmp/<projectHash>/otel/collector.log`
 
-2.  **Run Gemini CLI:**
+2.  **Run Imperio Pro:**
 
-    In a separate terminal, run your Gemini CLI command:
+    In a separate terminal, run your Imperio Pro command:
 
     ```bash
-    gemini
+    imperio
     ```
 
 3.  **View the traces:**
@@ -112,12 +112,12 @@ Trace for custom processing or routing.
 
     - **Collector logs:** `~/.gemini/tmp/<projectHash>/otel/collector-gcp.log`
 
-3.  **Run Gemini CLI:**
+3.  **Run Imperio Pro:**
 
-    In a separate terminal, run your Gemini CLI command:
+    In a separate terminal, run your Imperio Pro command:
 
     ```bash
-    gemini
+    imperio
     ```
 
 4.  **View logs, metrics, and traces:**
@@ -139,14 +139,14 @@ Adding traces helps you debug and understand the flow of execution. Use the
 Here is a basic example:
 
 ```typescript
-import { runInDevTraceSpan } from '@google/gemini-cli-core';
-import { GeminiCliOperation } from '@google/gemini-cli-core/lib/telemetry/constants.js';
+import { runInDevTraceSpan } from '@imperio-pro/imperio-pro-core';
+import { GeminiCliOperation } from '@imperio-pro/imperio-pro-core/lib/telemetry/constants.js';
 
 await runInDevTraceSpan(
   {
     operation: GeminiCliOperation.ToolCall,
     attributes: {
-      [GEN_AI_AGENT_NAME]: 'gemini-cli',
+      [GEN_AI_AGENT_NAME]: 'imperio-pro',
     },
   },
   async ({ metadata }) => {

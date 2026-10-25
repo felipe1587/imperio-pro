@@ -1,0 +1,17 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'Build Imperio Pro Cloud Build builder'
+    args:
+      - 'build'
+      - '-f'
+      - '.gcp/Dockerfile.imperio-pro-code-builder'
+      - '-t'
+      - 'us-west1-docker.pkg.dev/$PROJECT_ID/imperio-pro/imperio-pro-code-builder:node20-docker26.1.3'
+      - '.'
+
+images:
+  - 'us-west1-docker.pkg.dev/$PROJECT_ID/imperio-pro/imperio-pro-code-builder:node20-docker26.1.3'
+
+options:
+  defaultLogsBucketBehavior: 'REGIONAL_USER_OWNED_BUCKET'
+  dynamicSubstitutions: true

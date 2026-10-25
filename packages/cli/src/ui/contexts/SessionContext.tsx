@@ -18,8 +18,8 @@ import type {
   ModelMetrics,
   RoleMetrics,
   ToolCallStats,
-} from '@google/gemini-cli-core';
-import { uiTelemetryService } from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
+import { uiTelemetryService } from '@imperio-pro/imperio-pro-core';
 
 export enum ToolCallDecision {
   ACCEPT = 'accept',

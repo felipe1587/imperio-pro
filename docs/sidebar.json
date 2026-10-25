@@ -14,13 +14,13 @@
           },
           { "label": "CLI cheatsheet", "slug": "docs/cli/cli-reference" },
           {
-            "label": "Gemini 3 on Gemini CLI",
+            "label": "Gemini 3 on Imperio Pro",
             "slug": "docs/get-started/gemini-3"
           }
         ]
       },
       {
-        "label": "Use Gemini CLI",
+        "label": "Use Imperio Pro",
         "items": [
           {
             "label": "File management",
@@ -195,7 +195,7 @@
           },
           {
             "label": "Ignore files (.geminiignore)",
-            "slug": "docs/cli/gemini-ignore"
+            "slug": "docs/cli/imperio-ignore"
           },
           {
             "label": "Model configuration",
@@ -203,7 +203,7 @@
           },
           {
             "label": "Project context (GEMINI.md)",
-            "slug": "docs/cli/gemini-md"
+            "slug": "docs/cli/imperio-context"
           },
           { "label": "Settings", "slug": "docs/cli/settings" },
           {

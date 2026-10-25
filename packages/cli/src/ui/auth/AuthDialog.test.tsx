@@ -16,7 +16,11 @@ import {
   type Mock,
 } from 'vitest';
 import { AuthDialog } from './AuthDialog.js';
-import { AuthType, type Config, debugLogger } from '@google/gemini-cli-core';
+import {
+  AuthType,
+  type Config,
+  debugLogger,
+} from '@imperio-pro/imperio-pro-core';
 import { SettingScope, type LoadedSettings } from '../../config/settings.js';
 import { AuthState } from '../types.js';
 import { RadioButtonSelect } from '../components/shared/RadioButtonSelect.js';
@@ -27,9 +31,9 @@ import { Text } from 'ink';
 import { RELAUNCH_EXIT_CODE } from '../../utils/processUtils.js';
 
 // Mocks
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     clearCachedCredentialFile: vi.fn(),
@@ -360,7 +364,7 @@ describe('AuthDialog', () => {
       await handleAuthSelect(AuthType.LOGIN_WITH_GOOGLE);
 
       const { clearCachedCredentialFile } = await import(
-        '@google/gemini-cli-core'
+        '@imperio-pro/imperio-pro-core'
       );
       expect(clearCachedCredentialFile).toHaveBeenCalled();
       unmount();
@@ -377,7 +381,7 @@ describe('AuthDialog', () => {
       await handleAuthSelect(AuthType.LOGIN_WITH_GOOGLE);
 
       const { clearCachedCredentialFile } = await import(
-        '@google/gemini-cli-core'
+        '@imperio-pro/imperio-pro-core'
       );
       expect(clearCachedCredentialFile).toHaveBeenCalled();
       unmount();
@@ -394,7 +398,7 @@ describe('AuthDialog', () => {
       await handleAuthSelect(AuthType.USE_VERTEX_AI);
 
       const { clearCachedCredentialFile } = await import(
-        '@google/gemini-cli-core'
+        '@imperio-pro/imperio-pro-core'
       );
       expect(clearCachedCredentialFile).not.toHaveBeenCalled();
       unmount();
@@ -406,7 +410,7 @@ describe('AuthDialog', () => {
         AuthType.LOGIN_WITH_GOOGLE;
 
       const { clearCachedCredentialFile } = await import(
-        '@google/gemini-cli-core'
+        '@imperio-pro/imperio-pro-core'
       );
       const testError = new Error('Disk I/O failure');
       vi.mocked(clearCachedCredentialFile).mockRejectedValueOnce(testError);
@@ -440,7 +444,7 @@ describe('AuthDialog', () => {
         AuthType.LOGIN_WITH_GOOGLE;
 
       const { clearCachedCredentialFile } = await import(
-        '@google/gemini-cli-core'
+        '@imperio-pro/imperio-pro-core'
       );
       const testError = new Error('Disk I/O failure');
       vi.mocked(clearCachedCredentialFile).mockRejectedValueOnce(testError);

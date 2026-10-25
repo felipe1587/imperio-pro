@@ -289,7 +289,7 @@ describe('isDirectorySecure', () => {
       stderr: '',
     });
 
-    const result = await isDirectorySecure('C:\\ProgramData\\gemini-cli');
+    const result = await isDirectorySecure('C:\\ProgramData\\imperio-pro');
 
     expect(result.secure).toBe(false);
     expect(result.reason).toContain(
@@ -522,11 +522,11 @@ describe('isPathSecureSync', () => {
     } as unknown as Stats);
 
     // First call: check as directory (passes)
-    const dirResult = isPathSecureSync('/etc/gemini-cli', 'directory');
+    const dirResult = isPathSecureSync('/etc/imperio-pro', 'directory');
     expect(dirResult.secure).toBe(true);
 
     // Second call: check same path as file (must fail, should not return cached dir result)
-    const fileResult = isPathSecureSync('/etc/gemini-cli', 'file');
+    const fileResult = isPathSecureSync('/etc/imperio-pro', 'file');
     expect(fileResult.secure).toBe(false);
     expect(fileResult.reason).toBe('Not a file');
   });
@@ -537,7 +537,7 @@ describe('isPathSecureSync', () => {
       isDirectory: () => false,
       isFile: () => true,
     } as unknown as Stats);
-    const testPath = 'C:\\ProgramData\\gemini-cli\\settings.json';
+    const testPath = 'C:\\ProgramData\\imperio-pro\\settings.json';
     const normalized = path.win32.resolve(testPath);
     vi.mocked(spawnSync).mockReturnValue({
       stdout: `PATH:${normalized}\n`,
@@ -569,7 +569,7 @@ describe('isPathSecureSync', () => {
     });
 
     const result = isPathSecureSync(
-      'C:\\ProgramData\\gemini-cli\\settings.json',
+      'C:\\ProgramData\\imperio-pro\\settings.json',
       'file',
     );
     expect(result.secure).toBe(false);
@@ -594,7 +594,7 @@ describe('isPathSecureSync', () => {
     });
 
     const result = isPathSecureSync(
-      'C:\\ProgramData\\gemini-cli\\system-defaults.json',
+      'C:\\ProgramData\\imperio-pro\\system-defaults.json',
       'file',
     );
     expect(result.secure).toBe(false);
@@ -619,7 +619,7 @@ describe('isPathSecureSync', () => {
     });
 
     const result = isPathSecureSync(
-      'C:\\ProgramData\\gemini-cli\\system-defaults.json',
+      'C:\\ProgramData\\imperio-pro\\system-defaults.json',
       'file',
     );
     expect(result.secure).toBe(false);
@@ -644,7 +644,7 @@ describe('isPathSecureSync', () => {
     });
 
     const result = isPathSecureSync(
-      'C:\\ProgramData\\gemini-cli\\system-defaults.json',
+      'C:\\ProgramData\\imperio-pro\\system-defaults.json',
       'file',
     );
     expect(result.secure).toBe(false);
@@ -672,7 +672,7 @@ describe('isPathSecureSync', () => {
     });
 
     const result = isPathSecureSync(
-      'C:\\ProgramData\\gemini-cli\\system-defaults.json',
+      'C:\\ProgramData\\imperio-pro\\system-defaults.json',
       'file',
     );
     expect(result.secure).toBe(false);
@@ -694,7 +694,7 @@ describe('isPathSecureSync', () => {
     } as unknown as Stats);
 
     const result = isPathSecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
       'file',
     );
     expect(result.secure).toBe(false);
@@ -715,7 +715,7 @@ describe('isPathSecureSync', () => {
     } as unknown as Stats);
 
     const result = isPathSecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
       'file',
     );
     expect(result.secure).toBe(false);
@@ -740,7 +740,7 @@ describe('isPathSecureSync', () => {
     } as unknown as Stats);
 
     const result = isPathSecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
       'file',
     );
     expect(result.secure).toBe(true);
@@ -763,12 +763,12 @@ describe('isPathSecureSync', () => {
     } as unknown as Stats);
 
     const result = isPathSecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
       'file',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain(
-      "Symlink '/etc/gemini-cli/system-defaults.json' is not owned by root (uid 0)",
+      "Symlink '/etc/imperio-pro/system-defaults.json' is not owned by root (uid 0)",
     );
   });
 });
@@ -783,7 +783,7 @@ describe('isFileAndDirectorySecureSync', () => {
     vi.mocked(fsSync.existsSync).mockReturnValue(false);
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(true);
   });
@@ -794,7 +794,7 @@ describe('isFileAndDirectorySecureSync', () => {
     });
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain(
@@ -810,7 +810,7 @@ describe('isFileAndDirectorySecureSync', () => {
     } as unknown as Stats);
     // Parent dir: uid 1000 (insecure)
     vi.mocked(fsSync.statSync).mockImplementation((p) => {
-      if (String(p).endsWith('gemini-cli')) {
+      if (String(p).endsWith('imperio-pro')) {
         return {
           isDirectory: () => true,
           isFile: () => false,
@@ -835,11 +835,11 @@ describe('isFileAndDirectorySecureSync', () => {
     });
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain(
-      "Parent directory '/etc/gemini-cli' is insecure",
+      "Parent directory '/etc/imperio-pro' is insecure",
     );
   });
 
@@ -877,7 +877,7 @@ describe('isFileAndDirectorySecureSync', () => {
     });
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain("Parent directory '/etc' is insecure");
@@ -908,7 +908,7 @@ describe('isFileAndDirectorySecureSync', () => {
     } as unknown as Stats);
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain('File is insecure');
@@ -939,7 +939,7 @@ describe('isFileAndDirectorySecureSync', () => {
     } as unknown as Stats);
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(true);
   });
@@ -991,7 +991,7 @@ describe('isFileAndDirectorySecureSync', () => {
     });
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain(
@@ -1046,7 +1046,7 @@ describe('isFileAndDirectorySecureSync', () => {
     });
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain(
@@ -1101,7 +1101,7 @@ describe('isFileAndDirectorySecureSync', () => {
     });
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/gemini-cli/system-defaults.json',
+      '/etc/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain('Resolved target file is insecure');
@@ -1132,7 +1132,7 @@ describe('isFileAndDirectorySecureSync', () => {
     });
 
     const result = isFileAndDirectorySecureSync(
-      '/etc/symlink-dir/gemini-cli/system-defaults.json',
+      '/etc/symlink-dir/imperio-pro/system-defaults.json',
     );
     expect(result.secure).toBe(false);
     expect(result.reason).toContain(
@@ -1160,7 +1160,7 @@ describe('isFileAndDirectorySecureSync', () => {
       } as unknown as Stats;
     });
 
-    const testFilePath = 'C:\\ProgramData\\gemini-cli\\settings.json';
+    const testFilePath = 'C:\\ProgramData\\imperio-pro\\settings.json';
     const normalizedFile = path.win32.resolve(testFilePath);
     const parentDir = path.win32.dirname(normalizedFile);
     const grandparentDir = path.win32.dirname(parentDir);
@@ -1205,7 +1205,7 @@ describe('isFileAndDirectorySecureSync', () => {
       } as unknown as Stats;
     });
 
-    const testFilePath = 'C:\\ProgramData\\gemini-cli\\settings.json';
+    const testFilePath = 'C:\\ProgramData\\imperio-pro\\settings.json';
     const normalizedFile = path.win32.resolve(testFilePath);
     const parentDir = path.win32.dirname(normalizedFile);
 
@@ -1255,8 +1255,8 @@ describe('isFileAndDirectorySecureSync', () => {
       } as unknown as Stats;
     });
 
-    const testFilePath = 'C:\\ProgramData\\gemini-cli\\settings.json';
-    const lowercaseFile = 'c:\\ProgramData\\gemini-cli\\settings.json';
+    const testFilePath = 'C:\\ProgramData\\imperio-pro\\settings.json';
+    const lowercaseFile = 'c:\\ProgramData\\imperio-pro\\settings.json';
     const normalizedFile = path.win32.resolve(testFilePath);
     const parentDir = path.win32.dirname(normalizedFile);
     const grandparentDir = path.win32.dirname(parentDir);
@@ -1310,7 +1310,7 @@ describe('isFileAndDirectorySecureSync', () => {
       } as unknown as Stats;
     });
 
-    const testFilePath = 'C:\\ProgramData\\gemini-cli\\settings.json';
+    const testFilePath = 'C:\\ProgramData\\imperio-pro\\settings.json';
     const normalizedFile = path.win32.resolve(testFilePath);
     const parentDir = path.win32.dirname(normalizedFile);
     const grandparentDir = path.win32.dirname(parentDir);
@@ -1347,9 +1347,9 @@ describe('isFileAndDirectorySecureSync', () => {
   it('strips Windows extended path prefix \\\\?\\ when resolving paths and canonicalising', () => {
     vi.spyOn(os, 'platform').mockReturnValue('win32');
     vi.mocked(fsSync.existsSync).mockReturnValue(true);
-    // Realpath returns \\?\C:\ProgramData\gemini-cli\settings.json
+    // Realpath returns \\?\C:\ProgramData\imperio-pro\settings.json
     vi.mocked(fsSync.realpathSync).mockReturnValue(
-      '\\\\?\\C:\\ProgramData\\gemini-cli\\settings.json',
+      '\\\\?\\C:\\ProgramData\\imperio-pro\\settings.json',
     );
     vi.mocked(fsSync.lstatSync).mockReturnValue({
       isSymbolicLink: () => false,
@@ -1367,7 +1367,7 @@ describe('isFileAndDirectorySecureSync', () => {
       } as unknown as Stats;
     });
 
-    const testFilePath = 'C:\\ProgramData\\gemini-cli\\settings.json';
+    const testFilePath = 'C:\\ProgramData\\imperio-pro\\settings.json';
     const normalizedFile = path.win32.resolve(testFilePath).toLowerCase();
     const parentDir = path.win32.dirname(normalizedFile);
     const grandparentDir = path.win32.dirname(parentDir);
@@ -1423,7 +1423,7 @@ describe('isFileAndDirectorySecureSync', () => {
       } as unknown as Stats;
     });
 
-    const testFilePath = 'C:\\ProgramData\\gemini-cli\\settings.json';
+    const testFilePath = 'C:\\ProgramData\\imperio-pro\\settings.json';
     const normalizedFile = path.win32.resolve(testFilePath);
     const parentDir = path.win32.dirname(normalizedFile);
     const grandparentDir = path.win32.dirname(parentDir);
@@ -1446,7 +1446,7 @@ describe('isFileAndDirectorySecureSync', () => {
       (spawnCall[1] as string[])?.[5] ?? '',
       'base64',
     ).toString('utf16le');
-    // Ancestors C:\ProgramData\gemini-cli and C:\ProgramData must be included
+    // Ancestors C:\ProgramData\imperio-pro and C:\ProgramData must be included
     expect(scriptArg).toContain(`'${parentDir.toLowerCase()}'`);
     expect(scriptArg).toContain(`'${grandparentDir.toLowerCase()}'`);
     // Drive root C:\ must be excluded
@@ -1457,9 +1457,9 @@ describe('isFileAndDirectorySecureSync', () => {
   it('strips Windows extended UNC path prefix \\\\?\\UNC\\ and converts to standard UNC path', () => {
     vi.spyOn(os, 'platform').mockReturnValue('win32');
     vi.mocked(fsSync.existsSync).mockReturnValue(true);
-    // Realpath returns \\?\UNC\server\share\gemini-cli\settings.json
+    // Realpath returns \\?\UNC\server\share\imperio-pro\settings.json
     vi.mocked(fsSync.realpathSync).mockReturnValue(
-      '\\\\?\\UNC\\server\\share\\gemini-cli\\settings.json',
+      '\\\\?\\UNC\\server\\share\\imperio-pro\\settings.json',
     );
     vi.mocked(fsSync.lstatSync).mockReturnValue({
       isSymbolicLink: () => false,
@@ -1477,10 +1477,10 @@ describe('isFileAndDirectorySecureSync', () => {
       } as unknown as Stats;
     });
 
-    const testFilePath = '\\\\server\\share\\gemini-cli\\settings.json';
+    const testFilePath = '\\\\server\\share\\imperio-pro\\settings.json';
     const normalizedFile =
-      '\\\\server\\share\\gemini-cli\\settings.json'.toLowerCase();
-    const parentDir = '\\\\server\\share\\gemini-cli'.toLowerCase();
+      '\\\\server\\share\\imperio-pro\\settings.json'.toLowerCase();
+    const parentDir = '\\\\server\\share\\imperio-pro'.toLowerCase();
 
     // Mock spawnSync to return success for stripped paths
     vi.mocked(spawnSync).mockReturnValue({
@@ -1500,7 +1500,7 @@ describe('isFileAndDirectorySecureSync', () => {
     // Verify cache has the stripped and normalised lowercased paths (without \\?\UNC\ or UNC\)
     expect(cache.has(normalizedFile)).toBe(true);
     expect(cache.has(parentDir)).toBe(true);
-    expect(cache.has('unc\\server\\share\\gemini-cli\\settings.json')).toBe(
+    expect(cache.has('unc\\server\\share\\imperio-pro\\settings.json')).toBe(
       false,
     );
 
@@ -1519,8 +1519,8 @@ describe('isFileAndDirectorySecureSync', () => {
 describe('normalizeSecurityPath', () => {
   it('strips \\\\?\\ prefix on Windows and converts to lowercase', () => {
     vi.spyOn(os, 'platform').mockReturnValue('win32');
-    const result = normalizeSecurityPath('\\\\?\\C:\\ProgramData\\gemini-cli');
-    expect(result).toBe('c:\\programdata\\gemini-cli');
+    const result = normalizeSecurityPath('\\\\?\\C:\\ProgramData\\imperio-pro');
+    expect(result).toBe('c:\\programdata\\imperio-pro');
   });
 
   it('strips \\\\?\\UNC\\ prefix on Windows and converts to standard UNC path', () => {
@@ -1533,8 +1533,8 @@ describe('normalizeSecurityPath', () => {
 
   it('preserves POSIX paths on Linux', () => {
     vi.spyOn(os, 'platform').mockReturnValue('linux');
-    const result = normalizeSecurityPath('/etc/gemini-cli/settings.json');
-    expect(result).toBe('/etc/gemini-cli/settings.json');
+    const result = normalizeSecurityPath('/etc/imperio-pro/settings.json');
+    expect(result).toBe('/etc/imperio-pro/settings.json');
   });
 });
 

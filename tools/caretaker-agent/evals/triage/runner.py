@@ -1,5 +1,5 @@
 """
-Evaluation Benchmark Runner for Gemini CLI Triage Worker.
+Evaluation Benchmark Runner for Imperio Pro Triage Worker.
 
 Executes parallel LLM unit evaluations against curated golden issues,
 checks categorization match, evaluates Workable Specs,
@@ -148,7 +148,7 @@ def run_suite(
     run_dir = init_dir(save)
 
     print(f"\n========================================================")
-    print(f"  Gemini CLI Triage Worker Benchmark Suite (Git Worktrees)")
+    print(f"  Imperio Pro Triage Worker Benchmark Suite (Git Worktrees)")
     print(f"========================================================")
     print(f"[EVAL] Loaded {len(issues)} golden issue(s).")
     if filter_issues:

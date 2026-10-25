@@ -1,8 +1,8 @@
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-# Gemini CLI installation, execution, and releases
+# Imperio Pro installation, execution, and releases
 
-This document provides an overview of Gemini CLI's system requirements,
+This document provides an overview of Imperio Pro's system requirements,
 installation methods, and release types.
 
 ## Recommended system specifications
@@ -20,91 +20,60 @@ installation methods, and release types.
   [Gemini Code Assist supported locations](https://developers.google.com/gemini-code-assist/resources/available-locations#americas)
 - **Internet connection required**
 
-## Install Gemini CLI
+## Install Imperio Pro
 
-We recommend most users install Gemini CLI using one of the following
-installation methods. Note that Gemini CLI comes pre-installed on
+We recommend most users install Imperio Pro using one of the following
+installation methods. Note that Imperio Pro comes pre-installed on
 [**Cloud Shell**](https://docs.cloud.google.com/shell/docs) and
 [**Cloud Workstations**](https://cloud.google.com/workstations).
 
-<Tabs>
-  <TabItem label="npm">
+> **Publication status:** `@imperio-pro/imperio-pro` is not available from the
+> public npm registry yet. The npm and `npx` commands in this guide are the
+> intended official install commands and will work after the first package
+> release.
 
-  Install globally with npm:
-
-  ```bash
-  npm install -g @google/gemini-cli
-  ```
-
-  </TabItem>
-  <TabItem label="Homebrew (macOS/Linux)">
-
-  Install globally with Homebrew:
-
-  ```bash
-  brew install gemini-cli
-  ```
-
-  </TabItem>
-  <TabItem label="MacPorts (macOS)">
-
-  Install globally with MacPorts:
-
-  ```bash
-  sudo port install gemini-cli
-  ```
-
-  </TabItem>
-  <TabItem label="Anaconda">
-
-  Install with Anaconda (for restricted environments):
-
-  ```bash
-  # Create and activate a new environment
-  conda create -y -n gemini_env -c conda-forge nodejs
-  conda activate gemini_env
-
-  # Install Gemini CLI globally via npm (inside the environment)
-  npm install -g @google/gemini-cli
-  ```
-
-  </TabItem>
-</Tabs>
-
-## Run Gemini CLI
-
-For most users, we recommend running Gemini CLI with the `gemini` command:
+Install the published CLI package globally with npm:
 
 ```bash
-gemini
+npm install --global @imperio-pro/imperio-pro
+```
+
+The project currently documents npm as its supported package installation
+channel. Homebrew and MacPorts formulas are not maintained in this repository.
+
+## Run Imperio Pro
+
+For most users, we recommend running Imperio Pro with the `imperio` command:
+
+```bash
+imperio
 ```
 
 For a list of options and additional commands, see the
 [CLI cheatsheet](../cli/cli-reference.md).
 
-You can also run Gemini CLI using one of the following advanced methods:
+You can also run Imperio Pro using one of the following advanced methods:
 
 <Tabs>
   <TabItem label="npx">
 
-  Run instantly with npx. You can run Gemini CLI without permanent installation.
+  Run instantly with npx. You can run Imperio Pro without permanent installation.
 
   ```bash
   # Using npx (no installation required)
-  npx @google/gemini-cli
+  npx @imperio-pro/imperio-pro
   ```
 
-  You can also execute the CLI directly from the main branch on GitHub, which is
-  helpful for testing features still in development:
+  To try a prerelease, select the matching published npm tag:
 
   ```bash
-  npx https://github.com/google-gemini/gemini-cli
+  npx --yes --package=@imperio-pro/imperio-pro@preview imperio
   ```
 
   </TabItem>
   <TabItem label="Docker/Podman Sandbox">
 
-  For security and isolation, Gemini CLI can be run inside a container. This is
+  For security and isolation, Imperio Pro can be run inside a container. This is
   the default way that the CLI executes tools that might have side effects.
 
   - **Directly from the registry:** You can run the published sandbox image
@@ -112,13 +81,13 @@ You can also run Gemini CLI using one of the following advanced methods:
     to run the CLI.
     ```bash
     # Run the published sandbox image for a specified CLI version
-    docker run --rm -it us-docker.pkg.dev/gemini-code-dev/gemini-cli/sandbox:0.42.0-nightly.20260428.g59b2dea0e
+    docker run --rm -it imperio-pro/imperio-pro-sandbox:latest
     ```
-  - **Using the `--sandbox` flag:** If you have Gemini CLI installed locally
+  - **Using the `--sandbox` flag:** If you have Imperio Pro installed locally
     (using the standard installation described above), you can instruct it to run
     inside the sandbox container.
     ```bash
-    gemini --sandbox -y -p "your prompt here"
+    imperio --sandbox -y -p "your prompt here"
     ```
 
   </TabItem>
@@ -148,8 +117,8 @@ You can also run Gemini CLI using one of the following advanced methods:
     # Link the local cli package to your global node_modules
     npm link packages/cli
 
-    # Now you can run your local version using the `gemini` command
-    gemini
+    # Now you can run your local version using the `imperio` command
+    imperio
     ```
 
   </TabItem>
@@ -157,7 +126,7 @@ You can also run Gemini CLI using one of the following advanced methods:
 
 ## Releases
 
-Gemini CLI has three release channels: stable, preview, and nightly. For most
+Imperio Pro has three release channels: stable, preview, and nightly. For most
 users, we recommend the stable release, which is the default installation.
 
 <Tabs>
@@ -170,8 +139,8 @@ users, we recommend the stable release, which is the default installation.
 
   ```bash
   # Both commands install the latest stable release.
-  npm install -g @google/gemini-cli
-  npm install -g @google/gemini-cli@latest
+  npm install -g @imperio-pro/imperio-pro
+  npm install -g @imperio-pro/imperio-pro@latest
   ```
 
   </TabItem>
@@ -182,7 +151,7 @@ users, we recommend the stable release, which is the default installation.
   preview release by using the `preview` tag:
 
   ```bash
-  npm install -g @google/gemini-cli@preview
+  npm install -g @imperio-pro/imperio-pro@preview
   ```
 
   </TabItem>
@@ -194,7 +163,7 @@ users, we recommend the stable release, which is the default installation.
   installing with the `nightly` tag:
 
   ```bash
-  npm install -g @google/gemini-cli@nightly
+  npm install -g @imperio-pro/imperio-pro@nightly
   ```
 
   </TabItem>

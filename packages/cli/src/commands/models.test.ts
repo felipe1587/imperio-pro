@@ -14,7 +14,7 @@ vi.mock('./models/list.js', () => ({
   listCommand: { command: ['$0', 'list'] },
 }));
 
-vi.mock('../gemini.js', () => ({
+vi.mock('../imperio.js', () => ({
   initializeOutputListenersAndFlush: vi.fn(),
 }));
 
@@ -64,24 +64,24 @@ describe('models command argument parsing', () => {
     process.argv = originalArgv;
   });
 
-  it('recognizes "gemini models" as a command without falling through to a prompt query', async () => {
-    process.argv = ['node', 'gemini', 'models'];
+  it('recognizes "imperio models" as a command without falling through to a prompt query', async () => {
+    process.argv = ['node', 'imperio', 'models'];
     const argv = await parseArguments(createTestMergedSettings());
 
     expect(argv.isCommand).toBe(true);
     expect(argv.query).toBeUndefined();
   });
 
-  it('recognizes "gemini models list" as a command', async () => {
-    process.argv = ['node', 'gemini', 'models', 'list'];
+  it('recognizes "imperio models list" as a command', async () => {
+    process.argv = ['node', 'imperio', 'models', 'list'];
     const argv = await parseArguments(createTestMergedSettings());
 
     expect(argv.isCommand).toBe(true);
     expect(argv.query).toBeUndefined();
   });
 
-  it('accepts "gemini --list-models" flag without throwing unknown argument error', async () => {
-    process.argv = ['node', 'gemini', '--list-models'];
+  it('accepts "imperio --list-models" flag without throwing unknown argument error', async () => {
+    process.argv = ['node', 'imperio', '--list-models'];
     const argv = await parseArguments(createTestMergedSettings());
 
     expect(argv.listModels).toBe(true);

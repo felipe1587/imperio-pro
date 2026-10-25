@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act } from 'react';
-import type { LegacyAgentProtocol } from '@google/gemini-cli-core';
+import type { LegacyAgentProtocol } from '@imperio-pro/imperio-pro-core';
 import { renderHookWithProviders } from '../../test-utils/render.js';
 
 // --- MOCKS ---
@@ -222,7 +222,7 @@ describe('useAgentStream', () => {
       useAgentStream({
         agent: mockLegacyAgentProtocol as unknown as LegacyAgentProtocol,
         config:
-          mockConfig as unknown as import('@google/gemini-cli-core').Config,
+          mockConfig as unknown as import('@imperio-pro/imperio-pro-core').Config,
         addItem: mockAddItem,
         onCancelSubmit: mockOnCancelSubmit,
         isShellFocused: false,

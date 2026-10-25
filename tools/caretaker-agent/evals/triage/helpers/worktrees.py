@@ -10,10 +10,10 @@ WORKTREES_DIR = str(BASE_DIR / "worktrees")
 
 
 def get_repo() -> str:
-    """Ensures base target repository google-gemini/gemini-cli is cloned and fetched once upfront."""
+    """Ensures base target repository imperio-pro/imperio-pro is cloned and fetched once upfront."""
     if not Path(TARGET_REPO_DIR).exists():
-        print(f"[EVAL] Target repository missing at {TARGET_REPO_DIR}. Cloning google-gemini/gemini-cli...")
-        subprocess.run(["git", "clone", "https://github.com/google-gemini/gemini-cli.git", TARGET_REPO_DIR], check=True, timeout=120)
+        print(f"[EVAL] Target repository missing at {TARGET_REPO_DIR}. Cloning imperio-pro/imperio-pro...")
+        subprocess.run(["git", "clone", "https://github.com/imperio-pro/imperio-pro.git", TARGET_REPO_DIR], check=True, timeout=120)
     else:
         try:
             subprocess.run(["git", "fetch", "--all", "--tags"], cwd=TARGET_REPO_DIR, capture_output=True, timeout=60)

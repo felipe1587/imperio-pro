@@ -15,7 +15,7 @@ import type { DiffManager } from './diff-manager.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { IdeContextNotificationSchema } from '@google/gemini-cli-core/src/ide/types.js';
+import { IdeContextNotificationSchema } from '@imperio-pro/imperio-pro-core/src/ide/types.js';
 
 const { vscodeMock: baseVscodeMock } = await vi.hoisted(
   () => import('./utils/vscode-mock.js'),
@@ -46,9 +46,9 @@ vi.mock('node:os', async (importOriginal) => {
   };
 });
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     tmpdir: vi.fn(() => '/tmp'),
@@ -95,7 +95,7 @@ const getPortFromMock = (
 ) => {
   const port = vi
     .mocked(replaceMock)
-    .mock.calls.find((call) => call[0] === 'GEMINI_CLI_IDE_SERVER_PORT')?.[1];
+    .mock.calls.find((call) => call[0] === 'IMPERIO_PRO_IDE_SERVER_PORT')?.[1];
 
   if (port === undefined) {
     expect.fail('Port was not set');
@@ -137,7 +137,7 @@ describe('IDEServer', () => {
 
     expect(replaceMock).toHaveBeenNthCalledWith(
       1,
-      'GEMINI_CLI_IDE_SERVER_PORT',
+      'IMPERIO_PRO_IDE_SERVER_PORT',
       expect.any(String), // port is a number as a string
     );
 
@@ -148,31 +148,34 @@ describe('IDEServer', () => {
 
     expect(replaceMock).toHaveBeenNthCalledWith(
       2,
-      'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      'IMPERIO_PRO_IDE_WORKSPACE_PATH',
       expectedWorkspacePaths,
     );
 
     expect(replaceMock).toHaveBeenNthCalledWith(
       3,
-      'GEMINI_CLI_IDE_AUTH_TOKEN',
+      'IMPERIO_PRO_IDE_AUTH_TOKEN',
       'test-auth-token',
     );
 
     const port = getPortFromMock(replaceMock);
     const expectedPortFile = path.join(
       '/tmp',
-      'gemini',
+      'imperio-pro',
       'ide',
-      `gemini-ide-server-${process.ppid}-${port}.json`,
+      `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
     const expectedContent = JSON.stringify({
       port: parseInt(port, 10),
       workspacePath: expectedWorkspacePaths,
       authToken: 'test-auth-token',
     });
-    expect(fs.mkdir).toHaveBeenCalledWith(path.join('/tmp', 'gemini', 'ide'), {
-      recursive: true,
-    });
+    expect(fs.mkdir).toHaveBeenCalledWith(
+      path.join('/tmp', 'imperio-pro', 'ide'),
+      {
+        recursive: true,
+      },
+    );
     expect(fs.writeFile).toHaveBeenCalledWith(
       expectedPortFile,
       expectedContent,
@@ -187,16 +190,16 @@ describe('IDEServer', () => {
     const replaceMock = mockContext.environmentVariableCollection.replace;
 
     expect(replaceMock).toHaveBeenCalledWith(
-      'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      'IMPERIO_PRO_IDE_WORKSPACE_PATH',
       '/foo/bar',
     );
 
     const port = getPortFromMock(replaceMock);
     const expectedPortFile = path.join(
       '/tmp',
-      'gemini',
+      'imperio-pro',
       'ide',
-      `gemini-ide-server-${process.ppid}-${port}.json`,
+      `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
     const expectedContent = JSON.stringify({
       port: parseInt(port, 10),
@@ -217,16 +220,16 @@ describe('IDEServer', () => {
     const replaceMock = mockContext.environmentVariableCollection.replace;
 
     expect(replaceMock).toHaveBeenCalledWith(
-      'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      'IMPERIO_PRO_IDE_WORKSPACE_PATH',
       '',
     );
 
     const port = getPortFromMock(replaceMock);
     const expectedPortFile = path.join(
       '/tmp',
-      'gemini',
+      'imperio-pro',
       'ide',
-      `gemini-ide-server-${process.ppid}-${port}.json`,
+      `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
     const expectedContent = JSON.stringify({
       port: parseInt(port, 10),
@@ -246,7 +249,7 @@ describe('IDEServer', () => {
     const replaceMock = mockContext.environmentVariableCollection.replace;
 
     expect(replaceMock).toHaveBeenCalledWith(
-      'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      'IMPERIO_PRO_IDE_WORKSPACE_PATH',
       '/foo/bar',
     );
 
@@ -261,20 +264,20 @@ describe('IDEServer', () => {
       path.delimiter,
     );
     expect(replaceMock).toHaveBeenCalledWith(
-      'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      'IMPERIO_PRO_IDE_WORKSPACE_PATH',
       expectedWorkspacePaths,
     );
     expect(replaceMock).toHaveBeenCalledWith(
-      'GEMINI_CLI_IDE_AUTH_TOKEN',
+      'IMPERIO_PRO_IDE_AUTH_TOKEN',
       'test-auth-token',
     );
 
     const port = getPortFromMock(replaceMock);
     const expectedPortFile = path.join(
       '/tmp',
-      'gemini',
+      'imperio-pro',
       'ide',
-      `gemini-ide-server-${process.ppid}-${port}.json`,
+      `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
     const expectedContent = JSON.stringify({
       port: parseInt(port, 10),
@@ -292,7 +295,7 @@ describe('IDEServer', () => {
     await ideServer.syncEnvVars();
 
     expect(replaceMock).toHaveBeenCalledWith(
-      'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      'IMPERIO_PRO_IDE_WORKSPACE_PATH',
       '/baz/qux',
     );
     const expectedContent2 = JSON.stringify({
@@ -313,9 +316,9 @@ describe('IDEServer', () => {
     const port = getPortFromMock(replaceMock);
     const portFile = path.join(
       '/tmp',
-      'gemini',
+      'imperio-pro',
       'ide',
-      `gemini-ide-server-${process.ppid}-${port}.json`,
+      `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
     expect(fs.writeFile).toHaveBeenCalledWith(portFile, expect.any(String));
 
@@ -391,7 +394,7 @@ describe('IDEServer', () => {
     const latestPort = () =>
       vi
         .mocked(mockContext.environmentVariableCollection.replace)
-        .mock.calls.filter(([k]) => k === 'GEMINI_CLI_IDE_SERVER_PORT')
+        .mock.calls.filter(([k]) => k === 'IMPERIO_PRO_IDE_SERVER_PORT')
         .at(-1)?.[1] as string;
 
     const portFileFor = (p: string) =>
@@ -399,7 +402,7 @@ describe('IDEServer', () => {
         '/tmp',
         'gemini',
         'ide',
-        `gemini-ide-server-${process.ppid}-${p}.json`,
+        `imperio-pro-ide-server-${process.ppid}-${p}.json`,
       );
 
     const shutdownLogCount = () =>
@@ -421,7 +424,7 @@ describe('IDEServer', () => {
       await Promise.allSettled(clients.map((c) => c.close()));
     });
 
-    // Regression test for https://github.com/google-gemini/gemini-cli/issues/28785
+    // Regression test for https://github.com/imperio-pro/imperio-pro/issues/28785
     it('should resolve stop() while a session holds an open SSE stream', async () => {
       clients.push(await connectMcpClient(port));
       expect(Object.keys(getTransports())).toHaveLength(1);
@@ -699,7 +702,7 @@ describe('IDEServer', () => {
       const expectedWorkspacePaths = 'c:\\foo\\bar;d:\\baz\\qux';
 
       expect(replaceMock).toHaveBeenCalledWith(
-        'GEMINI_CLI_IDE_WORKSPACE_PATH',
+        'IMPERIO_PRO_IDE_WORKSPACE_PATH',
         expectedWorkspacePaths,
       );
 
@@ -708,7 +711,7 @@ describe('IDEServer', () => {
         '/tmp',
         'gemini',
         'ide',
-        `gemini-ide-server-${process.ppid}-${port}.json`,
+        `imperio-pro-ide-server-${process.ppid}-${port}.json`,
       );
       const expectedContent = JSON.stringify({
         port: parseInt(port, 10),

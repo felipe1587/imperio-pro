@@ -1,5 +1,5 @@
 """
-Cloud Run Job Entrypoint for Gemini CLI Triage Evaluation Suite.
+Cloud Run Job Entrypoint for Imperio Pro Triage Evaluation Suite.
 Reads EVAL_CONFIG JSON environment variable, invokes run_suite(), and syncs results to GCS.
 """
 
@@ -19,7 +19,7 @@ def main() -> None:
         raise ValueError(f"Invalid EVAL_CONFIG JSON: {e}") from e
 
     print("========================================================")
-    print(" 🚀 Running Gemini CLI Triage Evaluation Suite (Cloud Run)")
+    print(" 🚀 Running Imperio Pro Triage Evaluation Suite (Cloud Run)")
     print("========================================================")
     if cfg:
         print(f"[EVAL_CONFIG] Loaded configuration: {cfg}")

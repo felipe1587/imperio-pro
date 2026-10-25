@@ -65,7 +65,7 @@ import {
   getPortFromEnv,
   getVersion,
   isSubpath,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import { IDE_BRIDGE_READY_MARKER } from './ideBridgeHelper.js';
 
 const logger = {
@@ -127,7 +127,7 @@ export async function resolveIdeBridgeUpstream(): Promise<
   }
 
   const workspacePath =
-    fromFile?.workspacePath ?? process.env['GEMINI_CLI_IDE_WORKSPACE_PATH'];
+    fromFile?.workspacePath ?? process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
   const workspacePaths = (workspacePath ?? '')
     .split(path.delimiter)
     .filter(Boolean)
@@ -135,7 +135,7 @@ export async function resolveIdeBridgeUpstream(): Promise<
 
   return {
     port,
-    authToken: fromFile?.authToken ?? process.env['GEMINI_CLI_IDE_AUTH_TOKEN'],
+    authToken: fromFile?.authToken ?? process.env['IMPERIO_PRO_IDE_AUTH_TOKEN'],
     workspacePaths,
   };
 }
@@ -232,7 +232,7 @@ export class IdeBridge {
     }
     const host = '127.0.0.1';
     const client = new Client({
-      name: 'gemini-cli-sandbox-ide-bridge',
+      name: 'imperio-pro-sandbox-ide-bridge',
       version: await getVersion(),
     });
     const transport = new StreamableHTTPClientTransport(
@@ -449,7 +449,7 @@ export class IdeBridge {
       throw new Error('IDE bridge helper has no stdio pipes');
     }
     const server = new Server<Request, ForwardedNotification, Result>(
-      { name: 'gemini-cli-sandbox-ide-bridge', version: await getVersion() },
+      { name: 'imperio-pro-sandbox-ide-bridge', version: await getVersion() },
       { capabilities: { tools: {}, logging: {} } },
     );
 

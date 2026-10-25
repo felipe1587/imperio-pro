@@ -126,9 +126,9 @@ async function run() {
   } else {
     // --- Heavy Child Process ---
     // Now we can safely import everything.
-    const { main } = await import('./src/gemini.js');
+    const { main } = await import('./src/imperio.js');
     const { FatalError, writeToStderr } = await import(
-      '@google/gemini-cli-core'
+      '@imperio-pro/imperio-pro-core'
     );
     const { runExitCleanup } = await import('./src/utils/cleanup.js');
 

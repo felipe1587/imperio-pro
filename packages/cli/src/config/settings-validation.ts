@@ -342,7 +342,9 @@ export function formatValidationError(
   }
 
   lines.push('Please fix the configuration.');
-  lines.push('See: https://geminicli.com/docs/reference/configuration/');
+  lines.push(
+    'See: https://imperio-pro.github.io/imperio-pro/docs/reference/configuration/',
+  );
 
   return lines.join('\n');
 }

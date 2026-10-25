@@ -21,9 +21,9 @@ const mocks = vi.hoisted(() => ({
   writeToStderr: vi.fn(),
 }));
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     writeToStderr: mocks.writeToStderr,
@@ -220,7 +220,7 @@ describe('relaunchAppInChildProcess', () => {
         '--max-old-space-size=4096',
         '--experimental-modules',
       ];
-      const additionalScriptArgs = ['--model', 'gemini-1.5-pro', '--debug'];
+      const additionalScriptArgs = ['--model', 'imperio-1.5-pro', '--debug'];
 
       const mockChild = createMockChildProcess(0, true);
       mockedSpawn.mockReturnValue(mockChild);
@@ -238,7 +238,7 @@ describe('relaunchAppInChildProcess', () => {
           '--experimental-modules',
           '/path/to/cli.js',
           '--model',
-          'gemini-1.5-pro',
+          'imperio-1.5-pro',
           '--debug',
           'command',
           '--flag=value',
@@ -265,8 +265,8 @@ describe('relaunchAppInChildProcess', () => {
       // execArgv should be inherited, not duplicated in NODE_OPTIONS
       process.execArgv = ['--inspect=9229'];
       process.argv = [
-        '/usr/bin/gemini',
-        '/usr/bin/gemini',
+        '/usr/bin/imperio',
+        '/usr/bin/imperio',
         'command',
         '--verbose',
       ];
@@ -297,7 +297,7 @@ describe('relaunchAppInChildProcess', () => {
       vi.stubEnv('IS_BINARY', 'true');
       vi.stubEnv('NODE_OPTIONS', '--existing-flag');
       process.execArgv = ['--inspect']; // inherited from env/binary, should not be duplicated
-      process.argv = ['/usr/bin/gemini', '/usr/bin/gemini', 'command'];
+      process.argv = ['/usr/bin/imperio', '/usr/bin/imperio', 'command'];
 
       // In our use case, these are simple flags like --max-old-space-size=X
       const additionalNodeArgs = ['--max-old-space-size=8192'];

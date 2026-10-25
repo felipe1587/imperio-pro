@@ -1,6 +1,6 @@
-# Gemini CLI Core (`@google/gemini-cli-core`)
+# Imperio Pro Core (`@imperio-pro/imperio-pro-core`)
 
-Backend logic for Gemini CLI: API orchestration, prompt construction, tool
+Backend logic for Imperio Pro: API orchestration, prompt construction, tool
 execution, and agent management.
 
 ## Architecture
@@ -42,6 +42,6 @@ execution, and agent management.
 
 ## Testing
 
-- Run tests: `npm test -w @google/gemini-cli-core`
+- Run tests: `npm test -w @imperio-pro/imperio-pro-core`
 - Run a specific test:
-  `npm test -w @google/gemini-cli-core -- src/path/to/file.test.ts`
+  `npm test -w @imperio-pro/imperio-pro-core -- src/path/to/file.test.ts`

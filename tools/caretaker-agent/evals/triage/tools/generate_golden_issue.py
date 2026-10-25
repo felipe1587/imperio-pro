@@ -77,8 +77,8 @@ def main():
     parser = argparse.ArgumentParser(description="Generate a Golden Issue JSON file.")
     parser.add_argument("--issue", type=int, required=True, help="GitHub Issue number")
     parser.add_argument("--pr", type=int, default=None, help="Associated PR number (optional)")
-    parser.add_argument("--owner", type=str, default="google-gemini", help="Repository owner")
-    parser.add_argument("--repo", type=str, default="gemini-cli", help="Repository name")
+    parser.add_argument("--owner", type=str, default="imperio-pro", help="Repository owner")
+    parser.add_argument("--repo", type=str, default="imperio-pro", help="Repository name")
     
     args = parser.parse_args()
     generate_golden_issue(args.owner, args.repo, args.issue, args.pr)

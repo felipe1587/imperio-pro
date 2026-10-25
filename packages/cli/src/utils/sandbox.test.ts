@@ -21,8 +21,8 @@ import {
   homedir,
   type Config,
   type SandboxConfig,
-} from '@google/gemini-cli-core';
-import { createMockSandboxConfig } from '@google/gemini-cli-test-utils';
+} from '@imperio-pro/imperio-pro-core';
+import { createMockSandboxConfig } from '@imperio-pro/imperio-pro-test-utils';
 import { EventEmitter } from 'node:events';
 
 const { mockedHomedir, mockedGetContainerPath, mockedExecCommands } =
@@ -92,9 +92,9 @@ vi.mock('node:util', async (importOriginal) => {
   };
 });
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     debugLogger: {
@@ -557,7 +557,7 @@ describe('sandbox', () => {
     it('should handle Docker execution', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
 
       // Mock image check to return true (image exists)
@@ -609,7 +609,7 @@ describe('sandbox', () => {
         expect.objectContaining({ stdio: 'inherit' }),
       );
 
-      const containerName = 'gemini-cli-sandbox-a1b2c3d4e5f6';
+      const containerName = 'imperio-pro-sandbox-a1b2c3d4e5f6';
       expect(randomBytes).toHaveBeenCalledWith(6);
       expect(mockedExecCommands).not.toEqual(
         expect.arrayContaining([expect.stringContaining('ps -a --format')]),
@@ -635,7 +635,7 @@ describe('sandbox', () => {
 
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
 
       interface MockProcessWithStdout extends EventEmitter {
@@ -701,7 +701,7 @@ describe('sandbox', () => {
 
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
 
       interface MockProcessWithStdout extends EventEmitter {
@@ -757,7 +757,7 @@ describe('sandbox', () => {
 
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
 
       interface MockProcessWithStdout extends EventEmitter {
@@ -804,7 +804,7 @@ describe('sandbox', () => {
     it('should preserve the integration-test prefix for random container names', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       process.env['GEMINI_CLI_INTEGRATION_TEST'] = 'true';
 
@@ -836,7 +836,7 @@ describe('sandbox', () => {
         start_sandbox(config, [], undefined, ['arg1']),
       ).resolves.toBe(0);
 
-      const containerName = 'gemini-cli-integration-test-a1b2c3d4e5f6';
+      const containerName = 'imperio-pro-integration-test-a1b2c3d4e5f6';
       expect(randomBytes).toHaveBeenCalledWith(6);
       expect(spawn).toHaveBeenNthCalledWith(
         2,
@@ -963,7 +963,7 @@ describe('sandbox', () => {
     it('should mount volumes correctly', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       process.env['SANDBOX_MOUNTS'] = '/host/path:/container/path:ro';
       vi.mocked(fs.existsSync).mockReturnValue(true); // For mount path check
@@ -1022,7 +1022,7 @@ describe('sandbox', () => {
     it('should mount an isolated settings directory rather than exposing host credentials', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       vi.mocked(fs.existsSync).mockReturnValue(true);
 
@@ -1083,7 +1083,7 @@ describe('sandbox', () => {
     it('should tolerate chmod errors on non-POSIX filesystems without crashing', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       vi.mocked(fs.existsSync).mockReturnValue(true);
       vi.mocked(fs.chmodSync).mockImplementationOnce(() => {
@@ -1120,7 +1120,7 @@ describe('sandbox', () => {
     it('should handle allowedPaths in Docker', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
         allowedPaths: ['/extra/path'],
       });
       vi.mocked(fs.existsSync).mockReturnValue(true);
@@ -1162,7 +1162,7 @@ describe('sandbox', () => {
     it('should reject sensitive host mounts in SANDBOX_MOUNTS with FatalSandboxError', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       vi.stubEnv('SANDBOX_MOUNTS', '/home/user/.gemini:/mnt:rw');
 
@@ -1185,7 +1185,7 @@ describe('sandbox', () => {
     it('should reject running container sandbox from a sensitive working directory with FatalSandboxError', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       const cwdSpy = vi.spyOn(process, 'cwd').mockReturnValue('/home/user');
 
@@ -1218,7 +1218,7 @@ describe('sandbox', () => {
     it('should reject running container sandbox when cliConfig targetDir is sensitive with FatalSandboxError', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       const targetDir = path.resolve('/home/user/.gemini');
       const mockCliConfig = {
@@ -1332,7 +1332,7 @@ describe('sandbox', () => {
     it('should ignore sensitive paths in allowedPaths', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
         allowedPaths: ['/home/user/.gemini', '/safe/extra/path'],
       });
       vi.mocked(fs.existsSync).mockReturnValue(true);
@@ -1385,7 +1385,7 @@ describe('sandbox', () => {
     it('should handle networkAccess: false in Docker', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
         networkAccess: false,
       });
 
@@ -1417,12 +1417,14 @@ describe('sandbox', () => {
       await start_sandbox(config);
 
       expect(execSync).toHaveBeenCalledWith(
-        expect.stringContaining('network create --internal gemini-cli-sandbox'),
+        expect.stringContaining(
+          'network create --internal imperio-pro-sandbox',
+        ),
         expect.any(Object),
       );
       expect(spawn).toHaveBeenCalledWith(
         'docker',
-        expect.arrayContaining(['--network', 'gemini-cli-sandbox']),
+        expect.arrayContaining(['--network', 'imperio-pro-sandbox']),
         expect.any(Object),
       );
     });
@@ -1462,7 +1464,7 @@ describe('sandbox', () => {
     it('should pass through GOOGLE_GEMINI_BASE_URL and GOOGLE_VERTEX_BASE_URL', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       process.env['GOOGLE_GEMINI_BASE_URL'] = 'http://gemini.proxy';
       process.env['GOOGLE_VERTEX_BASE_URL'] = 'http://vertex.proxy';
@@ -1509,7 +1511,7 @@ describe('sandbox', () => {
     it('should handle user creation on Linux if needed', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       process.env['SANDBOX_SET_UID_GID'] = 'true';
       vi.mocked(os.platform).mockReturnValue('linux');
@@ -1570,7 +1572,7 @@ describe('sandbox', () => {
     it('should correctly escape home directory with spaces and special characters', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       process.env['SANDBOX_SET_UID_GID'] = 'true';
       vi.mocked(os.platform).mockReturnValue('linux');
@@ -1618,7 +1620,7 @@ describe('sandbox', () => {
       vi.stubEnv('GEMINI_SANDBOX_PROXY_COMMAND', 'some-proxy-cmd');
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
 
       const onSpy = vi.spyOn(process, 'on');
@@ -1646,7 +1648,7 @@ describe('sandbox', () => {
           >;
           mockSpawnProcess.on = vi.fn().mockImplementation((event, cb) => {
             if (event === 'close') {
-              if (a.includes('gemini-cli-sandbox-proxy')) {
+              if (a.includes('imperio-pro-sandbox-proxy')) {
                 // Proxy container shouldn't exit during the test
               } else {
                 setTimeout(() => cb(0), 10);
@@ -1758,7 +1760,7 @@ describe('sandbox', () => {
       vi.mocked(os.platform).mockReturnValue('linux');
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'runsc',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
 
       // Mock image check
@@ -1793,7 +1795,7 @@ describe('sandbox', () => {
       expect(spawn).toHaveBeenNthCalledWith(
         1,
         'docker',
-        expect.arrayContaining(['images', '-q', 'gemini-cli-sandbox']),
+        expect.arrayContaining(['images', '-q', 'imperio-pro-sandbox']),
       );
 
       // Verify docker run includes --runtime=runsc
@@ -1851,9 +1853,9 @@ describe('sandbox', () => {
     }
 
     beforeEach(() => {
-      process.env['GEMINI_CLI_IDE_SERVER_PORT'] = '45678';
-      process.env['GEMINI_CLI_IDE_AUTH_TOKEN'] = 'host-only-token';
-      process.env['GEMINI_CLI_IDE_WORKSPACE_PATH'] = '/test/project';
+      process.env['IMPERIO_PRO_IDE_SERVER_PORT'] = '45678';
+      process.env['IMPERIO_PRO_IDE_AUTH_TOKEN'] = 'host-only-token';
+      process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'] = '/test/project';
       process.env['TERM_PROGRAM'] = 'vscode';
       vi.mocked(resolveIdeBridgeUpstream).mockResolvedValue(upstream);
       vi.mocked(IdeBridge.prototype.connectUpstream).mockResolvedValue(
@@ -1866,7 +1868,7 @@ describe('sandbox', () => {
     it('bridges the IDE connection over exec instead of forwarding the port or token', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       mockContainerRun();
 
@@ -1876,21 +1878,21 @@ describe('sandbox', () => {
       const envs = args.filter((_, i) => args[i - 1] === '--env');
       // The companion's port and token stay on the host.
       expect(
-        envs.some((e) => e.startsWith('GEMINI_CLI_IDE_SERVER_PORT=')),
+        envs.some((e) => e.startsWith('IMPERIO_PRO_IDE_SERVER_PORT=')),
       ).toBe(false);
-      expect(envs.some((e) => e.startsWith('GEMINI_CLI_IDE_AUTH_TOKEN='))).toBe(
-        false,
-      );
+      expect(
+        envs.some((e) => e.startsWith('IMPERIO_PRO_IDE_AUTH_TOKEN=')),
+      ).toBe(false);
       // The CLI inside reaches the bridge through its stdio transport.
-      expect(envs).toContain('GEMINI_CLI_IDE_SERVER_STDIO_COMMAND=node');
+      expect(envs).toContain('IMPERIO_PRO_IDE_SERVER_STDIO_COMMAND=node');
       expect(envs).toContain(
-        `GEMINI_CLI_IDE_SERVER_STDIO_ARGS=${JSON.stringify([
+        `IMPERIO_PRO_IDE_SERVER_STDIO_ARGS=${JSON.stringify([
           `/home/node/.gemini/${IDE_BRIDGE_HELPER_FILENAME}`,
           'connect',
           IDE_BRIDGE_SOCKET_PATH,
         ])}`,
       );
-      expect(envs).toContain('GEMINI_CLI_IDE_WORKSPACE_PATH=/test/project');
+      expect(envs).toContain('IMPERIO_PRO_IDE_WORKSPACE_PATH=/test/project');
       expect(envs).toContain('TERM_PROGRAM=vscode');
       // The helper is delivered through the mounted sandbox temp directory.
       expect(fs.writeFileSync).toHaveBeenCalledWith(
@@ -1922,7 +1924,7 @@ describe('sandbox', () => {
     it('passes the mapped uid/gid to exec when the sandbox runs as the current user', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       process.env['SANDBOX_SET_UID_GID'] = 'true';
       mockedExecCommands.length = 0;
@@ -1944,7 +1946,7 @@ describe('sandbox', () => {
     it('does not set the bridge up when the companion is unreachable from the host', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       vi.mocked(IdeBridge.prototype.connectUpstream).mockRejectedValue(
         new Error('ECONNREFUSED'),
@@ -1957,10 +1959,10 @@ describe('sandbox', () => {
         (a, i, all) => all[i - 1] === '--env',
       );
       expect(
-        envs.some((e) => e.startsWith('GEMINI_CLI_IDE_SERVER_STDIO')),
+        envs.some((e) => e.startsWith('IMPERIO_PRO_IDE_SERVER_STDIO')),
       ).toBe(false);
       expect(
-        envs.some((e) => e.startsWith('GEMINI_CLI_IDE_SERVER_PORT=')),
+        envs.some((e) => e.startsWith('IMPERIO_PRO_IDE_SERVER_PORT=')),
       ).toBe(false);
       expect(envs).toContain('TERM_PROGRAM=vscode');
       expect(IdeBridge.prototype.attach).not.toHaveBeenCalled();
@@ -1969,7 +1971,7 @@ describe('sandbox', () => {
     it('does nothing IDE-specific when no companion is advertised', async () => {
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
-        image: 'gemini-cli-sandbox',
+        image: 'imperio-pro-sandbox',
       });
       vi.mocked(resolveIdeBridgeUpstream).mockResolvedValue(undefined);
       mockContainerRun();
@@ -1980,7 +1982,7 @@ describe('sandbox', () => {
       const envs = containerArgs().filter(
         (a, i, all) => all[i - 1] === '--env',
       );
-      expect(envs.some((e) => e.startsWith('GEMINI_CLI_IDE_SERVER_'))).toBe(
+      expect(envs.some((e) => e.startsWith('IMPERIO_PRO_IDE_SERVER_'))).toBe(
         false,
       );
     });

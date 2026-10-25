@@ -12,12 +12,12 @@ import {
   convertSessionToClientHistory,
   uiTelemetryService,
   loadConversationRecord,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import type {
   HistoryTurn,
   Config,
   ResumedSessionData,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import {
   convertSessionToHistoryFormats,
   type SessionInfo,

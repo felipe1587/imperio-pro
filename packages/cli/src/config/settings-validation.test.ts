@@ -436,7 +436,7 @@ describe('settings-validation', () => {
         expect(formatted).toContain('Expected: string, but received: object');
         expect(formatted).toContain('Please fix the configuration.');
         expect(formatted).toContain(
-          'https://geminicli.com/docs/reference/configuration/',
+          'https://imperio-pro.github.io/imperio-pro/docs/reference/configuration/',
         );
       }
     });
@@ -476,7 +476,7 @@ describe('settings-validation', () => {
         const formatted = formatValidationError(result.error, 'test.json');
 
         expect(formatted).toContain(
-          'https://geminicli.com/docs/reference/configuration/',
+          'https://imperio-pro.github.io/imperio-pro/docs/reference/configuration/',
         );
       }
     });

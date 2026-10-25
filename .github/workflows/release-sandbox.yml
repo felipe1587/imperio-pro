@@ -16,7 +16,7 @@ on:
 
 jobs:
   build:
-    if: "github.repository == 'google-gemini/gemini-cli'"
+    if: "github.repository == 'imperio-pro/imperio-pro'"
     runs-on: 'ubuntu-latest'
     permissions:
       contents: 'read'

@@ -10,7 +10,7 @@ import {
   getErrorMessage,
   safeLookup,
   validateUrlDestination,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
 export function getGitHubToken(): string | undefined {
   // An empty value counts as unset, so callers never see a blank token.
@@ -49,7 +49,7 @@ export async function fetchJson<T>(
   }
 
   const headers: { 'User-Agent': string; Authorization?: string } = {
-    'User-Agent': 'gemini-cli',
+    'User-Agent': 'imperio-pro',
   };
   const token = getGitHubToken();
   if (token) {

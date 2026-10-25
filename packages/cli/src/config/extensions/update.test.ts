@@ -23,7 +23,7 @@ import {
   type GeminiCLIExtension,
   type ExtensionInstallMetadata,
   IntegrityDataStatus,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
 vi.mock('./storage.js', () => ({
   ExtensionStorage: {

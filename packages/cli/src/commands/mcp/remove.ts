@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// File for 'gemini mcp remove' command
+// File for 'imperio mcp remove' command
 import type { CommandModule } from 'yargs';
 import {
   loadSettings,
   SettingScope,
   UNTRUSTED_WORKSPACE_SETTINGS_ERROR,
 } from '../../config/settings.js';
-import { debugLogger } from '@google/gemini-cli-core';
+import { debugLogger } from '@imperio-pro/imperio-pro-core';
 import { exitCli } from '../utils.js';
 
 async function removeMcpServer(
@@ -64,7 +64,7 @@ export const removeCommand: CommandModule = {
   describe: 'Remove a server',
   builder: (yargs) =>
     yargs
-      .usage('Usage: gemini mcp remove [options] <name>')
+      .usage('Usage: imperio mcp remove [options] <name>')
       .positional('name', {
         describe: 'Name of the server',
         type: 'string',

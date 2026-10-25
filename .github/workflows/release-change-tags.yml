@@ -32,7 +32,7 @@ on:
 
 jobs:
   change-tags:
-    if: "github.repository == 'google-gemini/gemini-cli'"
+    if: "github.repository == 'imperio-pro/imperio-pro'"
     runs-on: 'ubuntu-latest'
     environment: "${{ github.event.inputs.environment || 'prod' }}"
     permissions:
@@ -54,14 +54,15 @@ jobs:
       - name: 'Change tag'
         uses: './.github/actions/tag-npm-release'
         with:
+          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
           channel: '${{ github.event.inputs.channel }}'
           version: '${{ github.event.inputs.version }}'
           dry-run: '${{ github.event.inputs.dry-run }}'
-          wombat-token-core: '${{ secrets.WOMBAT_TOKEN_CORE }}'
-          wombat-token-cli: '${{ secrets.WOMBAT_TOKEN_CLI }}'
-          wombat-token-a2a-server: '${{ secrets.WOMBAT_TOKEN_A2A_SERVER }}'
+          npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
+          npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
+          npm-token-a2a-server: '${{ secrets.NPM_TOKEN_A2A_SERVER }}'
           github-token: '${{ secrets.GITHUB_TOKEN }}'
-          cli-package-name: '${{ vars.CLI_PACKAGE_NAME }}'
-          core-package-name: '${{ vars.CORE_PACKAGE_NAME }}'
-          a2a-package-name: '${{ vars.A2A_PACKAGE_NAME }}'
+          cli-package-name: "${{ vars.CLI_PACKAGE_NAME || '@imperio-pro/imperio-pro' }}"
+          core-package-name: "${{ vars.CORE_PACKAGE_NAME || '@imperio-pro/imperio-pro-core' }}"
+          a2a-package-name: "${{ vars.A2A_PACKAGE_NAME || '@imperio-pro/imperio-pro-a2a-server' }}"
           working-directory: '.'

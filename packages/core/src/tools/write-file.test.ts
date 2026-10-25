@@ -142,12 +142,12 @@ describe('WriteFileTool', () => {
     tempDir = resolveToRealPath(rawTempDir);
 
     const rawRootDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-cli-test-root-'),
+      path.join(os.tmpdir(), 'imperio-pro-test-root-'),
     );
     rootDir = resolveToRealPath(rawRootDir);
 
     const rawPlansDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-cli-test-plans-'),
+      path.join(os.tmpdir(), 'imperio-pro-test-plans-'),
     );
     plansDir = resolveToRealPath(rawPlansDir);
 
@@ -1292,7 +1292,7 @@ describe('WriteFileTool', () => {
       fs.mkdirSync(mmmRepoDir, { recursive: true });
       fs.mkdirSync(path.join(fluxRepoDir, 'src'), { recursive: true });
 
-      // Both workspace folders are registered in WorkspaceContext (via GEMINI_CLI_IDE_WORKSPACE_PATH),
+      // Both workspace folders are registered in WorkspaceContext (via IMPERIO_PRO_IDE_WORKSPACE_PATH),
       // while getTargetDir() remains anchored to the initial startup directory (data-model-core/mmm).
       const multiRootWorkspace = new WorkspaceContext(mmmRepoDir, [
         fluxRepoDir,

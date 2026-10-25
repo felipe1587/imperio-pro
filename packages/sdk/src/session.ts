@@ -22,29 +22,29 @@ import {
   ActivateSkillTool,
   type ResumedSessionData,
   PolicyDecision,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
 import { type Tool, SdkTool } from './tool.js';
 import { SdkAgentFilesystem } from './fs.js';
 import { SdkAgentShell } from './shell.js';
 import type {
   SessionContext,
-  GeminiCliAgentOptions,
+  ImperioProAgentOptions,
   SystemInstructions,
 } from './types.js';
 import type { SkillReference } from './skills.js';
-import type { GeminiCliAgent } from './agent.js';
+import type { ImperioProAgent } from './agent.js';
 
 /**
- * Represents an interactive conversation session with a Gemini CLI agent.
+ * Represents an interactive conversation session with an Imperio Pro agent.
  *
  * A session manages the conversation lifecycle: initialization, sending messages
  * via streaming, handling tool calls, and maintaining conversation history.
  *
- * Create a session via {@link GeminiCliAgent.session} or resume one with
- * {@link GeminiCliAgent.resumeSession}.
+ * Create a session via {@link ImperioProAgent.session} or resume one with
+ * {@link ImperioProAgent.resumeSession}.
  */
-export class GeminiCliSession {
+export class ImperioProSession {
   private readonly config: Config;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private readonly tools: Array<Tool<any>>;
@@ -54,9 +54,9 @@ export class GeminiCliSession {
   private initialized = false;
 
   constructor(
-    options: GeminiCliAgentOptions,
+    options: ImperioProAgentOptions,
     private readonly sessionId: string,
-    private readonly agent: GeminiCliAgent,
+    private readonly agent: ImperioProAgent,
     private readonly resumedData?: ResumedSessionData,
   ) {
     this.instructions = options.instructions;
@@ -314,3 +314,6 @@ export class GeminiCliSession {
     }
   }
 }
+
+/** @deprecated Use ImperioProSession. */
+export { ImperioProSession as GeminiCliSession };

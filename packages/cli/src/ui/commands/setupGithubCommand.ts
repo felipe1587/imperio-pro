@@ -12,7 +12,6 @@ import { ProxyAgent } from 'undici';
 import type { CommandContext } from '../../ui/commands/types.js';
 import {
   getGitRepoRoot,
-  getLatestGitHubRelease,
   isGitHubRepository,
   getGitHubRepoInfo,
 } from '../../utils/gitUtils.js';
@@ -23,27 +22,14 @@ import {
   type SlashCommandActionReturn,
 } from './types.js';
 import { getUrlOpenCommand } from '../../ui/utils/commandUtils.js';
-import { debugLogger } from '@google/gemini-cli-core';
+import { debugLogger } from '@imperio-pro/imperio-pro-core';
 
-export const GITHUB_WORKFLOW_PATHS = [
-  'gemini-dispatch/gemini-dispatch.yml',
-  'gemini-assistant/gemini-invoke.yml',
-  'gemini-assistant/gemini-plan-execute.yml',
-  'issue-triage/gemini-triage.yml',
-  'issue-triage/gemini-scheduled-triage.yml',
-  'pr-review/gemini-review.yml',
-];
+export const GITHUB_WORKFLOW_PATHS = ['imperio-pro-assistant.yml'];
 
-export const GITHUB_COMMANDS_PATHS = [
-  'gemini-assistant/gemini-invoke.toml',
-  'gemini-assistant/gemini-plan-execute.toml',
-  'issue-triage/gemini-scheduled-triage.toml',
-  'issue-triage/gemini-triage.toml',
-  'pr-review/gemini-review.toml',
-];
+export const GITHUB_COMMANDS_PATHS = ['imperio-pro.toml'];
 
 const REPO_DOWNLOAD_URL =
-  'https://raw.githubusercontent.com/google-github-actions/run-gemini-cli';
+  'https://raw.githubusercontent.com/imperio-pro/imperio-pro';
 const SOURCE_DIR = 'examples/workflows';
 // Generate OS-specific commands to open the GitHub pages needed for setup.
 function getOpenUrlsCommands(readmeUrl: string): string[] {
@@ -65,7 +51,7 @@ function getOpenUrlsCommands(readmeUrl: string): string[] {
   return commands;
 }
 
-// Add Gemini CLI specific entries to .gitignore file
+// Add Imperio Pro specific entries to .gitignore file
 export async function updateGitignore(gitRepoRoot: string): Promise<void> {
   const gitignoreEntries = ['.gemini/', 'gha-creds-*.json'];
 
@@ -232,10 +218,10 @@ export const setupGithubCommand: SlashCommand = {
       );
     }
 
-    // Get the latest release tag from GitHub
+    // Download examples from the Imperio Pro repository's default branch.
     const proxy = context?.services?.agentContext?.config.getProxy();
-    const releaseTag = await getLatestGitHubRelease(proxy);
-    const readmeUrl = `https://github.com/google-github-actions/run-gemini-cli/blob/${releaseTag}/README.md#quick-start`;
+    const releaseTag = 'main';
+    const readmeUrl = `https://github.com/imperio-pro/imperio-pro/blob/main/docs/github-actions.md`;
 
     // Create workflows directory
     const workflowsDir = path.join(gitRepoRoot, '.github', 'workflows');
@@ -272,8 +258,7 @@ export const setupGithubCommand: SlashCommand = {
       type: 'tool',
       toolName: 'run_shell_command',
       toolArgs: {
-        description:
-          'Setting up GitHub Actions to triage issues and review PRs with Gemini.',
+        description: 'Setting up GitHub Actions to run Imperio Pro.',
         command,
       },
     };

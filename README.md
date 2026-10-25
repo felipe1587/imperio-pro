@@ -1,37 +1,26 @@
-> [!NOTE]
->
-> **Unpaid tier and Google One users:** Gemini CLI was replaced by Antigravity
-> CLI on June 18th, 2026. To learn more, see our
-> [blog post](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli).
->
-> **Gemini CLI has not been optimized for Gemini 4 Argon.** To use Gemini 4
-> Argon, please use Antigravity.
+# Imperio Pro
 
-# Gemini CLI
+[![Imperio Pro CI](https://github.com/imperio-pro/imperio-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/imperio-pro/imperio-pro/actions/workflows/ci.yml)
+[![Imperio Pro E2E (Chained)](https://github.com/imperio-pro/imperio-pro/actions/workflows/chained_e2e.yml/badge.svg)](https://github.com/imperio-pro/imperio-pro/actions/workflows/chained_e2e.yml)
+[![Version](https://img.shields.io/npm/v/@imperio-pro/imperio-pro)](https://www.npmjs.com/package/@imperio-pro/imperio-pro)
+[![License](https://img.shields.io/github/license/imperio-pro/imperio-pro)](https://github.com/imperio-pro/imperio-pro/blob/main/LICENSE)
+[![View Code Wiki](https://assets.codewiki.google/readme-badge/static.svg)](https://codewiki.google/github.com/imperio-pro/imperio-pro?utm_source=badge&utm_medium=github&utm_campaign=github.com/imperio-pro/imperio-pro)
 
-[![Gemini CLI CI](https://github.com/google-gemini/gemini-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/google-gemini/gemini-cli/actions/workflows/ci.yml)
-[![Gemini CLI E2E (Chained)](https://github.com/google-gemini/gemini-cli/actions/workflows/chained_e2e.yml/badge.svg)](https://github.com/google-gemini/gemini-cli/actions/workflows/chained_e2e.yml)
-[![Version](https://img.shields.io/npm/v/@google/gemini-cli)](https://www.npmjs.com/package/@google/gemini-cli)
-[![License](https://img.shields.io/github/license/google-gemini/gemini-cli)](https://github.com/google-gemini/gemini-cli/blob/main/LICENSE)
-[![View Code Wiki](https://assets.codewiki.google/readme-badge/static.svg)](https://codewiki.google/github.com/google-gemini/gemini-cli?utm_source=badge&utm_medium=github&utm_campaign=github.com/google-gemini/gemini-cli)
-
-> [!NOTE]
->
-> Gemini CLI is not optimized for the latest Gemini models. For the best coding
-> experience with Gemini models use
-> [Antigravity CLI](https://antigravity.google/product/antigravity-cli)
-
-Gemini CLI is an open-source AI agent that brings the power of Gemini directly
+Imperio Pro is an open-source AI agent that brings the power of Gemini directly
 into your terminal. It provides lightweight access to Gemini, giving you the
 most direct path from your prompt to our model.
 
-Learn all about Gemini CLI in our [documentation](https://geminicli.com/docs/).
+Learn all about Imperio Pro in our [documentation](docs/index.md).
 
 ## 📦 Installation
 
 See
-[Gemini CLI installation, execution, and releases](https://www.geminicli.com/docs/get-started/installation)
+[Imperio Pro installation, execution, and releases](docs/get-started/installation.mdx)
 for recommended system specifications and a detailed installation guide.
+
+> **Publication status:** `@imperio-pro/imperio-pro` is not available from the
+> public npm registry yet. The npm and `npx` commands below are the intended
+> official install commands and will work after the first package release.
 
 ### Quick Install
 
@@ -39,41 +28,29 @@ for recommended system specifications and a detailed installation guide.
 
 ```bash
 # Using npx (no installation required)
-npx @google/gemini-cli
+npx @imperio-pro/imperio-pro
 ```
 
 #### Install globally with npm
 
 ```bash
-npm install -g @google/gemini-cli
-```
-
-#### Install globally with Homebrew (macOS/Linux)
-
-```bash
-brew install gemini-cli
-```
-
-#### Install globally with MacPorts (macOS)
-
-```bash
-sudo port install gemini-cli
+npm install -g @imperio-pro/imperio-pro
 ```
 
 #### Install with Anaconda (for restricted environments)
 
 ```bash
 # Create and activate a new environment
-conda create -y -n gemini_env -c conda-forge nodejs
-conda activate gemini_env
+conda create -y -n imperio_env -c conda-forge nodejs
+conda activate imperio_env
 
-# Install Gemini CLI globally via npm (inside the environment)
-npm install -g @google/gemini-cli
+# Install Imperio Pro globally via npm (inside the environment)
+npm install -g @imperio-pro/imperio-pro
 ```
 
 ## Release Channels
 
-See [Releases](https://www.geminicli.com/docs/changelogs) for more details.
+See [Releases](docs/changelogs/index.md) for more details.
 
 ### Preview
 
@@ -82,7 +59,7 @@ releases will not have been fully vetted and may contain regressions or other
 outstanding issues. Please help us test and install with `preview` tag.
 
 ```bash
-npm install -g @google/gemini-cli@preview
+npm install -g @imperio-pro/imperio-pro@preview
 ```
 
 ### Stable
@@ -92,7 +69,7 @@ npm install -g @google/gemini-cli@preview
   and validations. Use `latest` tag.
 
 ```bash
-npm install -g @google/gemini-cli@latest
+npm install -g @imperio-pro/imperio-pro@latest
 ```
 
 ### Nightly
@@ -102,7 +79,7 @@ npm install -g @google/gemini-cli@latest
   there are pending validations and issues. Use `nightly` tag.
 
 ```bash
-npm install -g @google/gemini-cli@nightly
+npm install -g @imperio-pro/imperio-pro@nightly
 ```
 
 ## 📋 Key Features
@@ -132,7 +109,7 @@ Choose the authentication method that best fits your needs:
 ```bash
 # Set your Google Cloud Project
 export GOOGLE_CLOUD_PROJECT="YOUR_PROJECT_ID"
-gemini
+imperio
 ```
 
 ### Option 2: Gemini API Key
@@ -147,7 +124,7 @@ gemini
 ```bash
 # Get your key from https://aistudio.google.com/apikey
 export GEMINI_API_KEY="YOUR_API_KEY"
-gemini
+imperio
 ```
 
 ### Option 3: Vertex AI
@@ -164,38 +141,32 @@ gemini
 # Get your key from Google Cloud Console
 export GOOGLE_API_KEY="YOUR_API_KEY"
 export GOOGLE_GENAI_USE_VERTEXAI=true
-gemini
+imperio
 ```
 
 For Google Workspace accounts and other authentication methods, see the
-[authentication guide](https://www.geminicli.com/docs/get-started/authentication).
+[authentication guide](docs/get-started/authentication.mdx).
 
 ## 🚀 Getting Started
-
-> [!NOTE]
->
-> Gemini CLI is not optimized for the latest Gemini models. For the best coding
-> experience with Gemini models use
-> [Antigravity CLI](https://antigravity.google/product/antigravity-cli)
 
 ### Basic Usage
 
 #### Start in current directory
 
 ```bash
-gemini
+imperio
 ```
 
 #### Include multiple directories
 
 ```bash
-gemini --include-directories ../lib,../docs
+imperio --include-directories ../lib,../docs
 ```
 
 #### Use specific model
 
 ```bash
-gemini -m gemini-2.5-flash
+imperio -m gemini-2.5-flash
 ```
 
 #### Non-interactive mode for scripts
@@ -203,21 +174,21 @@ gemini -m gemini-2.5-flash
 Get a simple text response:
 
 ```bash
-gemini -p "Explain the architecture of this codebase"
+imperio -p "Explain the architecture of this codebase"
 ```
 
 For more advanced scripting, including how to parse JSON and handle errors, use
 the `--output-format json` flag to get structured output:
 
 ```bash
-gemini -p "Explain the architecture of this codebase" --output-format json
+imperio -p "Explain the architecture of this codebase" --output-format json
 ```
 
 For real-time event streaming (useful for monitoring long-running operations),
 use `--output-format stream-json` to get newline-delimited JSON events:
 
 ```bash
-gemini -p "Run tests and deploy" --output-format stream-json
+imperio -p "Run tests and deploy" --output-format stream-json
 ```
 
 ### Quick Examples
@@ -226,16 +197,16 @@ gemini -p "Run tests and deploy" --output-format stream-json
 
 ```bash
 cd new-project/
-gemini
+imperio
 > Write me a Discord bot that answers questions using a FAQ.md file I will provide
 ```
 
 #### Analyze existing code
 
 ```bash
-git clone https://github.com/google-gemini/gemini-cli
-cd gemini-cli
-gemini
+git clone https://github.com/imperio-pro/imperio-pro
+cd imperio-pro
+imperio
 > Give me a summary of all of the changes that went in yesterday
 ```
 
@@ -243,69 +214,64 @@ gemini
 
 ### Getting Started
 
-- [**Quickstart Guide**](https://www.geminicli.com/docs/get-started) - Get up
-  and running quickly.
-- [**Authentication Setup**](https://www.geminicli.com/docs/get-started/authentication) -
-  Detailed auth configuration.
-- [**Configuration Guide**](https://www.geminicli.com/docs/reference/configuration) -
-  Settings and customization.
-- [**Keyboard Shortcuts**](https://www.geminicli.com/docs/reference/keyboard-shortcuts) -
-  Productivity tips.
+- [**Quickstart Guide**](docs/get-started/index.md) - Get up and running
+  quickly.
+- [**Authentication Setup**](docs/get-started/authentication.mdx) - Detailed
+  auth configuration.
+- [**Configuration Guide**](docs/reference/configuration.md) - Settings and
+  customization.
+- [**Keyboard Shortcuts**](docs/reference/keyboard-shortcuts.md) - Productivity
+  tips.
 
 ### Core Features
 
-- [**Commands Reference**](https://www.geminicli.com/docs/reference/commands) -
-  All slash commands (`/help`, `/chat`, etc).
-- [**Custom Commands**](https://www.geminicli.com/docs/cli/custom-commands) -
-  Create your own reusable commands.
-- [**Context Files (GEMINI.md)**](https://www.geminicli.com/docs/cli/gemini-md) -
-  Provide persistent context to Gemini CLI.
-- [**Checkpointing**](https://www.geminicli.com/docs/cli/checkpointing) - Save
-  and resume conversations.
-- [**Token Caching**](https://www.geminicli.com/docs/cli/token-caching) -
-  Optimize token usage.
+- [**Commands Reference**](docs/reference/commands.md) - All slash commands
+  (`/help`, `/chat`, etc).
+- [**Custom Commands**](docs/cli/custom-commands.md) - Create your own reusable
+  commands.
+- [**Context Files (GEMINI.md)**](docs/cli/imperio-context.md) - Provide
+  persistent context to Imperio Pro.
+- [**Checkpointing**](docs/cli/checkpointing.md) - Save and resume
+  conversations.
+- [**Token Caching**](docs/cli/token-caching.md) - Optimize token usage.
 
 ### Tools & Extensions
 
-- [**Built-in Tools Overview**](https://www.geminicli.com/docs/reference/tools)
-  - [File System Operations](https://www.geminicli.com/docs/tools/file-system)
-  - [Shell Commands](https://www.geminicli.com/docs/tools/shell)
-  - [Web Fetch & Search](https://www.geminicli.com/docs/tools/web-fetch)
-- [**MCP Server Integration**](https://www.geminicli.com/docs/tools/mcp-server) -
-  Extend with custom tools.
-- [**Custom Extensions**](https://geminicli.com/docs/extensions/writing-extensions) -
-  Build and share your own commands.
+- [**Built-in Tools Overview**](docs/reference/tools.md)
+  - [File System Operations](docs/tools/file-system.md)
+  - [Shell Commands](docs/tools/shell.md)
+  - [Web Fetch & Search](docs/tools/web-fetch.md)
+- [**MCP Server Integration**](docs/tools/mcp-server.md) - Extend with custom
+  tools.
+- [**Custom Extensions**](docs/extensions/writing-extensions.md) - Build and
+  share your own commands.
 
 ### Advanced Topics
 
-- [**Headless Mode (Scripting)**](https://www.geminicli.com/docs/cli/headless) -
-  Use Gemini CLI in automated workflows.
-- [**IDE Integration**](https://www.geminicli.com/docs/ide-integration) - VS
-  Code companion.
-- [**Sandboxing & Security**](https://www.geminicli.com/docs/cli/sandbox) - Safe
-  execution environments.
-- [**Trusted Folders**](https://www.geminicli.com/docs/cli/trusted-folders) -
-  Control execution policies by folder.
-- [**Enterprise Guide**](https://www.geminicli.com/docs/cli/enterprise) - Deploy
-  and manage in a corporate environment.
-- [**Telemetry & Monitoring**](https://www.geminicli.com/docs/cli/telemetry) -
-  Usage tracking.
-- [**Tools reference**](https://www.geminicli.com/docs/reference/tools) -
-  Built-in tools overview.
-- [**Local development**](https://www.geminicli.com/docs/local-development) -
-  Local development tooling.
+- [**Headless Mode (Scripting)**](docs/cli/headless.md) - Use Imperio Pro in
+  automated workflows.
+- [**IDE Integration**](docs/ide-integration/index.md) - VS Code companion.
+- [**Sandboxing & Security**](docs/cli/sandbox.md) - Safe execution
+  environments.
+- [**Trusted Folders**](docs/cli/trusted-folders.md) - Control execution
+  policies by folder.
+- [**Enterprise Guide**](docs/cli/enterprise.md) - Deploy and manage in a
+  corporate environment.
+- [**Telemetry & Monitoring**](docs/cli/telemetry.md) - Usage tracking.
+- [**Tools reference**](docs/reference/tools.md) - Built-in tools overview.
+- [**Local development**](docs/local-development.md) - Local development
+  tooling.
 
 ### Troubleshooting & Support
 
-- [**Troubleshooting Guide**](https://www.geminicli.com/docs/resources/troubleshooting) -
-  Common issues and solutions.
-- [**FAQ**](https://www.geminicli.com/docs/resources/faq) - Frequently asked
-  questions.
+- [**Troubleshooting Guide**](docs/resources/troubleshooting.md) - Common issues
+  and solutions.
+- [**FAQ**](docs/resources/faq.md) - Frequently asked questions.
 - Use `/bug` command to report issues directly from the CLI.
 
 ### Using MCP Servers
 
-Configure MCP servers in `~/.gemini/settings.json` to extend Gemini CLI with
+Configure MCP servers in `~/.gemini/settings.json` to extend Imperio Pro with
 custom tools:
 
 ```text
@@ -314,13 +280,12 @@ custom tools:
 > @database Run a query to find inactive users
 ```
 
-See the
-[MCP Server Integration guide](https://www.geminicli.com/docs/tools/mcp-server)
-for setup instructions.
+See the [MCP Server Integration guide](docs/tools/mcp-server.md) for setup
+instructions.
 
 ## 🤝 Contributing
 
-We welcome contributions! Gemini CLI is fully open source (Apache 2.0), and we
+We welcome contributions! Imperio Pro is fully open source (Apache 2.0), and we
 encourage the community to:
 
 - Report bugs and suggest features.
@@ -331,41 +296,38 @@ encourage the community to:
 See our [Contributing Guide](./CONTRIBUTING.md) for development setup, coding
 standards, and how to submit pull requests.
 
-Check our [Official Roadmap](https://github.com/orgs/google-gemini/projects/11)
+Check our [Official Roadmap](https://github.com/orgs/imperio-pro/projects/11)
 for planned features and priorities.
 
 ## 📖 Resources
 
-- **[Free Course](https://learn.deeplearning.ai/courses/gemini-cli-code-and-create-with-an-open-source-agent/information)** -
-  Learn the basics.
+Learn the basics.
+
 - **[Official Roadmap](./ROADMAP.md)** - See what's coming next.
-- **[Changelog](https://www.geminicli.com/docs/changelogs)** - See recent
-  notable updates.
-- **[NPM Package](https://www.npmjs.com/package/@google/gemini-cli)** - Package
-  registry.
-- **[GitHub Issues](https://github.com/google-gemini/gemini-cli/issues)** -
+- **[Changelog](docs/changelogs/index.md)** - See recent notable updates.
+- **[NPM Package](https://www.npmjs.com/package/@imperio-pro/imperio-pro)** -
+  Package registry.
+- **[GitHub Issues](https://github.com/imperio-pro/imperio-pro/issues)** -
   Report bugs or request features.
-- **[Security Advisories](https://github.com/google-gemini/gemini-cli/security/advisories)** -
+- **[Security Advisories](https://github.com/imperio-pro/imperio-pro/security/advisories)** -
   Security updates.
 
 ### Uninstall
 
-See the [Uninstall Guide](https://www.geminicli.com/docs/resources/uninstall)
-for removal instructions.
+See the [Uninstall Guide](docs/resources/uninstall.md) for removal instructions.
 
 ## 📄 Legal
 
 - **License**: [Apache License 2.0](LICENSE)
-- **Terms of Service**:
-  [Terms & Privacy](https://www.geminicli.com/docs/resources/tos-privacy)
+- **Terms of Service**: [Terms & Privacy](docs/resources/tos-privacy.md)
 - **Security**: [Security Policy](SECURITY.md)
 
 <p align="left">
- <a href="https://www.star-history.com/google-gemini/gemini-cli">
+ <a href="https://www.star-history.com/imperio-pro/imperio-pro">
   <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=google-gemini/gemini-cli&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=google-gemini/gemini-cli" />
-   <img alt="Star History Rank" src="https://api.star-history.com/badge?repo=google-gemini/gemini-cli" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=imperio-pro/imperio-pro&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=imperio-pro/imperio-pro" />
+   <img alt="Star History Rank" src="https://api.star-history.com/badge?repo=imperio-pro/imperio-pro" />
   </picture>
  </a>
 </p>
@@ -373,5 +335,5 @@ for removal instructions.
 ---
 
 <p align="center">
-  Built with ❤️ by Google and the open source community
+  Built by the Imperio Pro community
 </p>

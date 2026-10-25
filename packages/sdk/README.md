@@ -1,21 +1,21 @@
-# @google/gemini-cli-sdk
+# @imperio-pro/imperio-pro-sdk
 
-The Gemini CLI SDK provides a programmatic interface to interact with Gemini
+The Imperio Pro SDK provides a programmatic interface to interact with Gemini
 models and tools.
 
 ## Installation
 
 ```bash
-npm install @google/gemini-cli-sdk
+npm install @imperio-pro/imperio-pro-sdk
 ```
 
 ## Usage
 
 ```typescript
-import { GeminiCliAgent } from '@google/gemini-cli-sdk';
+import { ImperioProAgent } from '@imperio-pro/imperio-pro-sdk';
 
 async function main() {
-  const agent = new GeminiCliAgent({
+  const agent = new ImperioProAgent({
     instructions: 'You are a helpful assistant.',
   });
 

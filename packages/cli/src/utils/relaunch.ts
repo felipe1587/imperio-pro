@@ -15,7 +15,7 @@ import {
 import {
   writeToStderr,
   type AdminControlsSettings,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
 export async function relaunchOnExitCode(runner: () => Promise<number>) {
   while (true) {

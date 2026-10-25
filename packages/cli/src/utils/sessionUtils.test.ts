@@ -17,7 +17,7 @@ import {
   type Storage,
   type MessageRecord,
   CoreToolCallStatus,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -1270,7 +1270,7 @@ describe('convertSessionToHistoryFormats', () => {
         timestamp: new Date().toISOString(),
         type: 'user',
         content:
-          '<session_context>\nThis is the Gemini CLI\n</session_context>',
+          '<session_context>\nThis is the Imperio Pro\n</session_context>',
       },
       {
         id: '2',

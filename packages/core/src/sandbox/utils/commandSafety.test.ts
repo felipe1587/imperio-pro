@@ -132,7 +132,7 @@ describe('commandSafety', () => {
 
   describe('workspace path boundary validation in isKnownSafeCommand', () => {
     const tempDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-cli-test-safety-'),
+      path.join(os.tmpdir(), 'imperio-pro-test-safety-'),
     );
     const workspaceDir = path.join(tempDir, 'workspace');
     const outsideDir = path.join(tempDir, 'outside');

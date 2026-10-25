@@ -14,7 +14,7 @@ jobs:
   generate-report:
     name: 'Generate Report 📝'
     if: |-
-      ${{ github.repository == 'google-gemini/gemini-cli' }}
+      ${{ github.repository == 'imperio-pro/imperio-pro' }}
     runs-on: 'ubuntu-latest'
     permissions:
       issues: 'write'
@@ -165,10 +165,10 @@ jobs:
           echo "📊 Community Contribution Report:"
           echo "${REPORT_BODY}"
 
-      - name: '🤖 Get Insights from Report'
+      - name: '🤖 Get Insights with Imperio Pro'
         if: |-
           ${{ steps.report.outputs.report_body != '' }}
-        uses: 'google-github-actions/run-gemini-cli@a3bf79042542528e91937b3a3a6fbc4967ee3c31' # ratchet:google-github-actions/run-gemini-cli@v0
+        uses: './.github/actions/run-imperio-pro'
         env:
           GITHUB_TOKEN: '${{ steps.generate_token.outputs.token }}'
           REPOSITORY: '${{ github.repository }}'

@@ -180,7 +180,7 @@
     (ipc-posix-name-prefix "com.docker.")
 )
 
-;; Deny writing to user's Gemini CLI configuration directory and sensitive files
+;; Deny writing to user's Imperio Pro configuration directory and sensitive files
 (deny file-write*
     (subpath (string-append (param "HOME_DIR") "/.gemini"))
     (regex #"/oauth_creds\.json$")

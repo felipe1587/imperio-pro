@@ -26,9 +26,9 @@ jobs:
         with:
           node-version: '20'
 
-      - name: 'Run Docs Audit with Gemini'
-        id: 'run_gemini'
-        uses: 'google-github-actions/run-gemini-cli@a3bf79042542528e91937b3a3a6fbc4967ee3c31'
+      - name: 'Run Docs Audit with Imperio Pro'
+        id: 'run_imperio_pro'
+        uses: './.github/actions/run-imperio-pro'
         env:
           GEMINI_CLI_TRUST_WORKSPACE: true
         with:
@@ -55,12 +55,12 @@ jobs:
             This PR contains the auto-generated documentation audit for the week. It includes a new `audit-results-*.md` file with findings and any direct fixes applied by the agent.
 
             ### Audit Summary:
-            ${{ steps.run_gemini.outputs.summary || 'No summary provided.' }}
+            ${{ steps.run_imperio_pro.outputs.summary || 'No summary provided.' }}
 
             Please review the suggestions and merge.
 
             Related to #25152
           branch: 'docs-audit-${{ github.run_id }}'
           base: 'main'
-          team-reviewers: 'gemini-cli-docs, gemini-cli-maintainers'
+          team-reviewers: 'imperio-pro-docs, imperio-pro-maintainers'
           delete-branch: true

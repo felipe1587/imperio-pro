@@ -5,6 +5,17 @@ inputs:
   github-token:
     description: 'the github token'
     required: true
+  registry-url:
+    description: 'npm registry URL'
+    required: false
+    default: 'https://npm.pkg.github.com/'
+  scope:
+    description: 'npm package scope'
+    required: false
+    default: '@imperio-pro'
+  auth-token:
+    description: 'Authentication token for the selected registry; defaults to the GitHub token.'
+    required: false
 
 outputs:
   auth-token:
@@ -17,8 +28,14 @@ runs:
     - name: 'Configure .npmrc'
       shell: 'bash'
       run: |-
-        echo ""@google-gemini:registry=https://npm.pkg.github.com"" > ~/.npmrc
-        echo ""//npm.pkg.github.com/:_authToken=${INPUTS_GITHUB_TOKEN}"" >> ~/.npmrc
-        echo ""@google:registry=https://wombat-dressing-room.appspot.com"" >> ~/.npmrc
+        REGISTRY_URL="${INPUTS_REGISTRY_URL%/}"
+        REGISTRY_HOST="${REGISTRY_URL#https://}"
+        REGISTRY_HOST="${REGISTRY_HOST#http://}"
+        AUTH_TOKEN="${INPUTS_AUTH_TOKEN:-$INPUTS_GITHUB_TOKEN}"
+        echo "${INPUTS_SCOPE}:registry=${REGISTRY_URL}/" > ~/.npmrc
+        echo "//${REGISTRY_HOST}/:_authToken=${AUTH_TOKEN}" >> ~/.npmrc
       env:
         INPUTS_GITHUB_TOKEN: '${{ inputs.github-token }}'
+        INPUTS_AUTH_TOKEN: '${{ inputs.auth-token }}'
+        INPUTS_REGISTRY_URL: '${{ inputs.registry-url }}'
+        INPUTS_SCOPE: '${{ inputs.scope }}'

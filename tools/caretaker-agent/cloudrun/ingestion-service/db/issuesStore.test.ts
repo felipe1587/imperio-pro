@@ -44,7 +44,7 @@ describe('IssuesStore', () => {
 
     const result = await store.createIssue(
       'google',
-      'gemini-cli',
+      'imperio-pro',
       123,
       'Test Title',
     );
@@ -58,7 +58,7 @@ describe('IssuesStore', () => {
         error: null,
         github_metadata: expect.objectContaining({
           owner: 'google',
-          repo: 'gemini-cli',
+          repo: 'imperio-pro',
           issue_number: 123,
           title: 'Test Title',
           pr_number: null,
@@ -73,7 +73,7 @@ describe('IssuesStore', () => {
 
     const result = await store.createIssue(
       'google',
-      'gemini-cli',
+      'imperio-pro',
       123,
       'Test Title',
     );

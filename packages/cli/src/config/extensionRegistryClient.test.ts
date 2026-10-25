@@ -18,11 +18,14 @@ import {
   ExtensionRegistryClient,
   type RegistryExtension,
 } from './extensionRegistryClient.js';
-import { fetchWithTimeout, resolveToRealPath } from '@google/gemini-cli-core';
+import {
+  fetchWithTimeout,
+  resolveToRealPath,
+} from '@imperio-pro/imperio-pro-core';
 
-vi.mock('@google/gemini-cli-core', async (importOriginal) => {
+vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@google/gemini-cli-core')>();
+    await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   return {
     ...actual,
     fetchWithTimeout: vi.fn(),
@@ -124,7 +127,7 @@ describe('ExtensionRegistryClient', () => {
     expect(result.total).toBe(3);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://geminicli.com/extensions.json',
+      'https://imperio-pro.github.io/imperio-pro/extensions.json',
       10000,
     );
   });

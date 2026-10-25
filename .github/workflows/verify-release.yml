@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'The expected Gemini binary version that should be released (e.g., 0.5.0-preview-2).'
+        description: 'The expected Imperio Pro CLI version that should be released (e.g., 0.5.0-preview-2).'
         required: true
         type: 'string'
       npm-tag:
@@ -28,7 +28,7 @@ on:
 
 jobs:
   verify-release:
-    if: "github.repository == 'google-gemini/gemini-cli'"
+    if: "github.repository == 'imperio-pro/imperio-pro'"
     environment: "${{ github.event.inputs.environment || 'prod' }}"
     strategy:
       fail-fast: false

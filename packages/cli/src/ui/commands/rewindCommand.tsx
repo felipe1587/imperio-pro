@@ -23,7 +23,7 @@ import {
   type ChatRecordingService,
   type GeminiClient,
   convertSessionToClientHistory,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
 /**
  * Helper function to handle the core logic of rewinding a conversation.

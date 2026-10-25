@@ -30,7 +30,7 @@ import {
   SESSION_FILE_PREFIX,
   getProjectHash,
   startMemoryService,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import { componentEvalTest } from './component-test-helper.js';
 
 interface SeedSession {

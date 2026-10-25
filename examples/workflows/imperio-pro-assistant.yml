@@ -1,0 +1,30 @@
+name: 'Imperio Pro Assistant'
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Task to run with Imperio Pro in this repository.'
+        required: true
+        type: 'string'
+
+permissions:
+  contents: 'read'
+
+jobs:
+  run-imperio-pro:
+    runs-on: 'ubuntu-latest'
+    steps:
+      - name: 'Checkout repository'
+        uses: 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' # ratchet:actions/checkout@v4
+
+      - name: 'Run Imperio Pro'
+        id: 'imperio'
+        uses: 'imperio-pro/imperio-pro/.github/actions/run-imperio-pro@main'
+        env:
+          GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+        with:
+          gemini_api_key: '${{ secrets.GEMINI_API_KEY }}'
+          prompt: '${{ inputs.prompt }}'
+          upload_artifacts: 'true'

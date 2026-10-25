@@ -13,7 +13,7 @@ import {
   RELAUNCH_EXIT_CODE,
   _resetRelaunchStateForTesting,
 } from '../../utils/processUtils.js';
-import { type Config } from '@google/gemini-cli-core';
+import { type Config } from '@imperio-pro/imperio-pro-core';
 
 // Mocks
 vi.mock('../hooks/useKeypress.js', () => ({

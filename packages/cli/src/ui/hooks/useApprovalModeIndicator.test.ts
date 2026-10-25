@@ -21,14 +21,16 @@ import {
   Config,
   ApprovalMode,
   type Config as ActualConfigType,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import { useKeypress, type Key } from './useKeypress.js';
 import { MessageType } from '../types.js';
 
 vi.mock('./useKeypress.js');
 
-vi.mock('@google/gemini-cli-core', async () => {
-  const actualServerModule = await vi.importActual('@google/gemini-cli-core');
+vi.mock('@imperio-pro/imperio-pro-core', async () => {
+  const actualServerModule = await vi.importActual(
+    '@imperio-pro/imperio-pro-core',
+  );
   return {
     ...actualServerModule,
     Config: vi.fn(),

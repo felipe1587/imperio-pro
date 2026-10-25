@@ -1,0 +1,91 @@
+name: 'Run Imperio Pro'
+description: 'Run the Imperio Pro CLI from its published GitHub release bundle.'
+
+inputs:
+  prompt:
+    description: 'Prompt passed to the Imperio Pro CLI.'
+    required: false
+    default: 'You are a helpful assistant.'
+  imperio_pro_version:
+    description: 'Imperio Pro release tag or latest.'
+    required: false
+    default: 'latest'
+  gemini_api_key:
+    description: 'API key for the configured Gemini model provider.'
+    required: false
+  gcp_workload_identity_provider:
+    description: 'Google Cloud Workload Identity Provider for Vertex AI or Code Assist.'
+    required: false
+  gcp_project_id:
+    description: 'Google Cloud project ID.'
+    required: false
+  gcp_location:
+    description: 'Google Cloud location.'
+    required: false
+  gcp_service_account:
+    description: 'Google Cloud service account email.'
+    required: false
+  use_vertex_ai:
+    description: 'Use Vertex AI authentication.'
+    required: false
+    default: 'false'
+  use_gemini_code_assist:
+    description: 'Use Gemini Code Assist authentication.'
+    required: false
+    default: 'false'
+  settings:
+    description: 'JSON settings merged into the workspace .gemini/settings.json.'
+    required: false
+  upload_artifacts:
+    description: 'Upload stdout/stderr artifacts.'
+    required: false
+    default: 'false'
+
+outputs:
+  summary:
+    description: 'Response returned by Imperio Pro.'
+    value: '${{ steps.run.outputs.summary }}'
+  error:
+    description: 'Error returned by Imperio Pro.'
+    value: '${{ steps.run.outputs.error }}'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: 'Set up Node.js'
+      uses: 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' # ratchet:actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: 'Authenticate to Google Cloud'
+      if: "inputs.gcp_workload_identity_provider != ''"
+      id: 'auth'
+      uses: 'google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed' # ratchet:exclude pin@v2.1.7
+      with:
+        project_id: '${{ inputs.gcp_project_id }}'
+        workload_identity_provider: '${{ inputs.gcp_workload_identity_provider }}'
+        service_account: '${{ inputs.gcp_service_account }}'
+
+    - name: 'Run Imperio Pro'
+      id: 'run'
+      shell: 'bash'
+      env:
+        IMPERIO_PROMPT: '${{ inputs.prompt }}'
+        IMPERIO_VERSION: '${{ inputs.imperio_pro_version }}'
+        IMPERIO_SETTINGS: '${{ inputs.settings }}'
+        IMPERIO_UPLOAD_ARTIFACTS: '${{ inputs.upload_artifacts }}'
+        GEMINI_API_KEY: '${{ inputs.gemini_api_key }}'
+        GOOGLE_GENAI_USE_VERTEXAI: '${{ inputs.use_vertex_ai }}'
+        GOOGLE_GENAI_USE_GCA: '${{ inputs.use_gemini_code_assist }}'
+        GOOGLE_CLOUD_PROJECT: '${{ inputs.gcp_project_id }}'
+        GOOGLE_CLOUD_LOCATION: '${{ inputs.gcp_location }}'
+        GOOGLE_CLOUD_ACCESS_TOKEN: '${{ steps.auth.outputs.access_token }}'
+        GH_WORKFLOW_NAME: '${{ github.workflow }}'
+      run: '${{ github.action_path }}/run.sh'
+
+    - name: 'Upload Imperio Pro artifacts'
+      if: "inputs.upload_artifacts == 'true'"
+      uses: 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' # ratchet:actions/upload-artifact@v4
+      with:
+        name: 'imperio-pro-output'
+        path: '${{ runner.temp }}/imperio-pro-artifacts/'

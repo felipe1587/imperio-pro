@@ -15,13 +15,13 @@ import path from 'node:path'; // For mocking fs
 import {
   spawnAsync as mockSpawnAsync,
   getAbsoluteGitDir as mockGetAbsoluteGitDir,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
-// Mock @google/gemini-cli-core
-vi.mock('@google/gemini-cli-core', async () => {
+// Mock @imperio-pro/imperio-pro-core
+vi.mock('@imperio-pro/imperio-pro-core', async () => {
   const original = await vi.importActual<
-    typeof import('@google/gemini-cli-core')
-  >('@google/gemini-cli-core');
+    typeof import('@imperio-pro/imperio-pro-core')
+  >('@imperio-pro/imperio-pro-core');
   return {
     ...original,
     spawnAsync: vi.fn(),

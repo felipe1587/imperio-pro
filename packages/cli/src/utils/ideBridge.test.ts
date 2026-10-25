@@ -34,7 +34,7 @@ import {
   IdeClient,
   IDEConnectionStatus,
   ideContextStore,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import { IdeBridge, resolveIdeBridgeUpstream } from './ideBridge.js';
 import {
   IDE_BRIDGE_HELPER_SOURCE,
@@ -103,7 +103,7 @@ async function startCompanion() {
       });
       transport = created;
       const mcp = new McpServer(
-        { name: 'gemini-cli-companion-mcp-server', version: '1.0.0' },
+        { name: 'imperio-pro-companion-mcp-server', version: '1.0.0' },
         { capabilities: { logging: {} } },
       );
       mcp.registerTool(
@@ -224,13 +224,13 @@ describe.skipIf(process.platform === 'win32')(
       // Inside the sandbox: no connection file, only what the launcher sets.
       for (const name of ['TMPDIR', 'TMP', 'TEMP']) vi.stubEnv(name, emptyTmp);
       vi.stubEnv('TERM_PROGRAM', 'vscode');
-      vi.stubEnv('SANDBOX', 'gemini-cli-sandbox');
-      vi.stubEnv('GEMINI_CLI_IDE_SERVER_PORT', '');
-      vi.stubEnv('GEMINI_CLI_IDE_AUTH_TOKEN', '');
-      vi.stubEnv('GEMINI_CLI_IDE_WORKSPACE_PATH', process.cwd());
-      vi.stubEnv('GEMINI_CLI_IDE_SERVER_STDIO_COMMAND', process.execPath);
+      vi.stubEnv('SANDBOX', 'imperio-pro-sandbox');
+      vi.stubEnv('IMPERIO_PRO_IDE_SERVER_PORT', '');
+      vi.stubEnv('IMPERIO_PRO_IDE_AUTH_TOKEN', '');
+      vi.stubEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH', process.cwd());
+      vi.stubEnv('IMPERIO_PRO_IDE_SERVER_STDIO_COMMAND', process.execPath);
       vi.stubEnv(
-        'GEMINI_CLI_IDE_SERVER_STDIO_ARGS',
+        'IMPERIO_PRO_IDE_SERVER_STDIO_ARGS',
         JSON.stringify([helperPath, 'connect', socketPath]),
       );
       for (const name of [
@@ -380,8 +380,8 @@ describe.skipIf(process.platform === 'win32')(
       const old = companion;
       await old.close();
       companion = await startCompanion();
-      vi.stubEnv('GEMINI_CLI_IDE_SERVER_PORT', String(companion.port));
-      vi.stubEnv('GEMINI_CLI_IDE_AUTH_TOKEN', AUTH_TOKEN);
+      vi.stubEnv('IMPERIO_PRO_IDE_SERVER_PORT', String(companion.port));
+      vi.stubEnv('IMPERIO_PRO_IDE_AUTH_TOKEN', AUTH_TOKEN);
 
       // Like the un-sandboxed CLI, the sandboxed one is told the connection
       // went away rather than silently keeping a dead session.
@@ -467,10 +467,10 @@ describe('resolveIdeBridgeUpstream', () => {
   });
 
   it('uses the integrated-terminal environment when no connection file exists', async () => {
-    vi.stubEnv('GEMINI_CLI_IDE_SERVER_PORT', '4242');
-    vi.stubEnv('GEMINI_CLI_IDE_AUTH_TOKEN', 'tok');
+    vi.stubEnv('IMPERIO_PRO_IDE_SERVER_PORT', '4242');
+    vi.stubEnv('IMPERIO_PRO_IDE_AUTH_TOKEN', 'tok');
     vi.stubEnv(
-      'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      'IMPERIO_PRO_IDE_WORKSPACE_PATH',
       ['/w/one', '/w/two'].join(path.delimiter),
     );
 
@@ -482,7 +482,7 @@ describe('resolveIdeBridgeUpstream', () => {
   });
 
   it('returns undefined when no companion is advertised', async () => {
-    vi.stubEnv('GEMINI_CLI_IDE_SERVER_PORT', '');
+    vi.stubEnv('IMPERIO_PRO_IDE_SERVER_PORT', '');
     await expect(resolveIdeBridgeUpstream()).resolves.toBeUndefined();
   });
 });

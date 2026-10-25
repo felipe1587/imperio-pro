@@ -19,7 +19,7 @@ const debugLogger = vi.hoisted(() => ({
   debug: vi.fn(),
 }));
 
-vi.mock('@google/gemini-cli-core', () => ({
+vi.mock('@imperio-pro/imperio-pro-core', () => ({
   writeToStdout,
   debugLogger,
 }));

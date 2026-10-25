@@ -1,12 +1,12 @@
 # Activate skill tool (`activate_skill`)
 
-The `activate_skill` tool lets Gemini CLI load specialized procedural expertise
+The `activate_skill` tool lets Imperio Pro load specialized procedural expertise
 and resources when they are relevant to your request.
 
 ## Description
 
 Skills are packages of instructions and tools designed for specific engineering
-tasks, such as reviewing code or creating pull requests. Gemini CLI uses this
+tasks, such as reviewing code or creating pull requests. Imperio Pro uses this
 tool to "activate" a skill, which provides it with detailed guidelines and
 specialized tools tailored to that task.
 
@@ -19,8 +19,8 @@ specialized tools tailored to that task.
 
 ## Usage
 
-The `activate_skill` tool is used exclusively by the Gemini agent. You cannot
-invoke this tool manually.
+The `activate_skill` tool is used exclusively by the Imperio Pro agent. You
+cannot invoke this tool manually.
 
 When the agent identifies that a task matches a discovered skill, it requests to
 activate that skill. Once activated, the agent's behavior is guided by the

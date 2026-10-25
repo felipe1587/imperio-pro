@@ -5,7 +5,7 @@
  */
 
 /**
- * Reproduction for https://github.com/google-gemini/gemini-cli/issues/21331
+ * Reproduction for https://github.com/imperio-pro/imperio-pro/issues/21331
  * ("IDE companion extension fails to connect with gVisor (runsc) sandbox").
  *
  * Unlike ide-client.test.ts, this file exercises the REAL connection path:
@@ -24,8 +24,8 @@
  *
  * The "container sandbox" topology reproduces exactly what
  * packages/cli/src/utils/sandbox.ts gives the CLI inside the container:
- * `GEMINI_CLI_IDE_SERVER_PORT`, `GEMINI_CLI_IDE_WORKSPACE_PATH` and
- * `TERM_PROGRAM` are forwarded, `GEMINI_CLI_IDE_AUTH_TOKEN` is not, the host
+ * `IMPERIO_PRO_IDE_SERVER_PORT`, `IMPERIO_PRO_IDE_WORKSPACE_PATH` and
+ * `TERM_PROGRAM` are forwarded, `IMPERIO_PRO_IDE_AUTH_TOKEN` is not, the host
  * tmpdir (and therefore the connection file) is not visible, and `/.dockerenv`
  * exists. The gVisor-specific part of the issue (netstack's private loopback
  * under `docker --network host`) is a kernel-level behaviour that cannot be
@@ -152,7 +152,7 @@ async function startCompanionStandIn(authToken: string) {
       });
       transport = created;
       const mcp = new McpServer(
-        { name: 'gemini-cli-companion-mcp-server', version: '1.0.0' },
+        { name: 'imperio-pro-companion-mcp-server', version: '1.0.0' },
         { capabilities: { logging: {} } },
       );
       mcp.registerTool(
@@ -242,14 +242,14 @@ describe('IdeClient inside a container sandbox (#21331)', () => {
     // Environment the VS Code integrated terminal provides, minus the pieces
     // each scenario controls below.
     vi.stubEnv('TERM_PROGRAM', 'vscode');
-    vi.stubEnv('GEMINI_CLI_IDE_SERVER_PORT', String(companion.port));
-    vi.stubEnv('GEMINI_CLI_IDE_WORKSPACE_PATH', process.cwd());
+    vi.stubEnv('IMPERIO_PRO_IDE_SERVER_PORT', String(companion.port));
+    vi.stubEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH', process.cwd());
     // An empty tmpdir: inside the container the host's connection file
     // (/tmp/gemini/ide/*.json) is not visible.
     vi.stubEnv('TMPDIR', emptyTmp);
     for (const name of [
-      'GEMINI_CLI_IDE_SERVER_STDIO_COMMAND',
-      'GEMINI_CLI_IDE_SERVER_STDIO_ARGS',
+      'IMPERIO_PRO_IDE_SERVER_STDIO_COMMAND',
+      'IMPERIO_PRO_IDE_SERVER_STDIO_ARGS',
       'SSH_CONNECTION',
       'VSCODE_REMOTE_CONTAINERS_SESSION',
       'REMOTE_CONTAINERS',
@@ -277,12 +277,12 @@ describe('IdeClient inside a container sandbox (#21331)', () => {
   /** Exactly what `start_sandbox` in packages/cli/src/utils/sandbox.ts yields. */
   function enterContainerSandbox() {
     containerMarker.present = true; // the sandbox image has /.dockerenv
-    vi.stubEnv('SANDBOX', 'gemini-cli-sandbox'); // Dockerfile: ENV SANDBOX=...
-    vi.stubEnv('GEMINI_CLI_IDE_AUTH_TOKEN', ''); // never forwarded
+    vi.stubEnv('SANDBOX', 'imperio-pro-sandbox'); // Dockerfile: ENV SANDBOX=...
+    vi.stubEnv('IMPERIO_PRO_IDE_AUTH_TOKEN', ''); // never forwarded
   }
 
   it('control: connects from the host (integrated-terminal topology)', async () => {
-    vi.stubEnv('GEMINI_CLI_IDE_AUTH_TOKEN', AUTH_TOKEN);
+    vi.stubEnv('IMPERIO_PRO_IDE_AUTH_TOKEN', AUTH_TOKEN);
 
     client = await freshIdeClient();
     await client.connect({ logToConsole: false });
@@ -331,9 +331,9 @@ describe('IdeClient inside a container sandbox (#21331)', () => {
   it('keeps the /ide install advice outside a sandbox', async () => {
     // Host topology, but the extension is not running: nothing advertises a
     // port or workspace, so the CLI should still point at /ide install.
-    vi.stubEnv('GEMINI_CLI_IDE_SERVER_PORT', '');
-    vi.stubEnv('GEMINI_CLI_IDE_WORKSPACE_PATH', '');
-    delete process.env['GEMINI_CLI_IDE_WORKSPACE_PATH'];
+    vi.stubEnv('IMPERIO_PRO_IDE_SERVER_PORT', '');
+    vi.stubEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH', '');
+    delete process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
 
     client = await freshIdeClient();
     await client.connect({ logToConsole: false });

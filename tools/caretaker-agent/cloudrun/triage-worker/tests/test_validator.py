@@ -9,7 +9,7 @@ VALID_TRIAGE_PAYLOAD = {
         "reasoning": "Clear bug report with reproduction steps."
     },
     "workable_spec": {
-        "issue_id": "google-gemini/gemini-cli#245",
+        "issue_id": "imperio-pro/imperio-pro#245",
         "summary": {
             "problem": "Uncaught TypeError when running gemini triage with empty config.",
             "root_cause": "Config loader assumes .gemini/settings.json always exists.",

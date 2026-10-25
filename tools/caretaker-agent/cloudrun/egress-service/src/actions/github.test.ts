@@ -39,8 +39,8 @@ describe('GitHub Actions Handler', () => {
     vi.stubEnv('GH_APP_ID', '12345');
     vi.stubEnv('GH_PRIVATE_KEY', 'test-key');
     vi.stubEnv('GH_INSTALLATION_ID', '67890');
-    vi.stubEnv('ALLOWED_OWNER', 'google-gemini');
-    vi.stubEnv('ALLOWED_REPO', 'gemini-cli');
+    vi.stubEnv('ALLOWED_OWNER', 'imperio-pro');
+    vi.stubEnv('ALLOWED_REPO', 'imperio-pro');
     const mod = await import('./github.js');
     handleEgressEvent = mod.handleEgressEvent;
   });
@@ -71,8 +71,8 @@ describe('GitHub Actions Handler', () => {
       handleEgressEvent({
         action: 'COMMENT',
         payload: {
-          owner: 'google-gemini',
-          repo: 'gemini-cli',
+          owner: 'imperio-pro',
+          repo: 'imperio-pro',
           issueNumber: 1,
           commentBody: 'hi',
         },
@@ -85,8 +85,8 @@ describe('GitHub Actions Handler', () => {
       handleEgressEvent({
         action: 'COMMENT',
         payload: {
-          owner: 'google-gemini',
-          repo: 'gemini-cli',
+          owner: 'imperio-pro',
+          repo: 'imperio-pro',
           issueNumber: 1,
           commentBody: '   ',
         },
@@ -99,16 +99,16 @@ describe('GitHub Actions Handler', () => {
     await handleEgressEvent({
       action: 'COMMENT',
       payload: {
-        owner: 'google-gemini',
-        repo: 'gemini-cli',
+        owner: 'imperio-pro',
+        repo: 'imperio-pro',
         issueNumber: 10,
         commentBody: 'Hello world',
       },
     });
 
     expect(mockCreateComment).toHaveBeenCalledWith({
-      owner: 'google-gemini',
-      repo: 'gemini-cli',
+      owner: 'imperio-pro',
+      repo: 'imperio-pro',
       issue_number: 10,
       body: 'Hello world',
     });
@@ -119,16 +119,16 @@ describe('GitHub Actions Handler', () => {
     await handleEgressEvent({
       action: 'LABEL',
       payload: {
-        owner: 'google-gemini',
-        repo: 'gemini-cli',
+        owner: 'imperio-pro',
+        repo: 'imperio-pro',
         issueNumber: 10,
         labels: ['effort/small'],
       },
     });
 
     expect(mockAddLabels).toHaveBeenCalledWith({
-      owner: 'google-gemini',
-      repo: 'gemini-cli',
+      owner: 'imperio-pro',
+      repo: 'imperio-pro',
       issue_number: 10,
       labels: ['effort/small'],
     });
@@ -139,16 +139,16 @@ describe('GitHub Actions Handler', () => {
     await handleEgressEvent({
       action: 'UNLABEL',
       payload: {
-        owner: 'google-gemini',
-        repo: 'gemini-cli',
+        owner: 'imperio-pro',
+        repo: 'imperio-pro',
         issueNumber: 10,
         labels: ['need-triage'],
       },
     });
 
     expect(mockRemoveLabel).toHaveBeenCalledWith({
-      owner: 'google-gemini',
-      repo: 'gemini-cli',
+      owner: 'imperio-pro',
+      repo: 'imperio-pro',
       issue_number: 10,
       name: 'need-triage',
     });
@@ -159,8 +159,8 @@ describe('GitHub Actions Handler', () => {
     await handleEgressEvent({
       action: 'REACTION',
       payload: {
-        owner: 'google-gemini',
-        repo: 'gemini-cli',
+        owner: 'imperio-pro',
+        repo: 'imperio-pro',
         issueNumber: 10,
         commentId: 12345,
         reaction: 'eyes',
@@ -168,8 +168,8 @@ describe('GitHub Actions Handler', () => {
     });
 
     expect(mockCreateForIssueComment).toHaveBeenCalledWith({
-      owner: 'google-gemini',
-      repo: 'gemini-cli',
+      owner: 'imperio-pro',
+      repo: 'imperio-pro',
       comment_id: 12345,
       content: 'eyes',
     });
@@ -180,8 +180,8 @@ describe('GitHub Actions Handler', () => {
       handleEgressEvent({
         action: 'PATCH',
         payload: {
-          owner: 'google-gemini',
-          repo: 'gemini-cli',
+          owner: 'imperio-pro',
+          repo: 'imperio-pro',
           issueNumber: 1,
         },
       }),

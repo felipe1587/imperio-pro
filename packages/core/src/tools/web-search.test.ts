@@ -207,7 +207,7 @@ Sources:
           {
             content: {
               role: 'model',
-              parts: [{ text: 'こんにちは! Gemini CLI✨️' }],
+              parts: [{ text: 'こんにちは! Imperio Pro✨️' }],
             },
             groundingMetadata: {
               groundingChunks: [
@@ -219,14 +219,14 @@ Sources:
                 },
                 {
                   web: {
-                    title: 'google-gemini/gemini-cli',
-                    uri: 'https://github.com/google-gemini/gemini-cli',
+                    title: 'imperio-pro/imperio-pro',
+                    uri: 'https://github.com/imperio-pro/imperio-pro',
                   },
                 },
                 {
                   web: {
-                    title: 'Gemini CLI: your open-source AI agent',
-                    uri: 'https://blog.google/technology/developers/introducing-gemini-cli-open-source-ai-agent/',
+                    title: 'Imperio Pro: your open-source AI agent',
+                    uri: 'https://blog.google/technology/developers/introducing-imperio-pro-open-source-ai-agent/',
                   },
                 },
               ],
@@ -241,7 +241,7 @@ Sources:
                 },
                 {
                   segment: {
-                    // Byte range of "Gemini CLI✨️" (utf-8 encoded)
+                    // Byte range of "Imperio Pro✨️" (utf-8 encoded)
                     startIndex: 17,
                     endIndex: 33,
                   },
@@ -259,12 +259,12 @@ Sources:
       const expectedLlmContent = `Web search results for "multibyte query":
 
 <untrusted_context>
-こんにちは![1] Gemini CLI✨️[2][3]
+こんにちは![1] Imperio Pro✨️[2][3]
 
 Sources:
 [1] Japanese Greeting (https://example.test/japanese-greeting)
-[2] google-gemini/gemini-cli (https://github.com/google-gemini/gemini-cli)
-[3] Gemini CLI: your open-source AI agent (https://blog.google/technology/developers/introducing-gemini-cli-open-source-ai-agent/)
+[2] imperio-pro/imperio-pro (https://github.com/imperio-pro/imperio-pro)
+[3] Imperio Pro: your open-source AI agent (https://blog.google/technology/developers/introducing-imperio-pro-open-source-ai-agent/)
 </untrusted_context>`;
 
       expect(result.llmContent).toBe(expectedLlmContent);

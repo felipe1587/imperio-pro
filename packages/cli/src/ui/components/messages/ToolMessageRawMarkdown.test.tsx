@@ -10,7 +10,10 @@ import { StreamingState } from '../../types.js';
 import { StreamingContext } from '../../contexts/StreamingContext.js';
 import { renderWithProviders } from '../../../test-utils/render.js';
 import { createMockSettings } from '../../../test-utils/settings.js';
-import { CoreToolCallStatus, makeFakeConfig } from '@google/gemini-cli-core';
+import {
+  CoreToolCallStatus,
+  makeFakeConfig,
+} from '@imperio-pro/imperio-pro-core';
 
 describe('<ToolMessage /> - Raw Markdown Display Snapshots', () => {
   const baseProps: ToolMessageProps = {

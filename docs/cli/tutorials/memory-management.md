@@ -1,17 +1,17 @@
 # Manage context and memory
 
-Control what Gemini CLI knows about you and your projects. In this guide, you'll
-learn how to define project-wide rules with `GEMINI.md`, teach the agent
+Control what Imperio Pro knows about you and your projects. In this guide,
+you'll learn how to define project-wide rules with `GEMINI.md`, teach the agent
 persistent facts, and inspect the active context.
 
 ## Prerequisites
 
-- Gemini CLI installed and authenticated.
+- Imperio Pro installed and authenticated.
 - A project directory where you want to enforce specific rules.
 
 ## Why manage context?
 
-Gemini CLI is powerful but general. It doesn't know your preferred testing
+Imperio Pro is powerful but general. It doesn't know your preferred testing
 framework, your indentation style, or your preference against `any` in
 TypeScript. Context management solves this by giving the agent persistent
 memory.
@@ -46,7 +46,7 @@ loaded into every conversation.
     - **Tone:** Be concise. Don't explain basic React concepts.
     ```
 
-3.  Start a new session. Gemini CLI will now know these rules automatically.
+3.  Start a new session. Imperio Pro will now know these rules automatically.
 
 ### Scenario: Using the hierarchy
 
@@ -123,6 +123,6 @@ immediately. Force a reload with:
   history works.
 - Explore the [Command reference](../../reference/commands.md) for more
   `/memory` options.
-- Read the technical spec for [Project context](../../cli/gemini-md.md).
+- Read the technical spec for [Project context](../../cli/imperio-context.md).
 - Try the experimental [Auto Memory](../auto-memory.md) feature to extract
   memory updates and reusable skills from your past sessions automatically.

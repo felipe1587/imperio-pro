@@ -1,6 +1,6 @@
-# Gemini CLI SDK (`@google/gemini-cli-sdk`)
+# Imperio Pro SDK (`@imperio-pro/imperio-pro-sdk`)
 
-Programmatic SDK for embedding Gemini CLI agent capabilities into other
+Programmatic SDK for embedding Imperio Pro agent capabilities into other
 applications.
 
 ## Architecture
@@ -14,5 +14,5 @@ applications.
 
 ## Testing
 
-- Run tests: `npm test -w @google/gemini-cli-sdk`
+- Run tests: `npm test -w @imperio-pro/imperio-pro-sdk`
 - Integration tests use `*.integration.test.ts` naming convention.

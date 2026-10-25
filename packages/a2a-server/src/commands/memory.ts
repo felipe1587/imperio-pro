@@ -8,7 +8,7 @@ import {
   listMemoryFiles,
   refreshMemory,
   showMemory,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import type {
   Command,
   CommandContext,

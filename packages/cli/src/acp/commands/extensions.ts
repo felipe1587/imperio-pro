@@ -8,7 +8,7 @@ import {
   listExtensions,
   type Config,
   getErrorMessage,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import { SettingScope } from '../../config/settings.js';
 import {
   ExtensionManager,
@@ -68,7 +68,8 @@ export class ExploreExtensionsCommand implements Command {
     _context: CommandContext,
     _: string[],
   ): Promise<CommandExecutionResponse> {
-    const extensionsUrl = 'https://geminicli.com/extensions/';
+    const extensionsUrl =
+      'https://imperio-pro.github.io/imperio-pro/extensions/';
     return {
       name: this.name,
       data: `View or install available extensions at ${extensionsUrl}`,
@@ -442,7 +443,7 @@ export class UpdateExtensionCommand implements Command {
 
     return {
       name: this.name,
-      data: 'Headless extension updating requires internal UI dispatches. Please use `gemini extensions update` directly in the terminal.',
+      data: 'Headless extension updating requires internal UI dispatches. Please use `imperio extensions update` directly in the terminal.',
     };
   }
 }

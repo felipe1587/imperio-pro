@@ -87,7 +87,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
       // Verify context set to true
       expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
         'setContext',
-        'gemini.diff.isVisible',
+        'imperio.diff.isVisible',
         true,
       );
 
@@ -97,7 +97,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
         .mock.calls.find((call) => call[0] === 'vscode.diff');
       expect(diffCall).toBeDefined();
       expect(diffCall![1].scheme).toBe('file');
-      expect(diffCall![2].scheme).toBe('gemini-diff');
+      expect(diffCall![2].scheme).toBe('imperio-diff');
       expect(diffCall![2].path).toBe(filePath);
       expect(diffCall![3]).toBe('file.ts ↔ Modified');
       expect(diffCall![4]).toEqual({
@@ -142,7 +142,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
       // Verify isVisible context set to false
       expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
         'setContext',
-        'gemini.diff.isVisible',
+        'imperio.diff.isVisible',
         false,
       );
 
@@ -173,7 +173,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
       // Verify isVisible context set to false
       expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
         'setContext',
-        'gemini.diff.isVisible',
+        'imperio.diff.isVisible',
         false,
       );
 
@@ -197,7 +197,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
 
     it('should gracefully return early if diff document has been removed', async () => {
       const rightDocUri = vscode.Uri.from({
-        scheme: 'gemini-diff',
+        scheme: 'imperio-diff',
         path: '/untracked.ts',
       });
       await diffManager.acceptDiff(rightDocUri);
@@ -221,7 +221,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
       // Verify isVisible context set to false
       expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
         'setContext',
-        'gemini.diff.isVisible',
+        'imperio.diff.isVisible',
         false,
       );
 
@@ -244,7 +244,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
 
     it('should close tab gracefully even if diff document has been removed', async () => {
       const rightDocUri = vscode.Uri.from({
-        scheme: 'gemini-diff',
+        scheme: 'imperio-diff',
         path: '/untracked.ts',
       });
       const mockTab = setupMockTab(rightDocUri);
@@ -257,7 +257,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
   });
 
   describe('active editor visibility tracking', () => {
-    it('should update gemini.diff.isVisible context based on active editor matching open diff document', async () => {
+    it('should update imperio.diff.isVisible context based on active editor matching open diff document', async () => {
       const filePath = '/test/file.ts';
       await diffManager.showDiff(filePath, 'content');
 
@@ -281,7 +281,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
       // Verify isVisible updated to true
       expect(vscode.commands.executeCommand).toHaveBeenLastCalledWith(
         'setContext',
-        'gemini.diff.isVisible',
+        'imperio.diff.isVisible',
         true,
       );
 
@@ -298,7 +298,7 @@ describe('DiffManager Comprehensive Unit Tests', () => {
       // Verify isVisible updated to false
       expect(vscode.commands.executeCommand).toHaveBeenLastCalledWith(
         'setContext',
-        'gemini.diff.isVisible',
+        'imperio.diff.isVisible',
         false,
       );
     });

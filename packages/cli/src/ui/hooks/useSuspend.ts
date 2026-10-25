@@ -13,7 +13,7 @@ import {
   exitAlternateScreen,
   enableLineWrapping,
   disableLineWrapping,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import process from 'node:process';
 import {
   cleanupTerminalOnExit,

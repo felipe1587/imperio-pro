@@ -11,20 +11,20 @@ import {
   type ResumedSessionData,
   type ConversationRecord,
   loadConversationRecord,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
-import { GeminiCliSession } from './session.js';
-import type { GeminiCliAgentOptions } from './types.js';
+import { ImperioProSession } from './session.js';
+import type { ImperioProAgentOptions } from './types.js';
 
 /**
- * The main entry point for the Gemini CLI SDK.
+ * The main entry point for the Imperio Pro SDK.
  *
  * An agent encapsulates configuration (instructions, tools, skills, model)
  * and can create new sessions or resume existing ones.
  *
  * @example
  * ```typescript
- * const agent = new GeminiCliAgent({
+ * const agent = new ImperioProAgent({
  *   instructions: 'You are a helpful coding assistant.',
  *   tools: [myTool],
  * });
@@ -37,10 +37,10 @@ import type { GeminiCliAgentOptions } from './types.js';
  * }
  * ```
  */
-export class GeminiCliAgent {
-  private options: GeminiCliAgentOptions;
+export class ImperioProAgent {
+  private options: ImperioProAgentOptions;
 
-  constructor(options: GeminiCliAgentOptions) {
+  constructor(options: ImperioProAgentOptions) {
     this.options = options;
   }
 
@@ -49,11 +49,11 @@ export class GeminiCliAgent {
    *
    * @param options - Optional session configuration. Pass `{ sessionId }` to
    *   use a specific session ID; otherwise a new one is generated.
-   * @returns A new {@link GeminiCliSession} instance.
+   * @returns A new {@link ImperioProSession} instance.
    */
-  session(options?: { sessionId?: string }): GeminiCliSession {
+  session(options?: { sessionId?: string }): ImperioProSession {
     const sessionId = options?.sessionId || createSessionId();
-    return new GeminiCliSession(this.options, sessionId, this);
+    return new ImperioProSession(this.options, sessionId, this);
   }
 
   /**
@@ -63,10 +63,10 @@ export class GeminiCliAgent {
    * so the agent can continue the conversation.
    *
    * @param sessionId - The ID of the session to resume.
-   * @returns A {@link GeminiCliSession} with the prior conversation loaded.
+   * @returns A {@link ImperioProSession} with the prior conversation loaded.
    * @throws {Error} If no sessions exist or the specified ID is not found.
    */
-  async resumeSession(sessionId: string): Promise<GeminiCliSession> {
+  async resumeSession(sessionId: string): Promise<ImperioProSession> {
     const cwd = this.options.cwd || process.cwd();
     const storage = new Storage(cwd);
     await storage.initialize();
@@ -115,7 +115,7 @@ export class GeminiCliAgent {
       filePath,
     };
 
-    return new GeminiCliSession(
+    return new ImperioProSession(
       this.options,
       conversation.sessionId,
       this,
@@ -123,3 +123,6 @@ export class GeminiCliAgent {
     );
   }
 }
+
+/** @deprecated Use ImperioProAgent. */
+export { ImperioProAgent as GeminiCliAgent };

@@ -6,7 +6,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { Storage, coreEvents } from '@google/gemini-cli-core';
+import { Storage, coreEvents } from '@imperio-pro/imperio-pro-core';
 
 /**
  * Stored in JSON file - represents persistent enablement state.
@@ -158,7 +158,7 @@ export async function canLoadServer(
   if (config.enablement?.isSessionDisabled(normalizedId)) {
     return {
       allowed: false,
-      reason: `Server '${serverId}' is disabled for this session. Run 'gemini mcp enable ${serverId} --session' to clear.`,
+      reason: `Server '${serverId}' is disabled for this session. Run 'imperio mcp enable ${serverId} --session' to clear.`,
       blockType: 'session',
     };
   }
@@ -170,7 +170,7 @@ export async function canLoadServer(
   ) {
     return {
       allowed: false,
-      reason: `Server '${serverId}' is disabled. Run 'gemini mcp enable ${serverId}' to enable.`,
+      reason: `Server '${serverId}' is disabled. Run 'imperio mcp enable ${serverId}' to enable.`,
       blockType: 'enablement',
     };
   }

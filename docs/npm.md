@@ -1,20 +1,63 @@
-# Package overview
+# Package and installation guide
 
-This monorepo contains two main packages: `@google/gemini-cli` and
-`@google/gemini-cli-core`.
+## Install the CLI
 
-## `@google/gemini-cli`
+The official Imperio Pro command is published as `@imperio-pro/imperio-pro`. It
+exposes the `imperio` executable. Use the same package for one-off or global
+installation:
 
-This is the main package for Gemini CLI. It is responsible for the user
+```sh
+npx @imperio-pro/imperio-pro --help
+npm install --global @imperio-pro/imperio-pro
+```
+
+The release registry is selected by the repository's release workflow settings.
+Release workflows default to `https://registry.npmjs.org/`; setting
+`NPM_REGISTRY_URL` or `NPM_REGISTRY_PUBLISH_URL` can override that destination.
+The `dev` release path uses GitHub Packages. Public npm publishing uses the
+GitHub Actions secrets `NPM_TOKEN_CORE`, `NPM_TOKEN_CLI`, and
+`NPM_TOKEN_A2A_SERVER`; GitHub Packages uses `GITHUB_TOKEN`. For local
+installation, npm must be able to read the configured registry for the
+`@imperio-pro` scope. The former Google CLI package is a separate product and
+does not install Imperio Pro.
+
+## Workspace packages
+
+The monorepo has seven workspaces. Release automation publishes the CLI, core,
+and A2A server packages. The SDK and devtools are workspace packages used by the
+repository; test utilities are private; the VS Code companion is distributed
+through its extension marketplace.
+
+| Package                               | Purpose                                      | Distribution           |
+| ------------------------------------- | -------------------------------------------- | ---------------------- |
+| `@imperio-pro/imperio-pro`            | User-facing CLI and `imperio` command        | Bundled npm release    |
+| `@imperio-pro/imperio-pro-core`       | CLI runtime, providers, tools, configuration | npm release dependency |
+| `@imperio-pro/imperio-pro-a2a-server` | A2A server executable                        | npm release            |
+| `@imperio-pro/imperio-pro-sdk`        | SDK interfaces backed by core                | Workspace package      |
+| `@imperio-pro/imperio-pro-devtools`   | Development tooling                          | Workspace package      |
+| `@imperio-pro/imperio-pro-test-utils` | Shared test helpers                          | Private workspace only |
+| `imperio-pro-vscode-ide-companion`    | VS Code companion extension                  | VS Code Marketplace    |
+
+The CLI bundle contains its runtime dependencies. The core package keeps its
+runtime dependency declarations for the A2A server and other consumers. Its
+Google libraries are intentional provider and cloud integrations:
+`@google/genai` implements the Gemini provider, while `@google-cloud/*` and
+`google-auth-library` support Google Cloud logging, tracing, storage, and auth.
+They are not references to the old Gemini CLI package.
+
+## `@imperio-pro/imperio-pro`
+
+This is the main package for Imperio Pro. It is responsible for the user
 interface, command parsing, and all other user-facing functionality.
 
 When this package is published, it is bundled into a single executable file.
 This bundle includes all of the package's dependencies, including
-`@google/gemini-cli-core`. This means that whether a user installs the package
-with `npm install -g @google/gemini-cli` or runs it directly with
-`npx @google/gemini-cli`, they are using this single, self-contained executable.
+`@imperio-pro/imperio-pro-core`. This means that whether a user installs the
+package with `npm install -g @imperio-pro/imperio-pro` or runs it directly with
+`npx @imperio-pro/imperio-pro`, they are using this single, self-contained
+executable.
 
-## `@google/gemini-cli-core`
+## `@imperio-pro/imperio-pro-core`
 
 This package contains the core logic for interacting with the Gemini API. It is
 responsible for making API requests, handling authentication, and managing the
@@ -59,4 +102,4 @@ package that should be managed as part of the workspace.
 - **Simplified script execution**: You can run scripts in any package from the
   root of the project using the `--workspace` flag. For example, to run the
   `build` script in the `cli` package, you can run
-  `npm run build --workspace @google/gemini-cli`.
+  `npm run build --workspace @imperio-pro/imperio-pro`.

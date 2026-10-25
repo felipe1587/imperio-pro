@@ -14,14 +14,17 @@ inputs:
   github-token:
     description: 'The GitHub token for creating the release.'
     required: true
-  wombat-token-core:
-    description: 'The npm token for the wombat @google/gemini-cli-core'
+  npm-registry-url:
+    description: 'The npm registry that owns the package tags.'
     required: true
-  wombat-token-cli:
-    description: 'The npm token for wombat @google/gemini-cli'
+  npm-token-core:
+    description: 'The npm token for the npm registry @imperio-pro/imperio-pro-core'
     required: true
-  wombat-token-a2a-server:
-    description: 'The npm token for the @google/gemini-cli-a2a-server package.'
+  npm-token-cli:
+    description: 'The npm token for npm registry @imperio-pro/imperio-pro'
+    required: true
+  npm-token-a2a-server:
+    description: 'The npm token for the @imperio-pro/imperio-pro-a2a-server package.'
     required: true
   cli-package-name:
     description: 'The name of the cli package.'
@@ -40,15 +43,12 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: 'Setup Node.js'
+    - name: 'Setup Node.js and npm registry'
       uses: 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020'
       with:
         node-version-file: '${{ inputs.working-directory }}/.nvmrc'
-
-    - name: 'configure .npmrc'
-      uses: './.github/actions/setup-npmrc'
-      with:
-        github-token: '${{ inputs.github-token }}'
+        registry-url: '${{ inputs.npm-registry-url }}'
+        scope: '@imperio-pro'
 
     - name: 'Get core Token'
       uses: './.github/actions/npm-auth-token'
@@ -56,9 +56,10 @@ runs:
       with:
         package-name: '${{ inputs.core-package-name }}'
         github-token: '${{ inputs.github-token }}'
-        wombat-token-core: '${{ inputs.wombat-token-core }}'
-        wombat-token-cli: '${{ inputs.wombat-token-cli }}'
-        wombat-token-a2a-server: '${{ inputs.wombat-token-a2a-server }}'
+        npm-registry-url: '${{ inputs.npm-registry-url }}'
+        npm-token-core: '${{ inputs.npm-token-core }}'
+        npm-token-cli: '${{ inputs.npm-token-cli }}'
+        npm-token-a2a-server: '${{ inputs.npm-token-a2a-server }}'
 
     - name: 'Change tag for CORE'
       if: |-
@@ -79,9 +80,10 @@ runs:
       with:
         package-name: '${{ inputs.cli-package-name }}'
         github-token: '${{ inputs.github-token }}'
-        wombat-token-core: '${{ inputs.wombat-token-core }}'
-        wombat-token-cli: '${{ inputs.wombat-token-cli }}'
-        wombat-token-a2a-server: '${{ inputs.wombat-token-a2a-server }}'
+        npm-registry-url: '${{ inputs.npm-registry-url }}'
+        npm-token-core: '${{ inputs.npm-token-core }}'
+        npm-token-cli: '${{ inputs.npm-token-cli }}'
+        npm-token-a2a-server: '${{ inputs.npm-token-a2a-server }}'
 
     - name: 'Change tag for CLI'
       if: |-
@@ -102,9 +104,10 @@ runs:
       with:
         package-name: '${{ inputs.a2a-package-name }}'
         github-token: '${{ inputs.github-token }}'
-        wombat-token-core: '${{ inputs.wombat-token-core }}'
-        wombat-token-cli: '${{ inputs.wombat-token-cli }}'
-        wombat-token-a2a-server: '${{ inputs.wombat-token-a2a-server }}'
+        npm-registry-url: '${{ inputs.npm-registry-url }}'
+        npm-token-core: '${{ inputs.npm-token-core }}'
+        npm-token-cli: '${{ inputs.npm-token-cli }}'
+        npm-token-a2a-server: '${{ inputs.npm-token-a2a-server }}'
 
     - name: 'Change tag for a2a'
       if: |-

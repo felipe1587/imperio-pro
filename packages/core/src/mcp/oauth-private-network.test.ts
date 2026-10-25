@@ -143,7 +143,7 @@ function expiredPrivateIdpCredentials(): OAuthCredentials {
       refreshToken: 'refresh-token-1',
       expiresAt: Date.now() - 60_000,
     },
-    clientId: 'gemini-cli',
+    clientId: 'imperio-pro',
     tokenUrl: PRIVATE_TOKEN_URL,
     mcpServerUrl: MCP_SERVER_URL,
     updatedAt: Date.now() - 3_600_000,
@@ -322,7 +322,7 @@ describe('MCP OAuth endpoints on private enterprise networks', () => {
       const authorizationUrl = `https://${ENTERPRISE_PRIVATE_IP}/oauth/authorize`;
       const config: MCPOAuthConfig = {
         enabled: true,
-        clientId: 'gemini-cli',
+        clientId: 'imperio-pro',
         authorizationUrl,
         tokenUrl: `https://${ENTERPRISE_PRIVATE_IP}/oauth/token`,
       };
@@ -346,7 +346,7 @@ describe('MCP OAuth endpoints on private enterprise networks', () => {
     it('R3b explicit endpoints on a hostname resolving to a private IP: rejected before callback server or consent', async () => {
       const config: MCPOAuthConfig = {
         enabled: true,
-        clientId: 'gemini-cli',
+        clientId: 'imperio-pro',
         authorizationUrl: PRIVATE_AUTHORIZATION_URL,
         tokenUrl: PRIVATE_TOKEN_URL,
       };
@@ -455,7 +455,7 @@ describe('MCP OAuth endpoints on private enterprise networks', () => {
         });
       const config: MCPOAuthConfig = {
         enabled: false,
-        clientId: 'gemini-cli',
+        clientId: 'imperio-pro',
         allowPrivateNetwork: true,
       };
 
@@ -475,7 +475,7 @@ describe('MCP OAuth endpoints on private enterprise networks', () => {
     it('A2 explicit private endpoints with opt-in reach the consent step', async () => {
       const config: MCPOAuthConfig = {
         enabled: true,
-        clientId: 'gemini-cli',
+        clientId: 'imperio-pro',
         authorizationUrl: PRIVATE_AUTHORIZATION_URL,
         tokenUrl: PRIVATE_TOKEN_URL,
         allowPrivateNetwork: true,

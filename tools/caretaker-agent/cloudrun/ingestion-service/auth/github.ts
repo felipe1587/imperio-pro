@@ -26,7 +26,7 @@ export interface GitHubWebhookPayload {
     author_association: string;
   };
   repository: {
-    /** Expected format: "owner/repo" (e.g. "google-gemini/gemini-cli") */
+    /** Expected format: "owner/repo" (e.g. "imperio-pro/imperio-pro") */
     full_name: string;
   };
   sender?: {

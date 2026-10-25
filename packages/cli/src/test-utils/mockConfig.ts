@@ -5,8 +5,8 @@
  */
 
 import { vi } from 'vitest';
-import { NoopSandboxManager } from '@google/gemini-cli-core';
-import type { Config } from '@google/gemini-cli-core';
+import { NoopSandboxManager } from '@imperio-pro/imperio-pro-core';
+import type { Config } from '@imperio-pro/imperio-pro-core';
 import {
   createTestMergedSettings,
   type LoadedSettings,

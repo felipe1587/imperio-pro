@@ -8,13 +8,16 @@ inputs:
   github-token:
     description: 'the github token'
     required: true
-  wombat-token-core:
+  npm-registry-url:
+    description: 'The registry receiving the package.'
+    required: true
+  npm-token-core:
     description: 'The npm token for the cli-core package.'
     required: true
-  wombat-token-cli:
+  npm-token-cli:
     description: 'The npm token for the cli package.'
     required: true
-  wombat-token-a2a-server:
+  npm-token-a2a-server:
     description: 'The npm token for the a2a package.'
     required: true
 
@@ -32,20 +35,26 @@ runs:
       run: |
         AUTH_TOKEN="${INPUTS_GITHUB_TOKEN}"
         PACKAGE_NAME="${INPUTS_PACKAGE_NAME}"
-        PRIVATE_REPO="@google-gemini/"
-        if [[ "$PACKAGE_NAME" == "$PRIVATE_REPO"* ]]; then
+        REGISTRY_URL="${INPUTS_NPM_REGISTRY_URL%/}"
+        if [[ "$REGISTRY_URL" != "https://npm.pkg.github.com" && "$PACKAGE_NAME" == "@imperio-pro/imperio-pro" ]]; then
+          AUTH_TOKEN="${INPUTS_NPM_TOKEN_CLI}"
+        elif [[ "$REGISTRY_URL" != "https://npm.pkg.github.com" && "$PACKAGE_NAME" == "@imperio-pro/imperio-pro-core" ]]; then
+          AUTH_TOKEN="${INPUTS_NPM_TOKEN_CORE}"
+        elif [[ "$REGISTRY_URL" != "https://npm.pkg.github.com" && "$PACKAGE_NAME" == "@imperio-pro/imperio-pro-a2a-server" ]]; then
+          AUTH_TOKEN="${INPUTS_NPM_TOKEN_A2A_SERVER}"
+        elif [[ "$PACKAGE_NAME" == @imperio-pro/* ]]; then
           AUTH_TOKEN="${INPUTS_GITHUB_TOKEN}"
-        elif [[ "$PACKAGE_NAME" == "@google/gemini-cli" ]]; then
-          AUTH_TOKEN="${INPUTS_WOMBAT_TOKEN_CLI}"
-        elif [[ "$PACKAGE_NAME" == "@google/gemini-cli-core" ]]; then
-          AUTH_TOKEN="${INPUTS_WOMBAT_TOKEN_CORE}"
-        elif [[ "$PACKAGE_NAME" == "@google/gemini-cli-a2a-server" ]]; then
-          AUTH_TOKEN="${INPUTS_WOMBAT_TOKEN_A2A_SERVER}"
+        fi
+        if [[ -z "$AUTH_TOKEN" ]]; then
+          echo "No authentication token configured for $PACKAGE_NAME at $REGISTRY_URL." >&2
+          echo "Configure the matching NPM_TOKEN_* secret for npmjs or GITHUB_TOKEN for GitHub Packages." >&2
+          exit 1
         fi
         echo "auth-token=$AUTH_TOKEN" >> $GITHUB_OUTPUT
       env:
         INPUTS_GITHUB_TOKEN: '${{ inputs.github-token }}'
+        INPUTS_NPM_REGISTRY_URL: '${{ inputs.npm-registry-url }}'
         INPUTS_PACKAGE_NAME: '${{ inputs.package-name }}'
-        INPUTS_WOMBAT_TOKEN_CLI: '${{ inputs.wombat-token-cli }}'
-        INPUTS_WOMBAT_TOKEN_CORE: '${{ inputs.wombat-token-core }}'
-        INPUTS_WOMBAT_TOKEN_A2A_SERVER: '${{ inputs.wombat-token-a2a-server }}'
+        INPUTS_NPM_TOKEN_CLI: '${{ inputs.npm-token-cli }}'
+        INPUTS_NPM_TOKEN_CORE: '${{ inputs.npm-token-core }}'
+        INPUTS_NPM_TOKEN_A2A_SERVER: '${{ inputs.npm-token-a2a-server }}'

@@ -19,7 +19,7 @@ import {
   getChannelFromVersion,
   getPackageJson,
   RELEASE_CHANNEL_STABILITY,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 
 let _updateInProgress = false;
 
@@ -43,7 +43,7 @@ export async function waitForUpdateCompletion(
   }
 
   debugLogger.log(
-    '\nGemini CLI is waiting for a background update to complete before restarting...',
+    '\nImperio Pro is waiting for a background update to complete before restarting...',
   );
 
   return new Promise((resolve) => {

@@ -5,7 +5,7 @@
  */
 
 import type { CommandModule, Argv } from 'yargs';
-import { initializeOutputListenersAndFlush } from '../gemini.js';
+import { initializeOutputListenersAndFlush } from '../imperio.js';
 import { defer } from '../deferred.js';
 import { listCommand } from './models/list.js';
 

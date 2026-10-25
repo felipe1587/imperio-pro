@@ -58,5 +58,5 @@ def prep_payload(item: Dict[str, Any]) -> Dict[str, Any]:
         "issue_number": item.get("issue_number"),
         "title": sanitized_title,
         "body": sanitized_body,
-        "repository": f"{item.get('owner', 'google-gemini')}/{item.get('repo', 'gemini-cli')}"
+        "repository": f"{item.get('owner', 'imperio-pro')}/{item.get('repo', 'imperio-pro')}"
     }

@@ -15,7 +15,7 @@ import {
 } from 'vitest';
 import type { Argv } from 'yargs';
 import stripAnsi from 'strip-ansi';
-import { type Config } from '@google/gemini-cli-core';
+import { type Config } from '@imperio-pro/imperio-pro-core';
 import {
   handleList,
   listCommand,
@@ -33,7 +33,7 @@ vi.mock('../../acp/acpUtils.js');
 vi.mock('../utils.js', () => ({
   exitCli: vi.fn(),
 }));
-vi.mock('../../gemini.js', () => ({
+vi.mock('../../imperio.js', () => ({
   initializeOutputListenersAndFlush: vi.fn(),
 }));
 

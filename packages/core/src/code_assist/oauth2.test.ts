@@ -137,7 +137,7 @@ describe('oauth2', () => {
     beforeEach(() => {
       process.env[FORCE_ENCRYPTED_FILE_ENV_VAR] = 'false';
       tempHomeDir = fs.mkdtempSync(
-        path.join(os.tmpdir(), 'gemini-cli-test-home-'),
+        path.join(os.tmpdir(), 'imperio-pro-test-home-'),
       );
       vi.mocked(os.homedir).mockReturnValue(tempHomeDir);
       vi.mocked(pathsHomedir).mockReturnValue(tempHomeDir);
@@ -1738,7 +1738,7 @@ describe('oauth2', () => {
     beforeEach(() => {
       process.env[FORCE_ENCRYPTED_FILE_ENV_VAR] = 'true';
       tempHomeDir = fs.mkdtempSync(
-        path.join(os.tmpdir(), 'gemini-cli-test-home-'),
+        path.join(os.tmpdir(), 'imperio-pro-test-home-'),
       );
       vi.mocked(os.homedir).mockReturnValue(tempHomeDir);
       vi.mocked(pathsHomedir).mockReturnValue(tempHomeDir);
@@ -1916,7 +1916,7 @@ describe('oauth2', () => {
 
     beforeEach(() => {
       tempDir = fs.mkdtempSync(
-        path.join(os.tmpdir(), 'gemini-cli-oauth-retry-test-'),
+        path.join(os.tmpdir(), 'imperio-pro-oauth-retry-test-'),
       );
       tempFilePath = path.join(tempDir, 'creds.json');
     });

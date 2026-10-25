@@ -21,8 +21,8 @@ import {
   ApprovalMode,
   tokenLimit,
   CoreToolCallStatus,
-} from '@google/gemini-cli-core';
-import type { Config } from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
+import type { Config } from '@imperio-pro/imperio-pro-core';
 import { StreamingState } from '../types.js';
 import {
   appEvents,

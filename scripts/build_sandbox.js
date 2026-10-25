@@ -21,6 +21,7 @@ import { execSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -81,7 +82,7 @@ const dockerFile = argv.f;
 
 if (!image.length) {
   console.warn(
-    'No default image tag specified in gemini-cli/packages/cli/package.json',
+    'No default image tag specified in imperio-pro/packages/cli/package.json',
   );
 }
 
@@ -90,23 +91,37 @@ if (!argv.s) {
   execSync('npm run build --workspaces', { stdio: 'inherit' });
 }
 
-console.log('packing @google/gemini-cli ...');
+console.log('packing @imperio-pro/imperio-pro ...');
 const cliPackageDir = join('packages', 'cli');
-rmSync(join(cliPackageDir, 'dist', 'google-gemini-cli-*.tgz'), { force: true });
+const cliDistDir = join(cliPackageDir, 'dist');
+for (const archive of readdirSync(cliDistDir)) {
+  if (
+    archive.startsWith('imperio-pro-imperio-pro-') &&
+    archive.endsWith('.tgz')
+  ) {
+    rmSync(join(cliDistDir, archive), { force: true });
+  }
+}
 execSync(
-  `npm pack -w @google/gemini-cli --pack-destination ./packages/cli/dist`,
+  `npm pack -w @imperio-pro/imperio-pro --pack-destination ./packages/cli/dist`,
   {
     stdio: 'ignore',
   },
 );
 
-console.log('packing @google/gemini-cli-core ...');
+console.log('packing @imperio-pro/imperio-pro-core ...');
 const corePackageDir = join('packages', 'core');
-rmSync(join(corePackageDir, 'dist', 'google-gemini-cli-core-*.tgz'), {
-  force: true,
-});
+const coreDistDir = join(corePackageDir, 'dist');
+for (const archive of readdirSync(coreDistDir)) {
+  if (
+    archive.startsWith('imperio-pro-imperio-pro-core-') &&
+    archive.endsWith('.tgz')
+  ) {
+    rmSync(join(coreDistDir, archive), { force: true });
+  }
+}
 execSync(
-  `npm pack -w @google/gemini-cli-core --pack-destination ./packages/core/dist`,
+  `npm pack -w @imperio-pro/imperio-pro-core --pack-destination ./packages/core/dist`,
   { stdio: 'ignore' },
 );
 
@@ -115,11 +130,15 @@ const packageVersion = JSON.parse(
 ).version;
 
 chmodSync(
-  join(cliPackageDir, 'dist', `google-gemini-cli-${packageVersion}.tgz`),
+  join(cliPackageDir, 'dist', `imperio-pro-imperio-pro-${packageVersion}.tgz`),
   0o755,
 );
 chmodSync(
-  join(corePackageDir, 'dist', `google-gemini-cli-core-${packageVersion}.tgz`),
+  join(
+    corePackageDir,
+    'dist',
+    `imperio-pro-imperio-pro-core-${packageVersion}.tgz`,
+  ),
   0o755,
 );
 

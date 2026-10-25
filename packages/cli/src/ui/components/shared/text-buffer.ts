@@ -16,7 +16,7 @@ import {
   getErrorMessage,
   unescapePath,
   type EditorType,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import {
   toCodePoints,
   cpLen,

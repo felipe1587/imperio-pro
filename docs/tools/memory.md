@@ -1,6 +1,6 @@
 # Memory files
 
-Gemini CLI persists durable facts, user preferences, and project details by
+Imperio Pro persists durable facts, user preferences, and project details by
 editing Markdown memory files directly.
 
 ## Technical reference
@@ -28,5 +28,5 @@ the global `~/.gemini/GEMINI.md` file.
 
 - Follow the [Memory management guide](../cli/tutorials/memory-management.md)
   for practical examples.
-- Learn how the [Project context (GEMINI.md)](../cli/gemini-md.md) system loads
-  this information.
+- Learn how the [Project context (GEMINI.md)](../cli/imperio-context.md) system
+  loads this information.

@@ -4,14 +4,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// File for 'gemini mcp add' command
+// File for 'imperio mcp add' command
 import type { CommandModule } from 'yargs';
 import {
   loadSettings,
   SettingScope,
   UNTRUSTED_WORKSPACE_SETTINGS_ERROR,
 } from '../../config/settings.js';
-import { debugLogger, type MCPServerConfig } from '@google/gemini-cli-core';
+import {
+  debugLogger,
+  type MCPServerConfig,
+} from '@imperio-pro/imperio-pro-core';
 import { exitCli } from '../utils.js';
 
 async function addMcpServer(
@@ -157,7 +160,7 @@ export const addCommand: CommandModule = {
   describe: 'Add a server',
   builder: (yargs) =>
     yargs
-      .usage('Usage: gemini mcp add [options] <name> <commandOrUrl> [args...]')
+      .usage('Usage: imperio mcp add [options] <name> <commandOrUrl> [args...]')
       .parserConfiguration({
         'unknown-options-as-args': true, // Pass unknown options as server args
         'populate--': true, // Populate server args after -- separator

@@ -23,7 +23,7 @@ import {
   createCache,
   isFileAndDirectorySecureSync,
   createPathSecurityCache,
-} from '@google/gemini-cli-core';
+} from '@imperio-pro/imperio-pro-core';
 import stripJsonComments from 'strip-json-comments';
 import { DefaultLight } from '../ui/themes/builtin/light/default-light.js';
 import { DefaultDark } from '../ui/themes/builtin/dark/default-dark.js';
@@ -84,8 +84,8 @@ export const USER_SETTINGS_DIR = path.dirname(USER_SETTINGS_PATH);
 export const DEFAULT_EXCLUDED_ENV_VARS = [
   'DEBUG',
   'DEBUG_MODE',
-  'GEMINI_CLI_IDE_SERVER_STDIO_COMMAND',
-  'GEMINI_CLI_IDE_SERVER_STDIO_ARGS',
+  'IMPERIO_PRO_IDE_SERVER_STDIO_COMMAND',
+  'IMPERIO_PRO_IDE_SERVER_STDIO_ARGS',
 ];
 
 const AUTH_ENV_VAR_WHITELIST = [
@@ -110,9 +110,9 @@ export function getSystemSettingsPath(): string {
   if (platform() === 'darwin') {
     return '/Library/Application Support/GeminiCli/settings.json';
   } else if (platform() === 'win32') {
-    return 'C:\\ProgramData\\gemini-cli\\settings.json';
+    return 'C:\\ProgramData\\imperio-pro\\settings.json';
   } else {
-    return '/etc/gemini-cli/settings.json';
+    return '/etc/imperio-pro/settings.json';
   }
 }
 

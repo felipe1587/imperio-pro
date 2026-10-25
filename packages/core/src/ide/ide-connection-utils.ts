@@ -34,7 +34,7 @@ export type ConnectionConfig = {
 };
 
 /**
- * Whether this CLI is running inside a Gemini CLI sandbox (the sandbox
+ * Whether this CLI is running inside a Imperio Pro sandbox (the sandbox
  * launcher sets `SANDBOX` for every sandbox type).
  */
 export function isRunningInSandbox(): boolean {
@@ -48,7 +48,7 @@ export function isRunningInSandbox(): boolean {
  */
 export function getConnectionFailureAdvice(): string {
   return isRunningInSandbox()
-    ? 'Gemini CLI is running inside a sandbox: make sure the extension is installed and running in your IDE, then restart Gemini CLI so the sandbox can bridge the connection.'
+    ? 'Imperio Pro is running inside a sandbox: make sure the extension is installed and running in your IDE, then restart Imperio Pro so the sandbox can bridge the connection.'
     : 'Please ensure the extension is running. To install the extension, run /ide install.';
 }
 
@@ -82,7 +82,7 @@ export function validateWorkspacePath(
   if (!isWithinWorkspace) {
     return {
       isValid: false,
-      error: `Directory mismatch. Gemini CLI is running in a different location than the open workspace in the IDE. Please run the CLI from one of the following directories: ${ideWorkspacePaths.join(
+      error: `Directory mismatch. Imperio Pro is running in a different location than the open workspace in the IDE. Please run the CLI from one of the following directories: ${ideWorkspacePaths.join(
         ', ',
       )}`,
     };
@@ -91,7 +91,7 @@ export function validateWorkspacePath(
 }
 
 export function getPortFromEnv(): string | undefined {
-  const port = process.env['GEMINI_CLI_IDE_SERVER_PORT'];
+  const port = process.env['IMPERIO_PRO_IDE_SERVER_PORT'];
   if (!port) {
     return undefined;
   }
@@ -99,12 +99,12 @@ export function getPortFromEnv(): string | undefined {
 }
 
 export function getStdioConfigFromEnv(): StdioConfig | undefined {
-  const command = process.env['GEMINI_CLI_IDE_SERVER_STDIO_COMMAND'];
+  const command = process.env['IMPERIO_PRO_IDE_SERVER_STDIO_COMMAND'];
   if (!command) {
     return undefined;
   }
 
-  const argsStr = process.env['GEMINI_CLI_IDE_SERVER_STDIO_ARGS'];
+  const argsStr = process.env['IMPERIO_PRO_IDE_SERVER_STDIO_ARGS'];
   let args: string[] = [];
   if (argsStr) {
     try {
@@ -115,18 +115,18 @@ export function getStdioConfigFromEnv(): StdioConfig | undefined {
         args = parsedArgs;
       } else {
         logger.error(
-          'GEMINI_CLI_IDE_SERVER_STDIO_ARGS must be a JSON array string.',
+          'IMPERIO_PRO_IDE_SERVER_STDIO_ARGS must be a JSON array string.',
         );
       }
     } catch (e) {
-      logger.error('Failed to parse GEMINI_CLI_IDE_SERVER_STDIO_ARGS:', e);
+      logger.error('Failed to parse IMPERIO_PRO_IDE_SERVER_STDIO_ARGS:', e);
     }
   }
 
   return { command, args };
 }
 
-const IDE_SERVER_FILE_REGEX = /^gemini-ide-server-(\d+)-\d+\.json$/;
+const IDE_SERVER_FILE_REGEX = /^imperio-pro-ide-server-(\d+)-\d+\.json$/;
 
 async function verifyAndReadFile(
   filePath: string,
@@ -159,7 +159,7 @@ export async function getConnectionConfigFromFile(
       os.tmpdir(),
       'gemini',
       'ide',
-      `gemini-ide-server-${pid}.json`,
+      `imperio-pro-ide-server-${pid}.json`,
     );
     const portFileContents = await verifyAndReadFile(portFile);
     if (!portFileContents) {
@@ -178,7 +178,7 @@ export async function getConnectionConfigFromFile(
     throw new Error('Invalid connection config format');
   } catch {
     // For newer extension versions, the file name matches the pattern
-    // /^gemini-ide-server-${pid}-\d+\.json$/. If multiple IDE
+    // /^imperio-pro-ide-server-${pid}-\d+\.json$/. If multiple IDE
     // windows are open, multiple files matching the pattern are expected to
     // exist.
   }

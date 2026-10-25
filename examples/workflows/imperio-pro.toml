@@ -1,0 +1,9 @@
+description = "Run a repository task with Imperio Pro through GitHub Actions."
+
+prompt = """
+Create a GitHub Actions workflow that runs Imperio Pro for tasks submitted
+through workflow_dispatch. Use the workflow template from the Imperio Pro
+repository and preserve the provided task in the prompt input.
+
+Task: {{args}}
+"""
