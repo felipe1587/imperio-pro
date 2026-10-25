@@ -15,7 +15,7 @@ const jsonOutput = args.includes('--json');
 const staticOnly = args.includes('--static-only');
 const deep = args.includes('--deep') || !staticOnly;
 const runArg = args.find((arg) => arg.startsWith('--run='));
-const defaultRuns = ['build', 'lint:ci', 'typecheck', 'test:ci', 'test', 'audit:migration', 'scan:providers', 'check:lockfile'];
+const defaultRuns = ['build', 'lint:ci', 'typecheck', 'test:ci', 'audit:migration', 'scan:providers', 'check:lockfile'];
 const requestedRuns = runArg ? runArg.slice(6).split(',').map((item) => item.trim()).filter(Boolean) : (staticOnly ? [] : defaultRuns);
 const allowedRuns = ['build', 'lint:ci', 'typecheck', 'test:ci', 'test', 'audit:migration', 'scan:providers', 'check:lockfile'];
 const findings = [];
