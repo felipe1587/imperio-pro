@@ -235,7 +235,7 @@ const counts = Object.fromEntries(['PASS', 'WARN', 'INFO', 'FAIL'].map((level) =
 const result = { tool: 'Imperio Pro CI', version: 3, mode: profileCi ? 'local-ci-profile' : (requestedRuns.length ? 'offline-static-plus-selected-runs' : (deep ? 'offline-deep' : 'offline-static')), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings };
 if (jsonOutput) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 else {
-  console.log('\nImperio Pro CI v2 — ' + result.mode);
+  console.log('\nImperio Pro CI v3 — ' + result.mode);
   console.log('====================================');
   for (const item of findings) {
     console.log('[' + item.level + '] ' + item.check + (item.file ? ' ' + item.file + (item.line ? ':' + item.line : '') : '') + ': ' + item.message);
