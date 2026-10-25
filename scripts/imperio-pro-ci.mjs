@@ -26,8 +26,15 @@ const profileSteps = [
   { label: 'test-suite', command: 'npm', args: ['run', 'test:ci'] },
   { label: 'script-tests', command: 'npm', args: ['run', 'test:scripts'] },
   { label: 'eslint', command: process.execPath, args: ['scripts/lint.js', '--eslint'] },
+  { label: 'actionlint', command: process.execPath, args: ['scripts/lint.js', '--actionlint'] },
+  { label: 'shellcheck', command: process.execPath, args: ['scripts/lint.js', '--shellcheck'] },
+  { label: 'yamllint', command: process.execPath, args: ['scripts/lint.js', '--yamllint'] },
   { label: 'prettier', command: process.execPath, args: ['scripts/lint.js', '--prettier'] },
   { label: 'tsconfig', command: process.execPath, args: ['scripts/lint.js', '--tsconfig'] },
+  { label: 'sensitive-keywords', command: process.execPath, args: ['scripts/lint.js', '--sensitive-keywords'] },
+  { label: 'github-actions-pinning', command: process.execPath, args: ['scripts/lint.js', '--check-github-actions-pinning'] },
+  { label: 'settings-docs-build', command: 'npm', args: ['run', 'predocs:settings'] },
+  { label: 'settings-docs-check', command: 'npm', args: ['run', 'docs:settings', '--', '--check'] },
   { label: 'bundle', command: 'npm', args: ['run', 'bundle'] },
   { label: 'bundle-smoke-test', command: process.execPath, args: ['bundle/imperio.js', '--version'] },
 ];
@@ -221,6 +228,11 @@ if (profileCi && exists('node_modules')) {
 }
 
 const counts = Object.fromEntries(['PASS', 'WARN', 'INFO', 'FAIL'].map((level) => [level, findings.filter((item) => item.level === level).length]));
+if (profileCi) {
+  report('WARN', 'platform-matrix', 'This local run validates only the current OS and Node version; it does not reproduce Linux/macOS/Windows matrices or Node 20/22/24 jobs.');
+  report('WARN', 'hosted-only-checks', 'GitHub-hosted link checking, CodeQL analysis, bundle-size PR comments, merge-queue skipping, and CI report/artifact publishing are not performed locally.');
+  report('WARN', 'npx-smoke-test', 'The workflow npx smoke test is not run because npm pack/npx can invoke package installation/network behavior. Bundle --version is checked locally instead.');
+}
 const result = { tool: 'Imperio Pro CI', version: 3, mode: profileCi ? 'local-ci-profile' : (requestedRuns.length ? 'offline-static-plus-selected-runs' : (deep ? 'offline-deep' : 'offline-static')), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings };
 if (jsonOutput) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 else {
