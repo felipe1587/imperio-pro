@@ -204,6 +204,7 @@ describe('models list command', () => {
       expect(output).toContain(
         'No models available. Check your model provider configuration.',
       );
+      expect(output).not.toContain('Context limit:');
     });
 
     it('should return an empty array in JSON format when no models are available', async () => {
