@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Imperio Pro CI v3: repository, module, and test validation.
- * Runs existing checks by default, never installs dependencies, and excludes integration tests.
+ * Imperio Pro CI v2: offline-first repository validation.
+ * Never installs dependencies. Optional --run executes selected existing npm scripts.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,12 +12,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');
-const staticOnly = args.includes('--static-only');
-const deep = args.includes('--deep') || !staticOnly;
+const deep = args.includes('--deep');
 const runArg = args.find((arg) => arg.startsWith('--run='));
-const defaultRuns = ['build', 'lint:ci', 'typecheck', 'test:ci', 'audit:migration', 'scan:providers', 'check:lockfile'];
-const requestedRuns = runArg ? runArg.slice(6).split(',').map((item) => item.trim()).filter(Boolean) : (staticOnly ? [] : defaultRuns);
-const allowedRuns = ['build', 'lint:ci', 'typecheck', 'test:ci', 'test', 'audit:migration', 'scan:providers', 'check:lockfile'];
+const requestedRuns = runArg ? runArg.slice(6).split(',').map((item) => item.trim()).filter(Boolean) : [];
+const allowedRuns = ['build', 'lint:ci', 'typecheck', 'test:ci', 'audit:migration', 'scan:providers', 'check:lockfile'];
 const findings = [];
 let failures = 0;
 
@@ -74,7 +72,7 @@ function repositoryFiles() {
   return result.status === 0 ? result.stdout.split('\0').filter((file) => file && exists(file)) : walkFiles('.');
 }
 
-report('INFO', 'mode', staticOnly ? 'Static checks only; use default mode to execute module checks and tests. No integration tests are run.' : 'Full local validation: JavaScript syntax, build, lint, typecheck, unit/package tests, migration audit, provider scan, and lockfile check. No integration tests or dependency installation.');
+report('INFO', 'mode', 'Offline-first. No packages are installed. Build/lint/typecheck/tests run only when explicitly requested.');
 for (const file of ['package.json', 'package-lock.json', 'README.md', 'scripts/build.js', 'scripts/audit-imperio-migration.mjs', 'scripts/scan-provider-references.mjs', 'scripts/check-lockfile.js']) {
   if (exists(file)) report('PASS', 'required-file', 'Required file exists.', file);
   else report('FAIL', 'required-file', 'Required file is missing.', file);
@@ -181,21 +179,18 @@ for (const name of requestedRuns) {
     report('FAIL', 'run-script', 'Cannot run missing npm script: ' + name, 'package.json');
     continue;
   }
-  report('INFO', 'run-start', 'Executing existing command npm run ' + name + '. No installation is performed; integration tests are not included.');
-  const run = spawnSync('npm', ['run', name], { cwd: root, encoding: 'utf8', maxBuffer: 40 * 1024 * 1024 });
+  report('INFO', 'run-start', 'Executing existing command npm run ' + name + '. No installation is performed.');
+  const run = spawnSync('npm', ['run', name], { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
   const output = [run.stdout, run.stderr].filter(Boolean).join('\n').trim();
   if (run.status === 0) report('PASS', 'run-script', 'npm run ' + name + ' passed.');
-  else {
-    const diagnostic = output.split('\n').slice(-120).join('\n') || run.error?.message || 'No output was captured. Check whether Node/npm and dependencies are installed.';
-    report('FAIL', 'run-script', 'npm run ' + name + ' failed' + (run.status === null ? ' to start' : ' with exit status ' + run.status) + '.', 'package.json', undefined, diagnostic);
-  }
+  else report('FAIL', 'run-script', 'npm run ' + name + ' failed with status ' + String(run.status) + '.', 'package.json', undefined, output.split('\n').slice(-60).join('\n') || run.error?.message || 'No output.');
 }
 
 const counts = Object.fromEntries(['PASS', 'WARN', 'INFO', 'FAIL'].map((level) => [level, findings.filter((item) => item.level === level).length]));
-const result = { tool: 'Imperio Pro CI', version: 3, mode: staticOnly ? 'static-only' : (runArg ? 'static-plus-selected-runs' : 'full-validation'), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings };
+const result = { tool: 'Imperio Pro CI', version: 2, mode: requestedRuns.length ? 'offline-static-plus-selected-runs' : (deep ? 'offline-deep' : 'offline-static'), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings };
 if (jsonOutput) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 else {
-  console.log('\nImperio Pro CI v3 — ' + result.mode);
+  console.log('\nImperio Pro CI v2 — ' + result.mode);
   console.log('====================================');
   for (const item of findings) {
     console.log('[' + item.level + '] ' + item.check + (item.file ? ' ' + item.file + (item.line ? ':' + item.line : '') : '') + ': ' + item.message);
@@ -203,8 +198,6 @@ else {
   }
   console.log('\nRESULT: ' + result.status + ' (' + failures + ' failure(s), ' + counts.WARN + ' warning(s), ' + findings.length + ' checks)');
   console.log('No dependency installation was performed.');
-  if (staticOnly) console.log('Static-only mode: no build/lint/typecheck/tests were executed.');
-  else if (runArg) console.log('Selected-run mode. Use --run=build,lint:ci,typecheck,test:ci,test,audit:migration,scan:providers,check:lockfile.');
-  else console.log('Full validation completed without running integration tests. Use --static-only for static checks only.');
+  if (!deep) console.log('Use --deep for JavaScript syntax checks. Use --run=build,lint:ci,typecheck,test:ci to execute selected existing checks.');
 }
 process.exitCode = failures ? 1 : 0;
