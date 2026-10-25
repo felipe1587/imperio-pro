@@ -77,6 +77,7 @@
     "audit:migration": "node scripts/audit-imperio-migration.mjs",
     "scan:providers": "node scripts/scan-provider-references.mjs",
     "check:lockfile": "node scripts/check-lockfile.js",
+    "imperio:ci": "node scripts/imperio-pro-ci.mjs",
     "clean": "node scripts/clean.js",
     "pre-commit": "node scripts/pre-commit.js"
   },
