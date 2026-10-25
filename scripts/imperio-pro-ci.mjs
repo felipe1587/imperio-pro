@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Imperio Pro CI v2: offline-first repository validation.
- * Never installs dependencies. Optional --run executes selected existing npm scripts.
+ * Imperio Pro CI v3: offline-first validation plus a local CI profile.
+ * Never installs dependencies or invokes GitHub Actions. CI profile runs only local checks on the current OS/Node.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,9 +13,24 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');
 const deep = args.includes('--deep');
+const profileCi = args.includes('--profile=ci');
 const runArg = args.find((arg) => arg.startsWith('--run='));
 const requestedRuns = runArg ? runArg.slice(6).split(',').map((item) => item.trim()).filter(Boolean) : [];
-const allowedRuns = ['build', 'lint:ci', 'typecheck', 'test:ci', 'audit:migration', 'scan:providers', 'check:lockfile'];
+const allowedRuns = ['build', 'typecheck', 'test:ci', 'test:scripts', 'audit:migration', 'scan:providers', 'check:lockfile', 'bundle'];
+const profileSteps = [
+  { label: 'lockfile', command: 'npm', args: ['run', 'check:lockfile'] },
+  { label: 'migration-audit', command: 'npm', args: ['run', 'audit:migration'] },
+  { label: 'provider-scan', command: 'npm', args: ['run', 'scan:providers'] },
+  { label: 'build', command: 'npm', args: ['run', 'build'] },
+  { label: 'typecheck', command: 'npm', args: ['run', 'typecheck'] },
+  { label: 'test-suite', command: 'npm', args: ['run', 'test:ci'] },
+  { label: 'script-tests', command: 'npm', args: ['run', 'test:scripts'] },
+  { label: 'eslint', command: process.execPath, args: ['scripts/lint.js', '--eslint'] },
+  { label: 'prettier', command: process.execPath, args: ['scripts/lint.js', '--prettier'] },
+  { label: 'tsconfig', command: process.execPath, args: ['scripts/lint.js', '--tsconfig'] },
+  { label: 'bundle', command: 'npm', args: ['run', 'bundle'] },
+  { label: 'bundle-smoke-test', command: process.execPath, args: ['bundle/imperio.js', '--version'] },
+];
 const findings = [];
 let failures = 0;
 
@@ -72,7 +87,11 @@ function repositoryFiles() {
   return result.status === 0 ? result.stdout.split('\0').filter((file) => file && exists(file)) : walkFiles('.');
 }
 
-report('INFO', 'mode', 'Offline-first. No packages are installed. Build/lint/typecheck/tests run only when explicitly requested.');
+report('INFO', 'mode', 'Offline-first. No packages are installed and GitHub Actions are never invoked.');
+if (profileCi) {
+  report('INFO', 'profile', 'Local CI profile selected: current OS and current Node only; platform matrices, CodeQL and hosted artifacts cannot be reproduced by this local tool.');
+  if (!exists('node_modules')) report('FAIL', 'profile-prerequisite', 'node_modules is missing; refusing to run commands that may install dependencies.', 'node_modules', undefined, 'Run this profile only in an already prepared checkout. Imperio CI never installs dependencies.');
+}
 for (const file of ['package.json', 'package-lock.json', 'README.md', 'scripts/build.js', 'scripts/audit-imperio-migration.mjs', 'scripts/scan-provider-references.mjs', 'scripts/check-lockfile.js']) {
   if (exists(file)) report('PASS', 'required-file', 'Required file exists.', file);
   else report('FAIL', 'required-file', 'Required file is missing.', file);
@@ -170,7 +189,8 @@ if (deep) {
   }
   report('INFO', 'deep-scan', 'Syntax-checked ' + files.length + ' JavaScript files. TypeScript and JSX require typecheck/lint.');
 }
-for (const name of requestedRuns) {
+const runsToExecute = profileCi ? [] : requestedRuns;
+for (const name of runsToExecute) {
   if (!allowedRuns.includes(name)) {
     report('FAIL', 'run-allowlist', 'Refusing unknown npm script: ' + name, 'package.json', undefined, 'Allowed: ' + allowedRuns.join(', '));
     continue;
@@ -179,15 +199,29 @@ for (const name of requestedRuns) {
     report('FAIL', 'run-script', 'Cannot run missing npm script: ' + name, 'package.json');
     continue;
   }
-  report('INFO', 'run-start', 'Executing existing command npm run ' + name + '. No installation is performed.');
+  if (name === 'build' && !exists('node_modules')) {
+    report('FAIL', 'run-prerequisite', 'Refusing build because node_modules is missing; scripts/build.js can install dependencies automatically.', 'node_modules');
+    continue;
+  }
+  report('INFO', 'run-start', 'Executing existing command npm run ' + name + '. No installation is performed by Imperio CI.');
   const run = spawnSync('npm', ['run', name], { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
   const output = [run.stdout, run.stderr].filter(Boolean).join('\n').trim();
   if (run.status === 0) report('PASS', 'run-script', 'npm run ' + name + ' passed.');
   else report('FAIL', 'run-script', 'npm run ' + name + ' failed with status ' + String(run.status) + '.', 'package.json', undefined, output.split('\n').slice(-60).join('\n') || run.error?.message || 'No output.');
 }
 
+if (profileCi && exists('node_modules')) {
+  for (const step of profileSteps) {
+    report('INFO', 'profile-step-start', 'Running local CI step: ' + step.label + '. No setup/install step is allowed.');
+    const run = spawnSync(step.command, step.args, { cwd: root, encoding: 'utf8', maxBuffer: 30 * 1024 * 1024, env: { ...process.env, CI: 'true' } });
+    const output = [run.stdout, run.stderr].filter(Boolean).join('\\n').trim();
+    if (run.status === 0) report('PASS', 'profile-step', 'Local CI step passed: ' + step.label + '.');
+    else report('FAIL', 'profile-step', 'Local CI step failed: ' + step.label + ' (status ' + String(run.status) + ').', undefined, undefined, output.split('\\n').slice(-60).join('\\n') || run.error?.message || 'No output.');
+  }
+}
+
 const counts = Object.fromEntries(['PASS', 'WARN', 'INFO', 'FAIL'].map((level) => [level, findings.filter((item) => item.level === level).length]));
-const result = { tool: 'Imperio Pro CI', version: 2, mode: requestedRuns.length ? 'offline-static-plus-selected-runs' : (deep ? 'offline-deep' : 'offline-static'), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings };
+const result = { tool: 'Imperio Pro CI', version: 3, mode: profileCi ? 'local-ci-profile' : (requestedRuns.length ? 'offline-static-plus-selected-runs' : (deep ? 'offline-deep' : 'offline-static')), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings };
 if (jsonOutput) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 else {
   console.log('\nImperio Pro CI v2 — ' + result.mode);
@@ -198,6 +232,6 @@ else {
   }
   console.log('\nRESULT: ' + result.status + ' (' + failures + ' failure(s), ' + counts.WARN + ' warning(s), ' + findings.length + ' checks)');
   console.log('No dependency installation was performed.');
-  if (!deep) console.log('Use --deep for JavaScript syntax checks. Use --run=build,lint:ci,typecheck,test:ci to execute selected existing checks.');
+  if (!deep) console.log('Use --deep for JavaScript syntax checks. Use --run=typecheck,test:ci,check:lockfile for selected checks. Use --profile=ci for the full locally reproducible profile (requires existing node_modules).');
 }
 process.exitCode = failures ? 1 : 0;
