@@ -92,7 +92,7 @@ import {
   type ToolCall,
 } from './types.js';
 import { ToolErrorType } from '../tools/tool-error.js';
-import { GeminiCliOperation } from '../telemetry/constants.js';
+import { ImperioProOperation } from '../telemetry/constants.js';
 import * as ToolUtils from '../utils/tool-utils.js';
 import type { EditorType } from '../utils/editor.js';
 import {
@@ -419,7 +419,7 @@ describe('Scheduler (Orchestrator)', () => {
 
       expect(runInDevTraceSpan).toHaveBeenCalledWith(
         expect.objectContaining({
-          operation: GeminiCliOperation.ScheduleToolCalls,
+          operation: ImperioProOperation.ScheduleToolCalls,
         }),
         expect.any(Function),
       );
