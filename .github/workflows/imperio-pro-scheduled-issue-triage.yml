@@ -178,7 +178,7 @@ jobs:
           CLI_VERSION: '${{ steps.get_version.outputs.version }}'
           IMPERIO_PRO_TRUST_WORKSPACE: 'true'
           IMPERIO_PRO_EXP: 'gemini_exp.json'
-          GEMINI_STRICT_TELEMETRY_LIMITS: 'true'
+          IMPERIO_PRO_STRICT_TELEMETRY_LIMITS: 'true'
           GEMINI_MODEL: 'gemini-3-flash-preview'
         with:
           upload_artifacts: 'true'
@@ -302,7 +302,7 @@ jobs:
           CLI_VERSION: '${{ steps.get_version.outputs.version }}'
           IMPERIO_PRO_TRUST_WORKSPACE: 'true'
           IMPERIO_PRO_EXP: 'gemini_exp.json'
-          GEMINI_STRICT_TELEMETRY_LIMITS: 'true'
+          IMPERIO_PRO_STRICT_TELEMETRY_LIMITS: 'true'
           GEMINI_MODEL: 'gemini-3-flash-preview'
         with:
           upload_artifacts: 'true'
