@@ -123,14 +123,16 @@ export const useAuthCommand = (
         return;
       }
 
-      const defaultAuthType = process.env['GEMINI_DEFAULT_AUTH_TYPE'];
+      const defaultAuthType =
+        process.env['IMPERIO_PRO_DEFAULT_AUTH_TYPE'] ??
+        process.env['GEMINI_DEFAULT_AUTH_TYPE'];
       if (
         defaultAuthType &&
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
         !Object.values(AuthType).includes(defaultAuthType as AuthType)
       ) {
         onAuthError(
-          `Invalid value for GEMINI_DEFAULT_AUTH_TYPE: "${defaultAuthType}". ` +
+          `Invalid value for IMPERIO_PRO_DEFAULT_AUTH_TYPE: "${defaultAuthType}". ` +
             `Valid values are: ${Object.values(AuthType).join(', ')}.`,
         );
         return;
