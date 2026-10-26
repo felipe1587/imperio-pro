@@ -27,10 +27,10 @@
 export const IDE_BRIDGE_HELPER_FILENAME = 'ide-bridge.js';
 
 /** Socket path inside the container (its private /tmp, never a host mount). */
-export const IDE_BRIDGE_SOCKET_PATH = '/tmp/gemini-ide-bridge.sock';
+export const IDE_BRIDGE_SOCKET_PATH = '/tmp/imperio-pro-ide-bridge.sock';
 
 /** Printed to stderr by `serve` once the socket is listening. */
-export const IDE_BRIDGE_READY_MARKER = 'gemini-ide-bridge: listening';
+export const IDE_BRIDGE_READY_MARKER = 'imperio-pro-ide-bridge: listening';
 
 /** How long `connect` keeps retrying while the host brings the bridge up. */
 export const IDE_BRIDGE_CONNECT_TIMEOUT_MS = 30_000;
@@ -45,7 +45,7 @@ const READY_MARKER = ${JSON.stringify(IDE_BRIDGE_READY_MARKER)};
 const CONNECT_TIMEOUT_MS = ${IDE_BRIDGE_CONNECT_TIMEOUT_MS};
 
 function fail(message) {
-  process.stderr.write('gemini-ide-bridge: ' + message + '\\n');
+  process.stderr.write('imperio-pro-ide-bridge: ' + message + '\\n');
   process.exit(1);
 }
 
