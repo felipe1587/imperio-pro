@@ -113,11 +113,18 @@ export function getSystemSettingsPath(): string {
     return systemSettingsPath;
   }
   if (platform() === 'darwin') {
-    const imperioProDir = '/Library/Application Support/ImperioPro';
-    const legacyDir = '/Library/Application Support/GeminiCli';
-    return fs.existsSync(imperioProDir) || !fs.existsSync(legacyDir)
-      ? path.join(imperioProDir, 'settings.json')
-      : path.join(legacyDir, 'settings.json');
+    const imperioProSettingsPath = path.join(
+      '/Library/Application Support/ImperioPro',
+      'settings.json',
+    );
+    const legacySettingsPath = path.join(
+      '/Library/Application Support/GeminiCli',
+      'settings.json',
+    );
+    return !fs.existsSync(imperioProSettingsPath) &&
+      fs.existsSync(legacySettingsPath)
+      ? legacySettingsPath
+      : imperioProSettingsPath;
   } else if (platform() === 'win32') {
     return 'C:\\ProgramData\\imperio-pro\\settings.json';
   }
