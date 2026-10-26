@@ -47,7 +47,7 @@ const alerts = [
     pattern: /gemini-code-dev\/gemini-code-containers\/gemini-code-builder/i,
   },
   {
-    label: 'INFO segredo de automação com nome legado',
+    label: 'WARN fallback para segredo legado de automação',
     pattern: /GEMINI_CLI_ROBOT_GITHUB_PAT/,
   },
   {
