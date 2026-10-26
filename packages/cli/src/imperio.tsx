@@ -137,7 +137,7 @@ export function getNodeMemoryArgs(isDebugMode: boolean): string[] {
     );
   }
 
-  if (getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH', 'GEMINI_CLI_NO_RELAUNCH')) {
+  if (getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')) {
     return [];
   }
 
@@ -606,7 +606,7 @@ export async function main() {
       process.env['CLOUD_SHELL'] === 'true' ||
       getImperioProEnv(
         'IMPERIO_PRO_USE_COMPUTE_ADC',
-        'GEMINI_CLI_USE_COMPUTE_ADC',
+        'IMPERIO_PRO_USE_COMPUTE_ADC',
       ) === 'true'
     ) {
       settings.setValue(
