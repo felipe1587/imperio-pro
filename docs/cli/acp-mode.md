@@ -55,8 +55,8 @@ The core of the ACP implementation can be found in
 ### Extending with MCP
 
 ACP can be used with the Model Context Protocol (MCP). This lets an ACP client
-(like an IDE) expose its own functionality as "tools" that the Gemini model can
-use.
+(like an IDE) expose its own functionality as "tools" that the model configured
+for Imperio Pro can use.
 
 1.  The client implements an **MCP server** that advertises its tools.
 2.  During the ACP `initialize` handshake, the client provides the connection
