@@ -223,7 +223,7 @@ export async function createApp() {
       'GOOGLE_APPLICATION_CREDENTIALS',
       'GOOGLE_CLOUD_PROJECT',
       'IMPERIO_PRO_USE_COMPUTE_ADC',
-      'GEMINI_CLI_USE_COMPUTE_ADC',
+      'IMPERIO_PRO_USE_COMPUTE_ADC',
     ];
     for (const key of allowedServerKeys) {
       if (globalEnv[key] !== undefined) {
