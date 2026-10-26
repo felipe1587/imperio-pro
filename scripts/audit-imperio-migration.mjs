@@ -438,6 +438,17 @@ if (fs.existsSync(ciWorkflowPath)) {
   }
 } else add('FAIL', 'automation', 'CI workflow is missing; cannot validate the canonical lint environment variable.');
 
+const providerScannerPath = path.join(root, 'scripts/scan-provider-references.mjs');
+if (fs.existsSync(providerScannerPath)) {
+  const providerScanner = fs.readFileSync(providerScannerPath, 'utf8');
+  if (/label:\s*'WARN fallback para segredo legado de automação'/.test(providerScanner)
+    && /GEMINI_CLI_ROBOT_GITHUB_PAT/.test(providerScanner)) {
+    add('PASS', 'automation', 'Provider-reference scanner treats the legacy robot-secret fallback as a warning.');
+  } else {
+    add('FAIL', 'automation', 'Provider-reference scanner must warn when the legacy robot-secret fallback remains.');
+  }
+} else add('FAIL', 'automation', 'Provider-reference scanner is missing; cannot validate legacy-secret alerting.');
+
 const legacyPaths = allFiles
   .map((file) => path.relative(root, file))
   .filter((file) => /(^|[/_.-])(google|gemini)([/_.-]|$)/i.test(file));
