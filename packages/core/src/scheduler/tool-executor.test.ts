@@ -23,7 +23,7 @@ import { ShellToolInvocation } from '../tools/shell.js';
 import { createMockMessageBus } from '../test-utils/mock-message-bus.js';
 import { MAX_STORED_TOOL_OUTPUT_BYTES } from '../utils/constants.js';
 import {
-  GeminiCliOperation,
+  ImperioProOperation,
   GEN_AI_TOOL_CALL_ID,
   GEN_AI_TOOL_DESCRIPTION,
   GEN_AI_TOOL_NAME,
@@ -130,7 +130,7 @@ describe('ToolExecutor', () => {
 
     expect(runInDevTraceSpan).toHaveBeenCalledWith(
       expect.objectContaining({
-        operation: GeminiCliOperation.ToolCall,
+        operation: ImperioProOperation.ToolCall,
         attributes: expect.objectContaining({
           [GEN_AI_TOOL_NAME]: 'testTool',
           [GEN_AI_TOOL_CALL_ID]: 'call-1',
@@ -193,7 +193,7 @@ describe('ToolExecutor', () => {
 
     expect(runInDevTraceSpan).toHaveBeenCalledWith(
       expect.objectContaining({
-        operation: GeminiCliOperation.ToolCall,
+        operation: ImperioProOperation.ToolCall,
         attributes: expect.objectContaining({
           [GEN_AI_TOOL_NAME]: 'failTool',
           [GEN_AI_TOOL_CALL_ID]: 'call-2',
