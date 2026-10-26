@@ -23,7 +23,7 @@ import {
   coreEvents,
   debugLogger,
   FatalSandboxError,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   getImperioProEnv,
   homedir,
   resolveToRealPath,
@@ -155,9 +155,9 @@ export async function start_sandbox(
         const fileName = `sandbox-macos-${safeProfile}.sb`;
         const userHome = homedir();
         const userProfileFile = userHome
-          ? path.join(userHome, GEMINI_DIR, fileName)
+          ? path.join(userHome, IMPERIO_PRO_DIR, fileName)
           : '';
-        const projectProfileFile = path.join(GEMINI_DIR, fileName);
+        const projectProfileFile = path.join(IMPERIO_PRO_DIR, fileName);
         profileFile =
           userProfileFile && fs.existsSync(userProfileFile)
             ? userProfileFile
@@ -222,7 +222,7 @@ export async function start_sandbox(
 
         const userHome = homedir();
         if (userHome) {
-          const seatbeltCacheDir = path.join(userHome, '.cache', GEMINI_DIR);
+          const seatbeltCacheDir = path.join(userHome, '.cache', IMPERIO_PRO_DIR);
           try {
             fs.mkdirSync(seatbeltCacheDir, { recursive: true });
           } catch {
@@ -426,7 +426,7 @@ export async function start_sandbox(
     const gcPath = process.argv[1] ? fs.realpathSync(process.argv[1]) : '';
 
     const projectSandboxDockerfile = path.join(
-      GEMINI_DIR,
+      IMPERIO_PRO_DIR,
       'sandbox.Dockerfile',
     );
     const isCustomProjectSandbox = fs.existsSync(projectSandboxDockerfile);
@@ -453,7 +453,7 @@ export async function start_sandbox(
         // if project folder has sandbox.Dockerfile under project settings folder, use that
         let buildArgs = '';
         const projectSandboxDockerfile = path.join(
-          GEMINI_DIR,
+          IMPERIO_PRO_DIR,
           'sandbox.Dockerfile',
         );
         if (isCustomProjectSandbox) {
@@ -550,7 +550,7 @@ export async function start_sandbox(
     if (userHomeDirOnHost) {
       const userSettingsFileOnHost = path.join(
         userHomeDirOnHost,
-        GEMINI_DIR,
+        IMPERIO_PRO_DIR,
         'settings.json',
       );
 
@@ -579,7 +579,7 @@ export async function start_sandbox(
 
     // Mount isolated sanitized settings directory inside container
     const userSettingsDirInSandbox = getContainerPath(
-      `/home/node/${GEMINI_DIR}`,
+      `/home/node/${IMPERIO_PRO_DIR}`,
     );
 
     // Force HOME to /home/node inside the container so that the isolated settings are correctly resolved
@@ -870,7 +870,7 @@ export async function start_sandbox(
         ?.toLowerCase()
         .startsWith(workdir.toLowerCase())
     ) {
-      const sandboxVenvPath = path.resolve(GEMINI_DIR, 'sandbox.venv');
+      const sandboxVenvPath = path.resolve(IMPERIO_PRO_DIR, 'sandbox.venv');
       if (!fs.existsSync(sandboxVenvPath)) {
         fs.mkdirSync(sandboxVenvPath, { recursive: true });
       }
