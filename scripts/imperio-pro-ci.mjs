@@ -14,6 +14,7 @@ const args = process.argv.slice(2);
 const jsonOutput = args.includes('--json');
 const deep = args.includes('--deep');
 const profileCi = args.includes('--profile=ci');
+const includeMutating = args.includes('--include-mutating');
 const runArg = args.find((arg) => arg.startsWith('--run='));
 const requestedRuns = runArg ? runArg.slice(6).split(',').map((item) => item.trim()).filter(Boolean) : [];
 const allowedRuns = ['build', 'typecheck', 'test:ci', 'test:scripts', 'audit:migration', 'scan:providers', 'check:lockfile', 'bundle'];
@@ -21,7 +22,7 @@ const profileSteps = [
   { label: 'lockfile', command: 'npm', args: ['run', 'check:lockfile'] },
   { label: 'migration-audit', command: 'npm', args: ['run', 'audit:migration'] },
   { label: 'provider-scan', command: 'npm', args: ['run', 'scan:providers'] },
-  { label: 'build', command: 'npm', args: ['run', 'build'] },
+  { label: 'build', command: 'npm', args: ['run', 'build'], mutating: true },
   { label: 'typecheck', command: 'npm', args: ['run', 'typecheck'] },
   { label: 'test-suite', command: 'npm', args: ['run', 'test:ci'] },
   { label: 'script-tests', command: 'npm', args: ['run', 'test:scripts'] },
@@ -32,10 +33,10 @@ const profileSteps = [
   { label: 'prettier', command: process.execPath, args: ['scripts/lint.js', '--prettier'] },
   { label: 'tsconfig', command: process.execPath, args: ['scripts/lint.js', '--tsconfig'] },
   { label: 'github-actions-pinning', command: process.execPath, args: ['scripts/lint.js', '--check-github-actions-pinning'] },
-  { label: 'settings-docs-build', command: 'npm', args: ['run', 'predocs:settings'] },
+  { label: 'settings-docs-build', command: 'npm', args: ['run', 'predocs:settings'], mutating: true },
   { label: 'settings-docs-check', command: 'npm', args: ['run', 'docs:settings', '--', '--check'] },
-  { label: 'bundle', command: 'npm', args: ['run', 'bundle'] },
-  { label: 'bundle-smoke-test', command: process.execPath, args: ['bundle/imperio.js', '--version'] },
+  { label: 'bundle', command: 'npm', args: ['run', 'bundle'], mutating: true },
+  { label: 'bundle-smoke-test', command: process.execPath, args: ['bundle/imperio.js', '--version'], requiresMutating: true },
 ];
 const findings = [];
 let failures = 0;
@@ -218,6 +219,10 @@ for (const name of runsToExecute) {
 
 if (profileCi && exists('node_modules')) {
   for (const step of profileSteps) {
+    if ((step.mutating || step.requiresMutating) && !includeMutating) {
+      report('WARN', 'profile-step-skipped', 'Skipped ' + step.label + ' because it may generate or modify repository artifacts. Re-run with --include-mutating after reviewing the worktree and saving local changes.');
+      continue;
+    }
     report('INFO', 'profile-step-start', 'Running local CI step: ' + step.label + '. No setup/install step is allowed.');
     const run = spawnSync(step.command, step.args, { cwd: root, encoding: 'utf8', maxBuffer: 30 * 1024 * 1024, env: { ...process.env, CI: 'true' } });
     const output = [run.stdout, run.stderr].filter(Boolean).join('\n').trim();
@@ -229,7 +234,7 @@ if (profileCi && exists('node_modules')) {
 if (profileCi) {
   report('WARN', 'platform-matrix', 'This local run validates only the current OS and Node version; it does not reproduce Linux/macOS/Windows matrices or Node 20/22/24 jobs.');
   report('WARN', 'hosted-only-checks', 'GitHub-hosted link checking, CodeQL analysis, bundle-size PR comments, merge-queue skipping, and CI report/artifact publishing are not performed locally.');
-  report('WARN', 'npx-smoke-test', 'The workflow npx smoke test is not run because npm pack/npx can invoke package installation/network behavior. Bundle --version is checked locally instead.');
+  report('WARN', 'npx-smoke-test', 'The workflow npx smoke test is not run because npm pack/npx can invoke package installation/network behavior. Bundle --version is checked only with --include-mutating after the bundle is generated.');
 }
 const counts = Object.fromEntries(['PASS', 'WARN', 'INFO', 'FAIL'].map((level) => [level, findings.filter((item) => item.level === level).length]));
 const result = { tool: 'Imperio Pro CI', version: 3, mode: profileCi ? 'local-ci-profile' : (requestedRuns.length ? 'offline-static-plus-selected-runs' : (deep ? 'offline-deep' : 'offline-static')), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings };
@@ -243,6 +248,6 @@ else {
   }
   console.log('\nRESULT: ' + result.status + ' (' + failures + ' failure(s), ' + counts.WARN + ' warning(s), ' + findings.length + ' checks)');
   console.log('No dependency installation was performed.');
-  if (!deep) console.log('Use --deep for JavaScript syntax checks. Use --run=typecheck,test:ci,check:lockfile for selected checks. Use --profile=ci for the full locally reproducible profile (requires existing node_modules).');
+  if (!deep) console.log('Use --deep for JavaScript syntax checks. Use --run=typecheck,test:ci,check:lockfile for selected checks. Use --profile=ci for local checks (requires existing node_modules); add --include-mutating only after reviewing/saving local changes to run build/docs/bundle steps.');
 }
 process.exitCode = failures ? 1 : 0;
