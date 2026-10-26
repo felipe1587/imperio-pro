@@ -410,8 +410,8 @@ describe('loadConfig', () => {
     });
 
     describe('YOLO mode', () => {
-      it('should enable YOLO mode and add policy rule when GEMINI_YOLO_MODE is true', async () => {
-        vi.stubEnv('GEMINI_YOLO_MODE', 'true');
+      it('should enable YOLO mode and add policy rule when IMPERIO_PRO_YOLO_MODE is true', async () => {
+        vi.stubEnv('IMPERIO_PRO_YOLO_MODE', 'true');
         await loadConfig(mockSettings, mockExtensionLoader, taskId);
         expect(Config).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -430,8 +430,8 @@ describe('loadConfig', () => {
         );
       });
 
-      it('should use default approval mode and load default rules when GEMINI_YOLO_MODE is not true', async () => {
-        vi.stubEnv('GEMINI_YOLO_MODE', 'false');
+      it('should use default approval mode and load default rules when IMPERIO_PRO_YOLO_MODE is not true', async () => {
+        vi.stubEnv('IMPERIO_PRO_YOLO_MODE', 'false');
         await loadConfig(mockSettings, mockExtensionLoader, taskId);
         expect(Config).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -640,7 +640,7 @@ describe('GCA IDE integration environment variables contract (AgentProcess.ts)',
     vi.clearAllMocks();
     vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', '');
     vi.stubEnv('GEMINI_FOLDER_TRUST', '');
-    vi.stubEnv('GEMINI_YOLO_MODE', '');
+    vi.stubEnv('IMPERIO_PRO_YOLO_MODE', '');
     vi.stubEnv('CHECKPOINTING', '');
     vi.stubEnv('DEBUG', '');
     vi.stubEnv('CUSTOM_IGNORE_FILE_PATHS', '');
@@ -657,7 +657,7 @@ describe('GCA IDE integration environment variables contract (AgentProcess.ts)',
     const gcaWorkspaceDir = path.join(tmpdir(), 'gca-contract-workspace');
 
     vi.stubEnv('GEMINI_FOLDER_TRUST', 'true');
-    vi.stubEnv('GEMINI_YOLO_MODE', 'true');
+    vi.stubEnv('IMPERIO_PRO_YOLO_MODE', 'true');
     vi.stubEnv('DEBUG', 'true');
     vi.stubEnv('CHECKPOINTING', 'false');
     vi.stubEnv('CUSTOM_IGNORE_FILE_PATHS', '/gca/.aiexclude');
