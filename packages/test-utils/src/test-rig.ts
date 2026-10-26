@@ -434,11 +434,11 @@ export class TestRig {
   }
 
   private _createSettingsFile(overrideSettings?: Record<string, unknown>) {
-    const projectGeminiDir = join(this.testDir!, IMPERIO_PRO_DIR);
-    mkdirSync(projectGeminiDir, { recursive: true });
+    const projectImperioProDir = join(this.testDir!, IMPERIO_PRO_DIR);
+    mkdirSync(projectImperioProDir, { recursive: true });
 
-    const userGeminiDir = join(this.homeDir!, IMPERIO_PRO_DIR);
-    mkdirSync(userGeminiDir, { recursive: true });
+    const userImperioProDir = join(this.homeDir!, IMPERIO_PRO_DIR);
+    mkdirSync(userImperioProDir, { recursive: true });
 
     // In sandbox mode, use an absolute path for telemetry inside the container
     // The container mounts the test directory at the same path as the host
@@ -483,19 +483,19 @@ export class TestRig {
       overrideSettings ?? {},
     );
     writeFileSync(
-      join(projectGeminiDir, 'settings.json'),
+      join(projectImperioProDir, 'settings.json'),
       JSON.stringify(settings, null, 2),
     );
     writeFileSync(
-      join(userGeminiDir, 'settings.json'),
+      join(userImperioProDir, 'settings.json'),
       JSON.stringify(settings, null, 2),
     );
   }
 
   private _createStateFile(overrideState?: Record<string, unknown>) {
     if (!this.homeDir) throw new Error('TestRig homeDir is not initialized');
-    const userGeminiDir = join(this.homeDir, IMPERIO_PRO_DIR);
-    mkdirSync(userGeminiDir, { recursive: true });
+    const userImperioProDir = join(this.homeDir, IMPERIO_PRO_DIR);
+    mkdirSync(userImperioProDir, { recursive: true });
 
     const state = deepMerge(
       {
@@ -505,7 +505,7 @@ export class TestRig {
     );
 
     writeFileSync(
-      join(userGeminiDir, 'state.json'),
+      join(userImperioProDir, 'state.json'),
       JSON.stringify(state, null, 2),
     );
   }
