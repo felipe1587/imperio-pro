@@ -127,7 +127,7 @@ recently opened files it is aware of.
 
 #### Working with diffs
 
-When you ask Gemini to modify a file, it can open a diff view directly in your
+When you ask Imperio Pro to modify a file, it can open a diff view directly in your
 editor.
 
 **To accept a diff**, you can perform any of the following actions:
