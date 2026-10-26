@@ -111,7 +111,7 @@ To proceed in these environments, you can bypass the trust check using one of
 the following methods:
 
 - **Command-line flag:** Run the CLI with the `--skip-trust` flag.
-- **Environment variable:** Set the `IMPERIO_PRO_TRUST_WORKSPACE=true` (legacy: `GEMINI_CLI_TRUST_WORKSPACE=true`)
+- **Environment variable:** Set the `IMPERIO_PRO_TRUST_WORKSPACE=true`
   environment variable.
 
 These methods will trust the current workspace for the duration of the session
@@ -124,7 +124,7 @@ review the [Imperio Pro GitHub Actions setup guide](../github-actions.md).
 
 By default, trust settings are saved to `~/.gemini/trustedFolders.json`. If you
 need to store this file in a different location, you can set the
-`IMPERIO_PRO_TRUSTED_FOLDERS_PATH` environment variable (legacy: `GEMINI_CLI_TRUSTED_FOLDERS_PATH`) to the desired absolute
+`IMPERIO_PRO_TRUSTED_FOLDERS_PATH` environment variable to the desired absolute
 file path.
 
 ## Managing your trust settings
