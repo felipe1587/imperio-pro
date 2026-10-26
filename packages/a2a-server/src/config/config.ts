@@ -687,6 +687,7 @@ async function refreshAuthentication(
       );
 
       const useComputeAdc =
+        getEnvLocal('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true' ||
         getEnvLocal('GEMINI_CLI_USE_COMPUTE_ADC') === 'true';
       const isHeadless = isHeadlessMode();
 
