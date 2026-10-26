@@ -10,7 +10,7 @@ import * as crypto from 'node:crypto';
 import { lock } from 'proper-lockfile';
 import stripJsonComments from 'strip-json-comments';
 import { Storage } from '../config/storage.js';
-import { normalizePath, isSubpath } from './paths.js';
+import { getImperioProEnv, normalizePath, isSubpath } from './paths.js';
 import { FatalConfigError, getErrorMessage } from './errors.js';
 import { coreEvents } from './events.js';
 import { ideContextStore } from '../ide/ideContext.js';
@@ -47,11 +47,11 @@ export function isTrustLevel(value: unknown): value is TrustLevel {
 export function checkPathTrust(options: TrustOptions): TrustResult {
   if (
     process.env['GEMINI_RESTRICTED_MODE'] === 'true' ||
-    process.env['GEMINI_CLI_TRUST_WORKSPACE'] === 'false'
+    getImperioProEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'GEMINI_CLI_TRUST_WORKSPACE') === 'false'
   ) {
     return { isTrusted: false, source: 'env' };
   }
-  if (process.env['GEMINI_CLI_TRUST_WORKSPACE'] === 'true') {
+  if (getImperioProEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'GEMINI_CLI_TRUST_WORKSPACE') === 'true') {
     return { isTrusted: true, source: 'env' };
   }
 
