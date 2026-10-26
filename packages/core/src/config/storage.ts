@@ -178,13 +178,7 @@ export class Storage {
 
   private static getSystemConfigDir(): string {
     if (os.platform() === 'darwin') {
-      const imperioProDir = '/Library/Application Support/ImperioPro';
-      const legacyDir = '/Library/Application Support/GeminiCli';
-      // Keep an existing administrator-managed legacy directory readable. New
-      // installations use the Imperio Pro path without deleting old settings.
-      return fs.existsSync(imperioProDir) || !fs.existsSync(legacyDir)
-        ? imperioProDir
-        : legacyDir;
+      return '/Library/Application Support/ImperioPro';
     } else if (os.platform() === 'win32') {
       return 'C:\\ProgramData\\imperio-pro';
     } else {
@@ -200,11 +194,35 @@ export class Storage {
     if (systemSettingsPath) {
       return systemSettingsPath;
     }
-    return path.join(Storage.getSystemConfigDir(), 'settings.json');
+    const systemSettingsPath = path.join(
+      Storage.getSystemConfigDir(),
+      'settings.json',
+    );
+    if (os.platform() === 'darwin') {
+      const legacySettingsPath = path.join(
+        '/Library/Application Support/GeminiCli',
+        'settings.json',
+      );
+      // Prefer an existing settings file, even if the other directory exists.
+      if (!fs.existsSync(systemSettingsPath) && fs.existsSync(legacySettingsPath)) {
+        return legacySettingsPath;
+      }
+    }
+    return systemSettingsPath;
   }
 
   static getSystemPoliciesDir(): string {
-    return path.join(Storage.getSystemConfigDir(), 'policies');
+    const policiesDir = path.join(Storage.getSystemConfigDir(), 'policies');
+    if (os.platform() === 'darwin') {
+      const legacyPoliciesDir = path.join(
+        '/Library/Application Support/GeminiCli',
+        'policies',
+      );
+      if (!fs.existsSync(policiesDir) && fs.existsSync(legacyPoliciesDir)) {
+        return legacyPoliciesDir;
+      }
+    }
+    return policiesDir;
   }
 
   static getGlobalTempDir(): string {
