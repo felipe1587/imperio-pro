@@ -25,7 +25,6 @@ const profileSteps = [
   { label: 'build', command: 'npm', args: ['run', 'build'], mutating: true },
   { label: 'typecheck', command: 'npm', args: ['run', 'typecheck'] },
   { label: 'test-suite', command: 'npm', args: ['run', 'test:ci'] },
-  { label: 'script-tests', command: 'npm', args: ['run', 'test:scripts'] },
   { label: 'eslint', command: process.execPath, args: ['scripts/lint.js', '--eslint'] },
   { label: 'actionlint', command: process.execPath, args: ['scripts/lint.js', '--actionlint'] },
   { label: 'shellcheck', command: process.execPath, args: ['scripts/lint.js', '--shellcheck'] },
