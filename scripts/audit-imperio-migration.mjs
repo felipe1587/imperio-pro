@@ -399,7 +399,7 @@ const legacyRobotSecretWorkflows = workflows.filter((file) => {
 });
 if (legacyRobotSecretWorkflows.length) {
   add(
-    'INFO',
+    'WARN',
     'infrastructure',
     `Legacy GitHub robot secret fallback remains in ${legacyRobotSecretWorkflows.length} workflow(s); remove it only after IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured.`,
     legacyRobotSecretWorkflows.map((file) => path.relative(root, file)).join(', '),
