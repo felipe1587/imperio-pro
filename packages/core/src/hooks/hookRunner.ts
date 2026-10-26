@@ -347,8 +347,10 @@ export class HookRunner {
       // Set up environment variables
       const env = {
         ...sanitizeEnvironment(process.env, this.config.sanitizationConfig),
-        GEMINI_PROJECT_DIR: input.cwd,
-        GEMINI_PLANS_DIR: this.config.storage.getPlansDir(),
+        IMPERIO_PRO_PROJECT_DIR: input.cwd,
+        IMPERIO_PRO_PLANS_DIR: this.config.storage.getPlansDir(),
+        GEMINI_PROJECT_DIR: input.cwd, // Legacy hook environment alias
+        GEMINI_PLANS_DIR: this.config.storage.getPlansDir(), // Legacy hook environment alias
         GEMINI_CWD: input.cwd,
         GEMINI_SESSION_ID: input.session_id,
         CLAUDE_PROJECT_DIR: input.cwd, // For compatibility
