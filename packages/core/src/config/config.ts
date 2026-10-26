@@ -3925,7 +3925,7 @@ export class Config implements McpContext, AgentLoopContext {
     return (
       getImperioProEnv(
         'IMPERIO_PRO_EXP_AGENT',
-        'GEMINI_CLI_EXP_AGENT',
+        'IMPERIO_PRO_EXP_AGENT',
       ) === 'true' ||
       this.agentSessionNoninteractiveEnabled
     );
@@ -3935,7 +3935,7 @@ export class Config implements McpContext, AgentLoopContext {
     return (
       getImperioProEnv(
         'IMPERIO_PRO_EXP_AGENT',
-        'GEMINI_CLI_EXP_AGENT',
+        'IMPERIO_PRO_EXP_AGENT',
       ) === 'true' ||
       this.agentSessionInteractiveEnabled
     );
