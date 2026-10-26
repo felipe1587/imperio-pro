@@ -55,7 +55,7 @@ describe('sandboxUtils', () => {
     delete process.env['NODE_ENV'];
     delete process.env['DEBUG'];
     delete process.env['IMPERIO_PRO_HOME'];
-    delete process.env['GEMINI_CLI_HOME'];
+    delete process.env['IMPERIO_PRO_HOME'];
   });
 
   afterEach(() => {
