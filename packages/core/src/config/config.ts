@@ -3923,14 +3923,20 @@ export class Config implements McpContext, AgentLoopContext {
 
   getAgentSessionNoninteractiveEnabled(): boolean {
     return (
-      getImperioProEnv('IMPERIO_PRO_EXP_AGENT', 'GEMINI_CLI_EXP_AGENT') === 'true' ||
+      getImperioProEnv(
+        'IMPERIO_PRO_EXP_AGENT',
+        'GEMINI_CLI_EXP_AGENT',
+      ) === 'true' ||
       this.agentSessionNoninteractiveEnabled
     );
   }
 
   getAgentSessionInteractiveEnabled(): boolean {
     return (
-      getImperioProEnv('IMPERIO_PRO_EXP_AGENT', 'GEMINI_CLI_EXP_AGENT') === 'true' ||
+      getImperioProEnv(
+        'IMPERIO_PRO_EXP_AGENT',
+        'GEMINI_CLI_EXP_AGENT',
+      ) === 'true' ||
       this.agentSessionInteractiveEnabled
     );
   }
