@@ -46,7 +46,7 @@ export function isTrustLevel(value: unknown): value is TrustLevel {
  */
 export function checkPathTrust(options: TrustOptions): TrustResult {
   if (
-    process.env['GEMINI_RESTRICTED_MODE'] === 'true' ||
+    process.env['IMPERIO_PRO_RESTRICTED_MODE'] === 'true' ||
     getImperioProEnv('IMPERIO_PRO_TRUST_WORKSPACE') === 'false'
   ) {
     return { isTrusted: false, source: 'env' };
