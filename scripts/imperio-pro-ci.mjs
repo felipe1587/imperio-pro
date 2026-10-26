@@ -324,6 +324,15 @@ if (profileCi) {
     process.stderr.write('[CI v3] REPORT ' + markdownPath + '\n');
   } catch (error) {
     report('FAIL', 'report-write', 'Could not write CI diagnostic report: ' + error.message);
+    // Report I/O is itself a failed check: refresh the result used for stdout/exit status.
+    // Best-effort refresh the JSON report too, in case the Markdown write was the failing operation.
+    const updatedCounts = Object.fromEntries(['PASS', 'WARN', 'INFO', 'FAIL'].map((level) => [level, findings.filter((item) => item.level === level).length]));
+    Object.assign(result, { status: 'FAIL', failures, checks: findings.length, counts: updatedCounts, findings: [...findings] });
+    try {
+      fs.writeFileSync(reportPath, JSON.stringify({ ...result, generatedAt: new Date().toISOString() }, null, 2) + '\n');
+    } catch {
+      // The destination may be unavailable; stdout still returns the refreshed failure result.
+    }
   }
 }
 if (jsonOutput) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
