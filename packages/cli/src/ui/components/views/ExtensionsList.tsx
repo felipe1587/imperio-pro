@@ -10,12 +10,12 @@ import { useUIState } from '../../contexts/UIStateContext.js';
 import { ExtensionUpdateState } from '../../state/extensions.js';
 import {
   debugLogger,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
 } from '@imperio-pro/imperio-pro-core';
 import { getFormattedSettingValue } from '../../../commands/extensions/utils.js';
 
 interface ExtensionsList {
-  extensions: readonly GeminiCLIExtension[];
+  extensions: readonly ImperioProExtension[];
 }
 
 export const ExtensionsList: React.FC<ExtensionsList> = ({ extensions }) => {
