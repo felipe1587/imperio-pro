@@ -659,7 +659,7 @@ export class BrowserManager {
     } else if (sessionMode === 'persistent') {
       // Default persistent profile lives under ~/.gemini/cli-browser-profile
       const defaultProfilePath = path.join(
-        Storage.getGlobalGeminiDir(),
+        Storage.getGlobalImperioProDir(),
         BROWSER_PROFILE_DIR,
       );
       mcpArgs.push('--userDataDir', defaultProfilePath);
