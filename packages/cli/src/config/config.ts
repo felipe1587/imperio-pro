@@ -696,8 +696,10 @@ export async function loadCliConfig(
     ?.find((ext) => ext.isActive && ext.plan?.directory)?.plan;
 
   let extensionRegistryURI =
-    process.env['IMPERIO_PRO_EXTENSION_REGISTRY_URI'] ??
-    process.env['GEMINI_CLI_EXTENSION_REGISTRY_URI'] ??
+    getImperioProEnv(
+      'IMPERIO_PRO_EXTENSION_REGISTRY_URI',
+      'GEMINI_CLI_EXTENSION_REGISTRY_URI',
+    ) ??
     (trustedFolder ? settings.experimental?.extensionRegistryURI : undefined);
 
   if (extensionRegistryURI && !extensionRegistryURI.startsWith('http')) {
