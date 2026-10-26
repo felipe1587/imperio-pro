@@ -222,6 +222,7 @@ export async function createApp() {
       'LOG_LEVEL',
       'GOOGLE_APPLICATION_CREDENTIALS',
       'GOOGLE_CLOUD_PROJECT',
+      'IMPERIO_PRO_USE_COMPUTE_ADC',
       'GEMINI_CLI_USE_COMPUTE_ADC',
     ];
     for (const key of allowedServerKeys) {
