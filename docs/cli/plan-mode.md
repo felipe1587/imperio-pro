@@ -76,8 +76,8 @@ Imperio Pro takes action.
       implementation immediately: **Yes, automatically accept edits** or **Yes,
       manually accept edits**.
     - **Iterate:** If the plan needs adjustments, provide feedback in the input
-      box or [edit the plan file directly](#collaborative-plan-editing). Gemini
-      CLI will refine the strategy and update the plan.
+      box or [edit the plan file directly](#collaborative-plan-editing). Imperio
+      Pro will refine the strategy and update the plan.
     - **Cancel:** You can cancel your plan with `Esc`.
 
 For more complex or specialized planning tasks, you can
