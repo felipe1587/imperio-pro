@@ -55,6 +55,21 @@ describe('getImperioProEnv', () => {
     expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('false');
   });
 
+  it('supports the legacy IDE workspace path while migrating callers', () => {
+    delete process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
+    vi.stubEnv('GEMINI_CLI_IDE_WORKSPACE_PATH', '/legacy/workspace');
+
+    expect(getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH')).toBe(
+      '/legacy/workspace',
+    );
+  });
+
+  it('supports the legacy workspace trust alias', () => {
+    delete process.env['IMPERIO_PRO_TRUST_WORKSPACE'];
+    vi.stubEnv('GEMINI_CLI_WORKSPACE_TRUSTED', 'true');
+
+    expect(getImperioProEnv('IMPERIO_PRO_TRUST_WORKSPACE')).toBe('true');
+  });
 });
 
 vi.mock('node:fs', async (importOriginal) => {
