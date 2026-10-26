@@ -8,7 +8,7 @@ import {
   debugLogger,
   checkExhaustive,
   getErrorMessage,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
 } from '@imperio-pro/imperio-pro-core';
 import {
   ExtensionUpdateState,
@@ -126,7 +126,7 @@ export const useExtensionUpdates = (
       });
     }
 
-    function shouldDoUpdate(extension: GeminiCLIExtension): boolean {
+    function shouldDoUpdate(extension: ImperioProExtension): boolean {
       if (scheduledUpdate) {
         if (scheduledUpdate.all) {
           return true;
