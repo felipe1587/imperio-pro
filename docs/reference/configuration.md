@@ -2679,6 +2679,7 @@ credentials such as `GEMINI_API_KEY` or Google Cloud variables.
 | `IMPERIO_PRO_IDE_WORKSPACE_PATH` | `GEMINI_CLI_IDE_WORKSPACE_PATH` |
 | `IMPERIO_PRO_EXTENSION_REGISTRY_URI` | `GEMINI_CLI_EXTENSION_REGISTRY_URI` |
 | `IMPERIO_PRO_CUSTOM_HEADERS` | `GEMINI_CLI_CUSTOM_HEADERS` |
+| `IMPERIO_PRO_PLANS_DIR` | `GEMINI_PLANS_DIR` |
 
 Prefer migrating each script to the canonical name when convenient. The physical
 `.gemini` directory and provider-specific Google/Gemini variables remain
@@ -2753,6 +2754,7 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
 - **`IMPERIO_PRO_USE_COMPUTE_ADC`** : enables Compute Application Default Credentials
   where supported.
 - **`IMPERIO_PRO_CUSTOM_HEADERS`** : supplies custom request headers where supported.
+- **`IMPERIO_PRO_PLANS_DIR`** : directory used by plan-mode helper scripts; the legacy `GEMINI_PLANS_DIR` remains a fallback.
 - **`IMPERIO_PRO_EXP_AGENT`** : enables the
   experimental agent session mode.
 - **`IMPERIO_PRO_IDE_WORKSPACE_PATH`** : overrides the IDE-provided workspace path.
