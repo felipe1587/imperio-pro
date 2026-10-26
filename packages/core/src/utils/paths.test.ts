@@ -84,6 +84,13 @@ describe('getImperioProEnv', () => {
       'User-Agent:Canonical',
     );
   });
+
+  it('supports the legacy plan directory variable', () => {
+    delete process.env['IMPERIO_PRO_PLANS_DIR'];
+    vi.stubEnv('GEMINI_PLANS_DIR', '/legacy/plans');
+
+    expect(getImperioProEnv('IMPERIO_PRO_PLANS_DIR')).toBe('/legacy/plans');
+  });
 });
 
 vi.mock('node:fs', async (importOriginal) => {
