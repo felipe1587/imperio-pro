@@ -40,8 +40,8 @@ describe('resolveWorkspacePolicyState', () => {
   beforeEach(() => {
     // Create a temporary directory for the test
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-pro-test-'));
-    // Redirect GEMINI_CLI_HOME to the temp directory to isolate integrity storage
-    vi.stubEnv('GEMINI_CLI_HOME', tempDir);
+    // Redirect IMPERIO_PRO_HOME to the temp directory to isolate integrity storage
+    vi.stubEnv('IMPERIO_PRO_HOME', tempDir);
 
     workspaceDir = path.join(tempDir, 'workspace');
     fs.mkdirSync(workspaceDir);
