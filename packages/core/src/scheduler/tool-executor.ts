@@ -40,7 +40,7 @@ import {
 } from './types.js';
 import type { PartListUnion, Part } from '@google/genai';
 import {
-  GeminiCliOperation,
+  ImperioProOperation,
   GEN_AI_TOOL_CALL_ID,
   GEN_AI_TOOL_DESCRIPTION,
   GEN_AI_TOOL_NAME,
@@ -85,7 +85,7 @@ export class ToolExecutor {
 
     return runInDevTraceSpan(
       {
-        operation: GeminiCliOperation.ToolCall,
+        operation: ImperioProOperation.ToolCall,
         logPrompts: this.config.getTelemetryLogPromptsEnabled(),
         tracesEnabled: this.config.getTelemetryTracesEnabled(),
         sessionId: this.config.getSessionId(),
