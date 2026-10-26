@@ -15,7 +15,7 @@ import { IMPERIO_PRO_DIR } from '../utils/paths.js';
 export interface WorktreeInfo {
   name: string;
   path: string;
-  baseSha: string; 
+  baseSha: string;
 }
 
 /**
