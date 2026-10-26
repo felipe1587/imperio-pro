@@ -21,7 +21,12 @@ import {
 export async function setupWorktree(
   worktreeName: string | undefined,
 ): Promise<WorktreeInfo | undefined> {
-  if (getImperioProEnv('IMPERIO_PRO_WORKTREE_HANDLED', 'GEMINI_CLI_WORKTREE_HANDLED') === '1') {
+  if (
+    getImperioProEnv(
+      'IMPERIO_PRO_WORKTREE_HANDLED',
+      'GEMINI_CLI_WORKTREE_HANDLED',
+    ) === '1'
+  ) {
     return undefined;
   }
 
