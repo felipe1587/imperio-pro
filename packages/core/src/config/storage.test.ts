@@ -438,7 +438,8 @@ describe('Storage - System Paths', () => {
       const imperioProDir = '/Library/Application Support/ImperioPro';
       const legacyDir = '/Library/Application Support/GeminiCli';
       expect(result).toBe(
-        fs.existsSync(imperioProDir) || !fs.existsSync(legacyDir)
+        fs.existsSync(`${imperioProDir}/settings.json`) ||
+        !fs.existsSync(`${legacyDir}/settings.json`)
           ? `${imperioProDir}/settings.json`
           : `${legacyDir}/settings.json`,
       );
@@ -473,7 +474,8 @@ describe('Storage - System Paths', () => {
       const imperioProDir = '/Library/Application Support/ImperioPro';
       const legacyDir = '/Library/Application Support/GeminiCli';
       expect(result).toBe(
-        fs.existsSync(imperioProDir) || !fs.existsSync(legacyDir)
+        fs.existsSync(`${imperioProDir}/policies`) ||
+        !fs.existsSync(`${legacyDir}/policies`)
           ? `${imperioProDir}/policies`
           : `${legacyDir}/policies`,
       );
