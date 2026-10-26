@@ -38,7 +38,7 @@ export interface FilterReport {
 
 export class FileDiscoveryService {
   private gitIgnoreFilter: GitIgnoreFilter | null = null;
-  private geminiIgnoreFilter: IgnoreFileFilter | null = null;
+  private imperioProIgnoreFilter: IgnoreFileFilter | null = null;
   private customIgnoreFilter: IgnoreFileFilter | null = null;
   private combinedIgnoreFilter: GitIgnoreFilter | IgnoreFileFilter | null =
     null;
@@ -102,7 +102,7 @@ export class FileDiscoveryService {
     const customPatterns = this.customIgnoreFilter
       ? this.customIgnoreFilter.getPatterns()
       : [];
-    const extraPatterns = [...geminiPatterns, ...customPatterns];
+    const extraPatterns = [...imperioProPatterns, ...customPatterns];
 
     if (this.gitIgnoreFilter) {
       // Create combined parser: .gitignore + .geminiignore + custom ignore
