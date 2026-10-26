@@ -29,34 +29,16 @@ import {
 describe('getImperioProEnv', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it('prefers the Imperio Pro variable when both names are set', () => {
+  it('reads the canonical Imperio Pro variable', () => {
     vi.stubEnv('IMPERIO_PRO_TEST_SETTING', 'imperio-value');
-    vi.stubEnv('IMPERIO_PRO_TEST_SETTING', 'legacy-value');
 
-    expect(
-      getImperioProEnv('IMPERIO_PRO_TEST_SETTING', 'IMPERIO_PRO_TEST_SETTING'),
-    ).toBe('imperio-value');
+    expect(getImperioProEnv('IMPERIO_PRO_TEST_SETTING')).toBe('imperio-value');
   });
 
-  it('falls back to the legacy variable when the Imperio Pro name is absent', () => {
-    const originalCanonical = process.env['IMPERIO_PRO_TEST_SETTING'];
+  it('returns undefined when the canonical Imperio Pro variable is absent', () => {
     delete process.env['IMPERIO_PRO_TEST_SETTING'];
-    vi.stubEnv('IMPERIO_PRO_TEST_SETTING', 'legacy-value');
 
-    try {
-      expect(
-        getImperioProEnv(
-          'IMPERIO_PRO_TEST_SETTING',
-          'IMPERIO_PRO_TEST_SETTING',
-        ),
-      ).toBe('legacy-value');
-    } finally {
-      if (originalCanonical === undefined) {
-        delete process.env['IMPERIO_PRO_TEST_SETTING'];
-      } else {
-        process.env['IMPERIO_PRO_TEST_SETTING'] = originalCanonical;
-      }
-    }
+    expect(getImperioProEnv('IMPERIO_PRO_TEST_SETTING')).toBeUndefined();
   });
 });
 
