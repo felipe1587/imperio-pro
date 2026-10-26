@@ -103,7 +103,6 @@ export class ComponentRig {
     // pointing both canonical and legacy home overrides at a per-test temp
     // directory. This is set after auth so credential lookup uses the real home.
     vi.stubEnv('IMPERIO_PRO_HOME', this.homeDir);
-    vi.stubEnv('GEMINI_CLI_HOME', this.homeDir);
   }
 
   async cleanup() {
