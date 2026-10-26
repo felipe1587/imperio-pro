@@ -211,8 +211,8 @@ describe('CPU Performance Tests', () => {
                 env: {
                   GEMINI_API_KEY: 'fake-perf-test-key',
                   IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
-                  GEMINI_MEMORY_MONITOR_INTERVAL: '500',
-                  GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
+                  IMPERIO_PRO_MEMORY_MONITOR_INTERVAL: '500',
+                  IMPERIO_PRO_EVENT_LOOP_MONITOR_ENABLED: 'true',
                   DEBUG: 'true',
                 },
               });
@@ -362,8 +362,8 @@ describe('CPU Performance Tests', () => {
                 env: {
                   GEMINI_API_KEY: 'fake-perf-test-key',
                   IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
-                  GEMINI_MEMORY_MONITOR_INTERVAL: '500',
-                  GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
+                  IMPERIO_PRO_MEMORY_MONITOR_INTERVAL: '500',
+                  IMPERIO_PRO_EVENT_LOOP_MONITOR_ENABLED: 'true',
                   DEBUG: 'true',
                 },
               });
@@ -390,8 +390,8 @@ describe('CPU Performance Tests', () => {
             env: {
               GEMINI_API_KEY: 'fake-perf-test-key',
               IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
-              GEMINI_MEMORY_MONITOR_INTERVAL: '500',
-              GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
+              IMPERIO_PRO_MEMORY_MONITOR_INTERVAL: '500',
+              IMPERIO_PRO_EVENT_LOOP_MONITOR_ENABLED: 'true',
               DEBUG: 'true',
             },
           });
@@ -427,8 +427,8 @@ describe('CPU Performance Tests', () => {
             env: {
               GEMINI_API_KEY: 'fake-perf-test-key',
               IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
-              GEMINI_MEMORY_MONITOR_INTERVAL: '500',
-              GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
+              IMPERIO_PRO_MEMORY_MONITOR_INTERVAL: '500',
+              IMPERIO_PRO_EVENT_LOOP_MONITOR_ENABLED: 'true',
               DEBUG: 'true',
             },
           });
@@ -474,8 +474,8 @@ describe('CPU Performance Tests', () => {
             env: {
               GEMINI_API_KEY: 'fake-perf-test-key',
               IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
-              GEMINI_MEMORY_MONITOR_INTERVAL: '500',
-              GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
+              IMPERIO_PRO_MEMORY_MONITOR_INTERVAL: '500',
+              IMPERIO_PRO_EVENT_LOOP_MONITOR_ENABLED: 'true',
               DEBUG: 'true',
             },
           });
@@ -575,8 +575,8 @@ describe('CPU Performance Tests', () => {
             env: {
               GEMINI_API_KEY: 'fake-perf-test-key',
               IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
-              GEMINI_MEMORY_MONITOR_INTERVAL: '500',
-              GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
+              IMPERIO_PRO_MEMORY_MONITOR_INTERVAL: '500',
+              IMPERIO_PRO_EVENT_LOOP_MONITOR_ENABLED: 'true',
               DEBUG: 'true',
             },
           });
