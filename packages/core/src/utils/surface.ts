@@ -14,7 +14,7 @@ export const SURFACE_NOT_SET = 'terminal';
  * Determines the surface/distribution channel the CLI is running in.
  *
  * Priority:
- * 1. `IMPERIO_PRO_SURFACE` (legacy alias: `GEMINI_CLI_SURFACE`)
+ * 1. `IMPERIO_PRO_SURFACE` (legacy alias: `IMPERIO_PRO_SURFACE`)
  * 2. `SURFACE` (general-purpose override)
  * 3. Auto-detection via environment variables (Cloud Shell, GitHub Actions, IDE, etc.)
  *
@@ -25,7 +25,7 @@ export function determineSurface(): string {
   const customSurface =
     getImperioProEnv(
       'IMPERIO_PRO_SURFACE',
-      'GEMINI_CLI_SURFACE',
+      'IMPERIO_PRO_SURFACE',
     ) ||
     process.env['SURFACE'];
   if (customSurface) {
