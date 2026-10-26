@@ -42,8 +42,8 @@ describe('PromptProvider', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv('GEMINI_SYSTEM_MD', '');
-    vi.stubEnv('GEMINI_WRITE_SYSTEM_MD', '');
+    vi.stubEnv('IMPERIO_PRO_SYSTEM_MD', '');
+    vi.stubEnv('IMPERIO_PRO_WRITE_SYSTEM_MD', '');
 
     const mockToolRegistry = {
       getAllToolNames: vi.fn().mockReturnValue([]),
