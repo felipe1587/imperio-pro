@@ -77,18 +77,18 @@ function stripQuotes(value: string): string {
 }
 
 const ALLOWED_TELEMETRY_ENV_KEYS = new Set([
-  'GEMINI_TELEMETRY_ENABLED',
-  'GEMINI_TELEMETRY_TRACES_ENABLED',
-  'GEMINI_TELEMETRY_TARGET',
-  'GEMINI_TELEMETRY_OTLP_ENDPOINT',
+  'IMPERIO_PRO_TELEMETRY_ENABLED',
+  'IMPERIO_PRO_TELEMETRY_TRACES_ENABLED',
+  'IMPERIO_PRO_TELEMETRY_TARGET',
+  'IMPERIO_PRO_TELEMETRY_OTLP_ENDPOINT',
   'OTEL_EXPORTER_OTLP_ENDPOINT',
-  'GEMINI_TELEMETRY_OTLP_PROTOCOL',
-  'GEMINI_TELEMETRY_OTLP_HEADERS',
+  'IMPERIO_PRO_TELEMETRY_OTLP_PROTOCOL',
+  'IMPERIO_PRO_TELEMETRY_OTLP_HEADERS',
   'OTEL_EXPORTER_OTLP_HEADERS',
-  'GEMINI_TELEMETRY_LOG_PROMPTS',
-  'GEMINI_TELEMETRY_OUTFILE',
-  'GEMINI_TELEMETRY_USE_COLLECTOR',
-  'GEMINI_TELEMETRY_USE_CLI_AUTH',
+  'IMPERIO_PRO_TELEMETRY_LOG_PROMPTS',
+  'IMPERIO_PRO_TELEMETRY_OUTFILE',
+  'IMPERIO_PRO_TELEMETRY_USE_COLLECTOR',
+  'IMPERIO_PRO_TELEMETRY_USE_CLI_AUTH',
 ]);
 
 function setHeaderCaseInsensitive(
@@ -240,16 +240,16 @@ export async function resolveTelemetrySettings(options: {
 
   const enabled =
     argv.telemetry ??
-    parseBooleanEnvFlag(sanitizedEnv['GEMINI_TELEMETRY_ENABLED']) ??
+    parseBooleanEnvFlag(sanitizedEnv['IMPERIO_PRO_TELEMETRY_ENABLED']) ??
     settings.enabled;
 
   const traces =
-    parseBooleanEnvFlag(sanitizedEnv['GEMINI_TELEMETRY_TRACES_ENABLED']) ??
+    parseBooleanEnvFlag(sanitizedEnv['IMPERIO_PRO_TELEMETRY_TRACES_ENABLED']) ??
     settings.traces;
 
   const rawTarget =
     argv.telemetryTarget ??
-    sanitizedEnv['GEMINI_TELEMETRY_TARGET'] ??
+    sanitizedEnv['IMPERIO_PRO_TELEMETRY_TARGET'] ??
     (settings.target as string | TelemetryTarget | undefined);
   const target = parseTelemetryTargetValue(rawTarget);
   if (rawTarget !== undefined && target === undefined) {
@@ -262,13 +262,13 @@ export async function resolveTelemetrySettings(options: {
 
   const otlpEndpoint =
     argv.telemetryOtlpEndpoint ??
-    sanitizedEnv['GEMINI_TELEMETRY_OTLP_ENDPOINT'] ??
+    sanitizedEnv['IMPERIO_PRO_TELEMETRY_OTLP_ENDPOINT'] ??
     sanitizedEnv['OTEL_EXPORTER_OTLP_ENDPOINT'] ??
     settings.otlpEndpoint;
 
   const rawProtocol =
     argv.telemetryOtlpProtocol ??
-    sanitizedEnv['GEMINI_TELEMETRY_OTLP_PROTOCOL'] ??
+    sanitizedEnv['IMPERIO_PRO_TELEMETRY_OTLP_PROTOCOL'] ??
     settings.otlpProtocol;
   const otlpProtocol = (['grpc', 'http'] as const).find(
     (p) => p === rawProtocol,
@@ -283,20 +283,20 @@ export async function resolveTelemetrySettings(options: {
 
   const logPrompts =
     argv.telemetryLogPrompts ??
-    parseBooleanEnvFlag(sanitizedEnv['GEMINI_TELEMETRY_LOG_PROMPTS']) ??
+    parseBooleanEnvFlag(sanitizedEnv['IMPERIO_PRO_TELEMETRY_LOG_PROMPTS']) ??
     settings.logPrompts;
 
   const outfile =
     argv.telemetryOutfile ??
-    sanitizedEnv['GEMINI_TELEMETRY_OUTFILE'] ??
+    sanitizedEnv['IMPERIO_PRO_TELEMETRY_OUTFILE'] ??
     settings.outfile;
 
   const useCollector =
-    parseBooleanEnvFlag(sanitizedEnv['GEMINI_TELEMETRY_USE_COLLECTOR']) ??
+    parseBooleanEnvFlag(sanitizedEnv['IMPERIO_PRO_TELEMETRY_USE_COLLECTOR']) ??
     settings.useCollector;
 
   // Resolve OTLP headers: merge settings (lowest), OTEL_EXPORTER_OTLP_HEADERS,
-  // GEMINI_TELEMETRY_OTLP_HEADERS, and argv (highest).
+  // IMPERIO_PRO_TELEMETRY_OTLP_HEADERS, and argv (highest).
   let settingsHeaders: Record<string, string> | undefined;
   if (settings.otlpHeaders !== undefined) {
     settingsHeaders = validateHeadersObject(settings.otlpHeaders);
@@ -314,12 +314,12 @@ export async function resolveTelemetrySettings(options: {
     }
   }
 
-  const rawGeminiEnvHeaders = sanitizedEnv['GEMINI_TELEMETRY_OTLP_HEADERS'];
+  const rawGeminiEnvHeaders = sanitizedEnv['IMPERIO_PRO_TELEMETRY_OTLP_HEADERS'];
   let geminiEnvHeaders: Record<string, string> | undefined;
   if (rawGeminiEnvHeaders !== undefined && rawGeminiEnvHeaders.trim() !== '') {
     geminiEnvHeaders = parseOtlpHeaders(rawGeminiEnvHeaders);
     if (geminiEnvHeaders === undefined) {
-      throw createInvalidHeadersError('GEMINI_TELEMETRY_OTLP_HEADERS');
+      throw createInvalidHeadersError('IMPERIO_PRO_TELEMETRY_OTLP_HEADERS');
     }
   }
 
@@ -358,7 +358,7 @@ export async function resolveTelemetrySettings(options: {
     outfile,
     useCollector,
     useCliAuth:
-      parseBooleanEnvFlag(sanitizedEnv['GEMINI_TELEMETRY_USE_CLI_AUTH']) ??
+      parseBooleanEnvFlag(sanitizedEnv['IMPERIO_PRO_TELEMETRY_USE_CLI_AUTH']) ??
       settings.useCliAuth,
   };
 }
