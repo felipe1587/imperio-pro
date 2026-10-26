@@ -123,7 +123,7 @@ if (manifest && rootJson) {
   if (Array.isArray(manifest.workspaces) && manifest.workspaces.includes('packages/*')) report('PASS', 'workspace-pattern', 'Workspace pattern packages/* exists.', 'package.json', findLine(rootJson.text, '"workspaces"'));
   else report('FAIL', 'workspace-pattern', 'Missing workspace pattern packages/*.', 'package.json', findLine(rootJson.text, '"workspaces"'));
 
-  for (const name of ['build', 'lint:ci', 'typecheck', 'test:ci', 'audit:migration', 'scan:providers', 'check:lockfile']) {
+  for (const name of ['build', 'lint:ci', 'typecheck', 'test:ci', 'test:scripts', 'audit:migration', 'scan:providers', 'check:lockfile']) {
     const line = findLine(rootJson.text, '"' + name + '"');
     if (typeof manifest.scripts?.[name] === 'string') report('PASS', 'npm-script', 'Script "' + name + '" is declared.', 'package.json', line);
     else report('FAIL', 'npm-script', 'Required script "' + name + '" is missing.', 'package.json', line);
@@ -222,7 +222,7 @@ if (profileCi && exists('node_modules')) {
     const run = spawnSync(step.command, step.args, { cwd: root, encoding: 'utf8', maxBuffer: 30 * 1024 * 1024, env: { ...process.env, CI: 'true' } });
     const output = [run.stdout, run.stderr].filter(Boolean).join('\n').trim();
     if (run.status === 0) report('PASS', 'profile-step', 'Local CI step passed: ' + step.label + '.');
-    else report('FAIL', 'profile-step', 'Local CI step failed: ' + step.label + ' (status ' + String(run.status) + ').', undefined, undefined, output.split('\\n').slice(-60).join('\\n') || run.error?.message || 'No output.');
+    else report('FAIL', 'profile-step', 'Local CI step failed: ' + step.label + ' (status ' + String(run.status) + ').', undefined, undefined, output.split('\n').slice(-60).join('\n') || run.error?.message || 'No output.');
   }
 }
 
