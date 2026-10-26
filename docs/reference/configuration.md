@@ -2681,6 +2681,10 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Overrides the hardcoded default
   - Example: `export GEMINI_MODEL="gemini-3-flash-preview"` (Windows PowerShell:
     `$env:GEMINI_MODEL="gemini-3-flash-preview"`)
+- **`IMPERIO_PRO_DEFAULT_AUTH_TYPE`**:
+  - Selects the default authentication method when the CLI prompts for sign-in.
+  - The legacy `GEMINI_DEFAULT_AUTH_TYPE` remains a fallback for existing scripts;
+    prefer the `IMPERIO_PRO_` name for new configuration.
 - **`IMPERIO_PRO_TRUST_WORKSPACE`** :
   - If set to `"true"`, trusts the current workspace for the duration of the
     session; `"false"` explicitly marks it untrusted.
