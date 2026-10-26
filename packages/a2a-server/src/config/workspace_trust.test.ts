@@ -49,7 +49,7 @@ describe('Workspace Trust Evaluation', () => {
 
     expect(result).toEqual({ isTrusted: false, source: 'env' });
 
-    vi.stubEnv('GEMINI_RESTRICTED_MODE', 'true');
+    vi.stubEnv('IMPERIO_PRO_RESTRICTED_MODE', 'true');
 
     const restrictedResult = checkPathTrust({
       path: tempWorkspaceDir,
