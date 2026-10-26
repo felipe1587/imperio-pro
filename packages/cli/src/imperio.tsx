@@ -35,6 +35,7 @@ import {
   debugLogger,
   isHeadlessMode,
   Storage,
+  getImperioProEnv,
   getProjectHash,
   loadConversationRecord,
   type MessageRecord,
@@ -136,7 +137,7 @@ export function getNodeMemoryArgs(isDebugMode: boolean): string[] {
     );
   }
 
-  if (process.env['GEMINI_CLI_NO_RELAUNCH']) {
+  if (getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH', 'GEMINI_CLI_NO_RELAUNCH')) {
     return [];
   }
 
