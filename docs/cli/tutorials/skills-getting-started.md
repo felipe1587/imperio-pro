@@ -134,7 +134,7 @@ relevant question.
 ## Pro tip: Use the skill-creator
 
 If you don't want to create the files manually, you can use the built-in
-`skill-creator` skill. Simply ask Gemini:
+`skill-creator` skill. Simply ask Imperio Pro:
 
 > "Create a new skill called 'api-auditor' that tests if URLs are responding."
 
