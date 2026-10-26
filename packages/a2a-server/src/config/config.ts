@@ -244,12 +244,8 @@ process.chdir = function (directory: string) {
   return originalChdir.call(process, directory);
 };
 
-function getCanonicalEnvKey(key: string): string {
-  return key;
-}
-
 export function getEnv(key: string): string | undefined {
-  return process.env[getCanonicalEnvKey(key)] ?? process.env[key];
+  return process.env[key];
 }
 
 export async function loadConfig(
@@ -268,7 +264,7 @@ export async function loadConfig(
   Object.assign(envVars, workspaceEnv);
 
   const getEnvLocal = (key: string) =>
-    envVars[getCanonicalEnvKey(key)] ?? envVars[key];
+    envVars[key];
 
   const folderTrust =
     settings.security?.folderTrust?.enabled === true ||
@@ -667,7 +663,7 @@ async function refreshAuthentication(
   envVars: Record<string, string>,
 ): Promise<void> {
   const getEnvLocal = (key: string) =>
-    envVars[getCanonicalEnvKey(key)] ?? envVars[key];
+    envVars[key];
 
   if (getEnvLocal('USE_CCPA')) {
     logger.info(`[${logPrefix}] Using CCPA Auth:`);
