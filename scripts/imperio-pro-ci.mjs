@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,6 +15,9 @@ const jsonOutput = args.includes('--json');
 const deep = args.includes('--deep');
 const profileCi = args.includes('--profile=ci');
 const includeMutating = args.includes('--include-mutating');
+const reportDirArg = args.find((arg) => arg.startsWith('--report-dir='));
+const reportDir = path.resolve(root, reportDirArg ? reportDirArg.slice('--report-dir='.length) : '.imperio-ci-reports');
+const stepResults = [];
 const runArg = args.find((arg) => arg.startsWith('--run='));
 const requestedRuns = runArg ? runArg.slice(6).split(',').map((item) => item.trim()).filter(Boolean) : [];
 const allowedRuns = ['build', 'typecheck', 'test:ci', 'test:scripts', 'audit:migration', 'scan:providers', 'check:lockfile', 'bundle'];
@@ -47,6 +50,30 @@ function report(level, check, message, file, line, detail) {
   if (detail) item.detail = detail;
   findings.push(item);
   if (level === 'FAIL') failures += 1;
+}
+function runStreaming(command, commandArgs, options = {}) {
+  return new Promise((resolve) => {
+    let stdout = '';
+    let stderr = '';
+    let spawnError = null;
+    const child = spawn(command, commandArgs, { ...options, stdio: ['inherit', 'pipe', 'pipe'] });
+    const append = (current, chunk) => (current + chunk.toString()).slice(-250000);
+    child.stdout.on('data', (chunk) => {
+      process.stdout.write(chunk);
+      stdout = append(stdout, chunk);
+    });
+    child.stderr.on('data', (chunk) => {
+      process.stderr.write(chunk);
+      stderr = append(stderr, chunk);
+    });
+    child.on('error', (error) => { spawnError = error; });
+    child.on('close', (status, signal) => resolve({ status: status ?? 1, signal, error: spawnError, stdout, stderr }));
+  });
+}
+function classifyDiagnostics(output) {
+  const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const relevant = lines.filter((line) => /error TS\d+|fatal error|heap out of memory|allocation failed|cannot find|not exported|failed|error:|\bFAIL\b|\bOOM\b/i.test(line));
+  return [...new Set(relevant)].slice(-30).map((line) => line.replace(/((?:API[_ -]?KEY|TOKEN|SECRET|PASSWORD)\s*[=:]\s*)\S+/ig, '$1[REDACTED]'));
 }
 function absolute(file) { return path.resolve(root, file); }
 function exists(file) { return fs.existsSync(absolute(file)); }
@@ -229,7 +256,11 @@ if (profileCi && exists('node_modules')) {
     }
     report('INFO', 'profile-step-start', 'Running local CI step: ' + step.label + '. No setup/install step is allowed.');
     process.stderr.write('[CI v3] START ' + step.label + '\n');
-    const run = spawnSync(step.command, step.args, { cwd: root, stdio: 'inherit', env: { ...process.env, CI: 'true' } });
+    const run = await runStreaming(step.command, step.args, { cwd: root, env: { ...process.env, CI: 'true' } });
+    const combinedOutput = run.stdout + '\\n' + run.stderr;
+    const stepResult = { label: step.label, command: [step.command, ...step.args].join(' '), status: run.status, signal: run.signal ?? null, diagnostics: classifyDiagnostics(combinedOutput) };
+    if (run.error) stepResult.error = run.error.message;
+    stepResults.push(stepResult);
     if (run.status === 0) {
       report('PASS', 'profile-step', 'Local CI step passed: ' + step.label + '.');
       process.stderr.write('[CI v3] PASS ' + step.label + '\n');
@@ -246,7 +277,55 @@ if (profileCi) {
   report('WARN', 'npx-smoke-test', 'The workflow npx smoke test is not run because npm pack/npx can invoke package installation/network behavior. Bundle --version is checked only with --include-mutating after the bundle is generated.');
 }
 const counts = Object.fromEntries(['PASS', 'WARN', 'INFO', 'FAIL'].map((level) => [level, findings.filter((item) => item.level === level).length]));
-const result = { tool: 'Imperio Pro CI', version: 3, mode: profileCi ? 'local-ci-profile' : (requestedRuns.length ? 'offline-static-plus-selected-runs' : (deep ? 'offline-deep' : 'offline-static')), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings };
+const result = { tool: 'Imperio Pro CI', version: 3, mode: profileCi ? 'local-ci-profile' : (requestedRuns.length ? 'offline-static-plus-selected-runs' : (deep ? 'offline-deep' : 'offline-static')), status: failures ? 'FAIL' : 'PASS', failures, checks: findings.length, counts, findings, ...(profileCi ? { environment: { node: process.version, platform: process.platform, arch: process.arch, commit: (spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout || '').trim() || null }, steps: stepResults } : {}) };
+if (profileCi) {
+  const reportPath = path.join(reportDir, 'ci-report.json');
+  const markdownPath = path.join(reportDir, 'ci-report.md');
+  const failedSteps = stepResults.filter((step) => step.status !== 0);
+  const md = [
+    '# Imperio Pro CI — diagnóstico local',
+    '',
+    '- **Resultado:** ' + result.status,
+    '- **Falhas de validação:** ' + failures,
+    '- **Node:** ' + process.version,
+    '- **Plataforma:** ' + process.platform + '/' + process.arch,
+    '- **Commit:** ' + (result.environment.commit || 'indisponível'),
+    '- **Gerado em:** ' + new Date().toISOString(),
+    '',
+    '## Etapas',
+    '',
+    '| Etapa | Resultado | Código |',
+    '|---|---|---:|',
+    ...stepResults.map((step) => '| ' + step.label + ' | ' + (step.status === 0 ? 'PASS' : 'FAIL') + ' | ' + step.status + ' |'),
+    '',
+    '## Diagnóstico das etapas com falha',
+    '',
+    ...(failedSteps.length ? failedSteps.flatMap((step) => [
+      '### ' + step.label,
+      '',
+      '- Comando: `' + step.command.replace(/\\`/g, '') + '`',
+      '- Código de saída: ' + step.status + (step.signal ? ' (sinal ' + step.signal + ')' : ''),
+      ...(step.error ? ['- Erro ao iniciar: ' + step.error] : []),
+      ...(step.diagnostics.length ? step.diagnostics.map((line) => '- ' + line) : ['- Nenhuma linha diagnóstica reconhecida; consulte a saída completa do terminal.']),
+      '',
+    ]) : ['Nenhuma etapa do perfil falhou.', '']),
+    '## Contagem de verificações',
+    '',
+    ...Object.entries(counts).map(([level, count]) => '- ' + level + ': ' + count),
+    '',
+    '> Relatório sanitizado: contém mensagens diagnósticas filtradas, não o log bruto completo.',
+    '',
+  ].join('\\n');
+  try {
+    fs.mkdirSync(reportDir, { recursive: true });
+    fs.writeFileSync(reportPath, JSON.stringify({ ...result, generatedAt: new Date().toISOString() }, null, 2) + '\\n');
+    fs.writeFileSync(markdownPath, md);
+    process.stderr.write('[CI v3] REPORT ' + reportPath + '\\n');
+    process.stderr.write('[CI v3] REPORT ' + markdownPath + '\\n');
+  } catch (error) {
+    report('FAIL', 'report-write', 'Could not write CI diagnostic report: ' + error.message);
+  }
+}
 if (jsonOutput) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 else {
   console.log('\nImperio Pro CI v3 — ' + result.mode);
