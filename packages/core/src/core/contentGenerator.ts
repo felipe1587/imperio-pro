@@ -93,10 +93,7 @@ export function getAuthTypeFromEnv(): AuthType | undefined {
   }
   if (
     process.env['CLOUD_SHELL'] === 'true' ||
-    getImperioProEnv(
-      'IMPERIO_PRO_USE_COMPUTE_ADC',
-      'IMPERIO_PRO_USE_COMPUTE_ADC',
-    ) === 'true'
+    getImperioProEnv('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true'
   ) {
     return AuthType.COMPUTE_ADC;
   }
@@ -242,10 +239,7 @@ export async function createContentGenerator(
       gcConfig.hasGemini35FlashGAAccess?.() ?? false,
     );
     const customHeadersEnv =
-      getImperioProEnv(
-        'IMPERIO_PRO_CUSTOM_HEADERS',
-        'IMPERIO_PRO_CUSTOM_HEADERS',
-      ) || undefined;
+      getImperioProEnv('IMPERIO_PRO_CUSTOM_HEADERS') || undefined;
     const clientName = gcConfig.getClientName();
     const surface = determineSurface();
 
