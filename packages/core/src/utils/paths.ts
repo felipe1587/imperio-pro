@@ -10,7 +10,9 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const GEMINI_DIR = '.gemini';
+export const IMPERIO_PRO_DIR = '.gemini';
+/** @deprecated Use IMPERIO_PRO_DIR. */
+export const GEMINI_DIR = IMPERIO_PRO_DIR;
 export const GOOGLE_ACCOUNTS_FILENAME = 'google_accounts.json';
 export const TRUSTED_FOLDERS_FILENAME = 'trustedFolders.json';
 
