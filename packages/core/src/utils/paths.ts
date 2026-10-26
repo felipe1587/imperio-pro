@@ -17,10 +17,45 @@ export const GOOGLE_ACCOUNTS_FILENAME = 'google_accounts.json';
 export const TRUSTED_FOLDERS_FILENAME = 'trustedFolders.json';
 
 /**
- * Reads a canonical Imperio Pro environment variable without legacy aliases.
+ * Legacy environment aliases retained while callers migrate to Imperio Pro names.
+ * Keep canonical values first so an explicitly configured new name always wins.
+ */
+const LEGACY_ENV_ALIASES: Record<string, readonly string[]> = {
+  IMPERIO_PRO_HOME: ['GEMINI_CLI_HOME'],
+  IMPERIO_PRO_NO_RELAUNCH: ['GEMINI_CLI_NO_RELAUNCH'],
+  IMPERIO_PRO_AUTH_OVERRIDE: ['GEMINI_CLI_AUTH_OVERRIDE'],
+  IMPERIO_PRO_WORKTREE_HANDLED: ['GEMINI_CLI_WORKTREE_HANDLED'],
+  IMPERIO_PRO_ACTIVITY_LOG_TARGET: ['GEMINI_CLI_ACTIVITY_LOG_TARGET'],
+  IMPERIO_PRO_TRUSTED_FOLDERS_PATH: ['GEMINI_CLI_TRUSTED_FOLDERS_PATH'],
+  IMPERIO_PRO_USE_COMPUTE_ADC: ['GEMINI_CLI_USE_COMPUTE_ADC'],
+  IMPERIO_PRO_INTEGRATION_TEST: ['GEMINI_CLI_INTEGRATION_TEST'],
+  IMPERIO_PRO_SURFACE: ['GEMINI_CLI_SURFACE'],
+  IMPERIO_PRO_TRUST_WORKSPACE: [
+    'GEMINI_CLI_TRUST_WORKSPACE',
+    'GEMINI_CLI_WORKSPACE_TRUSTED',
+  ],
+  IMPERIO_PRO_IDE_WORKSPACE_PATH: ['GEMINI_CLI_IDE_WORKSPACE_PATH'],
+  IMPERIO_PRO_EXTENSION_REGISTRY_URI: ['GEMINI_CLI_EXTENSION_REGISTRY_URI'],
+};
+
+/**
+ * Reads an Imperio Pro environment variable, preferring its canonical name
+ * and falling back to known legacy aliases for backward compatibility.
  */
 export function getImperioProEnv(name: string): string | undefined {
-  return process.env[name];
+  const canonicalValue = process.env[name];
+  if (canonicalValue !== undefined) {
+    return canonicalValue;
+  }
+
+  for (const alias of LEGACY_ENV_ALIASES[name] ?? []) {
+    const legacyValue = process.env[alias];
+    if (legacyValue !== undefined) {
+      return legacyValue;
+    }
+  }
+
+  return undefined;
 }
 
 /**
