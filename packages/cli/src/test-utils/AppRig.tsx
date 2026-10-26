@@ -259,7 +259,7 @@ export class AppRig {
       // For live tests, we allow falling through to the real shell service if no mock matches
       MockShellExecutionService.setPassthrough(true);
     }
-    vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', AuthType.USE_GEMINI);
+    vi.stubEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE', AuthType.USE_GEMINI);
   }
 
   private createRigSettings(): LoadedSettings {
