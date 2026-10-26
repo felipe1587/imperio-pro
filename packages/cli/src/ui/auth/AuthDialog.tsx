@@ -86,7 +86,9 @@ export function AuthDialog({
   }
 
   let defaultAuthType: AuthType | null = null;
-  const defaultAuthTypeEnv = process.env['GEMINI_DEFAULT_AUTH_TYPE'];
+  const defaultAuthTypeEnv =
+    process.env['IMPERIO_PRO_DEFAULT_AUTH_TYPE'] ??
+    process.env['GEMINI_DEFAULT_AUTH_TYPE'];
   if (
     defaultAuthTypeEnv &&
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
