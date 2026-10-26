@@ -9,6 +9,7 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  getImperioProEnv,
   escapePath,
   unescapePath,
   isSubpath,
@@ -24,6 +25,28 @@ import {
   hasBlockedPathSegment,
   stripExtendedLengthPrefix,
 } from './paths.js';
+
+describe('getImperioProEnv', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('prefers the Imperio Pro variable when both names are set', () => {
+    vi.stubEnv('IMPERIO_PRO_TEST_SETTING', 'imperio-value');
+    vi.stubEnv('GEMINI_CLI_TEST_SETTING', 'legacy-value');
+
+    expect(
+      getImperioProEnv('IMPERIO_PRO_TEST_SETTING', 'GEMINI_CLI_TEST_SETTING'),
+    ).toBe('imperio-value');
+  });
+
+  it('falls back to the legacy variable when the Imperio Pro name is absent', () => {
+    delete process.env['IMPERIO_PRO_TEST_SETTING'];
+    vi.stubEnv('GEMINI_CLI_TEST_SETTING', 'legacy-value');
+
+    expect(
+      getImperioProEnv('IMPERIO_PRO_TEST_SETTING', 'GEMINI_CLI_TEST_SETTING'),
+    ).toBe('legacy-value');
+  });
+});
 
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof fs>();
