@@ -1,7 +1,7 @@
 # Git Worktrees (experimental)
 
 When working on multiple tasks at once, you can use Git worktrees to give each
-Gemini session its own copy of the codebase. Git worktrees create separate
+Imperio Pro session its own copy of the codebase. Git worktrees create separate
 working directories that each have their own files and branch while sharing the
 same repository history. This prevents changes in one session from colliding
 with another.
@@ -40,8 +40,8 @@ Alternatively, add the following to your `settings.json`:
 
 ## How to use Git worktrees
 
-Use the `--worktree` (`-w`) flag to create an isolated worktree and start Gemini
-CLI in it.
+Use the `--worktree` (`-w`) flag to create an isolated worktree and start Imperio Pro
+in it.
 
 - **Start with a specific name:** The value you pass becomes both the directory
   name (within `.gemini/worktrees/`) and the branch name.
@@ -50,7 +50,7 @@ CLI in it.
   imperio --worktree feature-search
   ```
 
-- **Start with a random name:** If you omit the name, Gemini generates a random
+- **Start with a random name:** If you omit the name, Imperio Pro generates a random
   one automatically (for example, `worktree-a1b2c3d4`).
 
   ```bash
@@ -66,16 +66,16 @@ CLI in it.
 
 ## How to exit a Git worktree session
 
-When you exit a worktree session (using `/quit` or `Ctrl+C`), Gemini leaves the
+When you exit a worktree session (using `/quit` or `Ctrl+C`), Imperio Pro leaves the
 worktree intact so your work is not lost. This includes your uncommitted changes
 (modified files, staged changes, or untracked files) and any new commits you
 have made.
 
-Gemini prioritizes a fast and safe exit: it **does not automatically delete**
+Imperio Pro prioritizes a fast and safe exit: it **does not automatically delete**
 your worktree or branch. You are responsible for cleaning up your worktrees
 manually once you are finished with them.
 
-When you exit, Gemini displays instructions on how to resume your work or how to
+When you exit, Imperio Pro displays instructions on how to resume your work or how to
 manually remove the worktree if you no longer need it.
 
 ## Resuming work in a Git worktree
