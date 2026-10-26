@@ -257,7 +257,7 @@ if (profileCi && exists('node_modules')) {
     report('INFO', 'profile-step-start', 'Running local CI step: ' + step.label + '. No setup/install step is allowed.');
     process.stderr.write('[CI v3] START ' + step.label + '\n');
     const run = await runStreaming(step.command, step.args, { cwd: root, env: { ...process.env, CI: 'true' } });
-    const combinedOutput = run.stdout + '\\n' + run.stderr;
+    const combinedOutput = run.stdout + '\n' + run.stderr;
     const stepResult = { label: step.label, command: [step.command, ...step.args].join(' '), status: run.status, signal: run.signal ?? null, diagnostics: classifyDiagnostics(combinedOutput) };
     if (run.error) stepResult.error = run.error.message;
     stepResults.push(stepResult);
@@ -315,13 +315,13 @@ if (profileCi) {
     '',
     '> Relatório sanitizado: contém mensagens diagnósticas filtradas, não o log bruto completo.',
     '',
-  ].join('\\n');
+  ].join('\n');
   try {
     fs.mkdirSync(reportDir, { recursive: true });
-    fs.writeFileSync(reportPath, JSON.stringify({ ...result, generatedAt: new Date().toISOString() }, null, 2) + '\\n');
+    fs.writeFileSync(reportPath, JSON.stringify({ ...result, generatedAt: new Date().toISOString() }, null, 2) + '\n');
     fs.writeFileSync(markdownPath, md);
-    process.stderr.write('[CI v3] REPORT ' + reportPath + '\\n');
-    process.stderr.write('[CI v3] REPORT ' + markdownPath + '\\n');
+    process.stderr.write('[CI v3] REPORT ' + reportPath + '\n');
+    process.stderr.write('[CI v3] REPORT ' + markdownPath + '\n');
   } catch (error) {
     report('FAIL', 'report-write', 'Could not write CI diagnostic report: ' + error.message);
   }
