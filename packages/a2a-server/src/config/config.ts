@@ -698,7 +698,7 @@ async function refreshAuthentication(
       if (isHeadless || useComputeAdc) {
         const reason = isHeadless
           ? 'headless mode'
-          : 'GEMINI_CLI_USE_COMPUTE_ADC=true';
+          : 'IMPERIO_PRO_USE_COMPUTE_ADC=true (legacy: GEMINI_CLI_USE_COMPUTE_ADC=true)';
         throw new FatalAuthenticationError(
           `COMPUTE_ADC failed: ${adcMessage}. (LOGIN_WITH_GOOGLE fallback skipped due to ${reason}. Run in an interactive terminal to use OAuth.)`,
         );
