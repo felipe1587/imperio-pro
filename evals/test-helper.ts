@@ -125,9 +125,11 @@ export async function internalEvalTest(evalCase: EvalCase) {
           evalCase.sessionId ||
           `test-session-${crypto.randomUUID().slice(0, 8)}`;
 
-        // Temporarily set GEMINI_CLI_HOME so Storage writes to the same
-        // directory the CLI subprocess will use (rig.homeDir).
+        // Set both names so the in-process Storage and CLI subprocess share
+        // the same isolated home during the compatibility migration.
+        const originalImperioProHome = process.env['IMPERIO_PRO_HOME'];
         const originalGeminiHome = process.env['GEMINI_CLI_HOME'];
+        process.env['IMPERIO_PRO_HOME'] = rig.homeDir!;
         process.env['GEMINI_CLI_HOME'] = rig.homeDir!;
         try {
           const storage = new Storage(fs.realpathSync(rig.testDir!));
@@ -156,7 +158,12 @@ export async function internalEvalTest(evalCase: EvalCase) {
           // Storage initialization may fail in some environments; log and continue.
           console.warn('Failed to write session history:', e);
         } finally {
-          // Restore original GEMINI_CLI_HOME.
+          // Restore both environment names so this fixture does not leak state.
+          if (originalImperioProHome === undefined) {
+            delete process.env['IMPERIO_PRO_HOME'];
+          } else {
+            process.env['IMPERIO_PRO_HOME'] = originalImperioProHome;
+          }
           if (originalGeminiHome === undefined) {
             delete process.env['GEMINI_CLI_HOME'];
           } else {
