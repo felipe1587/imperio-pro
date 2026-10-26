@@ -22,7 +22,9 @@ export function getImperioProEnv(
   name: string,
   legacyName?: string,
 ): string | undefined {
-  return process.env[name] ?? (legacyName ? process.env[legacyName] : undefined);
+  return (
+    process.env[name] ?? (legacyName ? process.env[legacyName] : undefined)
+  );
 }
 
 /**
