@@ -25,7 +25,7 @@ async function getMemoryNodeArgs(): Promise<string[]> {
   try {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    // Prefer the Imperio Pro setting while retaining the legacy home override.
+    // Use the canonical Imperio Pro home override when configured.
     const baseDir =
       getImperioProEnv('IMPERIO_PRO_HOME') ||
       join(os.homedir(), '.gemini');
