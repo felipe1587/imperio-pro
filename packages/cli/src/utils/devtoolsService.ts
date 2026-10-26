@@ -123,10 +123,7 @@ async function handlePromotion(config: Config) {
  * Transport is only attached when the user presses F12.
  */
 export function setupInitialActivityLogger(config: Config) {
-  const target = getImperioProEnv(
-    'IMPERIO_PRO_ACTIVITY_LOG_TARGET',
-    'IMPERIO_PRO_ACTIVITY_LOG_TARGET',
-  );
+  const target = getImperioProEnv('IMPERIO_PRO_ACTIVITY_LOG_TARGET');
 
   if (target) {
     if (!config.storage) return;
