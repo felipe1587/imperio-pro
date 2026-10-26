@@ -437,12 +437,12 @@ describe('Storage - System Paths', () => {
     if (platform === 'darwin') {
       const imperioProDir = '/Library/Application Support/ImperioPro';
       const legacyDir = '/Library/Application Support/GeminiCli';
-      expect(result).toBe(
+      const expectedSettingsPath =
         fs.existsSync(`${imperioProDir}/settings.json`) ||
         !fs.existsSync(`${legacyDir}/settings.json`)
           ? `${imperioProDir}/settings.json`
-          : `${legacyDir}/settings.json`,
-      );
+          : `${legacyDir}/settings.json`;
+      expect(result).toBe(expectedSettingsPath);
     } else if (platform === 'win32') {
       expect(result).toBe('C:\\ProgramData\\imperio-pro\\settings.json');
     } else {
@@ -451,6 +451,7 @@ describe('Storage - System Paths', () => {
   });
 
   it('getSystemSettingsPath follows GEMINI_CLI_SYSTEM_SETTINGS_PATH if set', () => {
+    delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
     const customPath = '/custom/path/settings.json';
     process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] = customPath;
     expect(Storage.getSystemSettingsPath()).toBe(customPath);
@@ -473,12 +474,12 @@ describe('Storage - System Paths', () => {
     if (platform === 'darwin') {
       const imperioProDir = '/Library/Application Support/ImperioPro';
       const legacyDir = '/Library/Application Support/GeminiCli';
-      expect(result).toBe(
+      const expectedPoliciesPath =
         fs.existsSync(`${imperioProDir}/policies`) ||
         !fs.existsSync(`${legacyDir}/policies`)
           ? `${imperioProDir}/policies`
-          : `${legacyDir}/policies`,
-      );
+          : `${legacyDir}/policies`;
+      expect(result).toBe(expectedPoliciesPath);
     } else if (platform === 'win32') {
       expect(result).toBe('C:\\ProgramData\\imperio-pro\\policies');
     } else {
