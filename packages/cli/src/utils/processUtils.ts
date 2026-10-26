@@ -5,7 +5,6 @@
  */
 
 import type { ChildProcess } from 'node:child_process';
-import { getImperioProEnv } from '@imperio-pro/imperio-pro-core';
 import { runExitCleanup } from './cleanup.js';
 import { waitForUpdateCompletion } from './handleAutoUpdate.js';
 
