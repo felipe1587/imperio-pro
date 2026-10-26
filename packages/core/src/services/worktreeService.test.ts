@@ -11,6 +11,7 @@ import {
   getProjectRootForWorktree,
   createWorktree,
   isImperioProWorktree,
+  isGeminiWorktree,
   hasWorktreeChanges,
   cleanupWorktree,
   getWorktreePath,
@@ -115,7 +116,7 @@ describe('worktree utilities', () => {
       ).toBe(true);
     });
 
-    it('should return false for a path outside gemini worktrees', () => {
+    it('should return false for a path outside Imperio Pro worktrees', () => {
       expect(isGeminiWorktree(path.join(projectRoot, 'src'), projectRoot)).toBe(
         false,
       );
