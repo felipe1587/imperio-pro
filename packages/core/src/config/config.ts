@@ -403,7 +403,7 @@ export interface BrowserAgentCustomConfig {
  * around on the config object though Core does not use this information
  * directly.
  */
-export interface GeminiCLIExtension {
+export interface ImperioProExtension {
   name: string;
   version: string;
   isActive: boolean;
@@ -447,6 +447,9 @@ export interface GeminiCLIExtension {
   /** Loaded JS module for trajectory decoding */
   trajectoryProviderModule?: TrajectoryProvider;
 }
+
+/** @deprecated Use ImperioProExtension. */
+export type GeminiCLIExtension = ImperioProExtension;
 
 export interface ExtensionInstallMetadata {
   source: string;
