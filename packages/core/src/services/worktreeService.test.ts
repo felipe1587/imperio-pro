@@ -10,7 +10,7 @@ import * as fs from 'node:fs/promises';
 import {
   getProjectRootForWorktree,
   createWorktree,
-  isGeminiWorktree,
+  isImperioProWorktree,
   hasWorktreeChanges,
   cleanupWorktree,
   getWorktreePath,
@@ -107,9 +107,9 @@ describe('worktree utilities', () => {
     });
   });
 
-  describe('isGeminiWorktree', () => {
-    it('should return true for a valid gemini worktree path', () => {
-      expect(isGeminiWorktree(expectedPath, projectRoot)).toBe(true);
+  describe('isImperioProWorktree', () => {
+    it('should return true for a valid Imperio Pro worktree path', () => {
+      expect(isImperioProWorktree(expectedPath, projectRoot)).toBe(true);
       expect(
         isGeminiWorktree(path.join(expectedPath, 'src'), projectRoot),
       ).toBe(true);
