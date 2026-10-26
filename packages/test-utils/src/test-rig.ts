@@ -664,7 +664,7 @@ export class TestRig {
     const cleanEnv: Record<string, string | undefined> = { ...process.env };
 
     // Clear product-specific environment variables that might interfere with tests.
-    // Keep explicit provider variables and compatibility aliases required by the rig.
+    // Keep explicit provider variables and the canonical test controls.
     for (const key of Object.keys(cleanEnv)) {
       if (
         (key.startsWith('IMPERIO_PRO_') ||
