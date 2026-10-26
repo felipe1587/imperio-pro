@@ -10,6 +10,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import {
   GEMINI_DIR,
+  getImperioProEnv,
   homedir,
   GOOGLE_ACCOUNTS_FILENAME,
   isSubpath,
@@ -129,8 +130,12 @@ export class Storage {
   }
 
   static getTrustedFoldersPath(): string {
-    if (process.env['GEMINI_CLI_TRUSTED_FOLDERS_PATH']) {
-      return process.env['GEMINI_CLI_TRUSTED_FOLDERS_PATH'];
+    const trustedFoldersPath = getImperioProEnv(
+      'IMPERIO_PRO_TRUSTED_FOLDERS_PATH',
+      'GEMINI_CLI_TRUSTED_FOLDERS_PATH',
+    );
+    if (trustedFoldersPath) {
+      return trustedFoldersPath;
     }
     return path.join(Storage.getGlobalRuntimeDir(), TRUSTED_FOLDERS_FILENAME);
   }
@@ -173,7 +178,13 @@ export class Storage {
 
   private static getSystemConfigDir(): string {
     if (os.platform() === 'darwin') {
-      return '/Library/Application Support/GeminiCli';
+      const imperioProDir = '/Library/Application Support/ImperioPro';
+      const legacyDir = '/Library/Application Support/GeminiCli';
+      // Keep an existing administrator-managed legacy directory readable. New
+      // installations use the Imperio Pro path without deleting old settings.
+      return fs.existsSync(imperioProDir) || !fs.existsSync(legacyDir)
+        ? imperioProDir
+        : legacyDir;
     } else if (os.platform() === 'win32') {
       return 'C:\\ProgramData\\imperio-pro';
     } else {
@@ -182,8 +193,12 @@ export class Storage {
   }
 
   static getSystemSettingsPath(): string {
-    if (process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH']) {
-      return process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+    const systemSettingsPath = getImperioProEnv(
+      'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
+      'GEMINI_CLI_SYSTEM_SETTINGS_PATH',
+    );
+    if (systemSettingsPath) {
+      return systemSettingsPath;
     }
     return path.join(Storage.getSystemConfigDir(), 'settings.json');
   }
