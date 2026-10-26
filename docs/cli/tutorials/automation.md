@@ -250,7 +250,7 @@ wrapper that writes the message for you.
         return
       }
 
-      # Ask Gemini to write the message
+      # Ask Imperio Pro to write the message
       Write-Host "Generating commit message..."
       $msg = $diff | imperio -p "Write a concise Conventional Commit message for this diff. Output ONLY the message."
 
