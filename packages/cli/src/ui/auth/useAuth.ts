@@ -19,6 +19,7 @@ import {
 import { getErrorMessage } from '@imperio-pro/imperio-pro-core';
 import { AuthState } from '../types.js';
 import { validateAuthMethod } from '../../config/auth.js';
+import { getImperioProEnv } from '@imperio-pro/imperio-pro-core';
 
 export async function validateAuthMethodWithSettings(
   authType: AuthType,
