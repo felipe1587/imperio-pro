@@ -81,12 +81,12 @@ function migrateClaudeHook(claudeHook: unknown): unknown {
   if ('command' in hook) {
     migrated['command'] = hook['command'];
 
-    // Replace CLAUDE_PROJECT_DIR with GEMINI_PROJECT_DIR in command
+    // Normalize legacy project-directory variables to Imperio Pro.
     // eslint-disable-next-line no-restricted-syntax
     if (typeof migrated['command'] === 'string') {
       migrated['command'] = migrated['command'].replace(
-        /\$CLAUDE_PROJECT_DIR/g,
-        '$GEMINI_PROJECT_DIR',
+        /\$(?:CLAUDE|GEMINI)_PROJECT_DIR/g,
+        '$IMPERIO_PRO_PROJECT_DIR',
       );
     }
   }
