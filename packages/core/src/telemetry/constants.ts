@@ -28,7 +28,7 @@ export const GEN_AI_TOOL_DEFINITIONS = 'gen_ai.tool.definitions';
 export const GEN_AI_CONVERSATION_ID = 'gen_ai.conversation.id';
 
 // Imperio Pro specific operations
-export enum GeminiCliOperation {
+export enum ImperioProOperation {
   ToolCall = 'tool_call',
   LLMCall = 'llm_call',
   UserPrompt = 'user_prompt',
