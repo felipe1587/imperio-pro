@@ -83,6 +83,7 @@ describe('AuthDialog', () => {
     vi.resetAllMocks();
     vi.stubEnv('CLOUD_SHELL', undefined as unknown as string);
     vi.stubEnv('IMPERIO_PRO_USE_COMPUTE_ADC', undefined as unknown as string);
+    vi.stubEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE', undefined as unknown as string);
     vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', undefined as unknown as string);
     vi.stubEnv('GEMINI_API_KEY', undefined as unknown as string);
 
@@ -191,10 +192,10 @@ describe('AuthDialog', () => {
       },
       {
         setup: () => {
-          vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', AuthType.USE_GEMINI);
+          vi.stubEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE', AuthType.USE_GEMINI);
         },
         expected: AuthType.USE_GEMINI,
-        desc: 'from GEMINI_DEFAULT_AUTH_TYPE env var',
+        desc: 'from IMPERIO_PRO_DEFAULT_AUTH_TYPE env var',
       },
       {
         setup: () => {
