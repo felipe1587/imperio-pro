@@ -58,10 +58,12 @@ describe('sanitizeEnvironment', () => {
     });
   });
 
-  it('should allow variables prefixed with GEMINI_CLI_', () => {
+  it('should allow canonical and legacy product-prefixed variables', () => {
     const env = {
-      GEMINI_CLI_FOO: 'bar',
-      GEMINI_CLI_BAZ: 'qux',
+      IMPERIO_PRO_FOO: 'bar',
+      IMPERIO_PRO_BAZ: 'qux',
+      GEMINI_CLI_FOO: 'legacy-bar',
+      GEMINI_CLI_BAZ: 'legacy-qux',
     };
     const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
     expect(sanitized).toEqual(env);
@@ -265,8 +267,9 @@ describe('sanitizeEnvironment', () => {
       expect(sanitized).toEqual({ OTHER: 'fine' });
     });
 
-    it('should NOT redact GEMINI_CLI_ variables even if their value looks like a secret (fully trusted)', () => {
+    it('should NOT redact canonical or legacy product variables even if their value looks like a secret (fully trusted)', () => {
       const env = {
+        IMPERIO_PRO_INTERNAL: 'ghp_yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy',
         GEMINI_CLI_INTERNAL: 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
       };
       const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
