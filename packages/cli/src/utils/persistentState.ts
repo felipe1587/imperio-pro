@@ -32,7 +32,7 @@ export class PersistentState {
 
   private getPath(): string {
     if (!this.filePath) {
-      this.filePath = path.join(Storage.getGlobalGeminiDir(), STATE_FILENAME);
+      this.filePath = path.join(Storage.getGlobalImperioProDir(), STATE_FILENAME);
     }
     return this.filePath;
   }
