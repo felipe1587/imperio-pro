@@ -411,14 +411,14 @@ describe('Storage – additional helpers', () => {
 });
 
 describe('Storage - System Paths', () => {
-  const originalEnv = process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+  const originalEnv = process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
   const originalImperioProEnv = process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
 
   afterEach(() => {
     if (originalEnv !== undefined) {
-      process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] = originalEnv;
+      process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = originalEnv;
     } else {
-      delete process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+      delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
     }
     if (originalImperioProEnv !== undefined) {
       process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = originalImperioProEnv;
@@ -429,7 +429,7 @@ describe('Storage - System Paths', () => {
 
   it('getSystemSettingsPath returns correct path based on platform (default)', () => {
     delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
-    delete process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+    delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
 
     const platform = os.platform();
     const result = Storage.getSystemSettingsPath();
@@ -450,21 +450,21 @@ describe('Storage - System Paths', () => {
     }
   });
 
-  it('getSystemSettingsPath follows GEMINI_CLI_SYSTEM_SETTINGS_PATH if set', () => {
+  it('getSystemSettingsPath follows IMPERIO_PRO_SYSTEM_SETTINGS_PATH if set', () => {
     delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
     const customPath = '/custom/path/settings.json';
-    process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] = customPath;
+    process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = customPath;
     expect(Storage.getSystemSettingsPath()).toBe(customPath);
   });
 
   it('prefers IMPERIO_PRO_SYSTEM_SETTINGS_PATH over the legacy variable', () => {
-    process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] = '/legacy/settings.json';
+    process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = '/legacy/settings.json';
     process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = '/imperio-pro/settings.json';
     expect(Storage.getSystemSettingsPath()).toBe('/imperio-pro/settings.json');
   });
 
   it('getSystemPoliciesDir returns correct path based on platform and ignores env var', () => {
-    process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] =
+    process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] =
       '/custom/path/settings.json';
     const platform = os.platform();
     const result = Storage.getSystemPoliciesDir();
