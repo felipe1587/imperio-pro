@@ -62,8 +62,8 @@ describe('sanitizeEnvironment', () => {
     const env = {
       IMPERIO_PRO_FOO: 'bar',
       IMPERIO_PRO_BAZ: 'qux',
-      GEMINI_CLI_FOO: 'legacy-bar',
-      GEMINI_CLI_BAZ: 'legacy-qux',
+      IMPERIO_PRO_FOO: 'legacy-bar',
+      IMPERIO_PRO_BAZ: 'legacy-qux',
     };
     const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
     expect(sanitized).toEqual(env);
@@ -214,7 +214,7 @@ describe('sanitizeEnvironment', () => {
       // Allowed
       PATH: '/usr/bin',
       HOME: '/home/user',
-      GEMINI_CLI_VERSION: '1.2.3',
+      IMPERIO_PRO_VERSION: '1.2.3',
       NODE_ENV: 'production',
       // Redacted by name
       API_KEY: 'should-be-redacted',
@@ -229,7 +229,7 @@ describe('sanitizeEnvironment', () => {
     expect(sanitized).toEqual({
       PATH: '/usr/bin',
       HOME: '/home/user',
-      GEMINI_CLI_VERSION: '1.2.3',
+      IMPERIO_PRO_VERSION: '1.2.3',
       NODE_ENV: 'production',
     });
   });
@@ -270,7 +270,7 @@ describe('sanitizeEnvironment', () => {
     it('should NOT redact canonical or legacy product variables even if their value looks like a secret (fully trusted)', () => {
       const env = {
         IMPERIO_PRO_INTERNAL: 'ghp_yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy',
-        GEMINI_CLI_INTERNAL: 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+        IMPERIO_PRO_INTERNAL: 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
       };
       const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
       expect(sanitized).toEqual(env);
@@ -481,7 +481,7 @@ describe('isDangerousExecutionEnvironmentVariable', () => {
   it('should identify safe environment variables as not dangerous', () => {
     expect(isDangerousExecutionEnvironmentVariable('PATH')).toBe(false);
     expect(isDangerousExecutionEnvironmentVariable('SAFE_VAR')).toBe(false);
-    expect(isDangerousExecutionEnvironmentVariable('GEMINI_CLI_KEY')).toBe(
+    expect(isDangerousExecutionEnvironmentVariable('IMPERIO_PRO_KEY')).toBe(
       false,
     );
   });
