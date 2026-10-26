@@ -47,7 +47,7 @@ Environment variables can override these settings.
 | `logPrompts`   | `GEMINI_TELEMETRY_LOG_PROMPTS`    | Include prompts in telemetry logs                   | `true`/`false`    | `true`                  |
 | `useCollector` | `GEMINI_TELEMETRY_USE_COLLECTOR`  | Use external OTLP collector (advanced)              | `true`/`false`    | `false`                 |
 | `useCliAuth`   | `GEMINI_TELEMETRY_USE_CLI_AUTH`   | Use CLI credentials for telemetry (GCP target only) | `true`/`false`    | `false`                 |
-| -              | `IMPERIO_PRO_SURFACE`             | Optional custom label for traffic reporting (legacy: `GEMINI_CLI_SURFACE`)         | string            | -                       |
+| -              | `IMPERIO_PRO_SURFACE`             | Optional custom label for traffic reporting         | string            | -                       |
 
 **Note on boolean environment variables:** For boolean settings like `enabled`,
 setting the environment variable to `true` or `1` enables the feature.
@@ -251,7 +251,7 @@ a "surface" tag in the parenthetical metadata.
 ### Custom identification
 
 You can provide a custom identifier for your own scripts or automation by
-setting `IMPERIO_PRO_SURFACE` (legacy: `GEMINI_CLI_SURFACE`). This is useful for
+setting `IMPERIO_PRO_SURFACE`. This is useful for
 tracking specific internal tools or distribution channels in your GCP logs.
 
 **macOS/Linux**
