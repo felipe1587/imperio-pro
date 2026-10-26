@@ -33,8 +33,10 @@ export const DEFAULT_FILE_FILTERING_OPTIONS: FileFilteringOptions = {
   customIgnoreFilePaths: [],
 };
 
-// Generic exclusion file name
-export const GEMINI_IGNORE_FILE_NAME = '.geminiignore';
+// Generic exclusion file name. The on-disk name is retained for compatibility.
+export const IMPERIO_PRO_IGNORE_FILE_NAME = '.geminiignore';
+/** @deprecated Use IMPERIO_PRO_IGNORE_FILE_NAME. */
+export const GEMINI_IGNORE_FILE_NAME = IMPERIO_PRO_IGNORE_FILE_NAME;
 
 // Extension integrity constants
 export const INTEGRITY_FILENAME = 'extension_integrity.json';
