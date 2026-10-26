@@ -210,7 +210,7 @@ describe('CPU Performance Tests', () => {
                 timeout: 120000,
                 env: {
                   GEMINI_API_KEY: 'fake-perf-test-key',
-                  GEMINI_TELEMETRY_ENABLED: 'true',
+                  IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
                   GEMINI_MEMORY_MONITOR_INTERVAL: '500',
                   GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
                   DEBUG: 'true',
@@ -361,7 +361,7 @@ describe('CPU Performance Tests', () => {
                 args: ['--resume', 'latest'],
                 env: {
                   GEMINI_API_KEY: 'fake-perf-test-key',
-                  GEMINI_TELEMETRY_ENABLED: 'true',
+                  IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
                   GEMINI_MEMORY_MONITOR_INTERVAL: '500',
                   GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
                   DEBUG: 'true',
@@ -389,7 +389,7 @@ describe('CPU Performance Tests', () => {
             args: ['--resume', 'latest'],
             env: {
               GEMINI_API_KEY: 'fake-perf-test-key',
-              GEMINI_TELEMETRY_ENABLED: 'true',
+              IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
               GEMINI_MEMORY_MONITOR_INTERVAL: '500',
               GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
               DEBUG: 'true',
@@ -426,7 +426,7 @@ describe('CPU Performance Tests', () => {
             args: ['--resume', 'latest'],
             env: {
               GEMINI_API_KEY: 'fake-perf-test-key',
-              GEMINI_TELEMETRY_ENABLED: 'true',
+              IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
               GEMINI_MEMORY_MONITOR_INTERVAL: '500',
               GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
               DEBUG: 'true',
@@ -473,7 +473,7 @@ describe('CPU Performance Tests', () => {
             args: ['--resume', 'latest'],
             env: {
               GEMINI_API_KEY: 'fake-perf-test-key',
-              GEMINI_TELEMETRY_ENABLED: 'true',
+              IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
               GEMINI_MEMORY_MONITOR_INTERVAL: '500',
               GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
               DEBUG: 'true',
@@ -574,7 +574,7 @@ describe('CPU Performance Tests', () => {
             args: ['--resume', 'latest'],
             env: {
               GEMINI_API_KEY: 'fake-perf-test-key',
-              GEMINI_TELEMETRY_ENABLED: 'true',
+              IMPERIO_PRO_TELEMETRY_ENABLED: 'true',
               GEMINI_MEMORY_MONITOR_INTERVAL: '500',
               GEMINI_EVENT_LOOP_MONITOR_ENABLED: 'true',
               DEBUG: 'true',
