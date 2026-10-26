@@ -137,7 +137,6 @@ export class CoderAgentExecutor implements AgentExecutor {
 
     const envVars: TaskEnv = { ...process.env };
     envVars['IMPERIO_PRO_TRUST_WORKSPACE'] = isTrusted ? 'true' : 'false';
-    envVars['IMPERIO_PRO_TRUST_WORKSPACE'] = isTrusted ? 'true' : 'false';
     envVars[cwdSymbol] = workspaceRoot;
 
     return envStorage.run(envVars, async () => {
