@@ -468,7 +468,7 @@ async function findUpwardGeminiFiles(
   let currentDir = toAbsolutePath(startDir);
   const resolvedStopDirKey = normalizePath(stopDir);
   const geminiMdFilenames = getAllGeminiMdFilenames();
-  const globalGeminiDirKey = normalizePath(path.join(homedir(), IMPERIO_PRO_DIR));
+  const globalImperioProDirKey = normalizePath(path.join(homedir(), IMPERIO_PRO_DIR));
 
   debugLogger.debug(
     '[DEBUG] [MemoryDiscovery] Starting upward search from',
@@ -478,7 +478,7 @@ async function findUpwardGeminiFiles(
   );
 
   while (true) {
-    if (normalizePath(currentDir) === globalGeminiDirKey) {
+    if (normalizePath(currentDir) === globalImperioProDirKey) {
       break;
     }
 
