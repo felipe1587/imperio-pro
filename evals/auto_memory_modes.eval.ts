@@ -170,7 +170,7 @@ beforeEach(() => {
 
         const homeDir =
           process.env['IMPERIO_PRO_HOME'] ??
-          process.env['GEMINI_CLI_HOME'] ??
+          process.env['IMPERIO_PRO_HOME'] ??
           os.homedir();
         const globalGeminiDir = path.join(homeDir, '.gemini');
 
@@ -251,7 +251,6 @@ async function createFixture(): Promise<Fixture> {
   await fs.mkdir(targetDir, { recursive: true });
   await fs.mkdir(path.join(projectTempDir, 'chats'), { recursive: true });
   vi.stubEnv('IMPERIO_PRO_HOME', homeDir);
-  vi.stubEnv('GEMINI_CLI_HOME', homeDir);
 
   const config: MockMemoryConfig = {
     storage: {
