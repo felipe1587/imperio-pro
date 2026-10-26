@@ -47,4 +47,19 @@ describe('Imperio Pro CI v3', () => {
     expect(source).toContain("stdio: 'inherit'");
     expect(source).toContain("process.stderr.write('[CI v3] PASS ' + step.label");
   });
+
+  it('defines JSON and Markdown diagnostic reports for local profile failures', () => {
+    expect(source).toContain("const reportDirArg = args.find((arg) => arg.startsWith('--report-dir='))");
+    expect(source).toContain("'ci-report.json'");
+    expect(source).toContain("'ci-report.md'");
+    expect(source).toContain('function classifyDiagnostics(output)');
+    expect(source).toContain('diagnostics: classifyDiagnostics(combinedOutput)');
+    expect(source).toContain("process.stderr.write('[CI v3] REPORT ' + markdownPath");
+  });
+
+  it('streams output while retaining bounded diagnostic excerpts', () => {
+    expect(source).toContain("stdio: ['inherit', 'pipe', 'pipe']");
+    expect(source).toContain(".slice(-250000)");
+    expect(source).toContain("'[REDACTED]'");
+  });
 });
