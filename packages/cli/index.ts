@@ -77,10 +77,8 @@ async function run() {
         env: newEnv,
       });
 
-      // Clear both canonical and legacy one-time auth overrides after passing to child.
+      // Clear the one-time auth override after passing it to the child.
       delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
-      delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
-      delete newEnv['IMPERIO_PRO_AUTH_OVERRIDE'];
       delete newEnv['IMPERIO_PRO_AUTH_OVERRIDE'];
 
       if (latestAdminSettings) {
@@ -95,8 +93,6 @@ async function run() {
           }
           if (msg.type === 'auth-selected-type' && msg.authType) {
             process.env['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
-            process.env['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
-            newEnv['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
             newEnv['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
           }
         },
