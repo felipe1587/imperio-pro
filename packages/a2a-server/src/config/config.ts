@@ -245,7 +245,10 @@ process.chdir = function (directory: string) {
 };
 
 export function getEnv(key: string): string | undefined {
-  return process.env[key];
+  const canonicalKey = key.startsWith('GEMINI_CLI_')
+    ? `IMPERIO_PRO_${key.slice('GEMINI_CLI_'.length)}`
+    : key;
+  return process.env[canonicalKey] ?? process.env[key];
 }
 
 export async function loadConfig(
@@ -263,7 +266,12 @@ export async function loadConfig(
   >;
   Object.assign(envVars, workspaceEnv);
 
-  const getEnvLocal = (key: string) => envVars[key];
+  const getEnvLocal = (key: string) => {
+    const canonicalKey = key.startsWith('GEMINI_CLI_')
+      ? `IMPERIO_PRO_${key.slice('GEMINI_CLI_'.length)}`
+      : key;
+    return envVars[canonicalKey] ?? envVars[key];
+  };
 
   const folderTrust =
     settings.security?.folderTrust?.enabled === true ||
@@ -662,7 +670,12 @@ async function refreshAuthentication(
   logPrefix: string,
   envVars: Record<string, string>,
 ): Promise<void> {
-  const getEnvLocal = (key: string) => envVars[key];
+  const getEnvLocal = (key: string) => {
+    const canonicalKey = key.startsWith('GEMINI_CLI_')
+      ? `IMPERIO_PRO_${key.slice('GEMINI_CLI_'.length)}`
+      : key;
+    return envVars[canonicalKey] ?? envVars[key];
+  };
 
   if (getEnvLocal('USE_CCPA')) {
     logger.info(`[${logPrefix}] Using CCPA Auth:`);
