@@ -87,10 +87,6 @@ export const DEFAULT_EXCLUDED_ENV_VARS = [
   'DEBUG_MODE',
   'IMPERIO_PRO_IDE_SERVER_STDIO_COMMAND',
   'IMPERIO_PRO_IDE_SERVER_STDIO_ARGS',
-  // Keep the legacy aliases excluded too: these variables can carry commands
-  // and arguments used by the IDE bridge and must not be sourced from a project .env.
-  'GEMINI_CLI_IDE_SERVER_STDIO_COMMAND',
-  'GEMINI_CLI_IDE_SERVER_STDIO_ARGS',
 ];
 
 const AUTH_ENV_VAR_WHITELIST = [
@@ -111,7 +107,7 @@ export function sanitizeEnvVar(value: string): string {
 export function getSystemSettingsPath(): string {
   const systemSettingsPath = getImperioProEnv(
     'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
-    'GEMINI_CLI_SYSTEM_SETTINGS_PATH',
+    'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
   );
   if (systemSettingsPath) {
     return systemSettingsPath;
@@ -138,7 +134,7 @@ export function getSystemSettingsPath(): string {
 export function getSystemDefaultsPath(): string {
   const systemDefaultsPath = getImperioProEnv(
     'IMPERIO_PRO_SYSTEM_DEFAULTS_PATH',
-    'GEMINI_CLI_SYSTEM_DEFAULTS_PATH',
+    'IMPERIO_PRO_SYSTEM_DEFAULTS_PATH',
   );
   if (systemDefaultsPath) {
     return systemDefaultsPath;
@@ -344,7 +340,7 @@ export interface LoadedSettingsSnapshot {
 }
 
 export const UNTRUSTED_WORKSPACE_SETTINGS_ERROR =
-  'Cannot modify settings in an untrusted workspace. To enable this, verify the source of the repository and set IMPERIO_PRO_TRUST_WORKSPACE=true (legacy: GEMINI_CLI_TRUST_WORKSPACE=true) or move your configuration to the global settings file.';
+  'Cannot modify settings in an untrusted workspace. To enable this, verify the source of the repository and set IMPERIO_PRO_TRUST_WORKSPACE=true (legacy: IMPERIO_PRO_TRUST_WORKSPACE=true) or move your configuration to the global settings file.';
 
 export class LoadedSettings {
   constructor(
@@ -1043,11 +1039,11 @@ function _doLoadSettings(workspaceDir: string): LoadedSettings {
   // Support environment variable override from relaunch supervisor across exit code 199
   const envAuthOverride = getImperioProEnv(
     'IMPERIO_PRO_AUTH_OVERRIDE',
-    'GEMINI_CLI_AUTH_OVERRIDE',
+    'IMPERIO_PRO_AUTH_OVERRIDE',
   );
   if (envAuthOverride) {
     delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
-    delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
+    delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
   }
   const authOverride =
     envAuthOverride &&
