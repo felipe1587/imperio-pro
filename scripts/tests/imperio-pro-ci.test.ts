@@ -60,6 +60,18 @@ describe('Imperio Pro CI v3', () => {
     expect(source).toContain("process.stderr.write('[CI v3] REPORT ' + markdownPath");
   });
 
+  it('refreshes the structured result when writing a diagnostic report fails', () => {
+    expect(source).toContain("report('FAIL', 'report-write', 'Could not write CI diagnostic report: ' + error.message)");
+    expect(source).toContain("Object.assign(result, { status: 'FAIL', failures, checks: findings.length, counts: updatedCounts, findings: [...findings] })");
+    expect(source).toContain("process.exitCode = failures ? 1 : 0");
+    const catchIndex = source.indexOf("report('FAIL', 'report-write'");
+    const refreshIndex = source.indexOf("Object.assign(result, { status: 'FAIL'", catchIndex);
+    const jsonOutputIndex = source.indexOf("if (jsonOutput) process.stdout.write(JSON.stringify(result, null, 2)", catchIndex);
+    expect(catchIndex).toBeGreaterThan(-1);
+    expect(refreshIndex).toBeGreaterThan(catchIndex);
+    expect(jsonOutputIndex).toBeGreaterThan(refreshIndex);
+  });
+
   it('streams output while retaining bounded diagnostic excerpts', () => {
     expect(source).toContain("stdio: ['inherit', 'pipe', 'pipe']");
     expect(source).toContain(".slice(-250000)");
