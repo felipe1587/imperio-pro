@@ -13,6 +13,7 @@ import {
   handleChildProcessClose,
 } from './processUtils.js';
 import {
+  getImperioProEnv,
   writeToStderr,
   type AdminControlsSettings,
 } from '@imperio-pro/imperio-pro-core';
@@ -42,7 +43,7 @@ export async function relaunchAppInChildProcess(
   additionalScriptArgs: string[],
   remoteAdminSettings?: AdminControlsSettings,
 ) {
-  if (process.env['GEMINI_CLI_NO_RELAUNCH']) {
+  if (getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH', 'GEMINI_CLI_NO_RELAUNCH')) {
     return;
   }
 
@@ -64,7 +65,9 @@ export async function relaunchAppInChildProcess(
     });
 
     // Clear one-time auth override from supervisor environment after passing to child
+    delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
     delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
+    delete newEnv['IMPERIO_PRO_AUTH_OVERRIDE'];
     delete newEnv['GEMINI_CLI_AUTH_OVERRIDE'];
 
     if (latestAdminSettings) {
@@ -78,7 +81,9 @@ export async function relaunchAppInChildProcess(
           latestAdminSettings = msg.settings as AdminControlsSettings;
         }
         if (msg.type === 'auth-selected-type' && msg.authType) {
+          process.env['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
           process.env['GEMINI_CLI_AUTH_OVERRIDE'] = msg.authType;
+          newEnv['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
           newEnv['GEMINI_CLI_AUTH_OVERRIDE'] = msg.authType;
         }
       },
