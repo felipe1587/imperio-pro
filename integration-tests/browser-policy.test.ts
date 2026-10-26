@@ -230,7 +230,7 @@ priority = 200
     const stdout = await rig.runCommand(['Open https://example.com'], {
       env: {
         GEMINI_API_KEY: 'fake-key',
-        GEMINI_TELEMETRY_DISABLED: 'true',
+        IMPERIO_PRO_TELEMETRY_DISABLED: 'true',
         DEV: 'true',
       },
     });
