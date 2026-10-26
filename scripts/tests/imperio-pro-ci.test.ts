@@ -63,6 +63,6 @@ describe('Imperio Pro CI v3', () => {
   it('streams output while retaining bounded diagnostic excerpts', () => {
     expect(source).toContain("stdio: ['inherit', 'pipe', 'pipe']");
     expect(source).toContain(".slice(-250000)");
-    expect(source).toContain("'[REDACTED]'");
+    expect(source).toContain('[REDACTED]');
   });
 });
