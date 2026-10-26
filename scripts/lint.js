@@ -38,7 +38,7 @@ function getPlatformArch() {
   // Termux reports Android as linux/arm64 through Node.js.
   // These mappings are used only by the explicit linter setup command;
   // the local CI profile never downloads or installs tools.
-  if (platform === 'linux' && arch === 'arm64') {
+  if ((platform === 'linux' || platform === 'android') && arch === 'arm64') {
     return {
       actionlint: 'linux_arm64',
       shellcheck: 'linux.aarch64',
