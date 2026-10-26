@@ -41,4 +41,10 @@ describe('Imperio Pro CI v3', () => {
     expect(result.status).toBe('FAIL');
     expect(result.findings.some((finding) => finding.check === 'run-allowlist' && finding.level === 'FAIL')).toBe(true);
   });
+
+  it('streams progress and child output instead of buffering the whole profile', () => {
+    expect(source).toContain("process.stderr.write('[CI v3] START ' + step.label");
+    expect(source).toContain("stdio: 'inherit'");
+    expect(source).toContain("process.stderr.write('[CI v3] PASS ' + step.label");
+  });
 });
