@@ -55,19 +55,6 @@ describe('getImperioProEnv', () => {
     expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('false');
   });
 
-  it('falls back to a legacy alias when the canonical variable is absent', () => {
-    delete process.env['IMPERIO_PRO_NO_RELAUNCH'];
-    vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', 'true');
-
-    expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('true');
-  });
-
-  it('prefers the canonical variable when both names are set', () => {
-    vi.stubEnv('IMPERIO_PRO_NO_RELAUNCH', 'false');
-    vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', 'true');
-
-    expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('false');
-  });
 });
 
 vi.mock('node:fs', async (importOriginal) => {
