@@ -38,7 +38,7 @@ four locations for these files:
     `/Library/Application Support/ImperioPro/system-defaults.json` (macOS).
     Existing macOS installations can continue using the legacy `GeminiCli`
     directory. Override with `IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`;
-    `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` remains supported.
+    `IMPERIO_PRO_SYSTEM_DEFAULTS_PATH` remains supported.
   - **Scope:** Provides a base layer of system-wide default settings. These
     settings have the lowest precedence and are intended to be overridden by
     user, project, or system override settings.
@@ -56,7 +56,7 @@ four locations for these files:
     `/Library/Application Support/ImperioPro/settings.json` (macOS). Existing
     macOS installations can continue using the legacy `GeminiCli` directory.
     Override with `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`;
-    `GEMINI_CLI_SYSTEM_SETTINGS_PATH` remains supported.
+    `IMPERIO_PRO_SYSTEM_SETTINGS_PATH` remains supported.
   - **Scope:** Applies to all Imperio Pro sessions on the system, for all users.
     System settings act as overrides, taking precedence over all other settings
     files. May be useful for system administrators at enterprises to have
@@ -2683,12 +2683,12 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Overrides the hardcoded default
   - Example: `export GEMINI_MODEL="gemini-3-flash-preview"` (Windows PowerShell:
     `$env:GEMINI_MODEL="gemini-3-flash-preview"`)
-- **`IMPERIO_PRO_TRUST_WORKSPACE`** (legacy alias: `GEMINI_CLI_TRUST_WORKSPACE`):
+- **`IMPERIO_PRO_TRUST_WORKSPACE`** (legacy alias: `IMPERIO_PRO_TRUST_WORKSPACE`):
   - If set to `"true"`, trusts the current workspace for the duration of the
     session; `"false"` explicitly marks it untrusted.
   - Useful for headless environments (for example, CI/CD pipelines).
 - **`IMPERIO_PRO_TRUSTED_FOLDERS_PATH`** (legacy alias:
-  `GEMINI_CLI_TRUSTED_FOLDERS_PATH`):
+  `IMPERIO_PRO_TRUSTED_FOLDERS_PATH`):
   - Overrides the default location for the `trustedFolders.json` file.
   - Useful if you want to store this configuration in a custom location instead
     of the default `~/.gemini/`.
@@ -2697,7 +2697,7 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
     is useful when running Imperio Pro in a standalone terminal while still
     wanting to associate it with a specific IDE instance.
   - Overrides the automatic IDE detection logic.
-- **`IMPERIO_PRO_HOME`** (legacy alias: `GEMINI_CLI_HOME`):
+- **`IMPERIO_PRO_HOME`** (legacy alias: `IMPERIO_PRO_HOME`):
   - Overrides the home directory used for Imperio Pro user-level configuration
     and storage. The default remains the operating system's home directory.
   - The existing `.gemini` storage layout is retained for compatibility; this
@@ -2705,19 +2705,19 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Example: `export IMPERIO_PRO_HOME="/path/to/user/config"` (Windows
     PowerShell: `$env:IMPERIO_PRO_HOME="C:\path\to\user\config"`)
 - **`IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`** (legacy alias:
-  `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`): overrides the system defaults file.
+  `IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`): overrides the system defaults file.
 - **`IMPERIO_PRO_SYSTEM_SETTINGS_PATH`** (legacy alias:
-  `GEMINI_CLI_SYSTEM_SETTINGS_PATH`): overrides the system settings file.
+  `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`): overrides the system settings file.
 - **`IMPERIO_PRO_AUTH_OVERRIDE`** (legacy alias:
-  `GEMINI_CLI_AUTH_OVERRIDE`): internal one-time authentication selection for
+  `IMPERIO_PRO_AUTH_OVERRIDE`): internal one-time authentication selection for
   the supervised CLI process.
-- **`IMPERIO_PRO_NO_RELAUNCH`** (legacy alias: `GEMINI_CLI_NO_RELAUNCH`):
+- **`IMPERIO_PRO_NO_RELAUNCH`** (legacy alias: `IMPERIO_PRO_NO_RELAUNCH`):
   internal flag used to prevent recursive CLI relaunch.
 - **`IMPERIO_PRO_EXTENSION_REGISTRY_URI`** (legacy alias:
-  `GEMINI_CLI_EXTENSION_REGISTRY_URI`): overrides the extension registry endpoint.
+  `IMPERIO_PRO_EXTENSION_REGISTRY_URI`): overrides the extension registry endpoint.
 - **`IMPERIO_PRO_INTEGRATION_TEST`** (legacy alias:
-  `GEMINI_CLI_INTEGRATION_TEST`): internal flag used by integration-test workflows.
-- **`IMPERIO_PRO_SURFACE`** (legacy alias: `GEMINI_CLI_SURFACE`):
+  `IMPERIO_PRO_INTEGRATION_TEST`): internal flag used by integration-test workflows.
+- **`IMPERIO_PRO_SURFACE`** (legacy alias: `IMPERIO_PRO_SURFACE`):
   - Specifies a custom label to include in the `User-Agent` header for API
     traffic reporting.
   - This is useful for tracking specific internal tools or distribution
@@ -2725,16 +2725,16 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Example: `export IMPERIO_PRO_SURFACE="my-custom-tool"` (Windows PowerShell:
     `$env:IMPERIO_PRO_SURFACE="my-custom-tool"`)
 - **`IMPERIO_PRO_ACTIVITY_LOG_TARGET`** (legacy alias:
-  `GEMINI_CLI_ACTIVITY_LOG_TARGET`): selects the activity-log output target.
+  `IMPERIO_PRO_ACTIVITY_LOG_TARGET`): selects the activity-log output target.
 - **`IMPERIO_PRO_USE_COMPUTE_ADC`** (legacy alias:
-  `GEMINI_CLI_USE_COMPUTE_ADC`): enables Compute Application Default Credentials
+  `IMPERIO_PRO_USE_COMPUTE_ADC`): enables Compute Application Default Credentials
   where supported.
 - **`IMPERIO_PRO_CUSTOM_HEADERS`** (legacy alias:
-  `GEMINI_CLI_CUSTOM_HEADERS`): supplies custom request headers where supported.
-- **`IMPERIO_PRO_EXP_AGENT`** (legacy alias: `GEMINI_CLI_EXP_AGENT`): enables the
+  `IMPERIO_PRO_CUSTOM_HEADERS`): supplies custom request headers where supported.
+- **`IMPERIO_PRO_EXP_AGENT`** (legacy alias: `IMPERIO_PRO_EXP_AGENT`): enables the
   experimental agent session mode.
 - **`IMPERIO_PRO_IDE_WORKSPACE_PATH`** (legacy alias:
-  `GEMINI_CLI_IDE_WORKSPACE_PATH`): overrides the IDE-provided workspace path.
+  `IMPERIO_PRO_IDE_WORKSPACE_PATH`): overrides the IDE-provided workspace path.
 - **`GOOGLE_API_KEY`**:
   - Your Google Cloud API key.
   - Required for using Vertex AI in express mode.
@@ -2889,7 +2889,7 @@ to variables inherited from the system or loaded from `.env` files.
 
 - Common system variables (for example, `PATH`, `HOME`, `USER`, `SHELL`, `TERM`,
   `LANG`).
-- Variables starting with `IMPERIO_PRO_` and the supported legacy `GEMINI_CLI_` prefix.
+- Variables starting with `IMPERIO_PRO_` and the supported legacy `IMPERIO_PRO_` prefix.
 - GitHub Action specific variables.
 
 **Configuration:**
