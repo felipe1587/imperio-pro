@@ -31,7 +31,6 @@ import {
   type ConfigParameters,
   type ExtensionLoader,
   resolveToRealPath,
-  getImperioProEnv,
   checkPathTrust,
 } from '@imperio-pro/imperio-pro-core';
 
