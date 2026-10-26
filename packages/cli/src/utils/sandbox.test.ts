@@ -1617,7 +1617,7 @@ describe('sandbox', () => {
     });
 
     it('should register and unregister proxy exit handlers', async () => {
-      vi.stubEnv('GEMINI_SANDBOX_PROXY_COMMAND', 'some-proxy-cmd');
+      vi.stubEnv('IMPERIO_PRO_SANDBOX_PROXY_COMMAND', 'some-proxy-cmd');
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
         image: 'imperio-pro-sandbox',
