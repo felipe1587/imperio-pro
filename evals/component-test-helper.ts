@@ -100,7 +100,7 @@ export class ComponentRig {
     await this.config.refreshAuth(AuthType.USE_GEMINI);
 
     // Isolate storage paths (session files, skills, extraction state) by
-    // pointing both canonical and legacy home overrides at a per-test temp
+    // pointing the canonical home override at a per-test temp
     // directory. This is set after auth so credential lookup uses the real home.
     vi.stubEnv('IMPERIO_PRO_HOME', this.homeDir);
   }
