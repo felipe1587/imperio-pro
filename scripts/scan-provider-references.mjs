@@ -22,7 +22,7 @@ const groups = [
       /@google-cloud\/|google-auth-library|googleapis\.com|GOOGLE_CLOUD_PROJECT|GOOGLE_CLOUD_LOCATION|GCP_WIF|Vertex AI|USE_VERTEX_AI/,
   },
   {
-    name: 'Nomes de compatibilidade do Gemini CLI',
+    name: 'Identificadores legados de runtime e armazenamento',
     pattern: /GEMINI_CLI_|\.gemini|GEMINI\.md|gemini-extension\.json|geminiignore/,
   },
   {
