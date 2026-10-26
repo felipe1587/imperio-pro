@@ -261,7 +261,7 @@ describe('Settings Loading and Merging', () => {
       },
     );
 
-    it('should unconditionally override selectedType when GEMINI_CLI_AUTH_OVERRIDE is present and delete it from process.env', () => {
+    it('should unconditionally override selectedType when IMPERIO_PRO_AUTH_OVERRIDE is present and delete it from process.env', () => {
       (mockFsExistsSync as Mock).mockImplementation(
         (pathLike: fs.PathLike) =>
           path.normalize(pathLike.toString()) ===
@@ -285,7 +285,7 @@ describe('Settings Loading and Merging', () => {
         },
       );
 
-      vi.stubEnv('GEMINI_CLI_AUTH_OVERRIDE', AuthType.LOGIN_WITH_GOOGLE);
+      vi.stubEnv('IMPERIO_PRO_AUTH_OVERRIDE', AuthType.LOGIN_WITH_GOOGLE);
 
       const settings = loadSettings(MOCK_WORKSPACE_DIR);
 
@@ -295,7 +295,7 @@ describe('Settings Loading and Merging', () => {
       expect(settings.merged.security.auth.selectedType).toBe(
         AuthType.LOGIN_WITH_GOOGLE,
       );
-      expect(process.env['GEMINI_CLI_AUTH_OVERRIDE']).toBeUndefined();
+      expect(process.env['IMPERIO_PRO_AUTH_OVERRIDE']).toBeUndefined();
     });
 
     it('should merge system, user and workspace settings, with system taking precedence over workspace, and workspace over user', () => {
@@ -1764,7 +1764,7 @@ describe('Settings Loading and Merging', () => {
       delete process.env['TEST_PORT'];
     });
 
-    describe('when GEMINI_CLI_SYSTEM_SETTINGS_PATH is set', () => {
+    describe('when IMPERIO_PRO_SYSTEM_SETTINGS_PATH is set', () => {
       const MOCK_ENV_SYSTEM_SETTINGS_PATH = path.resolve(
         '/mock/env/system/settings.json',
       );
@@ -1775,12 +1775,12 @@ describe('Settings Loading and Merging', () => {
         originalImperioProSystemSettingsPath =
           process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
         delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
-        process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] =
+        process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] =
           MOCK_ENV_SYSTEM_SETTINGS_PATH;
       });
 
       afterEach(() => {
-        delete process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+        delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
         if (originalImperioProSystemSettingsPath === undefined) {
           delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
         } else {
