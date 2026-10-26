@@ -22,10 +22,7 @@ export async function setupWorktree(
   worktreeName: string | undefined,
 ): Promise<WorktreeInfo | undefined> {
   if (
-    getImperioProEnv(
-      'IMPERIO_PRO_WORKTREE_HANDLED',
-      'IMPERIO_PRO_WORKTREE_HANDLED',
-    ) === '1'
+    getImperioProEnv('IMPERIO_PRO_WORKTREE_HANDLED') === '1'
   ) {
     return undefined;
   }
@@ -37,7 +34,6 @@ export async function setupWorktree(
     const worktreeInfo = await service.setup(worktreeName || undefined);
 
     process.chdir(worktreeInfo.path);
-    process.env['IMPERIO_PRO_WORKTREE_HANDLED'] = '1';
     process.env['IMPERIO_PRO_WORKTREE_HANDLED'] = '1';
 
     return worktreeInfo;
