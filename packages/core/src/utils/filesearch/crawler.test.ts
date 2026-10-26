@@ -14,7 +14,7 @@ import {
   cleanupTmpDir,
 } from '@imperio-pro/imperio-pro-test-utils';
 import { loadIgnoreRules, type Ignore } from './ignore.js';
-import { GEMINI_IGNORE_FILE_NAME } from '../../config/constants.js';
+import { IMPERIO_PRO_IGNORE_FILE_NAME } from '../../config/constants.js';
 import { FileDiscoveryService } from '../../services/fileDiscoveryService.js';
 
 describe('crawler', () => {
@@ -28,7 +28,7 @@ describe('crawler', () => {
 
   it('should use .geminiignore rules', async () => {
     tmpDir = await createTmpDir({
-      [GEMINI_IGNORE_FILE_NAME]: 'dist/',
+      [IMPERIO_PRO_IGNORE_FILE_NAME]: 'dist/',
       dist: ['ignored.js'],
       src: ['not-ignored.js'],
     });
@@ -51,7 +51,7 @@ describe('crawler', () => {
       expect.arrayContaining([
         '.',
         'src/',
-        GEMINI_IGNORE_FILE_NAME,
+        IMPERIO_PRO_IGNORE_FILE_NAME,
         'src/not-ignored.js',
       ]),
     );
@@ -61,7 +61,7 @@ describe('crawler', () => {
     tmpDir = await createTmpDir({
       '.git': {},
       '.gitignore': 'dist/',
-      [GEMINI_IGNORE_FILE_NAME]: 'build/',
+      [IMPERIO_PRO_IGNORE_FILE_NAME]: 'build/',
       dist: ['ignored-by-git.js'],
       build: ['ignored-by-imperio.js'],
       src: ['not-ignored.js'],
@@ -85,7 +85,7 @@ describe('crawler', () => {
       expect.arrayContaining([
         '.',
         'src/',
-        GEMINI_IGNORE_FILE_NAME,
+        IMPERIO_PRO_IGNORE_FILE_NAME,
         '.gitignore',
         'src/not-ignored.js',
       ]),
