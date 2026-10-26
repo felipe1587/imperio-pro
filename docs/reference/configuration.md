@@ -2713,6 +2713,10 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   the supervised CLI process.
 - **`IMPERIO_PRO_NO_RELAUNCH`** (legacy alias: `GEMINI_CLI_NO_RELAUNCH`):
   internal flag used to prevent recursive CLI relaunch.
+- **`IMPERIO_PRO_EXTENSION_REGISTRY_URI`** (legacy alias:
+  `GEMINI_CLI_EXTENSION_REGISTRY_URI`): overrides the extension registry endpoint.
+- **`IMPERIO_PRO_INTEGRATION_TEST`** (legacy alias:
+  `GEMINI_CLI_INTEGRATION_TEST`): internal flag used by integration-test workflows.
 - **`GEMINI_CLI_SURFACE`**:
   - Specifies a custom label to include in the `User-Agent` header for API
     traffic reporting.
