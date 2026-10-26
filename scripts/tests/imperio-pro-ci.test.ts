@@ -45,8 +45,10 @@ describe('Imperio Pro CI v3', () => {
 
   it('streams progress and child output instead of buffering the whole profile', () => {
     expect(source).toContain("process.stderr.write('[CI v3] START ' + step.label");
-    expect(source).toContain("stdio: 'inherit'");
+    expect(source).toContain("stdio: ['inherit', 'pipe', 'pipe']");
     expect(source).toContain("process.stderr.write('[CI v3] PASS ' + step.label");
+    expect(source).toContain("process.stdout.write(chunk)");
+    expect(source).toContain("process.stderr.write(chunk)");
   });
 
   it('defines JSON and Markdown diagnostic reports for local profile failures', () => {
