@@ -39,12 +39,24 @@ describe('getImperioProEnv', () => {
   });
 
   it('falls back to the legacy variable when the Imperio Pro name is absent', () => {
+    const originalCanonical = process.env['IMPERIO_PRO_TEST_SETTING'];
     delete process.env['IMPERIO_PRO_TEST_SETTING'];
     vi.stubEnv('GEMINI_CLI_TEST_SETTING', 'legacy-value');
 
-    expect(
-      getImperioProEnv('IMPERIO_PRO_TEST_SETTING', 'GEMINI_CLI_TEST_SETTING'),
-    ).toBe('legacy-value');
+    try {
+      expect(
+        getImperioProEnv(
+          'IMPERIO_PRO_TEST_SETTING',
+          'GEMINI_CLI_TEST_SETTING',
+        ),
+      ).toBe('legacy-value');
+    } finally {
+      if (originalCanonical === undefined) {
+        delete process.env['IMPERIO_PRO_TEST_SETTING'];
+      } else {
+        process.env['IMPERIO_PRO_TEST_SETTING'] = originalCanonical;
+      }
+    }
   });
 });
 
