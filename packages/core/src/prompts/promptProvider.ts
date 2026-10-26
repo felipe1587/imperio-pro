@@ -51,7 +51,7 @@ export class PromptProvider {
     topicUpdateNarrationOverride?: boolean,
   ): string {
     const systemMdResolution = resolvePathFromEnv(
-      process.env['GEMINI_SYSTEM_MD'],
+      process.env['IMPERIO_PRO_SYSTEM_MD'],
     );
 
     const interactiveMode =
@@ -323,7 +323,7 @@ export class PromptProvider {
     defaultPath: string,
   ): void {
     const writeSystemMdResolution = resolvePathFromEnv(
-      process.env['GEMINI_WRITE_SYSTEM_MD'],
+      process.env['IMPERIO_PRO_WRITE_SYSTEM_MD'],
     );
     if (writeSystemMdResolution.value && !writeSystemMdResolution.isDisabled) {
       const writePath = writeSystemMdResolution.isSwitch
