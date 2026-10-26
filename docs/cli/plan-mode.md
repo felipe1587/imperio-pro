@@ -76,8 +76,8 @@ Imperio Pro takes action.
       implementation immediately: **Yes, automatically accept edits** or **Yes,
       manually accept edits**.
     - **Iterate:** If the plan needs adjustments, provide feedback in the input
-      box or [edit the plan file directly](#collaborative-plan-editing). Gemini
-      CLI will refine the strategy and update the plan.
+      box or [edit the plan file directly](#collaborative-plan-editing). Imperio
+      Pro will refine the strategy and update the plan.
     - **Cancel:** You can cancel your plan with `Esc`.
 
 For more complex or specialized planning tasks, you can
@@ -332,8 +332,8 @@ Storage whenever Imperio Pro exits Plan Mode to start the implementation.
 # Extract the plan filename from the tool input JSON
 plan_filename=$(jq -r '.tool_input.plan_filename // empty')
 
-# Construct the absolute path using the GEMINI_PLANS_DIR environment variable
-plan_path="$GEMINI_PLANS_DIR/$plan_filename"
+# Construct the absolute path using the IMPERIO_PRO_PLANS_DIR environment variable
+plan_path="$IMPERIO_PRO_PLANS_DIR/$plan_filename"
 
 if [ -f "$plan_path" ]; then
   # Generate a unique filename using a timestamp

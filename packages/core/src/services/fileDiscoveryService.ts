@@ -13,7 +13,7 @@ import {
   type IgnoreFileFilter,
 } from '../utils/ignoreFileParser.js';
 import { isGitRepository } from '../utils/gitUtils.js';
-import { GEMINI_IGNORE_FILE_NAME } from '../config/constants.js';
+import { IMPERIO_PRO_IGNORE_FILE_NAME } from '../config/constants.js';
 import { isNodeError } from '../utils/errors.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { isSubpath, resolveToRealPath } from '../utils/paths.js';
@@ -38,7 +38,7 @@ export interface FilterReport {
 
 export class FileDiscoveryService {
   private gitIgnoreFilter: GitIgnoreFilter | null = null;
-  private geminiIgnoreFilter: IgnoreFileFilter | null = null;
+  private imperioProIgnoreFilter: IgnoreFileFilter | null = null;
   private customIgnoreFilter: IgnoreFileFilter | null = null;
   private combinedIgnoreFilter: GitIgnoreFilter | IgnoreFileFilter | null =
     null;
@@ -85,9 +85,9 @@ export class FileDiscoveryService {
     } else {
       this.gitIgnoreFilter = null;
     }
-    this.geminiIgnoreFilter = new IgnoreFileParser(
+    this.imperioProIgnoreFilter = new IgnoreFileParser(
       this.projectRoot,
-      GEMINI_IGNORE_FILE_NAME,
+      IMPERIO_PRO_IGNORE_FILE_NAME,
     );
     if (this.defaultFilterFileOptions.customIgnoreFilePaths?.length) {
       this.customIgnoreFilter = new IgnoreFileParser(
@@ -98,17 +98,17 @@ export class FileDiscoveryService {
       this.customIgnoreFilter = null;
     }
 
-    const geminiPatterns = this.geminiIgnoreFilter.getPatterns();
+    const imperioProPatterns = this.imperioProIgnoreFilter.getPatterns();
     const customPatterns = this.customIgnoreFilter
       ? this.customIgnoreFilter.getPatterns()
       : [];
-    const extraPatterns = [...geminiPatterns, ...customPatterns];
+    const extraPatterns = [...imperioProPatterns, ...customPatterns];
 
     if (this.gitIgnoreFilter) {
       // Create combined parser: .gitignore + .geminiignore + custom ignore
       this.combinedIgnoreFilter = new GitIgnoreParser(
         this.projectRoot,
-        // customPatterns should go the last to ensure overwriting of geminiPatterns
+        // customPatterns should go the last to ensure overwriting of imperioProPatterns
         extraPatterns,
       );
     } else {
@@ -276,7 +276,7 @@ export class FileDiscoveryService {
 
     if (
       respectGeminiIgnore &&
-      this.geminiIgnoreFilter?.isIgnored(filePath, isDirectory)
+      this.imperioProIgnoreFilter?.isIgnored(filePath, isDirectory)
     ) {
       return true;
     }
@@ -352,10 +352,10 @@ export class FileDiscoveryService {
   getIgnoreFilePaths(): string[] {
     const paths: string[] = [];
     if (
-      this.geminiIgnoreFilter &&
+      this.imperioProIgnoreFilter &&
       this.defaultFilterFileOptions.respectGeminiIgnore
     ) {
-      paths.push(...this.geminiIgnoreFilter.getIgnoreFilePaths());
+      paths.push(...this.imperioProIgnoreFilter.getIgnoreFilePaths());
     }
     if (this.customIgnoreFilter) {
       paths.push(...this.customIgnoreFilter.getIgnoreFilePaths());

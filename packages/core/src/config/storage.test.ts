@@ -29,7 +29,7 @@ vi.mock('fs', async (importOriginal) => {
 });
 
 import { Storage } from './storage.js';
-import { GEMINI_DIR, homedir, resolveToRealPath } from '../utils/paths.js';
+import { IMPERIO_PRO_DIR, homedir, resolveToRealPath } from '../utils/paths.js';
 import { ProjectRegistry } from './projectRegistry.js';
 import { StorageMigration } from './storageMigration.js';
 
@@ -57,7 +57,7 @@ describe('Storage – initialize', () => {
   it('sets up the registry and performs migration if `getProjectTempDir` is called', async () => {
     await storage.initialize();
     expect(storage.getProjectTempDir()).toBe(
-      path.join(os.homedir(), GEMINI_DIR, 'tmp', PROJECT_SLUG),
+      path.join(os.homedir(), IMPERIO_PRO_DIR, 'tmp', PROJECT_SLUG),
     );
 
     // Verify registry initialization
@@ -85,8 +85,12 @@ vi.mock('../utils/paths.js', async (importOriginal) => {
 });
 
 describe('Storage – getGlobalSettingsPath', () => {
+  it('exposes the canonical global storage API and preserves the legacy alias', () => {
+    expect(Storage.getGlobalImperioProDir()).toBe(Storage.getGlobalGeminiDir());
+  });
+
   it('returns path to ~/.gemini/settings.json', () => {
-    const expected = path.join(os.homedir(), GEMINI_DIR, 'settings.json');
+    const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'settings.json');
     expect(Storage.getGlobalSettingsPath()).toBe(expected);
   });
 });
@@ -96,8 +100,8 @@ describe('Storage - Security', () => {
     vi.mocked(homedir).mockReturnValue('');
 
     // .gemini falls back for backward compatibility
-    expect(Storage.getGlobalGeminiDir()).toBe(
-      path.join(os.tmpdir(), GEMINI_DIR),
+    expect(Storage.getGlobalImperioProDir()).toBe(
+      path.join(os.tmpdir(), IMPERIO_PRO_DIR),
     );
 
     // .agents returns empty to avoid insecure fallback WITHOUT throwing error
@@ -118,37 +122,37 @@ describe('Storage – additional helpers', () => {
   });
 
   it('getWorkspaceSettingsPath returns project/.gemini/settings.json', () => {
-    const expected = path.join(projectRoot, GEMINI_DIR, 'settings.json');
+    const expected = path.join(projectRoot, IMPERIO_PRO_DIR, 'settings.json');
     expect(storage.getWorkspaceSettingsPath()).toBe(expected);
   });
 
   it('getUserCommandsDir returns ~/.gemini/commands', () => {
-    const expected = path.join(os.homedir(), GEMINI_DIR, 'commands');
+    const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'commands');
     expect(Storage.getUserCommandsDir()).toBe(expected);
   });
 
   it('getProjectCommandsDir returns project/.gemini/commands', () => {
-    const expected = path.join(projectRoot, GEMINI_DIR, 'commands');
+    const expected = path.join(projectRoot, IMPERIO_PRO_DIR, 'commands');
     expect(storage.getProjectCommandsDir()).toBe(expected);
   });
 
   it('getUserSkillsDir returns ~/.gemini/skills', () => {
-    const expected = path.join(os.homedir(), GEMINI_DIR, 'skills');
+    const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'skills');
     expect(Storage.getUserSkillsDir()).toBe(expected);
   });
 
   it('getProjectSkillsDir returns project/.gemini/skills', () => {
-    const expected = path.join(projectRoot, GEMINI_DIR, 'skills');
+    const expected = path.join(projectRoot, IMPERIO_PRO_DIR, 'skills');
     expect(storage.getProjectSkillsDir()).toBe(expected);
   });
 
   it('getUserAgentsDir returns ~/.gemini/agents', () => {
-    const expected = path.join(os.homedir(), GEMINI_DIR, 'agents');
+    const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'agents');
     expect(Storage.getUserAgentsDir()).toBe(expected);
   });
 
   it('getProjectAgentsDir returns project/.gemini/agents', () => {
-    const expected = path.join(projectRoot, GEMINI_DIR, 'agents');
+    const expected = path.join(projectRoot, IMPERIO_PRO_DIR, 'agents');
     expect(storage.getProjectAgentsDir()).toBe(expected);
   });
 
@@ -156,7 +160,7 @@ describe('Storage – additional helpers', () => {
     await storage.initialize();
     const expected = path.join(
       os.homedir(),
-      GEMINI_DIR,
+      IMPERIO_PRO_DIR,
       'tmp',
       PROJECT_SLUG,
       'memory',
@@ -167,14 +171,14 @@ describe('Storage – additional helpers', () => {
   it('getMcpOAuthTokensPath returns ~/.gemini/mcp-oauth-tokens.json', () => {
     const expected = path.join(
       os.homedir(),
-      GEMINI_DIR,
+      IMPERIO_PRO_DIR,
       'mcp-oauth-tokens.json',
     );
     expect(Storage.getMcpOAuthTokensPath()).toBe(expected);
   });
 
   it('getGlobalBinDir returns ~/.gemini/tmp/bin', () => {
-    const expected = path.join(os.homedir(), GEMINI_DIR, 'tmp', 'bin');
+    const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'tmp', 'bin');
     expect(Storage.getGlobalBinDir()).toBe(expected);
   });
 
@@ -501,46 +505,46 @@ describe('Storage - System Paths', () => {
 
     it('consistently resolves getGlobalRuntimeDir to getGlobalGeminiDir in both normal and sandbox mode', () => {
       vi.stubEnv('SANDBOX', '');
-      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalGeminiDir());
+      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalImperioProDir());
       expect(Storage.getGoogleAccountsPath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'google_accounts.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'google_accounts.json'),
       );
       expect(Storage.getMcpOAuthTokensPath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'mcp-oauth-tokens.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'mcp-oauth-tokens.json'),
       );
       expect(Storage.getA2AOAuthTokensPath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'a2a-oauth-tokens.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'a2a-oauth-tokens.json'),
       );
       expect(Storage.getTrustedFoldersPath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'trustedFolders.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'trustedFolders.json'),
       );
       expect(Storage.getPolicyIntegrityStoragePath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'policy_integrity.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'policy_integrity.json'),
       );
 
       vi.stubEnv('SANDBOX', 'docker');
-      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalGeminiDir());
+      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalImperioProDir());
       expect(Storage.getGoogleAccountsPath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'google_accounts.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'google_accounts.json'),
       );
       expect(Storage.getMcpOAuthTokensPath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'mcp-oauth-tokens.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'mcp-oauth-tokens.json'),
       );
       expect(Storage.getA2AOAuthTokensPath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'a2a-oauth-tokens.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'a2a-oauth-tokens.json'),
       );
       expect(Storage.getTrustedFoldersPath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'trustedFolders.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'trustedFolders.json'),
       );
       expect(Storage.getPolicyIntegrityStoragePath()).toBe(
-        path.join(Storage.getGlobalGeminiDir(), 'policy_integrity.json'),
+        path.join(Storage.getGlobalImperioProDir(), 'policy_integrity.json'),
       );
     });
 
     it('routes getGlobalRuntimeDir to ~/.cache/.gemini under macOS Seatbelt (sandbox-exec)', () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
 
-      const expectedDir = path.join(os.homedir(), '.cache', GEMINI_DIR);
+      const expectedDir = path.join(os.homedir(), '.cache', IMPERIO_PRO_DIR);
       expect(Storage.getGlobalRuntimeDir()).toBe(expectedDir);
       expect(Storage.getGoogleAccountsPath()).toBe(
         path.join(expectedDir, 'google_accounts.json'),
@@ -563,14 +567,14 @@ describe('Storage - System Paths', () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
       vi.mocked(homedir).mockReturnValue('');
 
-      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalGeminiDir());
+      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalImperioProDir());
 
       vi.mocked(homedir).mockReturnValue(os.homedir());
     });
 
     it('asynchronously creates runtime directory recursively in ensureGlobalRuntimeDirExists', async () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
-      const expectedDir = path.join(os.homedir(), '.cache', GEMINI_DIR);
+      const expectedDir = path.join(os.homedir(), '.cache', IMPERIO_PRO_DIR);
       const mkdirSpy = vi
         .spyOn(fs.promises, 'mkdir')
         .mockResolvedValue(undefined);
@@ -586,7 +590,7 @@ describe('Storage - System Paths', () => {
 
     it('silently ignores directory creation errors in ensureGlobalRuntimeDirExists', async () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
-      const expectedDir = path.join(os.homedir(), '.cache', GEMINI_DIR);
+      const expectedDir = path.join(os.homedir(), '.cache', IMPERIO_PRO_DIR);
       const mkdirSpy = vi
         .spyOn(fs.promises, 'mkdir')
         .mockRejectedValue(new Error('EACCES: permission denied'));
@@ -599,7 +603,7 @@ describe('Storage - System Paths', () => {
 
     it('does not perform synchronous filesystem operations in getGlobalRuntimeDir', () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
-      const expectedDir = path.join(os.homedir(), '.cache', GEMINI_DIR);
+      const expectedDir = path.join(os.homedir(), '.cache', IMPERIO_PRO_DIR);
       const existsSyncSpy = vi.spyOn(fs, 'existsSync');
       const mkdirSyncSpy = vi.spyOn(fs, 'mkdirSync');
 

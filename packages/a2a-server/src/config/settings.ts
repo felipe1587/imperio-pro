@@ -11,7 +11,7 @@ import { z } from 'zod';
 import {
   type MCPServerConfig,
   debugLogger,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   getErrorMessage,
   type TelemetrySettings,
   homedir,
@@ -20,7 +20,7 @@ import {
 } from '@imperio-pro/imperio-pro-core';
 import stripJsonComments from 'strip-json-comments';
 
-export const USER_SETTINGS_DIR = path.join(homedir(), GEMINI_DIR);
+export const USER_SETTINGS_DIR = path.join(homedir(), IMPERIO_PRO_DIR);
 export const USER_SETTINGS_PATH = path.join(USER_SETTINGS_DIR, 'settings.json');
 
 export enum MergeStrategy {
@@ -890,7 +890,7 @@ export function loadSettings(
 
   const workspaceSettingsPath = path.join(
     workspaceDir,
-    GEMINI_DIR,
+    IMPERIO_PRO_DIR,
     'settings.json',
   );
 

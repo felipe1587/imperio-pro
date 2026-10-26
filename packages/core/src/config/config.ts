@@ -3373,7 +3373,7 @@ export class Config implements McpContext, AgentLoopContext {
     // cross-project personal preferences. This deliberately does NOT
     // allowlist the rest of `~/.gemini/`.
     const globalMemoryFilePath = path.join(
-      Storage.getGlobalGeminiDir(),
+      Storage.getGlobalImperioProDir(),
       getCurrentGeminiMdFilename(),
     );
     const resolvedGlobalMemoryFilePath =

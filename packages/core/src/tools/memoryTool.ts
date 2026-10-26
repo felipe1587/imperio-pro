@@ -88,7 +88,7 @@ export function getAllGeminiMdFilenames(): string[] {
 }
 
 export function getGlobalMemoryFilePath(): string {
-  return path.join(Storage.getGlobalGeminiDir(), getCurrentGeminiMdFilename());
+  return path.join(Storage.getGlobalImperioProDir(), getCurrentGeminiMdFilename());
 }
 
 export function getProjectMemoryIndexFilePath(storage: Storage): string {

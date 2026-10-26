@@ -43,7 +43,8 @@ runtime dependency declarations for the A2A server and other consumers. Its
 Google libraries are intentional provider and cloud integrations:
 `@google/genai` implements the Gemini provider, while `@google-cloud/*` and
 `google-auth-library` support Google Cloud logging, tracing, storage, and auth.
-They are not references to the old Gemini CLI package.
+These dependencies are provider and cloud integrations, not a dependency on
+the retired upstream CLI package.
 
 ## `@imperio-pro/imperio-pro`
 

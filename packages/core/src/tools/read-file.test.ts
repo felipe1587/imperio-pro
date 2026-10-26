@@ -18,7 +18,7 @@ import { StandardFileSystemService } from '../services/fileSystemService.js';
 import { createMockWorkspaceContext } from '../test-utils/mockWorkspaceContext.js';
 import { WorkspaceContext } from '../utils/workspaceContext.js';
 import { createMockMessageBus } from '../test-utils/mock-message-bus.js';
-import { GEMINI_IGNORE_FILE_NAME } from '../config/constants.js';
+import { IMPERIO_PRO_IGNORE_FILE_NAME } from '../config/constants.js';
 import { ideContextStore } from '../ide/ideContext.js';
 
 vi.mock('../telemetry/loggers.js', () => ({
@@ -523,7 +523,7 @@ describe('ReadFileTool', () => {
     describe('with .geminiignore', () => {
       beforeEach(async () => {
         await fsp.writeFile(
-          path.join(tempRootDir, GEMINI_IGNORE_FILE_NAME),
+          path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
           ['foo.*', 'ignored/'].join('\n'),
         );
         const mockConfigInstance = {

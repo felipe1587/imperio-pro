@@ -330,7 +330,7 @@ describe('mcp remove command', () => {
         );
 
         expect(debugErrorSpy).toHaveBeenCalledWith(
-          'Error: Cannot modify settings in an untrusted workspace. To enable this, verify the source of the repository and set GEMINI_CLI_TRUST_WORKSPACE=true or move your configuration to the global settings file.',
+          'Error: Cannot modify settings in an untrusted workspace. To enable this, verify the source of the repository and set IMPERIO_PRO_TRUST_WORKSPACE=true or move your configuration to the global settings file.',
         );
         expect(mockProcessExit).toHaveBeenCalledWith(1);
         expect(fs.readFileSync(settingsPath, 'utf-8')).toBe(originalContent);

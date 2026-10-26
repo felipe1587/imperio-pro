@@ -193,7 +193,7 @@ describe('createContentGenerator', () => {
     vi.stubEnv('TERM_PROGRAM', 'iTerm.app');
     vi.stubEnv('VSCODE_PID', '');
     vi.stubEnv('GITHUB_SHA', '');
-    vi.stubEnv('GEMINI_CLI_SURFACE', '');
+    vi.stubEnv('IMPERIO_PRO_SURFACE', '');
 
     const mockGenerator = {
       models: {},
@@ -241,7 +241,7 @@ describe('createContentGenerator', () => {
     vi.stubEnv('TERM_PROGRAM', 'iTerm.app');
     vi.stubEnv('VSCODE_PID', '');
     vi.stubEnv('GITHUB_SHA', '');
-    vi.stubEnv('GEMINI_CLI_SURFACE', '');
+    vi.stubEnv('IMPERIO_PRO_SURFACE', '');
 
     const mockGenerator = {
       models: {},
@@ -317,7 +317,7 @@ describe('createContentGenerator', () => {
     vi.stubEnv('TERM_PROGRAM', 'iTerm.app');
     vi.stubEnv('VSCODE_PID', '');
     vi.stubEnv('GITHUB_SHA', '');
-    vi.stubEnv('GEMINI_CLI_SURFACE', '');
+    vi.stubEnv('IMPERIO_PRO_SURFACE', '');
 
     const mockGenerator = {
       models: {},

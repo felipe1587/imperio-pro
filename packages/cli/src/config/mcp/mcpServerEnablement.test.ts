@@ -16,7 +16,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
     Storage: {
       // eslint-disable-next-line @typescript-eslint/no-misused-spread
       ...actual.Storage,
-      getGlobalGeminiDir: () => '/virtual-home/.gemini',
+      getGlobalImperioProDir: () => '/virtual-home/.gemini',
     },
   };
 });

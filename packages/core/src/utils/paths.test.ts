@@ -40,6 +40,64 @@ describe('getImperioProEnv', () => {
 
     expect(getImperioProEnv('IMPERIO_PRO_TEST_SETTING')).toBeUndefined();
   });
+
+  it('falls back to a known legacy alias when the canonical variable is absent', () => {
+    delete process.env['IMPERIO_PRO_NO_RELAUNCH'];
+    vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', 'true');
+
+    expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('true');
+  });
+
+  it('prefers the canonical variable over its legacy alias', () => {
+    vi.stubEnv('IMPERIO_PRO_NO_RELAUNCH', 'false');
+    vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', 'true');
+
+    expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('false');
+  });
+
+  it('does not fall back when the canonical variable is explicitly empty', () => {
+    vi.stubEnv('IMPERIO_PRO_NO_RELAUNCH', '');
+    vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', 'true');
+
+    expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('');
+  });
+
+  it('supports the legacy IDE workspace path while migrating callers', () => {
+    delete process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
+    vi.stubEnv('GEMINI_CLI_IDE_WORKSPACE_PATH', '/legacy/workspace');
+
+    expect(getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH')).toBe(
+      '/legacy/workspace',
+    );
+  });
+
+  it('supports the legacy workspace trust alias', () => {
+    delete process.env['IMPERIO_PRO_TRUST_WORKSPACE'];
+    vi.stubEnv('GEMINI_CLI_WORKSPACE_TRUSTED', 'true');
+
+    expect(getImperioProEnv('IMPERIO_PRO_TRUST_WORKSPACE')).toBe('true');
+  });
+
+  it('supports legacy custom headers and prefers the canonical variable', () => {
+    delete process.env['IMPERIO_PRO_CUSTOM_HEADERS'];
+    vi.stubEnv('GEMINI_CLI_CUSTOM_HEADERS', 'User-Agent:Legacy');
+
+    expect(getImperioProEnv('IMPERIO_PRO_CUSTOM_HEADERS')).toBe(
+      'User-Agent:Legacy',
+    );
+
+    vi.stubEnv('IMPERIO_PRO_CUSTOM_HEADERS', 'User-Agent:Canonical');
+    expect(getImperioProEnv('IMPERIO_PRO_CUSTOM_HEADERS')).toBe(
+      'User-Agent:Canonical',
+    );
+  });
+
+  it('supports the legacy plan directory variable', () => {
+    delete process.env['IMPERIO_PRO_PLANS_DIR'];
+    vi.stubEnv('GEMINI_PLANS_DIR', '/legacy/plans');
+
+    expect(getImperioProEnv('IMPERIO_PRO_PLANS_DIR')).toBe('/legacy/plans');
+  });
 });
 
 vi.mock('node:fs', async (importOriginal) => {

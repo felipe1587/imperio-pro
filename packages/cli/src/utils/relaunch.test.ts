@@ -151,7 +151,7 @@ describe('relaunchAppInChildProcess', () => {
     vi.clearAllMocks();
     mocks.writeToStderr.mockClear();
 
-    vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', '');
+    vi.stubEnv('IMPERIO_PRO_NO_RELAUNCH', '');
     vi.stubEnv('IS_BINARY', '');
     vi.stubEnv('NODE_OPTIONS', '');
 
@@ -190,9 +190,9 @@ describe('relaunchAppInChildProcess', () => {
     stdinResumeSpy.mockRestore();
   });
 
-  describe('when GEMINI_CLI_NO_RELAUNCH is set', () => {
+  describe('when IMPERIO_PRO_NO_RELAUNCH is set', () => {
     it('should return early without spawning a child process', async () => {
-      vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', 'true');
+      vi.stubEnv('IMPERIO_PRO_NO_RELAUNCH', 'true');
 
       await relaunchAppInChildProcess(['--test'], ['--verbose']);
 
@@ -201,9 +201,9 @@ describe('relaunchAppInChildProcess', () => {
     });
   });
 
-  describe('when GEMINI_CLI_NO_RELAUNCH is not set', () => {
+  describe('when IMPERIO_PRO_NO_RELAUNCH is not set', () => {
     beforeEach(() => {
-      vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', '');
+      vi.stubEnv('IMPERIO_PRO_NO_RELAUNCH', '');
     });
 
     it('should construct correct spawn arguments and use command line for node arguments in standard Node mode', async () => {
@@ -246,7 +246,7 @@ describe('relaunchAppInChildProcess', () => {
         ],
         expect.objectContaining({
           env: expect.objectContaining({
-            GEMINI_CLI_NO_RELAUNCH: 'true',
+            IMPERIO_PRO_NO_RELAUNCH: 'true',
           }),
         }),
       );
@@ -286,7 +286,7 @@ describe('relaunchAppInChildProcess', () => {
         ['/usr/bin/node', 'command', '--verbose'],
         expect.objectContaining({
           env: expect.objectContaining({
-            GEMINI_CLI_NO_RELAUNCH: 'true',
+            IMPERIO_PRO_NO_RELAUNCH: 'true',
             NODE_OPTIONS: '--max-old-space-size=8192',
           }),
         }),
@@ -360,10 +360,11 @@ describe('relaunchAppInChildProcess', () => {
       expect(processExitSpy).toHaveBeenCalledWith(1);
     });
 
-    it('should set process.env.GEMINI_CLI_AUTH_OVERRIDE on auth-selected-type IPC message', async () => {
+    it('should set process.env.IMPERIO_PRO_AUTH_OVERRIDE on auth-selected-type IPC message', async () => {
       const mockChild = createMockChildProcess(0, false);
       mockedSpawn.mockReturnValue(mockChild);
 
+      delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
       delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
 
       // Start the runner
@@ -375,6 +376,7 @@ describe('relaunchAppInChildProcess', () => {
         authType: 'login_with_google',
       });
 
+      expect(process.env['IMPERIO_PRO_AUTH_OVERRIDE']).toBe('login_with_google');
       expect(process.env['GEMINI_CLI_AUTH_OVERRIDE']).toBe('login_with_google');
 
       // Close child

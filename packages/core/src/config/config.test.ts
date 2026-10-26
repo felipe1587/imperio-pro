@@ -3762,7 +3762,7 @@ describe('Config JIT Initialization', () => {
       await config.initialize();
 
       const directories = config.getWorkspaceContext().getDirectories();
-      expect(directories).not.toContain(Storage.getGlobalGeminiDir());
+      expect(directories).not.toContain(Storage.getGlobalImperioProDir());
     });
 
     it('should allow isPathAllowed to write the global ~/.gemini/GEMINI.md file', async () => {
@@ -3781,7 +3781,7 @@ describe('Config JIT Initialization', () => {
       await config.initialize();
 
       const globalGeminiMdPath = path.join(
-        Storage.getGlobalGeminiDir(),
+        Storage.getGlobalImperioProDir(),
         'GEMINI.md',
       );
       expect(config.isPathAllowed(globalGeminiMdPath)).toBe(true);
@@ -3801,7 +3801,7 @@ describe('Config JIT Initialization', () => {
       config = new Config(params);
       await config.initialize();
 
-      const globalDir = Storage.getGlobalGeminiDir();
+      const globalDir = Storage.getGlobalImperioProDir();
       expect(config.isPathAllowed(path.join(globalDir, 'settings.json'))).toBe(
         false,
       );

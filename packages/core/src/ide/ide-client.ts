@@ -36,6 +36,7 @@ import {
   type StdioConfig,
 } from './ide-connection-utils.js';
 import { getVersion } from '../utils/version.js';
+import { getImperioProEnv } from '../utils/paths.js';
 
 const logger = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -147,7 +148,7 @@ export class IdeClient {
 
     const workspacePath =
       connectionConfig?.workspacePath ??
-      process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
+      getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH');
 
     const { isValid, error } = validateWorkspacePath(
       workspacePath,

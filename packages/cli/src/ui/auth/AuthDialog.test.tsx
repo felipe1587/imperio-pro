@@ -82,7 +82,8 @@ describe('AuthDialog', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv('CLOUD_SHELL', undefined as unknown as string);
-    vi.stubEnv('GEMINI_CLI_USE_COMPUTE_ADC', undefined as unknown as string);
+    vi.stubEnv('IMPERIO_PRO_USE_COMPUTE_ADC', undefined as unknown as string);
+    vi.stubEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE', undefined as unknown as string);
     vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', undefined as unknown as string);
     vi.stubEnv('GEMINI_API_KEY', undefined as unknown as string);
 
@@ -127,10 +128,10 @@ describe('AuthDialog', () => {
         desc: 'in Cloud Shell',
       },
       {
-        env: { GEMINI_CLI_USE_COMPUTE_ADC: 'true' },
+        env: { IMPERIO_PRO_USE_COMPUTE_ADC: 'true' },
         shouldContain: [computeAdcItem(metadataServerLabel)],
         shouldNotContain: [computeAdcItem(cloudShellLabel)],
-        desc: 'with GEMINI_CLI_USE_COMPUTE_ADC',
+        desc: 'with IMPERIO_PRO_USE_COMPUTE_ADC',
       },
       {
         env: {},
@@ -191,10 +192,17 @@ describe('AuthDialog', () => {
       },
       {
         setup: () => {
+          vi.stubEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE', AuthType.USE_GEMINI);
+        },
+        expected: AuthType.USE_GEMINI,
+        desc: 'from IMPERIO_PRO_DEFAULT_AUTH_TYPE env var',
+      },
+      {
+        setup: () => {
           vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', AuthType.USE_GEMINI);
         },
         expected: AuthType.USE_GEMINI,
-        desc: 'from GEMINI_DEFAULT_AUTH_TYPE env var',
+        desc: 'from legacy GEMINI_DEFAULT_AUTH_TYPE env var',
       },
       {
         setup: () => {

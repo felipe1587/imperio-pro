@@ -74,7 +74,7 @@ vi.mock('../agents/registry.js', () => ({
 vi.mock('../config/storage.js', () => ({
   Storage: {
     getUserSkillsDir: vi.fn().mockReturnValue('/tmp/fake-user-skills'),
-    getGlobalGeminiDir: vi.fn().mockReturnValue('/tmp/fake-global-gemini'),
+    getGlobalImperioProDir: vi.fn().mockReturnValue('/tmp/fake-global-gemini'),
   },
 }));
 
@@ -587,7 +587,7 @@ describe('memoryService', () => {
       await fs.mkdir(skillsDir, { recursive: true });
       await fs.mkdir(chatsDir, { recursive: true });
       await fs.mkdir(globalMemoryDir, { recursive: true });
-      vi.mocked(Storage.getGlobalGeminiDir).mockReturnValue(globalMemoryDir);
+      vi.mocked(Storage.getGlobalImperioProDir).mockReturnValue(globalMemoryDir);
 
       const conversation = createConversation({
         sessionId: 'inbox-only-session',

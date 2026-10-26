@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { IdeInfo } from '@imperio-pro/imperio-pro-core';
+import { getImperioProEnv, type IdeInfo } from '@imperio-pro/imperio-pro-core';
 import { Box, Text } from 'ink';
 import {
   RadioButtonSelect,
@@ -45,7 +45,7 @@ export function IdeIntegrationNudge({
   // Assume extension is already installed if the env variables are set.
   const isExtensionPreInstalled =
     !!process.env['IMPERIO_PRO_IDE_SERVER_PORT'] &&
-    !!process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
+    !!getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH');
 
   const OPTIONS: Array<RadioSelectItem<IdeIntegrationNudgeResult>> = [
     {

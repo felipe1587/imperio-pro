@@ -10,7 +10,7 @@ import {
   createTmpDir,
   cleanupTmpDir,
 } from '@imperio-pro/imperio-pro-test-utils';
-import { GEMINI_IGNORE_FILE_NAME } from '../../config/constants.js';
+import { IMPERIO_PRO_IGNORE_FILE_NAME } from '../../config/constants.js';
 import { FileDiscoveryService } from '../../services/fileDiscoveryService.js';
 
 describe('Ignore', () => {
@@ -96,7 +96,7 @@ describe('loadIgnoreRules', () => {
 
   it('should load rules from .geminiignore', async () => {
     tmpDir = await createTmpDir({
-      [GEMINI_IGNORE_FILE_NAME]: '*.log',
+      [IMPERIO_PRO_IGNORE_FILE_NAME]: '*.log',
     });
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: false,
@@ -112,7 +112,7 @@ describe('loadIgnoreRules', () => {
     tmpDir = await createTmpDir({
       '.git': {},
       '.gitignore': '*.log',
-      [GEMINI_IGNORE_FILE_NAME]: '*.txt',
+      [IMPERIO_PRO_IGNORE_FILE_NAME]: '*.txt',
     });
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: true,

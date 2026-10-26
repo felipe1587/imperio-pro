@@ -13,9 +13,11 @@ import { env } from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
   PREVIEW_GEMINI_FLASH_MODEL,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
 } from '@imperio-pro/imperio-pro-core';
-export { GEMINI_DIR };
+
+/** @deprecated Use IMPERIO_PRO_DIR. */
+export { IMPERIO_PRO_DIR, IMPERIO_PRO_DIR as GEMINI_DIR };
 import * as pty from '@lydell/node-pty';
 import stripAnsi from 'strip-ansi';
 import * as os from 'node:os';
@@ -432,11 +434,11 @@ export class TestRig {
   }
 
   private _createSettingsFile(overrideSettings?: Record<string, unknown>) {
-    const projectGeminiDir = join(this.testDir!, GEMINI_DIR);
-    mkdirSync(projectGeminiDir, { recursive: true });
+    const projectImperioProDir = join(this.testDir!, IMPERIO_PRO_DIR);
+    mkdirSync(projectImperioProDir, { recursive: true });
 
-    const userGeminiDir = join(this.homeDir!, GEMINI_DIR);
-    mkdirSync(userGeminiDir, { recursive: true });
+    const userImperioProDir = join(this.homeDir!, IMPERIO_PRO_DIR);
+    mkdirSync(userImperioProDir, { recursive: true });
 
     // In sandbox mode, use an absolute path for telemetry inside the container
     // The container mounts the test directory at the same path as the host
@@ -481,19 +483,19 @@ export class TestRig {
       overrideSettings ?? {},
     );
     writeFileSync(
-      join(projectGeminiDir, 'settings.json'),
+      join(projectImperioProDir, 'settings.json'),
       JSON.stringify(settings, null, 2),
     );
     writeFileSync(
-      join(userGeminiDir, 'settings.json'),
+      join(userImperioProDir, 'settings.json'),
       JSON.stringify(settings, null, 2),
     );
   }
 
   private _createStateFile(overrideState?: Record<string, unknown>) {
     if (!this.homeDir) throw new Error('TestRig homeDir is not initialized');
-    const userGeminiDir = join(this.homeDir, GEMINI_DIR);
-    mkdirSync(userGeminiDir, { recursive: true });
+    const userImperioProDir = join(this.homeDir, IMPERIO_PRO_DIR);
+    mkdirSync(userImperioProDir, { recursive: true });
 
     const state = deepMerge(
       {
@@ -503,7 +505,7 @@ export class TestRig {
     );
 
     writeFileSync(
-      join(userGeminiDir, 'state.json'),
+      join(userImperioProDir, 'state.json'),
       JSON.stringify(state, null, 2),
     );
   }
@@ -631,12 +633,12 @@ export class TestRig {
 
     // Update settings in workspace and home
     const updateSettings = (dir: string) => {
-      const settingsPath = join(dir, GEMINI_DIR, 'settings.json');
+      const settingsPath = join(dir, IMPERIO_PRO_DIR, 'settings.json');
       let settings: any = {};
       if (fs.existsSync(settingsPath)) {
         settings = JSON.parse(fs.readFileSync(settingsPath, 'utf-8'));
       } else {
-        fs.mkdirSync(join(dir, GEMINI_DIR), { recursive: true });
+        fs.mkdirSync(join(dir, IMPERIO_PRO_DIR), { recursive: true });
       }
 
       if (!settings.mcpServers) {
