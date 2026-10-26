@@ -418,6 +418,17 @@ if (fs.existsSync(releaseNotesPath)) {
   }
 } else add('FAIL', 'security', 'Release-note workflow is missing; cannot validate release input handling.');
 
+const ciWorkflowPath = path.join(root, '.github/workflows/ci.yml');
+if (fs.existsSync(ciWorkflowPath)) {
+  const ciWorkflow = fs.readFileSync(ciWorkflowPath, 'utf8');
+  if (/IMPERIO_PRO_LINT_TEMP_DIR/.test(ciWorkflow)
+    && !/GEMINI_LINT_TEMP_DIR/.test(ciWorkflow)) {
+    add('PASS', 'automation', 'CI uses the canonical IMPERIO_PRO_LINT_TEMP_DIR variable for the lint cache.');
+  } else {
+    add('FAIL', 'automation', 'CI should use IMPERIO_PRO_LINT_TEMP_DIR and avoid the legacy GEMINI_LINT_TEMP_DIR name.');
+  }
+} else add('FAIL', 'automation', 'CI workflow is missing; cannot validate the canonical lint environment variable.');
+
 const legacyPaths = allFiles
   .map((file) => path.relative(root, file))
   .filter((file) => /(^|[/_.-])(google|gemini)([/_.-]|$)/i.test(file));
