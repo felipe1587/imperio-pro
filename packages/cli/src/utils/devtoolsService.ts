@@ -125,7 +125,7 @@ async function handlePromotion(config: Config) {
 export function setupInitialActivityLogger(config: Config) {
   const target = getImperioProEnv(
     'IMPERIO_PRO_ACTIVITY_LOG_TARGET',
-    'GEMINI_CLI_ACTIVITY_LOG_TARGET',
+    'IMPERIO_PRO_ACTIVITY_LOG_TARGET',
   );
 
   if (target) {
