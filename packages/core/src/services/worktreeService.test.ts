@@ -112,17 +112,23 @@ describe('worktree utilities', () => {
     it('should return true for a valid Imperio Pro worktree path', () => {
       expect(isImperioProWorktree(expectedPath, projectRoot)).toBe(true);
       expect(
-        isGeminiWorktree(path.join(expectedPath, 'src'), projectRoot),
+        isImperioProWorktree(path.join(expectedPath, 'src'), projectRoot),
       ).toBe(true);
     });
 
     it('should return false for a path outside Imperio Pro worktrees', () => {
-      expect(isGeminiWorktree(path.join(projectRoot, 'src'), projectRoot)).toBe(
+      expect(isImperioProWorktree(path.join(projectRoot, 'src'), projectRoot)).toBe(
         false,
       );
       expect(
-        isGeminiWorktree(path.resolve('/some/other/path'), projectRoot),
+        isImperioProWorktree(path.resolve('/some/other/path'), projectRoot),
       ).toBe(false);
+    });
+
+    it('keeps the deprecated helper alias compatible', () => {
+      expect(isGeminiWorktree(expectedPath, projectRoot)).toBe(
+        isImperioProWorktree(expectedPath, projectRoot),
+      );
     });
   });
 
