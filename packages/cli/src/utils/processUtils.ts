@@ -5,6 +5,7 @@
  */
 
 import type { ChildProcess } from 'node:child_process';
+import { getImperioProEnv } from '@imperio-pro/imperio-pro-core';
 import { runExitCleanup } from './cleanup.js';
 import { waitForUpdateCompletion } from './handleAutoUpdate.js';
 
@@ -195,6 +196,7 @@ export function getSpawnConfig(
   const isBinary = isSeaEnvironment();
   const newEnv: NodeJS.ProcessEnv = {
     ...process.env,
+    IMPERIO_PRO_NO_RELAUNCH: 'true',
     GEMINI_CLI_NO_RELAUNCH: 'true',
   };
 
