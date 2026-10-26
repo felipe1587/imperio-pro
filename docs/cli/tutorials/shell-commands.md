@@ -49,11 +49,11 @@ You want to run tests and fix any failures.
 6.  Imperio Pro uses `replace` to fix the bug.
 7.  Imperio Pro runs `npm test` again to verify the fix.
 
-This loop lets Gemini work autonomously.
+This loop lets Imperio Pro work autonomously.
 
 ## How to manage background processes
 
-You can ask Gemini to start long-running tasks, like development servers or file
+You can ask Imperio Pro to start long-running tasks, like development servers or file
 watchers.
 
 **Prompt:** `Start the React dev server in the background.`
