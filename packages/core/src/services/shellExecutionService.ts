@@ -57,7 +57,6 @@ const PTY_ORPHAN_FD_SEARCH_RANGE = 8;
  * from within Imperio Pro.
  */
 export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR = 'IMPERIO_PRO';
-export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR = 'GEMINI_CLI';
 
 /** Value assigned to the canonical Imperio Pro shell marker. */
 export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE = '1';
