@@ -10,7 +10,7 @@ import nodeFs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { FileDiscoveryService } from './fileDiscoveryService.js';
-import { GEMINI_IGNORE_FILE_NAME } from '../config/constants.js';
+import { IMPERIO_PRO_IGNORE_FILE_NAME } from '../config/constants.js';
 
 describe('FileDiscoveryService', () => {
   let testRootDir: string;
@@ -62,7 +62,7 @@ describe('FileDiscoveryService', () => {
     });
 
     it('should load .geminiignore patterns even when not in a git repo', async () => {
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, 'secrets.txt');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'secrets.txt');
       const service = new FileDiscoveryService(projectRoot);
 
       expect(service.shouldIgnoreFile('secrets.txt')).toBe(true);
@@ -121,7 +121,7 @@ describe('FileDiscoveryService', () => {
     beforeEach(async () => {
       await fs.mkdir(path.join(projectRoot, '.git'));
       await createTestFile('.gitignore', 'node_modules/\n.git/\ndist');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, 'logs/');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'logs/');
     });
 
     it('should filter out git-ignored and gemini-ignored files by default', () => {
@@ -195,7 +195,7 @@ describe('FileDiscoveryService', () => {
     beforeEach(async () => {
       await fs.mkdir(path.join(projectRoot, '.git'));
       await createTestFile('.gitignore', 'node_modules/');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '*.log');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '*.log');
     });
 
     it('should return filtered paths and correct ignored count', () => {
@@ -232,7 +232,7 @@ describe('FileDiscoveryService', () => {
     beforeEach(async () => {
       await fs.mkdir(path.join(projectRoot, '.git'));
       await createTestFile('.gitignore', 'node_modules/');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '*.log');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '*.log');
     });
 
     it('should return true for git-ignored files', () => {
@@ -345,7 +345,7 @@ describe('FileDiscoveryService', () => {
 
     it('should un-ignore a file in .geminiignore that is ignored in .gitignore', async () => {
       await createTestFile('.gitignore', '*.txt');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '!important.txt');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '!important.txt');
 
       const service = new FileDiscoveryService(projectRoot);
       const files = ['file.txt', 'important.txt'].map((f) =>
@@ -358,7 +358,7 @@ describe('FileDiscoveryService', () => {
 
     it('should un-ignore a directory in .geminiignore that is ignored in .gitignore', async () => {
       await createTestFile('.gitignore', 'logs/');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '!logs/');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '!logs/');
 
       const service = new FileDiscoveryService(projectRoot);
       const files = ['logs/app.log', 'other/app.log'].map((f) =>
@@ -371,7 +371,7 @@ describe('FileDiscoveryService', () => {
 
     it('should allow .geminiignore to un-ignore files inside wildcard directories in .gitignore (e.g. build/** and !build/important.js)', async () => {
       await createTestFile('.gitignore', 'build/**');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '!build/important.js');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '!build/important.js');
 
       const service = new FileDiscoveryService(projectRoot);
       const files = [
@@ -391,7 +391,7 @@ describe('FileDiscoveryService', () => {
 
     it('should extend ignore rules in .geminiignore', async () => {
       await createTestFile('.gitignore', '*.log');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, 'temp/');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'temp/');
 
       const service = new FileDiscoveryService(projectRoot);
       const files = ['app.log', 'temp/file.txt'].map((f) =>
@@ -404,7 +404,7 @@ describe('FileDiscoveryService', () => {
 
     it('should use .gitignore rules if respectGeminiIgnore is false', async () => {
       await createTestFile('.gitignore', '*.txt');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '!important.txt');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '!important.txt');
 
       const service = new FileDiscoveryService(projectRoot);
       const files = ['file.txt', 'important.txt'].map((f) =>
@@ -421,7 +421,7 @@ describe('FileDiscoveryService', () => {
 
     it('should use .geminiignore rules if respectGitIgnore is false', async () => {
       await createTestFile('.gitignore', '*.txt');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '!important.txt\ntemp/');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '!important.txt\ntemp/');
 
       const service = new FileDiscoveryService(projectRoot);
       const files = ['file.txt', 'important.txt', 'temp/file.js'].map((f) =>
@@ -462,7 +462,7 @@ describe('FileDiscoveryService', () => {
     it('should prioritize custom ignore patterns over .geminiignore patterns in git repo', async () => {
       await fs.mkdir(path.join(projectRoot, '.git'));
       await createTestFile('.gitignore', 'node_modules/');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '*.log');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '*.log');
 
       const customIgnoreName = '.customignore';
       // .geminiignore ignores *.log, custom un-ignores debug.log
@@ -482,7 +482,7 @@ describe('FileDiscoveryService', () => {
 
     it('should prioritize custom ignore patterns over .geminiignore patterns in non-git repo', async () => {
       // No .git directory created
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, 'secret.txt');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'secret.txt');
 
       const customIgnoreName = '.customignore';
       // .geminiignore ignores secret.txt, custom un-ignores it
@@ -503,14 +503,14 @@ describe('FileDiscoveryService', () => {
     beforeEach(async () => {
       await fs.mkdir(path.join(projectRoot, '.git'));
       await createTestFile('.gitignore', '*.log');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, '*.tmp');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '*.tmp');
       await createTestFile('.customignore', '*.secret');
     });
 
     it('should return .geminiignore path by default', () => {
       const service = new FileDiscoveryService(projectRoot);
       const paths = service.getIgnoreFilePaths();
-      expect(paths).toEqual([path.join(projectRoot, GEMINI_IGNORE_FILE_NAME)]);
+      expect(paths).toEqual([path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME)]);
     });
 
     it('should not return .geminiignore path if respectGeminiIgnore is false', () => {
@@ -526,14 +526,14 @@ describe('FileDiscoveryService', () => {
         customIgnoreFilePaths: ['.customignore'],
       });
       const paths = service.getIgnoreFilePaths();
-      expect(paths).toContain(path.join(projectRoot, GEMINI_IGNORE_FILE_NAME));
+      expect(paths).toContain(path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME));
       expect(paths).toContain(path.join(projectRoot, '.customignore'));
     });
 
     it('should return all ignore paths including .gitignore', () => {
       const service = new FileDiscoveryService(projectRoot);
       const paths = service.getAllIgnoreFilePaths();
-      expect(paths).toContain(path.join(projectRoot, GEMINI_IGNORE_FILE_NAME));
+      expect(paths).toContain(path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME));
       expect(paths).toContain(path.join(projectRoot, '.gitignore'));
     });
 
@@ -542,7 +542,7 @@ describe('FileDiscoveryService', () => {
         respectGitIgnore: false,
       });
       const paths = service.getAllIgnoreFilePaths();
-      expect(paths).toContain(path.join(projectRoot, GEMINI_IGNORE_FILE_NAME));
+      expect(paths).toContain(path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME));
       expect(paths).not.toContain(path.join(projectRoot, '.gitignore'));
     });
 
@@ -551,7 +551,7 @@ describe('FileDiscoveryService', () => {
       const service = new FileDiscoveryService(projectRoot);
       const paths = service.getAllIgnoreFilePaths();
       expect(paths).not.toContain(path.join(projectRoot, '.gitignore'));
-      expect(paths).toContain(path.join(projectRoot, GEMINI_IGNORE_FILE_NAME));
+      expect(paths).toContain(path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME));
     });
 
     it('should ensure .gitignore is the first file in the list', () => {
@@ -619,7 +619,7 @@ describe('FileDiscoveryService', () => {
       await createTestFile('ignored-file.txt');
       await createTestFile('keep.log');
       await createTestFile('src/index.ts');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, 'secrets/');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'secrets/');
       await createTestFile('secrets/passwords.txt');
 
       const service = new FileDiscoveryService(projectRoot);
@@ -687,7 +687,7 @@ describe('FileDiscoveryService', () => {
 
     it('should respect FilterFilesOptions when provided', async () => {
       await createTestFile('.gitignore', 'ignored-by-git.txt');
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, 'ignored-by-gemini.txt');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'ignored-by-gemini.txt');
       await createTestFile('ignored-by-git.txt');
       await createTestFile('ignored-by-gemini.txt');
 
@@ -790,7 +790,7 @@ describe('FileDiscoveryService', () => {
 
     it('should reload .geminiignore and custom ignore files when clearCache() is called', async () => {
       await fs.mkdir(path.join(projectRoot, '.git'));
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, 'gemini-temp/');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'gemini-temp/');
       const customIgnoreName = 'my-custom.ignore';
       await createTestFile(customIgnoreName, 'custom-temp/');
 
@@ -804,7 +804,7 @@ describe('FileDiscoveryService', () => {
       expect(service.shouldIgnoreFile('custom-new/file.txt')).toBe(false);
 
       // Modify .geminiignore and custom ignore file on disk
-      await createTestFile(GEMINI_IGNORE_FILE_NAME, 'gemini-new/');
+      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'gemini-new/');
       await createTestFile(customIgnoreName, 'custom-new/');
 
       // Before clearCache, old in-memory rules are used
