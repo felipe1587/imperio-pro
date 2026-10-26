@@ -84,7 +84,7 @@ describe.skipIf(skipFlaky)(
             ...process.env,
             IMPERIO_PRO_HOME: rig.homeDir!,
             IMPERIO_PRO_INTEGRATION_TEST: 'true',
-            GEMINI_PTY_INFO: 'node-pty',
+            IMPERIO_PRO_PTY_INFO: 'node-pty',
           },
         });
         return new InteractiveRun(ptyProcess);
