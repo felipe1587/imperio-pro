@@ -847,8 +847,10 @@ export async function start_sandbox(
       args.push('--env', `TERM_PROGRAM=${process.env['TERM_PROGRAM']}`);
     }
     const ideWorkspacePath =
-      process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'] ??
-      ideBridgeUpstream?.workspacePaths.join(path.delimiter);
+      getImperioProEnv(
+        'IMPERIO_PRO_IDE_WORKSPACE_PATH',
+        'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      ) ?? ideBridgeUpstream?.workspacePaths.join(path.delimiter);
     if (ideWorkspacePath) {
       args.push('--env', `IMPERIO_PRO_IDE_WORKSPACE_PATH=${ideWorkspacePath}`);
     }
@@ -1296,8 +1298,10 @@ async function start_lxc_sandbox(
       TERM: process.env['TERM'],
       COLORTERM: process.env['COLORTERM'],
       IMPERIO_PRO_IDE_SERVER_PORT: process.env['IMPERIO_PRO_IDE_SERVER_PORT'],
-      IMPERIO_PRO_IDE_WORKSPACE_PATH:
-        process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'],
+      IMPERIO_PRO_IDE_WORKSPACE_PATH: getImperioProEnv(
+        'IMPERIO_PRO_IDE_WORKSPACE_PATH',
+        'GEMINI_CLI_IDE_WORKSPACE_PATH',
+      ),
       TERM_PROGRAM: process.env['TERM_PROGRAM'],
     };
     for (const [key, value] of Object.entries(envVarsToForward)) {
