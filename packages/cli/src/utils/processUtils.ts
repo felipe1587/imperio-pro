@@ -196,7 +196,6 @@ export function getSpawnConfig(
   const newEnv: NodeJS.ProcessEnv = {
     ...process.env,
     IMPERIO_PRO_NO_RELAUNCH: 'true',
-    IMPERIO_PRO_NO_RELAUNCH: 'true',
   };
 
   const finalSpawnArgs: string[] = [];
