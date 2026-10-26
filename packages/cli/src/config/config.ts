@@ -658,7 +658,10 @@ export async function loadCliConfig(
   // When running inside VSCode with multiple workspace folders,
   // automatically add the other folders as include directories
   // so Gemini has context of all open folders, not just the cwd.
-  const ideWorkspacePath = process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
+  const ideWorkspacePath = getImperioProEnv(
+    'IMPERIO_PRO_IDE_WORKSPACE_PATH',
+    'GEMINI_CLI_IDE_WORKSPACE_PATH',
+  );
   if (ideWorkspacePath) {
     const realCwd = resolveToRealPath(cwd);
     const ideFolders = ideWorkspacePath.split(path.delimiter).filter((p) => {
