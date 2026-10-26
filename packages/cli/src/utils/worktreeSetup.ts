@@ -24,7 +24,7 @@ export async function setupWorktree(
   if (
     getImperioProEnv(
       'IMPERIO_PRO_WORKTREE_HANDLED',
-      'GEMINI_CLI_WORKTREE_HANDLED',
+      'IMPERIO_PRO_WORKTREE_HANDLED',
     ) === '1'
   ) {
     return undefined;
@@ -38,7 +38,7 @@ export async function setupWorktree(
 
     process.chdir(worktreeInfo.path);
     process.env['IMPERIO_PRO_WORKTREE_HANDLED'] = '1';
-    process.env['GEMINI_CLI_WORKTREE_HANDLED'] = '1';
+    process.env['IMPERIO_PRO_WORKTREE_HANDLED'] = '1';
 
     return worktreeInfo;
   } catch (error) {
