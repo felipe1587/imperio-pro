@@ -85,6 +85,10 @@ vi.mock('../utils/paths.js', async (importOriginal) => {
 });
 
 describe('Storage – getGlobalSettingsPath', () => {
+  it('exposes the canonical global storage API and preserves the legacy alias', () => {
+    expect(Storage.getGlobalImperioProDir()).toBe(Storage.getGlobalGeminiDir());
+  });
+
   it('returns path to ~/.gemini/settings.json', () => {
     const expected = path.join(os.homedir(), GEMINI_DIR, 'settings.json');
     expect(Storage.getGlobalSettingsPath()).toBe(expected);
