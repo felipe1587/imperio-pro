@@ -399,6 +399,25 @@ const legacyRobotSecret = workflows.some((file) => {
 });
 if (legacyRobotSecret) add('INFO', 'infrastructure', 'Release automation still consumes the existing GEMINI_CLI_ROBOT_GITHUB_PAT secret name; rename only after the replacement secret is configured in GitHub.');
 
+const releaseNotesPath = path.join(root, '.github/workflows/release-notes.yml');
+if (fs.existsSync(releaseNotesPath)) {
+  const releaseNotes = fs.readFileSync(releaseNotesPath, 'utf8');
+  const safeReleaseInputs = /VERSION="\$VERSION_INPUT"/.test(releaseNotes)
+    && /TIME="\$TIME_INPUT"/.test(releaseNotes)
+    && /VERSION_INPUT:\s*['"]?\$\{\{\s*github\.event\.inputs\.version/.test(releaseNotes)
+    && /TIME_INPUT:\s*['"]?\$\{\{\s*github\.event\.inputs\.time/.test(releaseNotes)
+    && /CHANGELOG_/.test(releaseNotes)
+    && /Invalid release version format/.test(releaseNotes)
+    && /Invalid release timestamp format/.test(releaseNotes);
+  if (safeReleaseInputs) add('PASS', 'security', 'Release-note workflow passes static checks for environment-based inputs, output validation, and a per-run multiline delimiter.');
+  else add('FAIL', 'security', 'Release-note workflow is missing one or more shell/output-injection safeguards.');
+  if (/thought process|chain.of.thought|hidden reasoning/i.test(releaseNotes)) {
+    add('FAIL', 'security', 'Release-note workflow requests private reasoning instead of an execution summary.');
+  } else {
+    add('PASS', 'security', 'Release-note workflow requests an execution summary rather than private reasoning.');
+  }
+} else add('FAIL', 'security', 'Release-note workflow is missing; cannot validate release input handling.');
+
 const legacyPaths = allFiles
   .map((file) => path.relative(root, file))
   .filter((file) => /(^|[/_.-])(google|gemini)([/_.-]|$)/i.test(file));
