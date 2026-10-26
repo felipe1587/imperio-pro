@@ -56,6 +56,7 @@ const PTY_ORPHAN_FD_SEARCH_RANGE = 8;
  * by downstream executables and scripts to identify that they were executed
  * from within Imperio Pro.
  */
+export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR = 'IMPERIO_PRO';
 export const GEMINI_CLI_IDENTIFICATION_ENV_VAR = 'GEMINI_CLI';
 
 /**
@@ -581,6 +582,8 @@ export class ShellExecutionService {
 
     const baseEnv: Record<string, string | undefined> = {
       ...sanitizedEnv,
+      [IMPERIO_PRO_IDENTIFICATION_ENV_VAR]:
+        GEMINI_CLI_IDENTIFICATION_ENV_VAR_VALUE,
       [GEMINI_CLI_IDENTIFICATION_ENV_VAR]:
         GEMINI_CLI_IDENTIFICATION_ENV_VAR_VALUE,
       TERM: 'xterm-256color',
