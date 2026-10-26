@@ -35,7 +35,7 @@ const argv = yargs(hideBin(process.argv)).option('q', {
 
 const homedir = () => process.env['IMPERIO_PRO_HOME'] || os.homedir();
 
-let geminiSandbox = process.env.GEMINI_SANDBOX;
+let geminiSandbox = process.env.IMPERIO_PRO_SANDBOX;
 
 if (!geminiSandbox) {
   const userSettingsFile = join(homedir(), GEMINI_DIR, 'settings.json');
@@ -67,7 +67,7 @@ if (!geminiSandbox) {
     }
     currentDir = parentDir;
   }
-  geminiSandbox = process.env.GEMINI_SANDBOX;
+  geminiSandbox = process.env.IMPERIO_PRO_SANDBOX;
 }
 
 geminiSandbox = (geminiSandbox || '').toLowerCase();
@@ -98,7 +98,7 @@ if (['1', 'true'].includes(geminiSandbox)) {
     command = 'podman';
   } else {
     console.error(
-      'ERROR: install docker or podman or specify command in GEMINI_SANDBOX',
+      'ERROR: install docker or podman or specify command in IMPERIO_PRO_SANDBOX',
     );
     process.exit(1);
   }
@@ -107,7 +107,7 @@ if (['1', 'true'].includes(geminiSandbox)) {
     command = geminiSandbox;
   } else {
     console.error(
-      `ERROR: missing sandbox command '${geminiSandbox}' (from GEMINI_SANDBOX)`,
+      `ERROR: missing sandbox command '${geminiSandbox}' (from IMPERIO_PRO_SANDBOX)`,
     );
     process.exit(1);
   }
