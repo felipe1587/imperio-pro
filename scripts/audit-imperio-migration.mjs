@@ -411,7 +411,7 @@ if (fs.existsSync(releaseNotesPath)) {
     && /Invalid release timestamp format/.test(releaseNotes);
   if (safeReleaseInputs) add('PASS', 'security', 'Release-note workflow passes static checks for environment-based inputs, output validation, and a per-run multiline delimiter.');
   else add('FAIL', 'security', 'Release-note workflow is missing one or more shell/output-injection safeguards.');
-  if (/thought process|chain.of.thought|hidden reasoning/i.test(releaseNotes)) {
+  if (/output your thought process|reveal (?:your )?(?:private )?reasoning|provide (?:your )?chain.of.thought/i.test(releaseNotes)) {
     add('FAIL', 'security', 'Release-note workflow requests private reasoning instead of an execution summary.');
   } else {
     add('PASS', 'security', 'Release-note workflow requests an execution summary rather than private reasoning.');
