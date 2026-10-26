@@ -604,7 +604,10 @@ export async function main() {
   ) {
     if (
       process.env['CLOUD_SHELL'] === 'true' ||
-      process.env['GEMINI_CLI_USE_COMPUTE_ADC'] === 'true'
+      getImperioProEnv(
+        'IMPERIO_PRO_USE_COMPUTE_ADC',
+        'GEMINI_CLI_USE_COMPUTE_ADC',
+      ) === 'true'
     ) {
       settings.setValue(
         SettingScope.User,
