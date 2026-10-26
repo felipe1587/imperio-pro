@@ -152,8 +152,8 @@ describe('Trust Utility (Core)', () => {
       expect(result).toEqual({ isTrusted: true, source: undefined });
     });
 
-    it('should return untrusted from environment when GEMINI_RESTRICTED_MODE is true', () => {
-      vi.stubEnv('GEMINI_RESTRICTED_MODE', 'true');
+    it('should return untrusted from environment when IMPERIO_PRO_RESTRICTED_MODE is true', () => {
+      vi.stubEnv('IMPERIO_PRO_RESTRICTED_MODE', 'true');
       const result = checkPathTrust({
         path: '/any',
         isFolderTrustEnabled: false,
