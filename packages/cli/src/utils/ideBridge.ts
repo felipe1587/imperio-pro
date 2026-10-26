@@ -62,6 +62,7 @@ import {
   debugLogger,
   getConnectionConfigFromFile,
   getIdeProcessInfo,
+  getImperioProEnv,
   getPortFromEnv,
   getVersion,
   isSubpath,
@@ -127,7 +128,8 @@ export async function resolveIdeBridgeUpstream(): Promise<
   }
 
   const workspacePath =
-    fromFile?.workspacePath ?? process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
+    fromFile?.workspacePath ??
+    getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH');
   const workspacePaths = (workspacePath ?? '')
     .split(path.delimiter)
     .filter(Boolean)
