@@ -70,6 +70,20 @@ describe('getImperioProEnv', () => {
 
     expect(getImperioProEnv('IMPERIO_PRO_TRUST_WORKSPACE')).toBe('true');
   });
+
+  it('supports legacy custom headers and prefers the canonical variable', () => {
+    delete process.env['IMPERIO_PRO_CUSTOM_HEADERS'];
+    vi.stubEnv('GEMINI_CLI_CUSTOM_HEADERS', 'User-Agent:Legacy');
+
+    expect(getImperioProEnv('IMPERIO_PRO_CUSTOM_HEADERS')).toBe(
+      'User-Agent:Legacy',
+    );
+
+    vi.stubEnv('IMPERIO_PRO_CUSTOM_HEADERS', 'User-Agent:Canonical');
+    expect(getImperioProEnv('IMPERIO_PRO_CUSTOM_HEADERS')).toBe(
+      'User-Agent:Canonical',
+    );
+  });
 });
 
 vi.mock('node:fs', async (importOriginal) => {
