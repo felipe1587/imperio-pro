@@ -204,7 +204,10 @@ export class Storage {
         'settings.json',
       );
       // Prefer an existing settings file, even if the other directory exists.
-      if (!fs.existsSync(systemSettingsPath) && fs.existsSync(legacySettingsPath)) {
+      if (
+        !fs.existsSync(systemSettingsPath) &&
+        fs.existsSync(legacySettingsPath)
+      ) {
         return legacySettingsPath;
       }
     }
