@@ -162,10 +162,13 @@ describe('Trust Utility (Core)', () => {
     });
 
     it('should return trusted from environment when IMPERIO_PRO_TRUST_WORKSPACE is true', () => {
-    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
-    const result = checkPathTrust({ path: '/test/path', isFolderTrustEnabled: true });
-    expect(result).toEqual({ isTrusted: true, source: 'env' });
-  });
+      vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
+      const result = checkPathTrust({
+        path: '/test/path',
+        isFolderTrustEnabled: true,
+      });
+      expect(result).toEqual({ isTrusted: true, source: 'env' });
+    });
 
   it('should return trusted from environment when GEMINI_CLI_TRUST_WORKSPACE is true', () => {
       vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'true');
