@@ -722,10 +722,7 @@ export async function start_sandbox(
     // CLI starts cannot race on the same sequential name.
     const imageName = parseImageName(image);
     const isIntegrationTest =
-      getImperioProEnv(
-        'IMPERIO_PRO_INTEGRATION_TEST',
-        'GEMINI_CLI_INTEGRATION_TEST',
-      ) === 'true';
+      getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST') === 'true';
     const containerNamePrefix = isIntegrationTest
       ? 'imperio-pro-integration-test'
       : imageName;
@@ -735,14 +732,10 @@ export async function start_sandbox(
     debugLogger.log(`ContainerName: ${containerName}`);
     args.push('--name', containerName, '--hostname', containerName);
 
-    // Preserve both names for integration-test containers during migration.
-    const testVar = getImperioProEnv(
-      'IMPERIO_PRO_TEST_VAR',
-      'GEMINI_CLI_TEST_VAR',
-    );
+    // Forward the canonical integration-test variable to the container.
+    const testVar = getImperioProEnv('IMPERIO_PRO_TEST_VAR');
     if (testVar) {
       args.push('--env', `IMPERIO_PRO_TEST_VAR=${testVar}`);
-      args.push('--env', `GEMINI_CLI_TEST_VAR=${testVar}`);
     }
 
     // copy GEMINI_API_KEY(s)
@@ -847,10 +840,7 @@ export async function start_sandbox(
       args.push('--env', `TERM_PROGRAM=${process.env['TERM_PROGRAM']}`);
     }
     const ideWorkspacePath =
-      getImperioProEnv(
-        'IMPERIO_PRO_IDE_WORKSPACE_PATH',
-        'GEMINI_CLI_IDE_WORKSPACE_PATH',
-      ) ?? ideBridgeUpstream?.workspacePaths.join(path.delimiter);
+      getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH') ?? ideBridgeUpstream?.workspacePaths.join(path.delimiter);
     if (ideWorkspacePath) {
       args.push('--env', `IMPERIO_PRO_IDE_WORKSPACE_PATH=${ideWorkspacePath}`);
     }
@@ -937,10 +927,7 @@ export async function start_sandbox(
     const finalEntrypoint = entrypoint(workdir, cliArgs);
 
     if (
-      getImperioProEnv(
-        'IMPERIO_PRO_INTEGRATION_TEST',
-        'GEMINI_CLI_INTEGRATION_TEST',
-      ) === 'true'
+      getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST') === 'true'
     ) {
       args.push('--user', 'root');
       userFlag = '--user root';
@@ -1298,10 +1285,7 @@ async function start_lxc_sandbox(
       TERM: process.env['TERM'],
       COLORTERM: process.env['COLORTERM'],
       IMPERIO_PRO_IDE_SERVER_PORT: process.env['IMPERIO_PRO_IDE_SERVER_PORT'],
-      IMPERIO_PRO_IDE_WORKSPACE_PATH: getImperioProEnv(
-        'IMPERIO_PRO_IDE_WORKSPACE_PATH',
-        'GEMINI_CLI_IDE_WORKSPACE_PATH',
-      ),
+      IMPERIO_PRO_IDE_WORKSPACE_PATH: getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH'),
       TERM_PROGRAM: process.env['TERM_PROGRAM'],
     };
     for (const [key, value] of Object.entries(envVarsToForward)) {
