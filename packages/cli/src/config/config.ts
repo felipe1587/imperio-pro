@@ -41,7 +41,7 @@ import {
   applyRequiredServers,
   getAdminBlockedMcpServersMessage,
   getProjectRootForWorktree,
-  isGeminiWorktree,
+  isImperioProWorktree,
   getSafeGitEnv,
   type WorktreeSettings,
   type HookDefinition,
@@ -1160,7 +1160,7 @@ async function resolveWorktreeSettings(
     const toplevel = stdout.trim();
     const projectRoot = await getProjectRootForWorktree(toplevel);
 
-    if (isGeminiWorktree(toplevel, projectRoot)) {
+    if (isImperioProWorktree(toplevel, projectRoot)) {
       worktreePath = toplevel;
     }
   } catch {
