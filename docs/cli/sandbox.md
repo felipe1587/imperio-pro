@@ -47,14 +47,14 @@ imperio -s -p "analyze the code structure"
 **macOS/Linux**
 
 ```bash
-export GEMINI_SANDBOX=true
+export IMPERIO_PRO_SANDBOX=true
 imperio -p "run the test suite"
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-$env:GEMINI_SANDBOX="true"
+$env:IMPERIO_PRO_SANDBOX="true"
 imperio -p "run the test suite"
 ```
 
@@ -74,7 +74,7 @@ Enable sandboxing using one of the following methods (in order of precedence):
 
 1. **Command flag**: `-s` or `--sandbox`
 2. **Environment variable**:
-   `GEMINI_SANDBOX=true|docker|podman|sandbox-exec|runsc|lxc`
+   `IMPERIO_PRO_SANDBOX=true|docker|podman|sandbox-exec|runsc|lxc`
 3. **Settings file**: `"sandbox": true` in the `tools` object of your
    `settings.json` file (for example, `{"tools": {"sandbox": true}}`).
 
@@ -134,7 +134,7 @@ Docker as the provider:
 
 ```bash
 # Using the environment variable (Recommended)
-export GEMINI_SANDBOX=docker
+export IMPERIO_PRO_SANDBOX=docker
 imperio -p "build the project"
 
 # Or configure it permanently in your settings.json
@@ -152,7 +152,7 @@ or Podman image as your sandbox, provided it has standard shell utilities (like
 
 To configure a custom image that is hosted on a registry (or built locally),
 update your `settings.json` to use an object for the sandbox configuration, or
-set the `GEMINI_SANDBOX_IMAGE` environment variable.
+set the `IMPERIO_PRO_SANDBOX_IMAGE` environment variable.
 
 _Example: Configuring via `settings.json`_
 
@@ -170,7 +170,7 @@ _Example: Configuring via `settings.json`_
 _Example: Configuring via environment variable_
 
 ```bash
-export GEMINI_SANDBOX_IMAGE="us-central1-docker.pkg.dev/my-project/my-repo/my-custom-sandbox:latest"
+export IMPERIO_PRO_SANDBOX_IMAGE="us-central1-docker.pkg.dev/my-project/my-repo/my-custom-sandbox:latest"
 ```
 
 **Option B: Building a local custom image automatically**
@@ -184,7 +184,7 @@ and Imperio Pro will build the image automatically.
 3.  Run your command with the `BUILD_SANDBOX` environment variable set:
 
 ```bash
-BUILD_SANDBOX=1 GEMINI_SANDBOX=docker imperio -p "run my custom build"
+BUILD_SANDBOX=1 IMPERIO_PRO_SANDBOX=docker imperio -p "run my custom build"
 ```
 
 ### 3. Windows Native Sandbox (Windows only)
@@ -221,7 +221,7 @@ strong security barrier between AI operations and the host OS.
 When you set `sandbox: "runsc"`, Imperio Pro runs
 `docker run --runtime=runsc ...` to execute containers with gVisor isolation.
 runsc is not auto-detected; you must specify it explicitly (e.g.
-`GEMINI_SANDBOX=runsc` or `sandbox: "runsc"`).
+`IMPERIO_PRO_SANDBOX=runsc` or `sandbox: "runsc"`).
 
 To set up runsc:
 
@@ -261,15 +261,15 @@ lxd init --auto
 lxc launch ubuntu:24.04 gemini-sandbox
 
 # Enable LXC sandboxing
-export GEMINI_SANDBOX=lxc
+export IMPERIO_PRO_SANDBOX=lxc
 imperio -p "build the project"
 ```
 
 **Custom container name**:
 
 ```bash
-export GEMINI_SANDBOX=lxc
-export GEMINI_SANDBOX_IMAGE=my-snapcraft-container
+export IMPERIO_PRO_SANDBOX=lxc
+export IMPERIO_PRO_SANDBOX_IMAGE=my-snapcraft-container
 imperio -p "build the snap"
 ```
 
@@ -371,7 +371,7 @@ docker run -it \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v /absolute/path/on/host/project:/absolute/path/on/host/project \
   -w /absolute/path/on/host/project \
-  -e GEMINI_SANDBOX=docker \
+  -e IMPERIO_PRO_SANDBOX=docker \
   imperio-pro/imperio-pro-sandbox:latest
 ```
 
