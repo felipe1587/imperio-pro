@@ -44,7 +44,7 @@ import {
   AuthProviderType,
   type Config,
   type MCPServerConfig,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
 } from '../config/config.js';
 import { GoogleCredentialProvider } from '../mcp/google-auth-provider.js';
 import { ServiceAccountImpersonationProvider } from '../mcp/sa-impersonation-provider.js';
@@ -2466,7 +2466,7 @@ interface NamedTool {
 }
 
 function getExtensionEnvironment(
-  extension?: GeminiCLIExtension,
+  extension?: ImperioProExtension,
 ): Record<string, string> {
   const env: Record<string, string> = {};
   if (extension?.resolvedSettings) {
