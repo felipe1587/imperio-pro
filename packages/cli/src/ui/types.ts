@@ -6,7 +6,7 @@
 
 import {
   type CompressionStatus,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
   type MCPServerConfig,
   type ThoughtSummary,
   type SerializableConfirmationDetails,
@@ -296,7 +296,7 @@ export type HistoryItemExportSession = HistoryItemBase & {
 
 export type HistoryItemExtensionsList = HistoryItemBase & {
   type: 'extensions_list';
-  extensions: GeminiCLIExtension[];
+  extensions: ImperioProExtension[];
 };
 
 export interface ChatDetail {
