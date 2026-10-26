@@ -35,9 +35,9 @@ four locations for these files:
 - **System defaults file:**
   - **Location:** `/etc/imperio-pro/system-defaults.json` (Linux),
     `C:\ProgramData\imperio-pro\system-defaults.json` (Windows) or
-    `/Library/Application Support/GeminiCli/system-defaults.json` (macOS). The
-    path can be overridden using the `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`
-    environment variable.
+    `/Library/Application Support/ImperioPro/system-defaults.json` (macOS).
+    Existing macOS installations can continue using the legacy `GeminiCli`
+    directory. Override the path with `IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`.
   - **Scope:** Provides a base layer of system-wide default settings. These
     settings have the lowest precedence and are intended to be overridden by
     user, project, or system override settings.
@@ -52,9 +52,9 @@ four locations for these files:
 - **System settings file:**
   - **Location:** `/etc/imperio-pro/settings.json` (Linux),
     `C:\ProgramData\imperio-pro\settings.json` (Windows) or
-    `/Library/Application Support/GeminiCli/settings.json` (macOS). The path can
-    be overridden using the `GEMINI_CLI_SYSTEM_SETTINGS_PATH` environment
-    variable.
+    `/Library/Application Support/ImperioPro/settings.json` (macOS). Existing
+    macOS installations can continue using the legacy `GeminiCli` directory.
+    Override the path with `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`.
   - **Scope:** Applies to all Imperio Pro sessions on the system, for all users.
     System settings act as overrides, taking precedence over all other settings
     files. May be useful for system administrators at enterprises to have
@@ -2681,11 +2681,11 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Overrides the hardcoded default
   - Example: `export GEMINI_MODEL="gemini-3-flash-preview"` (Windows PowerShell:
     `$env:GEMINI_MODEL="gemini-3-flash-preview"`)
-- **`GEMINI_CLI_TRUST_WORKSPACE`**:
+- **`IMPERIO_PRO_TRUST_WORKSPACE`** :
   - If set to `"true"`, trusts the current workspace for the duration of the
-    session, bypassing the folder trust check.
+    session; `"false"` explicitly marks it untrusted.
   - Useful for headless environments (for example, CI/CD pipelines).
-- **`GEMINI_CLI_TRUSTED_FOLDERS_PATH`**:
+- **`IMPERIO_PRO_TRUSTED_FOLDERS_PATH`** :
   - Overrides the default location for the `trustedFolders.json` file.
   - Useful if you want to store this configuration in a custom location instead
     of the default `~/.gemini/`.
@@ -2694,21 +2694,35 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
     is useful when running Imperio Pro in a standalone terminal while still
     wanting to associate it with a specific IDE instance.
   - Overrides the automatic IDE detection logic.
-- **`GEMINI_CLI_HOME`**:
-  - Specifies the root directory for Imperio Pro's user-level configuration and
-    storage.
-  - By default, this is the user's system home directory. The CLI will create a
-    `.gemini` folder inside this directory.
-  - Useful for shared compute environments or keeping CLI state isolated.
-  - Example: `export GEMINI_CLI_HOME="/path/to/user/config"` (Windows
-    PowerShell: `$env:GEMINI_CLI_HOME="C:\path\to\user\config"`)
-- **`GEMINI_CLI_SURFACE`**:
+- **`IMPERIO_PRO_HOME`** :
+  - Overrides the home directory used for Imperio Pro user-level configuration
+    and storage. The default remains the operating system's home directory.
+  - The existing `.gemini` storage layout is retained for compatibility; this
+    setting does not rename or delete existing user data.
+  - Example: `export IMPERIO_PRO_HOME="/path/to/user/config"` (Windows
+    PowerShell: `$env:IMPERIO_PRO_HOME="C:\path\to\user\config"`)
+- **`IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`** : overrides the system defaults file.
+- **`IMPERIO_PRO_SYSTEM_SETTINGS_PATH`** : overrides the system settings file.
+- **`IMPERIO_PRO_AUTH_OVERRIDE`** : internal one-time authentication selection for
+  the supervised CLI process.
+- **`IMPERIO_PRO_NO_RELAUNCH`** :
+  internal flag used to prevent recursive CLI relaunch.
+- **`IMPERIO_PRO_EXTENSION_REGISTRY_URI`** : overrides the extension registry endpoint.
+- **`IMPERIO_PRO_INTEGRATION_TEST`** : internal flag used by integration-test workflows.
+- **`IMPERIO_PRO_SURFACE`** :
   - Specifies a custom label to include in the `User-Agent` header for API
     traffic reporting.
   - This is useful for tracking specific internal tools or distribution
     channels.
-  - Example: `export GEMINI_CLI_SURFACE="my-custom-tool"` (Windows PowerShell:
-    `$env:GEMINI_CLI_SURFACE="my-custom-tool"`)
+  - Example: `export IMPERIO_PRO_SURFACE="my-custom-tool"` (Windows PowerShell:
+    `$env:IMPERIO_PRO_SURFACE="my-custom-tool"`)
+- **`IMPERIO_PRO_ACTIVITY_LOG_TARGET`** : selects the activity-log output target.
+- **`IMPERIO_PRO_USE_COMPUTE_ADC`** : enables Compute Application Default Credentials
+  where supported.
+- **`IMPERIO_PRO_CUSTOM_HEADERS`** : supplies custom request headers where supported.
+- **`IMPERIO_PRO_EXP_AGENT`** : enables the
+  experimental agent session mode.
+- **`IMPERIO_PRO_IDE_WORKSPACE_PATH`** : overrides the IDE-provided workspace path.
 - **`GOOGLE_API_KEY`**:
   - Your Google Cloud API key.
   - Required for using Vertex AI in express mode.
@@ -2757,36 +2771,36 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Your Google Cloud Project ID for Telemetry in Google Cloud
   - Example: `export OTLP_GOOGLE_CLOUD_PROJECT="YOUR_PROJECT_ID"` (Windows
     PowerShell: `$env:OTLP_GOOGLE_CLOUD_PROJECT="YOUR_PROJECT_ID"`).
-- **`GEMINI_TELEMETRY_ENABLED`**:
+- **`IMPERIO_PRO_TELEMETRY_ENABLED`**:
   - Set to `true` or `1` to enable telemetry. Any other value is treated as
     disabling it.
   - Overrides the `telemetry.enabled` setting.
-- **`GEMINI_TELEMETRY_TRACES_ENABLED`**:
+- **`IMPERIO_PRO_TELEMETRY_TRACES_ENABLED`**:
   - Set to `true` or `1` to enable detailed tracing with large attributes. Any
     other value is treated as disabling it.
   - Overrides the `telemetry.traces` setting.
-- **`GEMINI_TELEMETRY_TARGET`**:
+- **`IMPERIO_PRO_TELEMETRY_TARGET`**:
   - Sets the telemetry target (`local` or `gcp`).
   - Overrides the `telemetry.target` setting.
-- **`GEMINI_TELEMETRY_OTLP_ENDPOINT`**:
+- **`IMPERIO_PRO_TELEMETRY_OTLP_ENDPOINT`**:
   - Sets the OTLP endpoint for telemetry.
   - Overrides the `telemetry.otlpEndpoint` setting.
-- **`GEMINI_TELEMETRY_OTLP_PROTOCOL`**:
+- **`IMPERIO_PRO_TELEMETRY_OTLP_PROTOCOL`**:
   - Sets the OTLP protocol (`grpc` or `http`).
   - Overrides the `telemetry.otlpProtocol` setting.
-- **`GEMINI_TELEMETRY_OTLP_HEADERS`**:
+- **`IMPERIO_PRO_TELEMETRY_OTLP_HEADERS`**:
   - Sets custom headers for OTLP exporter requests (as a JSON object string or
     comma-separated `key=value` pairs; also falls back to
     `OTEL_EXPORTER_OTLP_HEADERS`).
   - Merges with and overrides headers in the `telemetry.otlpHeaders` setting.
-- **`GEMINI_TELEMETRY_LOG_PROMPTS`**:
+- **`IMPERIO_PRO_TELEMETRY_LOG_PROMPTS`**:
   - Set to `true` or `1` to enable or disable logging of user prompts. Any other
     value is treated as disabling it.
   - Overrides the `telemetry.logPrompts` setting.
-- **`GEMINI_TELEMETRY_OUTFILE`**:
+- **`IMPERIO_PRO_TELEMETRY_OUTFILE`**:
   - Sets the file path to write telemetry to when the target is `local`.
   - Overrides the `telemetry.outfile` setting.
-- **`GEMINI_TELEMETRY_USE_COLLECTOR`**:
+- **`IMPERIO_PRO_TELEMETRY_USE_COLLECTOR`**:
   - Set to `true` or `1` to enable or disable using an external OTLP collector.
     Any other value is treated as disabling it.
   - Overrides the `telemetry.useCollector` setting.
@@ -2795,17 +2809,17 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Required for using Vertex AI in non-express mode.
   - Example: `export GOOGLE_CLOUD_LOCATION="YOUR_PROJECT_LOCATION"` (Windows
     PowerShell: `$env:GOOGLE_CLOUD_LOCATION="YOUR_PROJECT_LOCATION"`).
-- **`GEMINI_SANDBOX`**:
+- **`IMPERIO_PRO_SANDBOX`**:
   - Alternative to the `sandbox` setting in `settings.json`.
   - Accepts `true`, `false`, `docker`, `podman`, or a custom command string.
-- **`GEMINI_SYSTEM_MD`**:
+- **`IMPERIO_PRO_SYSTEM_MD`**:
   - Replaces the built‑in system prompt with content from a Markdown file.
   - `true`/`1`: Use project default path `./.gemini/system.md`.
   - Any other string: Treat as a path (relative/absolute supported, `~`
     expands).
   - `false`/`0` or unset: Use the built‑in prompt. See
     [System Prompt Override](../cli/system-prompt.md).
-- **`GEMINI_WRITE_SYSTEM_MD`**:
+- **`IMPERIO_PRO_WRITE_SYSTEM_MD`**:
   - Writes the current built‑in system prompt to a file for review.
   - `true`/`1`: Write to `./.gemini/system.md`. Otherwise treat the value as a
     path.
@@ -2863,7 +2877,7 @@ to variables inherited from the system or loaded from `.env` files.
 
 - Common system variables (for example, `PATH`, `HOME`, `USER`, `SHELL`, `TERM`,
   `LANG`).
-- Variables starting with `GEMINI_CLI_`.
+- Variables starting with `IMPERIO_PRO_`.
 - GitHub Action specific variables.
 
 **Configuration:**
@@ -3093,7 +3107,7 @@ file modifications) within a sandboxed environment to protect your system.
 Sandboxing is disabled by default, but you can enable it in a few ways:
 
 - Using `--sandbox` or `-s` flag.
-- Setting `GEMINI_SANDBOX` environment variable.
+- Setting `IMPERIO_PRO_SANDBOX` environment variable.
 - Sandbox is enabled when using `--yolo` or `--approval-mode=yolo` by default.
 
 By default, it uses a pre-built `imperio-pro-sandbox` Docker image.

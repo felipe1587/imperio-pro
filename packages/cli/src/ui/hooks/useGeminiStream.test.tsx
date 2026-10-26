@@ -51,7 +51,7 @@ import {
   CoreEvent,
   SHELL_TOOL_NAME,
   MCPDiscoveryState,
-  GeminiCliOperation,
+  ImperioProOperation,
   getPlanModeExitMessage,
   UPDATE_TOPIC_TOOL_NAME,
   TRUE_EMPTY_RESPONSE_MESSAGE,
@@ -938,7 +938,7 @@ describe('useGeminiStream', () => {
 
     expect(mockRunInDevTraceSpan).toHaveBeenCalledWith(
       expect.objectContaining({
-        operation: GeminiCliOperation.SystemPrompt,
+        operation: ImperioProOperation.SystemPrompt,
       }),
       expect.any(Function),
     );
@@ -5147,7 +5147,7 @@ describe('useGeminiStream', () => {
 
     const userPromptCall = mockRunInDevTraceSpan.mock.calls.find(
       (call) =>
-        call[0].operation === GeminiCliOperation.UserPrompt ||
+        call[0].operation === ImperioProOperation.UserPrompt ||
         call[0].operation === 'UserPrompt',
     );
     expect(userPromptCall).toBeDefined();

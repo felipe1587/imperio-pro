@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { quote } from 'shell-quote';
 import {
   debugLogger,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   homedir,
   resolveToRealPath,
 } from '@imperio-pro/imperio-pro-core';
@@ -190,7 +190,7 @@ export function isSensitiveHostPath(hostPath: string): boolean {
 
     const normalized = safeResolveToRealPath(expandedPath);
 
-    const geminiDirCandidate = path.join(home, GEMINI_DIR);
+    const geminiDirCandidate = path.join(home, IMPERIO_PRO_DIR);
     const geminiDirOnHost = safeResolveToRealPath(geminiDirCandidate);
 
     const isWindows = os.platform() === 'win32';
@@ -410,7 +410,7 @@ export function entrypoint(workdir: string, cliArgs: string[]): string[] {
     shellCmds.push(`export PYTHONPATH="$PYTHONPATH${pythonPathSuffix}";`);
   }
 
-  const projectSandboxBashrc = `${GEMINI_DIR}/sandbox.bashrc`;
+  const projectSandboxBashrc = `${IMPERIO_PRO_DIR}/sandbox.bashrc`;
   if (fs.existsSync(projectSandboxBashrc)) {
     shellCmds.push(`source ${getContainerPath(projectSandboxBashrc)};`);
   }

@@ -410,8 +410,8 @@ describe('loadConfig', () => {
     });
 
     describe('YOLO mode', () => {
-      it('should enable YOLO mode and add policy rule when GEMINI_YOLO_MODE is true', async () => {
-        vi.stubEnv('GEMINI_YOLO_MODE', 'true');
+      it('should enable YOLO mode and add policy rule when IMPERIO_PRO_YOLO_MODE is true', async () => {
+        vi.stubEnv('IMPERIO_PRO_YOLO_MODE', 'true');
         await loadConfig(mockSettings, mockExtensionLoader, taskId);
         expect(Config).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -430,8 +430,8 @@ describe('loadConfig', () => {
         );
       });
 
-      it('should use default approval mode and load default rules when GEMINI_YOLO_MODE is not true', async () => {
-        vi.stubEnv('GEMINI_YOLO_MODE', 'false');
+      it('should use default approval mode and load default rules when IMPERIO_PRO_YOLO_MODE is not true', async () => {
+        vi.stubEnv('IMPERIO_PRO_YOLO_MODE', 'false');
         await loadConfig(mockSettings, mockExtensionLoader, taskId);
         expect(Config).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -554,8 +554,8 @@ describe('loadConfig', () => {
 describe('setIsTrusted', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Ensure GEMINI_CLI_TRUST_WORKSPACE and GEMINI_FOLDER_TRUST are not set by default in tests to prevent leakage
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', '');
+    // Ensure IMPERIO_PRO_TRUST_WORKSPACE and GEMINI_FOLDER_TRUST are not set by default in tests to prevent leakage
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', '');
     vi.stubEnv('GEMINI_FOLDER_TRUST', '');
   });
 
@@ -564,45 +564,45 @@ describe('setIsTrusted', () => {
   });
 
   it('should return agentSettings.isTrusted if defined, ignoring env vars', () => {
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'false');
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'false');
     vi.stubEnv('GEMINI_FOLDER_TRUST', 'false');
     expect(setIsTrusted({ isTrusted: true } as AgentSettings)).toBe(true);
 
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'true');
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
     vi.stubEnv('GEMINI_FOLDER_TRUST', 'true');
     expect(setIsTrusted({ isTrusted: false } as AgentSettings)).toBe(false);
   });
 
-  it('should return true when GEMINI_CLI_TRUST_WORKSPACE env var is true and agentSettings.isTrusted is undefined', () => {
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'true');
+  it('should return true when IMPERIO_PRO_TRUST_WORKSPACE env var is true and agentSettings.isTrusted is undefined', () => {
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
     expect(setIsTrusted(undefined)).toBe(true);
     expect(setIsTrusted({} as AgentSettings)).toBe(true);
   });
 
-  it('should return false when GEMINI_CLI_TRUST_WORKSPACE env var is false and agentSettings.isTrusted is undefined', () => {
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'false');
+  it('should return false when IMPERIO_PRO_TRUST_WORKSPACE env var is false and agentSettings.isTrusted is undefined', () => {
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'false');
     expect(setIsTrusted(undefined)).toBe(false);
     expect(setIsTrusted({} as AgentSettings)).toBe(false);
   });
 
-  it('should return true when GEMINI_FOLDER_TRUST env var (from GCA IDE) is true and GEMINI_CLI_TRUST_WORKSPACE is unset', () => {
+  it('should return true when GEMINI_FOLDER_TRUST env var (from GCA IDE) is true and IMPERIO_PRO_TRUST_WORKSPACE is unset', () => {
     vi.stubEnv('GEMINI_FOLDER_TRUST', 'true');
     expect(setIsTrusted(undefined)).toBe(true);
     expect(setIsTrusted({ isTrusted: undefined } as AgentSettings)).toBe(true);
   });
 
-  it('should return false when GEMINI_FOLDER_TRUST env var (from GCA IDE) is false and GEMINI_CLI_TRUST_WORKSPACE is unset', () => {
+  it('should return false when GEMINI_FOLDER_TRUST env var (from GCA IDE) is false and IMPERIO_PRO_TRUST_WORKSPACE is unset', () => {
     vi.stubEnv('GEMINI_FOLDER_TRUST', 'false');
     expect(setIsTrusted(undefined)).toBe(false);
     expect(setIsTrusted({ isTrusted: undefined } as AgentSettings)).toBe(false);
   });
 
-  it('should prioritize GEMINI_CLI_TRUST_WORKSPACE over GEMINI_FOLDER_TRUST when both are set', () => {
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'false');
+  it('should prioritize IMPERIO_PRO_TRUST_WORKSPACE over GEMINI_FOLDER_TRUST when both are set', () => {
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'false');
     vi.stubEnv('GEMINI_FOLDER_TRUST', 'true');
     expect(setIsTrusted(undefined)).toBe(false);
 
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'true');
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
     vi.stubEnv('GEMINI_FOLDER_TRUST', 'false');
     expect(setIsTrusted(undefined)).toBe(true);
   });
@@ -638,9 +638,9 @@ describe('GCA IDE integration environment variables contract (AgentProcess.ts)',
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', '');
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', '');
     vi.stubEnv('GEMINI_FOLDER_TRUST', '');
-    vi.stubEnv('GEMINI_YOLO_MODE', '');
+    vi.stubEnv('IMPERIO_PRO_YOLO_MODE', '');
     vi.stubEnv('CHECKPOINTING', '');
     vi.stubEnv('DEBUG', '');
     vi.stubEnv('CUSTOM_IGNORE_FILE_PATHS', '');
@@ -657,7 +657,7 @@ describe('GCA IDE integration environment variables contract (AgentProcess.ts)',
     const gcaWorkspaceDir = path.join(tmpdir(), 'gca-contract-workspace');
 
     vi.stubEnv('GEMINI_FOLDER_TRUST', 'true');
-    vi.stubEnv('GEMINI_YOLO_MODE', 'true');
+    vi.stubEnv('IMPERIO_PRO_YOLO_MODE', 'true');
     vi.stubEnv('DEBUG', 'true');
     vi.stubEnv('CHECKPOINTING', 'false');
     vi.stubEnv('CUSTOM_IGNORE_FILE_PATHS', '/gca/.aiexclude');

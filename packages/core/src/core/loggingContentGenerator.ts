@@ -39,7 +39,7 @@ import { runInDevTraceSpan, type SpanMetadata } from '../telemetry/trace.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { isAbortError, getErrorType } from '../utils/errors.js';
 import {
-  GeminiCliOperation,
+  ImperioProOperation,
   GEN_AI_PROMPT_NAME,
   GEN_AI_REQUEST_MODEL,
   GEN_AI_SYSTEM_INSTRUCTIONS,
@@ -359,7 +359,7 @@ export class LoggingContentGenerator implements ContentGenerator {
   ): Promise<GenerateContentResponse> {
     return runInDevTraceSpan(
       {
-        operation: GeminiCliOperation.LLMCall,
+        operation: ImperioProOperation.LLMCall,
         logPrompts: this.config.getTelemetryLogPromptsEnabled(),
         tracesEnabled: this.config.getTelemetryTracesEnabled(),
         sessionId: this.config.getSessionId(),
@@ -451,7 +451,7 @@ export class LoggingContentGenerator implements ContentGenerator {
   ): Promise<AsyncGenerator<GenerateContentResponse>> {
     return runInDevTraceSpan(
       {
-        operation: GeminiCliOperation.LLMCall,
+        operation: ImperioProOperation.LLMCall,
         logPrompts: this.config.getTelemetryLogPromptsEnabled(),
         tracesEnabled: this.config.getTelemetryTracesEnabled(),
         sessionId: this.config.getSessionId(),
@@ -607,7 +607,7 @@ export class LoggingContentGenerator implements ContentGenerator {
   ): Promise<EmbedContentResponse> {
     return runInDevTraceSpan(
       {
-        operation: GeminiCliOperation.LLMCall,
+        operation: ImperioProOperation.LLMCall,
         logPrompts: this.config.getTelemetryLogPromptsEnabled(),
         tracesEnabled: this.config.getTelemetryTracesEnabled(),
         sessionId: this.config.getSessionId(),

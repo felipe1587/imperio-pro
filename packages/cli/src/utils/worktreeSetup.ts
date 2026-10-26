@@ -7,6 +7,7 @@
 import {
   getProjectRootForWorktree,
   createWorktreeService,
+  getImperioProEnv,
   writeToStderr,
   type WorktreeInfo,
 } from '@imperio-pro/imperio-pro-core';
@@ -14,14 +15,15 @@ import {
 /**
  * Sets up a git worktree for parallel sessions.
  *
- * This function uses a guard (GEMINI_CLI_WORKTREE_HANDLED) to ensure that
- * when the CLI relaunches itself (e.g. for memory allocation), it doesn't
+ * This function uses an environment guard to ensure a relaunch does not
  * attempt to create a nested worktree.
  */
 export async function setupWorktree(
   worktreeName: string | undefined,
 ): Promise<WorktreeInfo | undefined> {
-  if (process.env['GEMINI_CLI_WORKTREE_HANDLED'] === '1') {
+  if (
+    getImperioProEnv('IMPERIO_PRO_WORKTREE_HANDLED') === '1'
+  ) {
     return undefined;
   }
 
@@ -32,7 +34,7 @@ export async function setupWorktree(
     const worktreeInfo = await service.setup(worktreeName || undefined);
 
     process.chdir(worktreeInfo.path);
-    process.env['GEMINI_CLI_WORKTREE_HANDLED'] = '1';
+    process.env['IMPERIO_PRO_WORKTREE_HANDLED'] = '1';
 
     return worktreeInfo;
   } catch (error) {

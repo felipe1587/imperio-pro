@@ -125,10 +125,9 @@ export async function internalEvalTest(evalCase: EvalCase) {
           evalCase.sessionId ||
           `test-session-${crypto.randomUUID().slice(0, 8)}`;
 
-        // Temporarily set GEMINI_CLI_HOME so Storage writes to the same
-        // directory the CLI subprocess will use (rig.homeDir).
-        const originalGeminiHome = process.env['GEMINI_CLI_HOME'];
-        process.env['GEMINI_CLI_HOME'] = rig.homeDir!;
+        // Keep in-process Storage and the CLI subprocess on the same isolated home.
+        const originalImperioProHome = process.env['IMPERIO_PRO_HOME'];
+        process.env['IMPERIO_PRO_HOME'] = rig.homeDir!;
         try {
           const storage = new Storage(fs.realpathSync(rig.testDir!));
           await storage.initialize();
@@ -156,11 +155,11 @@ export async function internalEvalTest(evalCase: EvalCase) {
           // Storage initialization may fail in some environments; log and continue.
           console.warn('Failed to write session history:', e);
         } finally {
-          // Restore original GEMINI_CLI_HOME.
-          if (originalGeminiHome === undefined) {
-            delete process.env['GEMINI_CLI_HOME'];
+          // Restore the original canonical home override.
+          if (originalImperioProHome === undefined) {
+            delete process.env['IMPERIO_PRO_HOME'];
           } else {
-            process.env['GEMINI_CLI_HOME'] = originalGeminiHome;
+            process.env['IMPERIO_PRO_HOME'] = originalImperioProHome;
           }
         }
       }
@@ -172,8 +171,8 @@ export async function internalEvalTest(evalCase: EvalCase) {
         approvalMode: evalCase.approvalMode ?? 'yolo',
         timeout: evalCase.timeout,
         env: {
-          GEMINI_CLI_ACTIVITY_LOG_TARGET: activityLogFile,
-          GEMINI_CLI_TRUST_WORKSPACE: 'true',
+          IMPERIO_PRO_ACTIVITY_LOG_TARGET: activityLogFile,
+          IMPERIO_PRO_TRUST_WORKSPACE: 'true',
         },
       });
 

@@ -593,8 +593,8 @@ describe('Telemetry Metrics', () => {
       });
     });
 
-    it('should truncate long reasoning and error_message when GEMINI_STRICT_TELEMETRY_LIMITS is true', () => {
-      vi.stubEnv('GEMINI_STRICT_TELEMETRY_LIMITS', 'true');
+    it('should truncate long reasoning and error_message when IMPERIO_PRO_STRICT_TELEMETRY_LIMITS is true', () => {
+      vi.stubEnv('IMPERIO_PRO_STRICT_TELEMETRY_LIMITS', 'true');
       initializeMetricsModule(mockConfig);
       const longReason = 'a'.repeat(2000);
       const longError = 'b'.repeat(2000);
@@ -633,7 +633,7 @@ describe('Telemetry Metrics', () => {
       });
     });
 
-    it('should NOT truncate long reasoning and error_message when GEMINI_STRICT_TELEMETRY_LIMITS is false or unset', () => {
+    it('should NOT truncate long reasoning and error_message when IMPERIO_PRO_STRICT_TELEMETRY_LIMITS is false or unset', () => {
       initializeMetricsModule(mockConfig);
       const longReason = 'a'.repeat(2000);
       const longError = 'b'.repeat(2000);

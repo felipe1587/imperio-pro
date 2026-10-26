@@ -238,12 +238,12 @@ locations or supplemental paths.
 
 ##### Standard Locations
 
-These are the default paths the CLI searches for admin policies:
+These are the default paths the CLI searches for admin policies. On macOS, an existing legacy `GeminiCli/policies` directory remains a compatibility fallback:
 
 | OS          | Policy Directory Path                             |
 | :---------- | :------------------------------------------------ |
 | **Linux**   | `/etc/imperio-pro/policies`                       |
-| **macOS**   | `/Library/Application Support/GeminiCli/policies` |
+| **macOS**   | `/Library/Application Support/ImperioPro/policies` |
 | **Windows** | `C:\ProgramData\imperio-pro\policies`             |
 
 ##### Supplemental Admin Policies

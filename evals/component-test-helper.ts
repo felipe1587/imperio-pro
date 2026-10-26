@@ -26,13 +26,13 @@ import {
   ExtensionLoader,
   IntegrityDataStatus,
   makeFakeConfig,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
 } from '@imperio-pro/imperio-pro-core';
 import { createMockSettings } from '../packages/cli/src/test-utils/settings.js';
 
 // A minimal mock ExtensionManager to bypass integrity checks
 class MockExtensionManager extends ExtensionLoader {
-  override getExtensions(): GeminiCLIExtension[] {
+  override getExtensions(): ImperioProExtension[] {
     return [];
   }
   setRequestConsent = (): void => {};
@@ -95,15 +95,14 @@ export class ComponentRig {
     await this.config.initialize();
 
     // Refresh auth using USE_GEMINI to initialize the real BaseLlmClient.
-    // This must happen BEFORE stubbing GEMINI_CLI_HOME because OAuth credential
-    // lookup resolves through homedir() → GEMINI_CLI_HOME.
+    // This must happen BEFORE stubbing the home overrides because OAuth
+    // credential lookup resolves through homedir().
     await this.config.refreshAuth(AuthType.USE_GEMINI);
 
     // Isolate storage paths (session files, skills, extraction state) by
-    // pointing GEMINI_CLI_HOME at a per-test temp directory.  Storage resolves
-    // global paths through `homedir()` which reads this env var.  This is set
-    // after auth so credential lookup uses the real home directory.
-    vi.stubEnv('GEMINI_CLI_HOME', this.homeDir);
+    // pointing the canonical home override at a per-test temp
+    // directory. This is set after auth so credential lookup uses the real home.
+    vi.stubEnv('IMPERIO_PRO_HOME', this.homeDir);
   }
 
   async cleanup() {

@@ -143,8 +143,8 @@ describe('GCP Exporters', () => {
         });
       });
 
-      it('should truncate payload strictly if GEMINI_STRICT_TELEMETRY_LIMITS is true', async () => {
-        vi.stubEnv('GEMINI_STRICT_TELEMETRY_LIMITS', 'true');
+      it('should truncate payload strictly if IMPERIO_PRO_STRICT_TELEMETRY_LIMITS is true', async () => {
+        vi.stubEnv('IMPERIO_PRO_STRICT_TELEMETRY_LIMITS', 'true');
 
         // Create an array of 60 strings, each 10,000 characters long.
         // Even after the 2k strict truncation pass, the total size will be
@@ -182,7 +182,7 @@ describe('GCP Exporters', () => {
         vi.unstubAllEnvs();
       });
 
-      it('should completely bypass truncation if GEMINI_STRICT_TELEMETRY_LIMITS is false or unset', async () => {
+      it('should completely bypass truncation if IMPERIO_PRO_STRICT_TELEMETRY_LIMITS is false or unset', async () => {
         const largeArray = Array(60).fill('a'.repeat(10000));
 
         const mockLogRecords: ReadableLogRecord[] = [

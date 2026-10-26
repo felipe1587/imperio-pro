@@ -98,7 +98,7 @@ runs:
       working-directory: '${{ inputs.working-directory }}'
       env:
         GEMINI_API_KEY: '${{ inputs.gemini_api_key }}'
-        GEMINI_CLI_TRUST_WORKSPACE: true
+        IMPERIO_PRO_TRUST_WORKSPACE: true
         INTEGRATION_TEST_USE_INSTALLED_IMPERIO: 'true'
         # We must diable CI mode here because it interferes with interactive tests.
         # See https://github.com/imperio-pro/imperio-pro/issues/10517

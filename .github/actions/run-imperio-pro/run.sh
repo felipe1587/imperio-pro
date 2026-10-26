@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export GEMINI_CLI_TRUST_WORKSPACE="${GEMINI_CLI_TRUST_WORKSPACE:-true}"
+export IMPERIO_PRO_TRUST_WORKSPACE="${IMPERIO_PRO_TRUST_WORKSPACE:-true}"
 export SURFACE='GitHub'
 
 bundle_dir="${RUNNER_TEMP}/imperio-pro-cli"

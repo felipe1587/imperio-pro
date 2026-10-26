@@ -311,7 +311,7 @@ and helps diagnose issues.
           {
             "name": "secret-scanner",
             "type": "command",
-            "command": "$GEMINI_PROJECT_DIR/.gemini/hooks/block-secrets.sh",
+            "command": "$IMPERIO_PRO_PROJECT_DIR/.gemini/hooks/block-secrets.sh",
             "description": "Scans code changes for API keys and secrets before writing"
           }
         ]
@@ -518,10 +518,10 @@ scripts (for example, `Get-ExecutionPolicy`).
 
 ```bash
 # Check path expansion
-echo "$GEMINI_PROJECT_DIR/.gemini/hooks/my-hook.sh"
+echo "$IMPERIO_PRO_PROJECT_DIR/.gemini/hooks/my-hook.sh"
 
 # Verify file exists
-test -f "$GEMINI_PROJECT_DIR/.gemini/hooks/my-hook.sh" && echo "File exists"
+test -f "$IMPERIO_PRO_PROJECT_DIR/.gemini/hooks/my-hook.sh" && echo "File exists"
 ```
 
 ### Hook timing out
@@ -563,8 +563,8 @@ fi
 
 ```bash
 #!/usr/bin/env bash
-if [ -z "$GEMINI_PROJECT_DIR" ]; then
-  echo "GEMINI_PROJECT_DIR not set" >&2
+if [ -z "$IMPERIO_PRO_PROJECT_DIR" ]; then
+  echo "IMPERIO_PRO_PROJECT_DIR not set" >&2
   exit 1
 fi
 

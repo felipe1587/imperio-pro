@@ -7,17 +7,17 @@
 // Copied exactly from packages/cli/src/config/extension.ts, last PR #1026
 
 import {
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   type MCPServerConfig,
   type ExtensionInstallMetadata,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
   homedir,
 } from '@imperio-pro/imperio-pro-core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { logger } from '../utils/logger.js';
 
-export const EXTENSIONS_DIRECTORY_NAME = path.join(GEMINI_DIR, 'extensions');
+export const EXTENSIONS_DIRECTORY_NAME = path.join(IMPERIO_PRO_DIR, 'extensions');
 export const EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
 export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
 
@@ -26,7 +26,7 @@ export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
  * This should *not* be referenced outside of the logic for reading files.
  * If information is required for manipulating extensions (load, unload, update)
  * outside of the loading process that data needs to be stored on the
- * GeminiCLIExtension class defined in Core.
+ * ImperioProExtension class defined in Core.
  */
 interface ExtensionConfig {
   name: string;
@@ -39,13 +39,13 @@ interface ExtensionConfig {
 export function loadExtensions(
   workspaceDir: string,
   isTrusted: boolean = false,
-): GeminiCLIExtension[] {
+): ImperioProExtension[] {
   const allExtensions = [
     ...(isTrusted ? loadExtensionsFromDir(workspaceDir) : []),
     ...loadExtensionsFromDir(homedir()),
   ];
 
-  const uniqueExtensions: GeminiCLIExtension[] = [];
+  const uniqueExtensions: ImperioProExtension[] = [];
   const seenNames = new Set<string>();
   for (const extension of allExtensions) {
     if (!seenNames.has(extension.name)) {
@@ -60,13 +60,13 @@ export function loadExtensions(
   return uniqueExtensions;
 }
 
-function loadExtensionsFromDir(dir: string): GeminiCLIExtension[] {
+function loadExtensionsFromDir(dir: string): ImperioProExtension[] {
   const extensionsDir = path.join(dir, EXTENSIONS_DIRECTORY_NAME);
   if (!fs.existsSync(extensionsDir)) {
     return [];
   }
 
-  const extensions: GeminiCLIExtension[] = [];
+  const extensions: ImperioProExtension[] = [];
   for (const subdir of fs.readdirSync(extensionsDir)) {
     const extensionDir = path.join(extensionsDir, subdir);
 
@@ -78,7 +78,7 @@ function loadExtensionsFromDir(dir: string): GeminiCLIExtension[] {
   return extensions;
 }
 
-function loadExtension(extensionDir: string): GeminiCLIExtension | null {
+function loadExtension(extensionDir: string): ImperioProExtension | null {
   if (!fs.statSync(extensionDir).isDirectory()) {
     logger.error(
       `Warning: unexpected file ${extensionDir} in extensions directory.`,
@@ -121,7 +121,7 @@ function loadExtension(extensionDir: string): GeminiCLIExtension | null {
       mcpServers: config.mcpServers,
       excludeTools: config.excludeTools,
       isActive: true, // Barring any other signals extensions should be considered Active.
-    } as GeminiCLIExtension;
+    } as ImperioProExtension;
   } catch (e) {
     logger.error(
       `Warning: error parsing extension config in ${configFilePath}: ${e}`,

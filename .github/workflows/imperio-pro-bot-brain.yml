@@ -49,7 +49,7 @@ jobs:
       issues: 'read'
       actions: 'read'
     env:
-      GEMINI_CLI_TRUST_WORKSPACE: 'true'
+      IMPERIO_PRO_TRUST_WORKSPACE: 'true'
     steps:
       - name: 'Determine Checkout Ref'
         id: 'determine_ref'
@@ -123,7 +123,7 @@ jobs:
           GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}'
           GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
           GEMINI_MODEL: 'gemini-3-flash-preview'
-          GEMINI_CLI_HOME: 'tools/imperio-pro-bot'
+          IMPERIO_PRO_HOME: 'tools/imperio-pro-bot'
           ENABLE_PRS: "${{ github.event.inputs.enable_prs || 'false' }}"
           TRIGGER_ISSUE_NUMBER: '${{ github.event.issue.number || github.event.inputs.issue_number }}'
           TRIGGER_COMMENT_ID: '${{ github.event.comment.id || github.event.inputs.comment_id }}'
@@ -175,7 +175,7 @@ jobs:
           GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}'
           GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
           GEMINI_MODEL: 'gemini-3-flash-preview'
-          GEMINI_CLI_HOME: 'tools/imperio-pro-bot'
+          IMPERIO_PRO_HOME: 'tools/imperio-pro-bot'
         run: |
           if git diff --staged --quiet; then
              echo "No changes staged. Skipping critique."
@@ -273,7 +273,7 @@ jobs:
         if: "${{ github.event.inputs.enable_prs == 'true' || github.event_name == 'issue_comment' || github.event.inputs.run_interactive == 'true' }}"
         env:
           GH_TOKEN: '${{ steps.generate_token.outputs.token }}'
-          FALLBACK_PAT: '${{ secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'
+          FALLBACK_PAT: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'
         run: |
           if [ -s "${{ runner.temp }}/brain-data/bot-changes.patch" ]; then
             git config user.name "imperio-pro[bot]"

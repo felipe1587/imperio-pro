@@ -4,7 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { debugLogger, type Config } from '@imperio-pro/imperio-pro-core';
+import {
+  debugLogger,
+  getImperioProEnv,
+  type Config,
+} from '@imperio-pro/imperio-pro-core';
 import WebSocket from 'ws';
 import {
   initActivityLogger,
@@ -119,7 +123,7 @@ async function handlePromotion(config: Config) {
  * Transport is only attached when the user presses F12.
  */
 export function setupInitialActivityLogger(config: Config) {
-  const target = process.env['GEMINI_CLI_ACTIVITY_LOG_TARGET'];
+  const target = getImperioProEnv('IMPERIO_PRO_ACTIVITY_LOG_TARGET');
 
   if (target) {
     if (!config.storage) return;

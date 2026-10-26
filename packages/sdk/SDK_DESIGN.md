@@ -234,9 +234,9 @@ instead of the SDK's natural API.
 
 ```ts
 import { ImperioProAgent } from "@imperio-pro/imperio-pro-sdk";
-import { GeminiCliAcpServer } from "@imperio-pro/imperio-pro-sdk/acp";
+import { ImperioProAcpServer } from "@imperio-pro/imperio-pro-sdk/acp";
 
-const server = new GeminiCliAcpServer(new ImperioProAgent({...}));
+const server = new ImperioProAcpServer(new ImperioProAgent({...}));
 server.start(); // calling start runs a stdio ACP server
 
 const client = server.connect({

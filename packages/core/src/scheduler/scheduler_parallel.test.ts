@@ -85,7 +85,7 @@ import {
   EDIT_TOOL_NAME,
   EDIT_TOOL_NAMES,
 } from '../tools/tool-names.js';
-import { GeminiCliOperation } from '../telemetry/constants.js';
+import { ImperioProOperation } from '../telemetry/constants.js';
 import type { EditorType } from '../utils/editor.js';
 
 describe('Scheduler Parallel Execution', () => {
@@ -402,7 +402,7 @@ describe('Scheduler Parallel Execution', () => {
 
     expect(runInDevTraceSpan).toHaveBeenCalledWith(
       expect.objectContaining({
-        operation: GeminiCliOperation.ScheduleToolCalls,
+        operation: ImperioProOperation.ScheduleToolCalls,
       }),
       expect.any(Function),
     );

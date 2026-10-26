@@ -13,7 +13,7 @@ import {
   AuthType,
   Config,
   ApprovalMode,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   DEFAULT_GEMINI_EMBEDDING_MODEL,
   startupProfiler,
   PREVIEW_GEMINI_MODEL,
@@ -263,7 +263,8 @@ export async function loadConfig(
   >;
   Object.assign(envVars, workspaceEnv);
 
-  const getEnvLocal = (key: string) => envVars[key];
+  const getEnvLocal = (key: string) =>
+    envVars[key];
 
   const folderTrust =
     settings.security?.folderTrust?.enabled === true ||
@@ -283,7 +284,7 @@ export async function loadConfig(
   }
 
   const approvalMode =
-    getEnvLocal('GEMINI_YOLO_MODE') === 'true'
+    getEnvLocal('IMPERIO_PRO_YOLO_MODE') === 'true'
       ? ApprovalMode.YOLO
       : ApprovalMode.DEFAULT;
 
@@ -456,7 +457,8 @@ export function setIsTrusted(
   if (agentSettings?.isTrusted !== undefined) {
     return agentSettings.isTrusted;
   }
-  const cliTrustEnv = getEnv('GEMINI_CLI_TRUST_WORKSPACE');
+  const cliTrustEnv =
+    getEnv('IMPERIO_PRO_TRUST_WORKSPACE');
   if (cliTrustEnv !== undefined && cliTrustEnv !== '') {
     return cliTrustEnv === 'true';
   }
@@ -578,7 +580,7 @@ export async function loadEnvironment(
   if (isTrusted) {
     envFilePath = await findEnvFile(workspacePath);
   } else {
-    const homeGeminiEnvPath = path.join(homedir(), GEMINI_DIR, '.env');
+    const homeGeminiEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
     try {
       await fs.promises.access(homeGeminiEnvPath);
       envFilePath = homeGeminiEnvPath;
@@ -617,8 +619,8 @@ export async function loadEnvironment(
 async function findEnvFile(startDir: string): Promise<string | null> {
   let currentDir = path.resolve(startDir);
   while (true) {
-    // prefer gemini-specific .env under GEMINI_DIR
-    const geminiEnvPath = path.join(currentDir, GEMINI_DIR, '.env');
+    // prefer gemini-specific .env under IMPERIO_PRO_DIR
+    const geminiEnvPath = path.join(currentDir, IMPERIO_PRO_DIR, '.env');
     try {
       await fs.promises.access(geminiEnvPath);
       return geminiEnvPath;
@@ -639,7 +641,7 @@ async function findEnvFile(startDir: string): Promise<string | null> {
     currentDir = parentDir;
   }
   // check .env under home as fallback, again preferring gemini-specific .env
-  const homeGeminiEnvPath = path.join(homedir(), GEMINI_DIR, '.env');
+  const homeGeminiEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
   try {
     await fs.promises.access(homeGeminiEnvPath);
     return homeGeminiEnvPath;
@@ -660,7 +662,8 @@ async function refreshAuthentication(
   logPrefix: string,
   envVars: Record<string, string>,
 ): Promise<void> {
-  const getEnvLocal = (key: string) => envVars[key];
+  const getEnvLocal = (key: string) =>
+    envVars[key];
 
   if (getEnvLocal('USE_CCPA')) {
     logger.info(`[${logPrefix}] Using CCPA Auth:`);
@@ -677,13 +680,13 @@ async function refreshAuthentication(
       );
 
       const useComputeAdc =
-        getEnvLocal('GEMINI_CLI_USE_COMPUTE_ADC') === 'true';
+        getEnvLocal('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true';
       const isHeadless = isHeadlessMode();
 
       if (isHeadless || useComputeAdc) {
         const reason = isHeadless
           ? 'headless mode'
-          : 'GEMINI_CLI_USE_COMPUTE_ADC=true';
+          : 'IMPERIO_PRO_USE_COMPUTE_ADC=true';
         throw new FatalAuthenticationError(
           `COMPUTE_ADC failed: ${adcMessage}. (LOGIN_WITH_GOOGLE fallback skipped due to ${reason}. Run in an interactive terminal to use OAuth.)`,
         );

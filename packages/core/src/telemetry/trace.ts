@@ -24,7 +24,7 @@ import {
   GEN_AI_OUTPUT_MESSAGES,
   SERVICE_DESCRIPTION,
   SERVICE_NAME,
-  type GeminiCliOperation,
+  type ImperioProOperation,
 } from './constants.js';
 
 const TRACER_NAME = 'imperio-pro';
@@ -106,7 +106,7 @@ export interface SpanMetadata {
  * @example
  * ```typescript
  * await runInDevTraceSpan(
- *   { operation: GeminiCliOperation.LLMCall, sessionId: 'my-session' },
+ *   { operation: ImperioProOperation.LLMCall, sessionId: 'my-session' },
  *   async ({ metadata }) => {
  *     metadata.input = { foo: 'bar' };
  *     // ... do work ...
@@ -122,7 +122,7 @@ export interface SpanMetadata {
  */
 export async function runInDevTraceSpan<R>(
   opts: SpanOptions & {
-    operation: GeminiCliOperation;
+    operation: ImperioProOperation;
     logPrompts?: boolean;
     sessionId: string;
     tracesEnabled?: boolean;

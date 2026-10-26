@@ -82,9 +82,9 @@ describe.skipIf(skipFlaky)(
           cwd: rig.testDir!,
           env: {
             ...process.env,
-            GEMINI_CLI_HOME: rig.homeDir!,
-            GEMINI_CLI_INTEGRATION_TEST: 'true',
-            GEMINI_PTY_INFO: 'node-pty',
+            IMPERIO_PRO_HOME: rig.homeDir!,
+            IMPERIO_PRO_INTEGRATION_TEST: 'true',
+            IMPERIO_PRO_PTY_INFO: 'node-pty',
           },
         });
         return new InteractiveRun(ptyProcess);

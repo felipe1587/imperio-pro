@@ -53,12 +53,12 @@ describe('Trusted Folders', () => {
     trustedFoldersPath = path.join(tempDir, 'trustedFolders.json');
 
     // Set the environment variable to point to the temp file
-    vi.stubEnv('GEMINI_CLI_TRUSTED_FOLDERS_PATH', trustedFoldersPath);
+    vi.stubEnv('IMPERIO_PRO_TRUSTED_FOLDERS_PATH', trustedFoldersPath);
 
     // Reset the internal state
     resetTrustedFoldersForTesting();
     vi.clearAllMocks();
-    delete process.env['GEMINI_CLI_TRUST_WORKSPACE'];
+    delete process.env['IMPERIO_PRO_TRUST_WORKSPACE'];
   });
 
   afterEach(() => {
@@ -433,15 +433,15 @@ describe('Trusted Folders', () => {
       });
     });
 
-    it('should return true when GEMINI_CLI_TRUST_WORKSPACE is true', async () => {
-      process.env['GEMINI_CLI_TRUST_WORKSPACE'] = 'true';
+    it('should return true when IMPERIO_PRO_TRUST_WORKSPACE is true', async () => {
+      process.env['IMPERIO_PRO_TRUST_WORKSPACE'] = 'true';
       try {
         expect(isWorkspaceTrusted(mockSettings)).toEqual({
           isTrusted: true,
           source: 'env',
         });
       } finally {
-        delete process.env['GEMINI_CLI_TRUST_WORKSPACE'];
+        delete process.env['IMPERIO_PRO_TRUST_WORKSPACE'];
       }
     });
 

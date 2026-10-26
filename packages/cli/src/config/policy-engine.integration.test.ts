@@ -29,7 +29,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
 });
 
 describe('Policy Engine Integration Tests', () => {
-  beforeEach(() => vi.stubEnv('GEMINI_SYSTEM_MD', ''));
+  beforeEach(() => vi.stubEnv('IMPERIO_PRO_SYSTEM_MD', ''));
 
   afterEach(() => vi.unstubAllEnvs());
 

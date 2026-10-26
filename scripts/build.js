@@ -25,8 +25,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 
-// npm install if node_modules was removed (e.g. via npm run clean or scripts/clean.js)
+// Interactive/local builds may restore dependencies, but the local CI profile must never install.
 if (!existsSync(join(root, 'node_modules'))) {
+  if (process.env.CI === 'true') {
+    throw new Error(
+      'node_modules is missing; refusing to install dependencies during CI validation. Prepare the checkout before running Imperio Pro CI.',
+    );
+  }
   execSync('npm install', { stdio: 'inherit', cwd: root });
 }
 

@@ -27,7 +27,7 @@ const BUNDLE_PATH = join(__dirname, '..', '..', '..', 'bundle/imperio.js');
 // Get timeout based on environment
 export function getDefaultTimeout() {
   if (env['CI']) return 60000; // 1 minute in CI
-  if (env['GEMINI_SANDBOX']) return 30000; // 30s in containers
+  if (env['IMPERIO_PRO_SANDBOX']) return 30000; // 30s in containers
   return 15000; // 15s locally
 }
 
@@ -474,7 +474,7 @@ export class TestRig {
             }
           : {}),
         sandbox:
-          env['GEMINI_SANDBOX'] !== 'false' ? env['GEMINI_SANDBOX'] : false,
+          env['IMPERIO_PRO_SANDBOX'] !== 'false' ? env['IMPERIO_PRO_SANDBOX'] : false,
         // Don't show the IDE connection dialog when running from VsCode
         ide: { enabled: false, hasSeenNudge: true },
       },
@@ -663,20 +663,22 @@ export class TestRig {
   ): Record<string, string | undefined> {
     const cleanEnv: Record<string, string | undefined> = { ...process.env };
 
-    // Clear all GEMINI_ environment variables that might interfere with tests
-    // except for those we explicitly want to keep or set.
+    // Clear product-specific environment variables that might interfere with tests.
+    // Keep explicit provider variables and the canonical test controls.
     for (const key of Object.keys(cleanEnv)) {
       if (
-        (key.startsWith('GEMINI_') || key.startsWith('GOOGLE_GEMINI_')) &&
+        (key.startsWith('IMPERIO_PRO_') ||
+          key.startsWith('GEMINI_') ||
+          key.startsWith('GOOGLE_GEMINI_')) &&
         key !== 'GEMINI_API_KEY' &&
         key !== 'GOOGLE_API_KEY' &&
         key !== 'GEMINI_MODEL' &&
         key !== 'GEMINI_DEBUG' &&
-        key !== 'GEMINI_CLI_TEST_VAR' &&
-        key !== 'GEMINI_CLI_INTEGRATION_TEST' &&
+        key !== 'IMPERIO_PRO_TEST_VAR' &&
+        key !== 'IMPERIO_PRO_INTEGRATION_TEST' &&
         key !== 'GOOGLE_GEMINI_BASE_URL' &&
-        key !== 'GEMINI_FORCE_FILE_STORAGE' &&
-        !key.startsWith('GEMINI_CLI_ACTIVITY_LOG')
+        key !== 'IMPERIO_PRO_FORCE_FILE_STORAGE' &&
+        !key.startsWith('IMPERIO_PRO_ACTIVITY_LOG')
       ) {
         delete cleanEnv[key];
       }
@@ -684,9 +686,9 @@ export class TestRig {
 
     return {
       ...cleanEnv,
-      GEMINI_CLI_HOME: this.homeDir!,
-      GEMINI_PTY_INFO: 'child_process',
-      GEMINI_FORCE_FILE_STORAGE: 'true',
+      IMPERIO_PRO_HOME: this.homeDir!,
+      IMPERIO_PRO_PTY_INFO: 'child_process',
+      IMPERIO_PRO_FORCE_FILE_STORAGE: 'true',
       ...extraEnv,
     };
   }
@@ -809,7 +811,7 @@ export class TestRig {
   }
 
   private _filterPodmanTelemetry(stdout: string): string {
-    if (env['GEMINI_SANDBOX'] !== 'podman') {
+    if (env['IMPERIO_PRO_SANDBOX'] !== 'podman') {
       return stdout;
     }
 
@@ -1361,7 +1363,7 @@ export class TestRig {
   readToolLogs() {
     // For Podman, first check if telemetry file exists and has content
     // If not, fall back to parsing from stdout
-    if (env['GEMINI_SANDBOX'] === 'podman') {
+    if (env['IMPERIO_PRO_SANDBOX'] === 'podman') {
       // Try reading from file first
       const logFilePath = join(this.homeDir!, 'telemetry.log');
 

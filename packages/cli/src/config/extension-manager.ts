@@ -47,7 +47,7 @@ import {
   type ExtensionEvents,
   type MCPServerConfig,
   type ExtensionInstallMetadata,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
   type HookDefinition,
   type HookEventName,
   type ResolvedExtensionSetting,
@@ -113,8 +113,8 @@ export class ExtensionManager extends ExtensionLoader {
     | undefined;
   private telemetryConfig: Config;
   private workspaceDir: string;
-  private loadedExtensions: GeminiCLIExtension[] | undefined;
-  private loadingPromise: Promise<GeminiCLIExtension[]> | null = null;
+  private loadedExtensions: ImperioProExtension[] | undefined;
+  private loadingPromise: Promise<ImperioProExtension[]> | null = null;
 
   constructor(options: ExtensionManagerParams) {
     super(options.eventEmitter);
@@ -169,7 +169,7 @@ export class ExtensionManager extends ExtensionLoader {
     this.requestSetting = requestSetting;
   }
 
-  getExtensions(): GeminiCLIExtension[] {
+  getExtensions(): ImperioProExtension[] {
     if (!this.loadedExtensions) {
       throw new Error(
         'Extensions not yet loaded, must call `loadExtensions` first',
@@ -182,7 +182,7 @@ export class ExtensionManager extends ExtensionLoader {
     installMetadata: ExtensionInstallMetadata,
     previousExtensionConfig?: ExtensionConfig,
     requestConsentOverride?: (consent: string) => Promise<boolean>,
-  ): Promise<GeminiCLIExtension> {
+  ): Promise<ImperioProExtension> {
     if ((this.settings.security?.allowedExtensions?.length ?? 0) > 0) {
       const extensionAllowed = this.settings.security?.allowedExtensions.some(
         (pattern) => {
@@ -215,7 +215,7 @@ export class ExtensionManager extends ExtensionLoader {
     const isUpdate = !!previousExtensionConfig;
     let newExtensionConfig: ExtensionConfig | null = null;
     let localSourcePath: string | undefined;
-    let extension: GeminiCLIExtension | null;
+    let extension: ImperioProExtension | null;
     try {
       if (!isWorkspaceTrusted(this.settings).isTrusted) {
         if (
@@ -592,14 +592,14 @@ Would you like to attempt to install via "git clone" instead?`,
     );
   }
 
-  protected override async startExtension(extension: GeminiCLIExtension) {
+  protected override async startExtension(extension: ImperioProExtension) {
     await super.startExtension(extension);
     if (extension.themes && !themeManager.hasExtensionThemes(extension.name)) {
       themeManager.registerExtensionThemes(extension.name, extension.themes);
     }
   }
 
-  protected override async stopExtension(extension: GeminiCLIExtension) {
+  protected override async stopExtension(extension: ImperioProExtension) {
     await super.stopExtension(extension);
     if (extension.themes) {
       themeManager.unregisterExtensionThemes(extension.name, extension.themes);
@@ -609,7 +609,7 @@ Would you like to attempt to install via "git clone" instead?`,
   /**
    * Loads all installed extensions, should only be called once.
    */
-  async loadExtensions(): Promise<GeminiCLIExtension[]> {
+  async loadExtensions(): Promise<ImperioProExtension[]> {
     if (this.loadedExtensions) {
       throw new Error('Extensions already loaded, only load extensions once.');
     }
@@ -639,7 +639,7 @@ Would you like to attempt to install via "git clone" instead?`,
 
         const builtExtensionsOrNull = await Promise.all(extensionPromises);
         const builtExtensions = builtExtensionsOrNull.filter(
-          (ext): ext is GeminiCLIExtension => ext !== null,
+          (ext): ext is ImperioProExtension => ext !== null,
         );
 
         const seenNames = new Set<string>();
@@ -681,7 +681,7 @@ Would you like to attempt to install via "git clone" instead?`,
    */
   async loadExtension(
     extensionDir: string,
-  ): Promise<GeminiCLIExtension | null> {
+  ): Promise<ImperioProExtension | null> {
     if (this.loadingPromise) {
       await this.loadingPromise;
     }
@@ -711,7 +711,7 @@ Would you like to attempt to install via "git clone" instead?`,
    */
   private async _buildExtension(
     extensionDir: string,
-  ): Promise<GeminiCLIExtension | null> {
+  ): Promise<ImperioProExtension | null> {
     try {
       const stats = await fs.promises.stat(extensionDir);
       if (!stats.isDirectory()) {
@@ -1012,7 +1012,7 @@ Would you like to attempt to install via "git clone" instead?`,
   }
 
   override async restartExtension(
-    extension: GeminiCLIExtension,
+    extension: ImperioProExtension,
   ): Promise<void> {
     const extensionDir = extension.path;
     await this.unloadExtension(extension);
@@ -1024,7 +1024,7 @@ Would you like to attempt to install via "git clone" instead?`,
    * appropriate.
    */
   private unloadExtension(
-    extension: GeminiCLIExtension,
+    extension: ImperioProExtension,
   ): Promise<void> | undefined {
     this.loadedExtensions = this.getExtensions().filter(
       (entry) => extension !== entry,
@@ -1119,7 +1119,7 @@ Would you like to attempt to install via "git clone" instead?`,
     }
   }
 
-  toOutputString(extension: GeminiCLIExtension): string {
+  toOutputString(extension: ImperioProExtension): string {
     const userEnabled = this.extensionEnablementManager.isEnabled(
       extension.name,
       homedir(),

@@ -56,12 +56,10 @@ const PTY_ORPHAN_FD_SEARCH_RANGE = 8;
  * by downstream executables and scripts to identify that they were executed
  * from within Imperio Pro.
  */
-export const GEMINI_CLI_IDENTIFICATION_ENV_VAR = 'GEMINI_CLI';
+export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR = 'IMPERIO_PRO';
 
-/**
- * The value of {@link GEMINI_CLI_IDENTIFICATION_ENV_VAR}
- */
-export const GEMINI_CLI_IDENTIFICATION_ENV_VAR_VALUE = '1';
+/** Value assigned to the canonical Imperio Pro shell marker. */
+export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE = '1';
 
 // We want to allow shell outputs that are close to the context window in size.
 // 50,000 lines is roughly equivalent to a large context window while preventing
@@ -581,8 +579,8 @@ export class ShellExecutionService {
 
     const baseEnv: Record<string, string | undefined> = {
       ...sanitizedEnv,
-      [GEMINI_CLI_IDENTIFICATION_ENV_VAR]:
-        GEMINI_CLI_IDENTIFICATION_ENV_VAR_VALUE,
+      [IMPERIO_PRO_IDENTIFICATION_ENV_VAR]:
+        IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
       TERM: 'xterm-256color',
       PAGER: shellExecutionConfig.pager ?? 'cat',
       GIT_PAGER: shellExecutionConfig.pager ?? 'cat',
@@ -860,7 +858,7 @@ export class ShellExecutionService {
         let combinedOutput = state.output;
         state.output = ''; // Dereference buffer immediately to avoid heap retention
         if (state.truncated) {
-          const truncationMessage = `\n[GEMINI_CLI_WARNING: Output truncated. The buffer is limited to ${
+          const truncationMessage = `\n[IMPERIO_PRO_WARNING: Output truncated. The buffer is limited to ${
             MAX_CHILD_PROCESS_BUFFER_SIZE / (1024 * 1024)
           }MB.]`;
           combinedOutput += truncationMessage;
@@ -1759,7 +1757,7 @@ export class ShellExecutionService {
         onOutputEvent({
           type: 'data',
           chunk:
-            '[GEMINI_CLI_WARNING] PTY execution failed, falling back to child_process. This may be due to terminal exhaustion or sandbox restrictions.\n',
+            '[IMPERIO_PRO_WARNING] PTY execution failed, falling back to child_process. This may be due to terminal exhaustion or sandbox restrictions.\n',
         });
         throw e;
       } else {

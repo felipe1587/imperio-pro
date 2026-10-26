@@ -196,13 +196,13 @@ describe('telemetry/config helpers', () => {
         useCollector: false,
       };
       const env = {
-        GEMINI_TELEMETRY_ENABLED: '1',
-        GEMINI_TELEMETRY_TARGET: 'gcp',
-        GEMINI_TELEMETRY_OTLP_ENDPOINT: 'http://env:4317',
-        GEMINI_TELEMETRY_OTLP_PROTOCOL: 'http',
-        GEMINI_TELEMETRY_LOG_PROMPTS: 'true',
-        GEMINI_TELEMETRY_OUTFILE: 'env.log',
-        GEMINI_TELEMETRY_USE_COLLECTOR: 'true',
+        IMPERIO_PRO_TELEMETRY_ENABLED: '1',
+        IMPERIO_PRO_TELEMETRY_TARGET: 'gcp',
+        IMPERIO_PRO_TELEMETRY_OTLP_ENDPOINT: 'http://env:4317',
+        IMPERIO_PRO_TELEMETRY_OTLP_PROTOCOL: 'http',
+        IMPERIO_PRO_TELEMETRY_LOG_PROMPTS: 'true',
+        IMPERIO_PRO_TELEMETRY_OUTFILE: 'env.log',
+        IMPERIO_PRO_TELEMETRY_USE_COLLECTOR: 'true',
       } as Record<string, string>;
       const argv = {
         telemetry: false,
@@ -251,7 +251,7 @@ describe('telemetry/config helpers', () => {
 
     it('resolves useCliAuth from env', async () => {
       const env = {
-        GEMINI_TELEMETRY_USE_CLI_AUTH: 'true',
+        IMPERIO_PRO_TELEMETRY_USE_CLI_AUTH: 'true',
       };
       const resolved = await resolveTelemetrySettings({ env });
       expect(resolved.useCliAuth).toBe(true);
@@ -262,7 +262,7 @@ describe('telemetry/config helpers', () => {
         useCliAuth: false,
       };
       const env = {
-        GEMINI_TELEMETRY_USE_CLI_AUTH: 'true',
+        IMPERIO_PRO_TELEMETRY_USE_CLI_AUTH: 'true',
       };
       const resolved = await resolveTelemetrySettings({ env, settings });
       expect(resolved.useCliAuth).toBe(true);
@@ -278,7 +278,7 @@ describe('telemetry/config helpers', () => {
     });
 
     it('throws on unknown protocol values', async () => {
-      const env = { GEMINI_TELEMETRY_OTLP_PROTOCOL: 'unknown' } as Record<
+      const env = { IMPERIO_PRO_TELEMETRY_OTLP_PROTOCOL: 'unknown' } as Record<
         string,
         string
       >;
@@ -288,7 +288,7 @@ describe('telemetry/config helpers', () => {
     });
 
     it('throws on unknown target values', async () => {
-      const env = { GEMINI_TELEMETRY_TARGET: 'unknown' } as Record<
+      const env = { IMPERIO_PRO_TELEMETRY_TARGET: 'unknown' } as Record<
         string,
         string
       >;
@@ -307,7 +307,7 @@ describe('telemetry/config helpers', () => {
       });
     });
 
-    it('resolves otlpHeaders from GEMINI_TELEMETRY_OTLP_HEADERS and OTEL_EXPORTER_OTLP_HEADERS', async () => {
+    it('resolves otlpHeaders from IMPERIO_PRO_TELEMETRY_OTLP_HEADERS and OTEL_EXPORTER_OTLP_HEADERS', async () => {
       const resolvedOtel = await resolveTelemetrySettings({
         env: { OTEL_EXPORTER_OTLP_HEADERS: 'x-otel=1,Authorization=Bearer a' },
       });
@@ -319,7 +319,7 @@ describe('telemetry/config helpers', () => {
       const resolvedGemini = await resolveTelemetrySettings({
         env: {
           OTEL_EXPORTER_OTLP_HEADERS: 'x-otel=1,Authorization=Bearer a',
-          GEMINI_TELEMETRY_OTLP_HEADERS: '{"Authorization":"Bearer b"}',
+          IMPERIO_PRO_TELEMETRY_OTLP_HEADERS: '{"Authorization":"Bearer b"}',
         },
       });
       expect(resolvedGemini.otlpHeaders).toEqual({
@@ -336,7 +336,7 @@ describe('telemetry/config helpers', () => {
         },
       };
       const env = {
-        GEMINI_TELEMETRY_OTLP_HEADERS:
+        IMPERIO_PRO_TELEMETRY_OTLP_HEADERS:
           'authorization=Bearer env,X-Env=from-env',
       };
       const argv = {
@@ -355,11 +355,11 @@ describe('telemetry/config helpers', () => {
       await expect(
         resolveTelemetrySettings({
           env: {
-            GEMINI_TELEMETRY_OTLP_HEADERS: '{"Authorization":"secret-token-1"',
+            IMPERIO_PRO_TELEMETRY_OTLP_HEADERS: '{"Authorization":"secret-token-1"',
           },
         }),
       ).rejects.toThrow(
-        'Invalid telemetry OTLP headers in GEMINI_TELEMETRY_OTLP_HEADERS. Expected JSON object or key=value pairs',
+        'Invalid telemetry OTLP headers in IMPERIO_PRO_TELEMETRY_OTLP_HEADERS. Expected JSON object or key=value pairs',
       );
 
       await expect(

@@ -5,6 +5,7 @@
  */
 
 import { detectIdeFromEnv } from '../ide/detect-ide.js';
+import { getImperioProEnv } from './paths.js';
 
 /** Default surface value when no IDE/environment is detected. */
 export const SURFACE_NOT_SET = 'terminal';
@@ -13,8 +14,8 @@ export const SURFACE_NOT_SET = 'terminal';
  * Determines the surface/distribution channel the CLI is running in.
  *
  * Priority:
- * 1. `GEMINI_CLI_SURFACE` env var (first-class override for enterprise customers)
- * 2. `SURFACE` env var (legacy override, kept for backward compatibility)
+ * 1. `IMPERIO_PRO_SURFACE` (product-specific override)
+ * 2. `SURFACE` (general-purpose override)
  * 3. Auto-detection via environment variables (Cloud Shell, GitHub Actions, IDE, etc.)
  *
  * @returns A human-readable surface identifier (e.g., "vscode", "cursor", "terminal").
@@ -22,7 +23,8 @@ export const SURFACE_NOT_SET = 'terminal';
 export function determineSurface(): string {
   // Priority 1 & 2: Explicit overrides from environment variables.
   const customSurface =
-    process.env['GEMINI_CLI_SURFACE'] || process.env['SURFACE'];
+    getImperioProEnv('IMPERIO_PRO_SURFACE') ||
+    process.env['SURFACE'];
   if (customSurface) {
     return customSurface;
   }

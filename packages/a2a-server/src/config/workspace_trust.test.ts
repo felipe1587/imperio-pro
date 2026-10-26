@@ -40,7 +40,7 @@ describe('Workspace Trust Evaluation', () => {
   });
 
   it('resolves untrusted environment signals in checkPathTrust', () => {
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'false');
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'false');
 
     const result = checkPathTrust({
       path: tempWorkspaceDir,
@@ -49,7 +49,7 @@ describe('Workspace Trust Evaluation', () => {
 
     expect(result).toEqual({ isTrusted: false, source: 'env' });
 
-    vi.stubEnv('GEMINI_RESTRICTED_MODE', 'true');
+    vi.stubEnv('IMPERIO_PRO_RESTRICTED_MODE', 'true');
 
     const restrictedResult = checkPathTrust({
       path: tempWorkspaceDir,
@@ -60,7 +60,7 @@ describe('Workspace Trust Evaluation', () => {
   });
 
   it('evaluates to false in Config.isTrustedFolder when untrusted signals are present or undefined', () => {
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'false');
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'false');
 
     const untrustedConfig = new Config({
       sessionId: 'test-session',
@@ -77,7 +77,7 @@ describe('Workspace Trust Evaluation', () => {
     expect(untrustedConfig.isTrustedFolder()).toBe(false);
 
     vi.unstubAllEnvs();
-    vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', '');
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', '');
 
     const fallbackConfig = new Config({
       sessionId: 'test-session',

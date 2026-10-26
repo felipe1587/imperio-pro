@@ -9,6 +9,7 @@ import * as fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  getImperioProEnv,
   escapePath,
   unescapePath,
   isSubpath,
@@ -24,6 +25,22 @@ import {
   hasBlockedPathSegment,
   stripExtendedLengthPrefix,
 } from './paths.js';
+
+describe('getImperioProEnv', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('reads the canonical Imperio Pro variable', () => {
+    vi.stubEnv('IMPERIO_PRO_TEST_SETTING', 'imperio-value');
+
+    expect(getImperioProEnv('IMPERIO_PRO_TEST_SETTING')).toBe('imperio-value');
+  });
+
+  it('returns undefined when the canonical Imperio Pro variable is absent', () => {
+    delete process.env['IMPERIO_PRO_TEST_SETTING'];
+
+    expect(getImperioProEnv('IMPERIO_PRO_TEST_SETTING')).toBeUndefined();
+  });
+});
 
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof fs>();

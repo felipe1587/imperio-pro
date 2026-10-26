@@ -12,7 +12,8 @@ import process from 'node:process';
 import {
   CoreEvent,
   FatalConfigError,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
+  getImperioProEnv,
   getErrorMessage,
   getFsErrorMessage,
   Storage,
@@ -104,21 +105,33 @@ export function sanitizeEnvVar(value: string): string {
 }
 
 export function getSystemSettingsPath(): string {
-  if (process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH']) {
-    return process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+  const systemSettingsPath = getImperioProEnv('IMPERIO_PRO_SYSTEM_SETTINGS_PATH');
+  if (systemSettingsPath) {
+    return systemSettingsPath;
   }
   if (platform() === 'darwin') {
-    return '/Library/Application Support/GeminiCli/settings.json';
+    const imperioProSettingsPath = path.join(
+      '/Library/Application Support/ImperioPro',
+      'settings.json',
+    );
+    const legacySettingsPath = path.join(
+      '/Library/Application Support/GeminiCli',
+      'settings.json',
+    );
+    return !fs.existsSync(imperioProSettingsPath) &&
+      fs.existsSync(legacySettingsPath)
+      ? legacySettingsPath
+      : imperioProSettingsPath;
   } else if (platform() === 'win32') {
     return 'C:\\ProgramData\\imperio-pro\\settings.json';
-  } else {
-    return '/etc/imperio-pro/settings.json';
   }
+  return '/etc/imperio-pro/settings.json';
 }
 
 export function getSystemDefaultsPath(): string {
-  if (process.env['GEMINI_CLI_SYSTEM_DEFAULTS_PATH']) {
-    return process.env['GEMINI_CLI_SYSTEM_DEFAULTS_PATH'];
+  const systemDefaultsPath = getImperioProEnv('IMPERIO_PRO_SYSTEM_DEFAULTS_PATH');
+  if (systemDefaultsPath) {
+    return systemDefaultsPath;
   }
   return path.join(
     path.dirname(getSystemSettingsPath()),
@@ -321,7 +334,7 @@ export interface LoadedSettingsSnapshot {
 }
 
 export const UNTRUSTED_WORKSPACE_SETTINGS_ERROR =
-  'Cannot modify settings in an untrusted workspace. To enable this, verify the source of the repository and set GEMINI_CLI_TRUST_WORKSPACE=true or move your configuration to the global settings file.';
+  'Cannot modify settings in an untrusted workspace. To enable this, verify the source of the repository and set IMPERIO_PRO_TRUST_WORKSPACE=true or move your configuration to the global settings file.';
 
 export class LoadedSettings {
   constructor(
@@ -611,9 +624,9 @@ function findEnvFile(
 ): string | null {
   let currentDir = path.resolve(startDir);
   while (true) {
-    // prefer gemini-specific .env under GEMINI_DIR
+    // prefer gemini-specific .env under IMPERIO_PRO_DIR
     if (isTrusted) {
-      const geminiEnvPath = path.join(currentDir, GEMINI_DIR, '.env');
+      const geminiEnvPath = path.join(currentDir, IMPERIO_PRO_DIR, '.env');
       if (fs.existsSync(geminiEnvPath)) {
         return geminiEnvPath;
       }
@@ -628,7 +641,7 @@ function findEnvFile(
     if (parentDir === currentDir || !parentDir) {
       // check .env under home as fallback, again preferring gemini-specific .env
       if (isTrusted) {
-        const homeGeminiEnvPath = path.join(homedir(), GEMINI_DIR, '.env');
+        const homeGeminiEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
         if (fs.existsSync(homeGeminiEnvPath)) {
           return homeGeminiEnvPath;
         }
@@ -747,7 +760,7 @@ export function loadEnvironment(
 
       const excludedVars =
         settings?.advanced?.excludedEnvVars || DEFAULT_EXCLUDED_ENV_VARS;
-      const isProjectEnvFile = !envFilePath.includes(GEMINI_DIR);
+      const isProjectEnvFile = !envFilePath.includes(IMPERIO_PRO_DIR);
 
       for (const key in parsedEnv) {
         if (Object.hasOwn(parsedEnv, key)) {
@@ -1018,9 +1031,9 @@ function _doLoadSettings(workspaceDir: string): LoadedSettings {
   }
 
   // Support environment variable override from relaunch supervisor across exit code 199
-  const envAuthOverride = process.env['GEMINI_CLI_AUTH_OVERRIDE'];
+  const envAuthOverride = getImperioProEnv('IMPERIO_PRO_AUTH_OVERRIDE');
   if (envAuthOverride) {
-    delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
+    delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
   }
   const authOverride =
     envAuthOverride &&

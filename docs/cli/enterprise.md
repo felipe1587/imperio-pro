@@ -151,9 +151,8 @@ This results in the following merged configuration:
 - **Location**:
   - **Linux**: `/etc/imperio-pro/settings.json`
   - **Windows**: `C:\ProgramData\imperio-pro\settings.json`
-  - **macOS**: `/Library/Application Support/GeminiCli/settings.json`
-  - The path can be overridden using the `GEMINI_CLI_SYSTEM_SETTINGS_PATH`
-    environment variable.
+  - **macOS**: `/Library/Application Support/ImperioPro/settings.json` (the legacy `GeminiCli` directory remains supported)
+  - Override with `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`.
 - **Control**: This file should be managed by system administrators and
   protected with appropriate file permissions to prevent unauthorized
   modification by users.
@@ -163,7 +162,7 @@ configuration patterns described below.
 
 ### Enforcing system settings with a wrapper script
 
-While the `GEMINI_CLI_SYSTEM_SETTINGS_PATH` environment variable provides
+While the `IMPERIO_PRO_SYSTEM_SETTINGS_PATH` environment variable provides
 flexibility, a user could potentially override it to point to a different
 settings file, bypassing the centrally managed configuration. To mitigate this,
 enterprises can deploy a wrapper script or alias that ensures the environment
@@ -183,7 +182,7 @@ that appears earlier in the user's `PATH` than the actual Imperio Pro binary
 
 # Enforce the path to the corporate system settings file.
 # This ensures that the company's configuration is always applied.
-export GEMINI_CLI_SYSTEM_SETTINGS_PATH="/etc/imperio-pro/settings.json"
+export IMPERIO_PRO_SYSTEM_SETTINGS_PATH="/etc/imperio-pro/settings.json"
 
 # Find the original imperio executable.
 # This is a simple example; a more robust solution might be needed
@@ -199,7 +198,7 @@ fi
 exec "$REAL_IMPERIO_PATH" "$@"
 ```
 
-By deploying this script, the `GEMINI_CLI_SYSTEM_SETTINGS_PATH` is set within
+By deploying this script, the `IMPERIO_PRO_SYSTEM_SETTINGS_PATH` is set within
 the script's environment, and the `exec` command replaces the script process
 with the actual Imperio Pro process, which inherits the environment variable.
 This makes it significantly more difficult for a user to bypass the enforced
@@ -211,7 +210,7 @@ On Windows, administrators can achieve similar results by adding the environment
 variable to the system-wide or user-specific PowerShell profile:
 
 ```powershell
-Add-Content -Path $PROFILE -Value '$env:GEMINI_CLI_SYSTEM_SETTINGS_PATH="C:\ProgramData\imperio-pro\settings.json"'
+Add-Content -Path $PROFILE -Value '$env:IMPERIO_PRO_SYSTEM_SETTINGS_PATH="C:\ProgramData\imperio-pro\settings.json"'
 ```
 
 ## User isolation in shared environments
@@ -221,7 +220,7 @@ servers), you can isolate Imperio Pro state by overriding the user's home
 directory.
 
 By default, Imperio Pro stores configuration and history in `~/.gemini`. You can
-use the `GEMINI_CLI_HOME` environment variable to point to a unique directory
+use `IMPERIO_PRO_HOME` to point to a unique directory
 for a specific user or job. The CLI will create a `.gemini` folder inside the
 specified path.
 
@@ -229,7 +228,7 @@ specified path.
 
 ```bash
 # Isolate state for a specific job
-export GEMINI_CLI_HOME="/tmp/gemini-job-123"
+export IMPERIO_PRO_HOME="/tmp/imperio-pro-job-123"
 imperio
 ```
 
@@ -237,7 +236,7 @@ imperio
 
 ```powershell
 # Isolate state for a specific job
-$env:GEMINI_CLI_HOME="C:\temp\gemini-job-123"
+$env:IMPERIO_PRO_HOME="C:\temp\imperio-pro-job-123"
 imperio
 ```
 

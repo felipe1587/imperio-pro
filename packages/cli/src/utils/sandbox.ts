@@ -23,7 +23,8 @@ import {
   coreEvents,
   debugLogger,
   FatalSandboxError,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
+  getImperioProEnv,
   homedir,
   resolveToRealPath,
 } from '@imperio-pro/imperio-pro-core';
@@ -154,9 +155,9 @@ export async function start_sandbox(
         const fileName = `sandbox-macos-${safeProfile}.sb`;
         const userHome = homedir();
         const userProfileFile = userHome
-          ? path.join(userHome, GEMINI_DIR, fileName)
+          ? path.join(userHome, IMPERIO_PRO_DIR, fileName)
           : '';
-        const projectProfileFile = path.join(GEMINI_DIR, fileName);
+        const projectProfileFile = path.join(IMPERIO_PRO_DIR, fileName);
         profileFile =
           userProfileFile && fs.existsSync(userProfileFile)
             ? userProfileFile
@@ -221,7 +222,7 @@ export async function start_sandbox(
 
         const userHome = homedir();
         if (userHome) {
-          const seatbeltCacheDir = path.join(userHome, '.cache', GEMINI_DIR);
+          const seatbeltCacheDir = path.join(userHome, '.cache', IMPERIO_PRO_DIR);
           try {
             fs.mkdirSync(seatbeltCacheDir, { recursive: true });
           } catch {
@@ -327,8 +328,8 @@ export async function start_sandbox(
             ...finalArgv.map((arg) => quote([arg])),
           ].join(' '),
         );
-        // start and set up proxy if GEMINI_SANDBOX_PROXY_COMMAND is set
-        const proxyCommand = process.env['GEMINI_SANDBOX_PROXY_COMMAND'];
+        // start and set up proxy if IMPERIO_PRO_SANDBOX_PROXY_COMMAND is set
+        const proxyCommand = process.env['IMPERIO_PRO_SANDBOX_PROXY_COMMAND'];
         let proxyProcess: ChildProcess | undefined = undefined;
         let sandboxProcess: ChildProcess | undefined = undefined;
         const sandboxEnv = { ...process.env };
@@ -425,7 +426,7 @@ export async function start_sandbox(
     const gcPath = process.argv[1] ? fs.realpathSync(process.argv[1]) : '';
 
     const projectSandboxDockerfile = path.join(
-      GEMINI_DIR,
+      IMPERIO_PRO_DIR,
       'sandbox.Dockerfile',
     );
     const isCustomProjectSandbox = fs.existsSync(projectSandboxDockerfile);
@@ -452,7 +453,7 @@ export async function start_sandbox(
         // if project folder has sandbox.Dockerfile under project settings folder, use that
         let buildArgs = '';
         const projectSandboxDockerfile = path.join(
-          GEMINI_DIR,
+          IMPERIO_PRO_DIR,
           'sandbox.Dockerfile',
         );
         if (isCustomProjectSandbox) {
@@ -465,7 +466,7 @@ export async function start_sandbox(
             stdio: 'inherit',
             env: {
               ...process.env,
-              GEMINI_SANDBOX: command, // in case sandbox is enabled via flags (see config.ts under cli package)
+              IMPERIO_PRO_SANDBOX: command, // in case sandbox is enabled via flags (see config.ts under cli package)
             },
           },
         );
@@ -549,7 +550,7 @@ export async function start_sandbox(
     if (userHomeDirOnHost) {
       const userSettingsFileOnHost = path.join(
         userHomeDirOnHost,
-        GEMINI_DIR,
+        IMPERIO_PRO_DIR,
         'settings.json',
       );
 
@@ -578,7 +579,7 @@ export async function start_sandbox(
 
     // Mount isolated sanitized settings directory inside container
     const userSettingsDirInSandbox = getContainerPath(
-      `/home/node/${GEMINI_DIR}`,
+      `/home/node/${IMPERIO_PRO_DIR}`,
     );
 
     // Force HOME to /home/node inside the container so that the isolated settings are correctly resolved
@@ -671,8 +672,8 @@ export async function start_sandbox(
 
     // copy proxy environment variables, replacing localhost with SANDBOX_PROXY_NAME
     // copy as both upper-case and lower-case as is required by some utilities
-    // GEMINI_SANDBOX_PROXY_COMMAND implies HTTPS_PROXY unless HTTP_PROXY is set
-    const proxyCommand = process.env['GEMINI_SANDBOX_PROXY_COMMAND'];
+    // IMPERIO_PRO_SANDBOX_PROXY_COMMAND implies HTTPS_PROXY unless HTTP_PROXY is set
+    const proxyCommand = process.env['IMPERIO_PRO_SANDBOX_PROXY_COMMAND'];
 
     if (proxyCommand) {
       let proxy =
@@ -721,7 +722,7 @@ export async function start_sandbox(
     // CLI starts cannot race on the same sequential name.
     const imageName = parseImageName(image);
     const isIntegrationTest =
-      process.env['GEMINI_CLI_INTEGRATION_TEST'] === 'true';
+      getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST') === 'true';
     const containerNamePrefix = isIntegrationTest
       ? 'imperio-pro-integration-test'
       : imageName;
@@ -731,12 +732,10 @@ export async function start_sandbox(
     debugLogger.log(`ContainerName: ${containerName}`);
     args.push('--name', containerName, '--hostname', containerName);
 
-    // copy GEMINI_CLI_TEST_VAR for integration tests
-    if (process.env['GEMINI_CLI_TEST_VAR']) {
-      args.push(
-        '--env',
-        `GEMINI_CLI_TEST_VAR=${process.env['GEMINI_CLI_TEST_VAR']}`,
-      );
+    // Forward the canonical integration-test variable to the container.
+    const testVar = getImperioProEnv('IMPERIO_PRO_TEST_VAR');
+    if (testVar) {
+      args.push('--env', `IMPERIO_PRO_TEST_VAR=${testVar}`);
     }
 
     // copy GEMINI_API_KEY(s)
@@ -841,8 +840,7 @@ export async function start_sandbox(
       args.push('--env', `TERM_PROGRAM=${process.env['TERM_PROGRAM']}`);
     }
     const ideWorkspacePath =
-      process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'] ??
-      ideBridgeUpstream?.workspacePaths.join(path.delimiter);
+      getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH') ?? ideBridgeUpstream?.workspacePaths.join(path.delimiter);
     if (ideWorkspacePath) {
       args.push('--env', `IMPERIO_PRO_IDE_WORKSPACE_PATH=${ideWorkspacePath}`);
     }
@@ -872,7 +870,7 @@ export async function start_sandbox(
         ?.toLowerCase()
         .startsWith(workdir.toLowerCase())
     ) {
-      const sandboxVenvPath = path.resolve(GEMINI_DIR, 'sandbox.venv');
+      const sandboxVenvPath = path.resolve(IMPERIO_PRO_DIR, 'sandbox.venv');
       if (!fs.existsSync(sandboxVenvPath)) {
         fs.mkdirSync(sandboxVenvPath, { recursive: true });
       }
@@ -928,7 +926,9 @@ export async function start_sandbox(
     let userFlag = '';
     const finalEntrypoint = entrypoint(workdir, cliArgs);
 
-    if (process.env['GEMINI_CLI_INTEGRATION_TEST'] === 'true') {
+    if (
+      getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST') === 'true'
+    ) {
       args.push('--user', 'root');
       userFlag = '--user root';
     } else if (await shouldUseCurrentUserInSandbox()) {
@@ -987,7 +987,7 @@ export async function start_sandbox(
     // push container entrypoint (including args)
     args.push(...finalEntrypoint);
 
-    // start and set up proxy if GEMINI_SANDBOX_PROXY_COMMAND is set
+    // start and set up proxy if IMPERIO_PRO_SANDBOX_PROXY_COMMAND is set
     let proxyProcess: ChildProcess | undefined = undefined;
     let sandboxProcess: ChildProcess | undefined = undefined;
 
@@ -1285,8 +1285,7 @@ async function start_lxc_sandbox(
       TERM: process.env['TERM'],
       COLORTERM: process.env['COLORTERM'],
       IMPERIO_PRO_IDE_SERVER_PORT: process.env['IMPERIO_PRO_IDE_SERVER_PORT'],
-      IMPERIO_PRO_IDE_WORKSPACE_PATH:
-        process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'],
+      IMPERIO_PRO_IDE_WORKSPACE_PATH: getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH'),
       TERM_PROGRAM: process.env['TERM_PROGRAM'],
     };
     for (const [key, value] of Object.entries(envVarsToForward)) {

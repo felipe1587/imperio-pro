@@ -5,7 +5,7 @@
  */
 
 import type { EventEmitter } from 'node:events';
-import type { Config, GeminiCLIExtension } from '../config/config.js';
+import type { Config, ImperioProExtension } from '../config/config.js';
 
 export abstract class ExtensionLoader {
   // Assigned in `start`.
@@ -26,7 +26,7 @@ export abstract class ExtensionLoader {
   /**
    * All currently known extensions, both active and inactive.
    */
-  abstract getExtensions(): GeminiCLIExtension[];
+  abstract getExtensions(): ImperioProExtension[];
 
   /**
    * Fully initializes all active extensions.
@@ -61,7 +61,7 @@ export abstract class ExtensionLoader {
    * go through `maybeStartExtension` which will only start the extension if
    * extension reloading is enabled and the `config` object is initialized.
    */
-  protected async startExtension(extension: GeminiCLIExtension) {
+  protected async startExtension(extension: ImperioProExtension) {
     if (!this.config) {
       throw new Error('Cannot call `startExtension` prior to calling `start`.');
     }
@@ -137,7 +137,7 @@ export abstract class ExtensionLoader {
    * any excludeTools settings.
    */
   private async maybeRefreshGeminiTools(
-    extension: GeminiCLIExtension,
+    extension: ImperioProExtension,
   ): Promise<void> {
     if (extension.excludeTools && extension.excludeTools.length > 0) {
       const geminiClient = this.config?.geminiClient;
@@ -153,7 +153,7 @@ export abstract class ExtensionLoader {
    * program.
    */
   protected async maybeStartExtension(
-    extension: GeminiCLIExtension,
+    extension: ImperioProExtension,
   ): Promise<void> {
     if (this.config && this.config.getEnableExtensionReloading()) {
       await this.startExtension(extension);
@@ -169,7 +169,7 @@ export abstract class ExtensionLoader {
    * extension if extension reloading is enabled and the `config` object is
    * initialized.
    */
-  protected async stopExtension(extension: GeminiCLIExtension) {
+  protected async stopExtension(extension: ImperioProExtension) {
     if (!this.config) {
       throw new Error('Cannot call `stopExtension` prior to calling `start`.');
     }
@@ -231,14 +231,14 @@ export abstract class ExtensionLoader {
    * features from the rest of the system.
    */
   protected async maybeStopExtension(
-    extension: GeminiCLIExtension,
+    extension: ImperioProExtension,
   ): Promise<void> {
     if (this.config && this.config.getEnableExtensionReloading()) {
       await this.stopExtension(extension);
     }
   }
 
-  async restartExtension(extension: GeminiCLIExtension): Promise<void> {
+  async restartExtension(extension: ImperioProExtension): Promise<void> {
     await this.stopExtension(extension);
     await this.startExtension(extension);
   }
@@ -261,13 +261,13 @@ export interface ExtensionsStoppingEvent {
 
 export class SimpleExtensionLoader extends ExtensionLoader {
   constructor(
-    protected readonly extensions: GeminiCLIExtension[],
+    protected readonly extensions: ImperioProExtension[],
     eventEmitter?: EventEmitter<ExtensionEvents>,
   ) {
     super(eventEmitter);
   }
 
-  getExtensions(): GeminiCLIExtension[] {
+  getExtensions(): ImperioProExtension[] {
     return this.extensions;
   }
 
@@ -275,7 +275,7 @@ export class SimpleExtensionLoader extends ExtensionLoader {
   /// `maybeStartExtension`.
   ///
   /// This is intended for dynamic loading of extensions after calling `start`.
-  async loadExtension(extension: GeminiCLIExtension) {
+  async loadExtension(extension: ImperioProExtension) {
     this.extensions.push(extension);
     await this.maybeStartExtension(extension);
   }
@@ -284,7 +284,7 @@ export class SimpleExtensionLoader extends ExtensionLoader {
   // `maybeStopExtension` if it was found.
   ///
   /// This is intended for dynamic unloading of extensions after calling `start`.
-  async unloadExtension(extension: GeminiCLIExtension) {
+  async unloadExtension(extension: ImperioProExtension) {
     const index = this.extensions.indexOf(extension);
     if (index === -1) return;
     this.extensions.splice(index, 1);

@@ -9,6 +9,7 @@
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import v8 from 'node:v8';
+import { getImperioProEnv } from '@imperio-pro/imperio-pro-core';
 import {
   RELAUNCH_EXIT_CODE,
   getSpawnConfig,
@@ -24,9 +25,10 @@ async function getMemoryNodeArgs(): Promise<string[]> {
   try {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
-    // Respect GEMINI_CLI_HOME environment variable, falling back to os.homedir()
+    // Use the canonical Imperio Pro home override when configured.
     const baseDir =
-      process.env['GEMINI_CLI_HOME'] || join(os.homedir(), '.gemini');
+      getImperioProEnv('IMPERIO_PRO_HOME') ||
+      join(os.homedir(), '.gemini');
     const settingsPath = join(baseDir, 'settings.json');
     const rawSettings = readFileSync(settingsPath, 'utf8');
     const settings = JSON.parse(rawSettings);
@@ -54,7 +56,10 @@ async function getMemoryNodeArgs(): Promise<string[]> {
 }
 
 async function run() {
-  if (!process.env['GEMINI_CLI_NO_RELAUNCH'] && !process.env['SANDBOX']) {
+  if (
+    !getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH') &&
+    !process.env['SANDBOX']
+  ) {
     // --- Lightweight Parent Process / Daemon ---
     // We avoid importing heavy dependencies here to save ~1.5s of startup time.
 
@@ -72,9 +77,9 @@ async function run() {
         env: newEnv,
       });
 
-      // Clear one-time auth override from supervisor environment after passing to child
-      delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
-      delete newEnv['GEMINI_CLI_AUTH_OVERRIDE'];
+      // Clear the one-time auth override after passing it to the child.
+      delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
+      delete newEnv['IMPERIO_PRO_AUTH_OVERRIDE'];
 
       if (latestAdminSettings) {
         child.send({ type: 'admin-settings', settings: latestAdminSettings });
@@ -87,8 +92,8 @@ async function run() {
             latestAdminSettings = msg.settings;
           }
           if (msg.type === 'auth-selected-type' && msg.authType) {
-            process.env['GEMINI_CLI_AUTH_OVERRIDE'] = msg.authType;
-            newEnv['GEMINI_CLI_AUTH_OVERRIDE'] = msg.authType;
+            process.env['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
+            newEnv['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
           }
         },
       );

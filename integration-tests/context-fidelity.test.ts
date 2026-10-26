@@ -114,9 +114,9 @@ describe('Context Management Fidelity E2E', () => {
 
       const commonEnv = {
         GEMINI_API_KEY: 'mock-key',
-        GEMINI_CONTEXT_TRACE_DIR: traceDir,
-        GEMINI_CONTEXT_TRACE_ENABLED: 'true',
-        GEMINI_DEBUG_LOG_FILE: path.join(rig.testDir!, 'debug.log'),
+        IMPERIO_PRO_CONTEXT_TRACE_DIR: traceDir,
+        IMPERIO_PRO_CONTEXT_TRACE_ENABLED: 'true',
+        IMPERIO_PRO_DEBUG_LOG_FILE: path.join(rig.testDir!, 'debug.log'),
       };
 
       const runMocks: FakeResponse[] = [

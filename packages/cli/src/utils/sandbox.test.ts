@@ -806,7 +806,7 @@ describe('sandbox', () => {
         command: 'docker',
         image: 'imperio-pro-sandbox',
       });
-      process.env['GEMINI_CLI_INTEGRATION_TEST'] = 'true';
+      process.env['IMPERIO_PRO_INTEGRATION_TEST'] = 'true';
 
       interface MockProcessWithStdout extends EventEmitter {
         stdout: EventEmitter;
@@ -1617,7 +1617,7 @@ describe('sandbox', () => {
     });
 
     it('should register and unregister proxy exit handlers', async () => {
-      vi.stubEnv('GEMINI_SANDBOX_PROXY_COMMAND', 'some-proxy-cmd');
+      vi.stubEnv('IMPERIO_PRO_SANDBOX_PROXY_COMMAND', 'some-proxy-cmd');
       const config: SandboxConfig = createMockSandboxConfig({
         command: 'docker',
         image: 'imperio-pro-sandbox',

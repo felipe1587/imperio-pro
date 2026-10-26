@@ -9,7 +9,8 @@ import * as os from 'node:os';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import {
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
+  getImperioProEnv,
   homedir,
   GOOGLE_ACCOUNTS_FILENAME,
   isSubpath,
@@ -54,9 +55,9 @@ export class Storage {
   static getGlobalGeminiDir(): string {
     const homeDir = homedir();
     if (!homeDir) {
-      return path.join(os.tmpdir(), GEMINI_DIR);
+      return path.join(os.tmpdir(), IMPERIO_PRO_DIR);
     }
-    return path.join(homeDir, GEMINI_DIR);
+    return path.join(homeDir, IMPERIO_PRO_DIR);
   }
 
   static getGlobalAgentsDir(): string {
@@ -97,7 +98,7 @@ export class Storage {
     if (process.env['SANDBOX'] === 'sandbox-exec') {
       const homeDir = homedir();
       if (homeDir) {
-        return path.join(homeDir, '.cache', GEMINI_DIR);
+        return path.join(homeDir, '.cache', IMPERIO_PRO_DIR);
       }
     }
 
@@ -129,8 +130,9 @@ export class Storage {
   }
 
   static getTrustedFoldersPath(): string {
-    if (process.env['GEMINI_CLI_TRUSTED_FOLDERS_PATH']) {
-      return process.env['GEMINI_CLI_TRUSTED_FOLDERS_PATH'];
+    const trustedFoldersPath = getImperioProEnv('IMPERIO_PRO_TRUSTED_FOLDERS_PATH');
+    if (trustedFoldersPath) {
+      return trustedFoldersPath;
     }
     return path.join(Storage.getGlobalRuntimeDir(), TRUSTED_FOLDERS_FILENAME);
   }
@@ -173,7 +175,7 @@ export class Storage {
 
   private static getSystemConfigDir(): string {
     if (os.platform() === 'darwin') {
-      return '/Library/Application Support/GeminiCli';
+      return '/Library/Application Support/ImperioPro';
     } else if (os.platform() === 'win32') {
       return 'C:\\ProgramData\\imperio-pro';
     } else {
@@ -182,14 +184,42 @@ export class Storage {
   }
 
   static getSystemSettingsPath(): string {
-    if (process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH']) {
-      return process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+    const configuredSystemSettingsPath = getImperioProEnv('IMPERIO_PRO_SYSTEM_SETTINGS_PATH');
+    if (configuredSystemSettingsPath) {
+      return configuredSystemSettingsPath;
     }
-    return path.join(Storage.getSystemConfigDir(), 'settings.json');
+    const systemSettingsPath = path.join(
+      Storage.getSystemConfigDir(),
+      'settings.json',
+    );
+    if (os.platform() === 'darwin') {
+      const legacySettingsPath = path.join(
+        '/Library/Application Support/GeminiCli',
+        'settings.json',
+      );
+      // Prefer an existing settings file, even if the other directory exists.
+      if (
+        !fs.existsSync(systemSettingsPath) &&
+        fs.existsSync(legacySettingsPath)
+      ) {
+        return legacySettingsPath;
+      }
+    }
+    return systemSettingsPath;
   }
 
   static getSystemPoliciesDir(): string {
-    return path.join(Storage.getSystemConfigDir(), 'policies');
+    const policiesDir = path.join(Storage.getSystemConfigDir(), 'policies');
+    if (os.platform() === 'darwin') {
+      const legacyPoliciesDir = path.join(
+        '/Library/Application Support/GeminiCli',
+        'policies',
+      );
+      if (!fs.existsSync(policiesDir) && fs.existsSync(legacyPoliciesDir)) {
+        return legacyPoliciesDir;
+      }
+    }
+    return policiesDir;
   }
 
   static getGlobalTempDir(): string {
@@ -201,7 +231,7 @@ export class Storage {
   }
 
   getGeminiDir(): string {
-    return path.join(this.targetDir, GEMINI_DIR);
+    return path.join(this.targetDir, IMPERIO_PRO_DIR);
   }
 
   /**

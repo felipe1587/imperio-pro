@@ -37,7 +37,7 @@ import {
   CoreEvent,
   CoreToolCallStatus,
   buildUserSteeringHintPrompt,
-  GeminiCliOperation,
+  ImperioProOperation,
   getPlanModeExitMessage,
   isBackgroundExecutionData,
   ACTIVATE_SKILL_TOOL_NAME,
@@ -1844,8 +1844,8 @@ export const useGeminiStream = (
       runInDevTraceSpan(
         {
           operation: options?.isContinuation
-            ? GeminiCliOperation.SystemPrompt
-            : GeminiCliOperation.UserPrompt,
+            ? ImperioProOperation.SystemPrompt
+            : ImperioProOperation.UserPrompt,
           sessionId: config.getSessionId(),
         },
         async ({ metadata: spanMetadata }) => {

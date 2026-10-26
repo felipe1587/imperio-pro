@@ -58,7 +58,7 @@ export class GcpMetricExporter extends MetricExporter {
         // expected when the CLI shuts down quickly after a periodic export.
         const errorMessage = result.error.message || String(result.error);
         if (
-          process.env['GEMINI_STRICT_TELEMETRY_LIMITS'] === 'true' &&
+          process.env['IMPERIO_PRO_STRICT_TELEMETRY_LIMITS'] === 'true' &&
           errorMessage.includes(
             'written more frequently than the maximum sampling period',
           )
@@ -121,7 +121,7 @@ export class GcpLogExporter implements LogRecordExporter {
         };
 
         const isStrictTelemetry =
-          process.env['GEMINI_STRICT_TELEMETRY_LIMITS'] === 'true';
+          process.env['IMPERIO_PRO_STRICT_TELEMETRY_LIMITS'] === 'true';
 
         let finalPayload: unknown = rawPayload;
 

@@ -32,7 +32,7 @@ const TOLERANCE_PERCENT = 10;
 // Fake API key for tests using fake responses
 const TEST_ENV = {
   GEMINI_API_KEY: 'fake-memory-test-key',
-  GEMINI_MEMORY_MONITOR_INTERVAL: '100',
+  IMPERIO_PRO_MEMORY_MONITOR_INTERVAL: '100',
 };
 
 describe('Memory Usage Tests', () => {

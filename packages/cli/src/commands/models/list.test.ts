@@ -187,6 +187,40 @@ describe('models list command', () => {
       expect(output).toContain('8,192 output tokens');
     });
 
+    it('should explain when no models are available', async () => {
+      mockBuildAvailableModels.mockReturnValue({
+        availableModels: [],
+        currentModelId: 'auto',
+      });
+
+      await handleList({ outputFormat: 'text' });
+
+      const output = stripAnsi(
+        stdoutWriteSpy.mock.calls
+          .map((call) => call[0].toString())
+          .join(''),
+      );
+      expect(output).toContain('Available Gemini Models:');
+      expect(output).toContain(
+        'No models available. Check your model provider configuration.',
+      );
+      expect(output).not.toContain('Context limit:');
+    });
+
+    it('should return an empty array in JSON format when no models are available', async () => {
+      mockBuildAvailableModels.mockReturnValue({
+        availableModels: [],
+        currentModelId: 'auto',
+      });
+
+      await handleList({ outputFormat: 'json' });
+
+      const output = stdoutWriteSpy.mock.calls
+        .map((call) => call[0].toString())
+        .join('');
+      expect(JSON.parse(output)).toEqual([]);
+    });
+
     it('should output models in JSON format when outputFormat is json', async () => {
       await handleList({ outputFormat: 'json' });
 

@@ -72,8 +72,8 @@ runs:
       id: 'docker_build'
       shell: 'bash'
       env:
-        GEMINI_SANDBOX_IMAGE_TAG: '${{ steps.image_tag.outputs.FINAL_TAG }}'
-        GEMINI_SANDBOX: 'docker'
+        IMPERIO_PRO_SANDBOX_IMAGE_TAG: '${{ steps.image_tag.outputs.FINAL_TAG }}'
+        IMPERIO_PRO_SANDBOX: 'docker'
         BUILD_SANDBOX_FLAGS: '--platform linux/amd64 --load'
         STEPS_IMAGE_TAG_OUTPUTS_FINAL_TAG: '${{ steps.image_tag.outputs.FINAL_TAG }}'
       run: |-
@@ -93,8 +93,8 @@ runs:
       shell: 'bash'
       if: "${{ inputs.dry-run != 'true' }}"
       env:
-        GEMINI_SANDBOX_IMAGE_TAG: '${{ steps.image_tag.outputs.FINAL_TAG }}'
-        GEMINI_SANDBOX: 'docker'
+        IMPERIO_PRO_SANDBOX_IMAGE_TAG: '${{ steps.image_tag.outputs.FINAL_TAG }}'
+        IMPERIO_PRO_SANDBOX: 'docker'
         BUILD_SANDBOX_FLAGS: '--platform linux/amd64,linux/arm64 --push'
         STEPS_IMAGE_TAG_OUTPUTS_FINAL_TAG: '${{ steps.image_tag.outputs.FINAL_TAG }}'
       run: |-

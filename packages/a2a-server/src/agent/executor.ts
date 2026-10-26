@@ -136,7 +136,7 @@ export class CoderAgentExecutor implements AgentExecutor {
     const isTrusted = setIsTrusted(agentSettings, workspaceRoot);
 
     const envVars: TaskEnv = { ...process.env };
-    envVars['GEMINI_CLI_TRUST_WORKSPACE'] = isTrusted ? 'true' : 'false';
+    envVars['IMPERIO_PRO_TRUST_WORKSPACE'] = isTrusted ? 'true' : 'false';
     envVars[cwdSymbol] = workspaceRoot;
 
     return envStorage.run(envVars, async () => {
@@ -184,7 +184,7 @@ export class CoderAgentExecutor implements AgentExecutor {
           persistedState._agentSettings?.workspacePath,
         ),
         // Strip client/persisted isTrusted so setIsTrusted() evaluates
-        // server-side trust (GEMINI_CLI_TRUST_WORKSPACE / GEMINI_FOLDER_TRUST / checkPathTrust).
+        // server-side trust (IMPERIO_PRO_TRUST_WORKSPACE / GEMINI_FOLDER_TRUST / checkPathTrust).
         isTrusted: undefined,
       };
     } catch (error) {
