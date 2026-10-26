@@ -27,7 +27,7 @@ async function getMemoryNodeArgs(): Promise<string[]> {
     const { join } = await import('node:path');
     // Prefer the Imperio Pro setting while retaining the legacy home override.
     const baseDir =
-      getImperioProEnv('IMPERIO_PRO_HOME', 'GEMINI_CLI_HOME') ||
+      getImperioProEnv('IMPERIO_PRO_HOME') ||
       join(os.homedir(), '.gemini');
     const settingsPath = join(baseDir, 'settings.json');
     const rawSettings = readFileSync(settingsPath, 'utf8');
@@ -57,7 +57,7 @@ async function getMemoryNodeArgs(): Promise<string[]> {
 
 async function run() {
   if (
-    !getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH', 'GEMINI_CLI_NO_RELAUNCH') &&
+    !getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH') &&
     !process.env['SANDBOX']
   ) {
     // --- Lightweight Parent Process / Daemon ---
@@ -79,9 +79,9 @@ async function run() {
 
       // Clear both canonical and legacy one-time auth overrides after passing to child.
       delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
-      delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
+      delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
       delete newEnv['IMPERIO_PRO_AUTH_OVERRIDE'];
-      delete newEnv['GEMINI_CLI_AUTH_OVERRIDE'];
+      delete newEnv['IMPERIO_PRO_AUTH_OVERRIDE'];
 
       if (latestAdminSettings) {
         child.send({ type: 'admin-settings', settings: latestAdminSettings });
@@ -95,9 +95,9 @@ async function run() {
           }
           if (msg.type === 'auth-selected-type' && msg.authType) {
             process.env['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
-            process.env['GEMINI_CLI_AUTH_OVERRIDE'] = msg.authType;
+            process.env['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
             newEnv['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
-            newEnv['GEMINI_CLI_AUTH_OVERRIDE'] = msg.authType;
+            newEnv['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
           }
         },
       );
