@@ -177,7 +177,7 @@ jobs:
           AVAILABLE_LABELS: '${{ steps.get_labels.outputs.available_labels }}'
           CLI_VERSION: '${{ steps.get_version.outputs.version }}'
           IMPERIO_PRO_TRUST_WORKSPACE: 'true'
-          GEMINI_EXP: 'gemini_exp.json'
+          IMPERIO_PRO_EXP: 'gemini_exp.json'
           GEMINI_STRICT_TELEMETRY_LIMITS: 'true'
           GEMINI_MODEL: 'gemini-3-flash-preview'
         with:
@@ -301,7 +301,7 @@ jobs:
           AVAILABLE_LABELS: '${{ steps.get_labels.outputs.available_labels }}'
           CLI_VERSION: '${{ steps.get_version.outputs.version }}'
           IMPERIO_PRO_TRUST_WORKSPACE: 'true'
-          GEMINI_EXP: 'gemini_exp.json'
+          IMPERIO_PRO_EXP: 'gemini_exp.json'
           GEMINI_STRICT_TELEMETRY_LIMITS: 'true'
           GEMINI_MODEL: 'gemini-3-flash-preview'
         with:
