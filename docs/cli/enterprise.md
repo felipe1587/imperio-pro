@@ -153,7 +153,7 @@ This results in the following merged configuration:
   - **Windows**: `C:\ProgramData\imperio-pro\settings.json`
   - **macOS**: `/Library/Application Support/ImperioPro/settings.json` (the legacy `GeminiCli` directory remains supported)
   - Override with `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`; the legacy
-    `GEMINI_CLI_SYSTEM_SETTINGS_PATH` name remains supported.
+    `IMPERIO_PRO_SYSTEM_SETTINGS_PATH` name remains supported.
 - **Control**: This file should be managed by system administrators and
   protected with appropriate file permissions to prevent unauthorized
   modification by users.
@@ -221,7 +221,7 @@ servers), you can isolate Imperio Pro state by overriding the user's home
 directory.
 
 By default, Imperio Pro stores configuration and history in `~/.gemini`. You can
-use `IMPERIO_PRO_HOME` (legacy: `GEMINI_CLI_HOME`) to point to a unique directory
+use `IMPERIO_PRO_HOME` (legacy: `IMPERIO_PRO_HOME`) to point to a unique directory
 for a specific user or job. The CLI will create a `.gemini` folder inside the
 specified path.
 
