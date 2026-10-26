@@ -19,6 +19,7 @@ import {
   clearCachedCredentialFile,
   type Config,
   debugLogger,
+  getImperioProEnv,
 } from '@imperio-pro/imperio-pro-core';
 import { useKeypress } from '../hooks/useKeypress.js';
 import { AuthState } from '../types.js';
@@ -57,7 +58,10 @@ export function AuthDialog({
             key: AuthType.COMPUTE_ADC,
           },
         ]
-      : process.env['GEMINI_CLI_USE_COMPUTE_ADC'] === 'true'
+      : getImperioProEnv(
+          'IMPERIO_PRO_USE_COMPUTE_ADC',
+          'GEMINI_CLI_USE_COMPUTE_ADC',
+        ) === 'true'
         ? [
             {
               label: 'Use metadata server application default credentials',
