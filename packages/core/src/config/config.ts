@@ -3930,10 +3930,7 @@ export class Config implements McpContext, AgentLoopContext {
 
   getAgentSessionInteractiveEnabled(): boolean {
     return (
-      getImperioProEnv(
-        'IMPERIO_PRO_EXP_AGENT',
-        'IMPERIO_PRO_EXP_AGENT',
-      ) === 'true' ||
+      getImperioProEnv('IMPERIO_PRO_EXP_AGENT') === 'true' ||
       this.agentSessionInteractiveEnabled
     );
   }
