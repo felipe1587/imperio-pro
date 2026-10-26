@@ -14,7 +14,7 @@ import { checkForExtensionUpdate } from './github.js';
 import {
   debugLogger,
   getErrorMessage,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
   IntegrityDataStatus,
 } from '@imperio-pro/imperio-pro-core';
 import { copyExtension, type ExtensionManager } from '../extension-manager.js';
@@ -28,7 +28,7 @@ export interface ExtensionUpdateInfo {
 }
 
 export async function updateExtension(
-  extension: GeminiCLIExtension,
+  extension: ImperioProExtension,
   extensionManager: ExtensionManager,
   currentState: ExtensionUpdateState,
   dispatchExtensionStateUpdate: (action: ExtensionUpdateAction) => void,
@@ -104,7 +104,7 @@ export async function updateExtension(
     const previousExtensionConfig = await extensionManager.loadExtensionConfig(
       extension.path,
     );
-    let updatedExtension: GeminiCLIExtension;
+    let updatedExtension: ImperioProExtension;
     try {
       updatedExtension = await extensionManager.installOrUpdateExtension(
         installMetadata,
@@ -156,7 +156,7 @@ export async function updateExtension(
 }
 
 export async function updateAllUpdatableExtensions(
-  extensions: GeminiCLIExtension[],
+  extensions: ImperioProExtension[],
   extensionsState: Map<string, ExtensionUpdateStatus>,
   extensionManager: ExtensionManager,
   dispatch: (action: ExtensionUpdateAction) => void,
@@ -190,7 +190,7 @@ export interface ExtensionUpdateCheckResult {
 }
 
 export async function checkForAllExtensionUpdates(
-  extensions: GeminiCLIExtension[],
+  extensions: ImperioProExtension[],
   extensionManager: ExtensionManager,
   dispatch: (action: ExtensionUpdateAction) => void,
 ): Promise<void> {
