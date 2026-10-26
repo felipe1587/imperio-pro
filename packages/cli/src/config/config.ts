@@ -610,7 +610,7 @@ export async function loadCliConfig(
     options.worktreeSettings ?? (await resolveWorktreeSettings(cwd));
 
   if (argv.sandbox) {
-    process.env['GEMINI_SANDBOX'] = 'true';
+    process.env['IMPERIO_PRO_SANDBOX'] = 'true';
   }
 
   const includeDirectoryTree = settings.context?.includeDirectoryTree ?? true;
