@@ -245,9 +245,7 @@ process.chdir = function (directory: string) {
 };
 
 function getCanonicalEnvKey(key: string): string {
-  return key.startsWith('IMPERIO_PRO_')
-    ? `IMPERIO_PRO_${key.slice('IMPERIO_PRO_'.length)}`
-    : key;
+  return key;
 }
 
 export function getEnv(key: string): string | undefined {
@@ -692,7 +690,7 @@ async function refreshAuthentication(
       if (isHeadless || useComputeAdc) {
         const reason = isHeadless
           ? 'headless mode'
-          : 'IMPERIO_PRO_USE_COMPUTE_ADC=true (legacy: IMPERIO_PRO_USE_COMPUTE_ADC=true)';
+          : 'IMPERIO_PRO_USE_COMPUTE_ADC=true';
         throw new FatalAuthenticationError(
           `COMPUTE_ADC failed: ${adcMessage}. (LOGIN_WITH_GOOGLE fallback skipped due to ${reason}. Run in an interactive terminal to use OAuth.)`,
         );
