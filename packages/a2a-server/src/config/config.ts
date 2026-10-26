@@ -31,6 +31,7 @@ import {
   type ConfigParameters,
   type ExtensionLoader,
   resolveToRealPath,
+  getImperioProEnv,
   checkPathTrust,
 } from '@imperio-pro/imperio-pro-core';
 
@@ -456,7 +457,9 @@ export function setIsTrusted(
   if (agentSettings?.isTrusted !== undefined) {
     return agentSettings.isTrusted;
   }
-  const cliTrustEnv = getEnv('GEMINI_CLI_TRUST_WORKSPACE');
+  const cliTrustEnv =
+    getEnv('IMPERIO_PRO_TRUST_WORKSPACE') ??
+    getEnv('GEMINI_CLI_TRUST_WORKSPACE');
   if (cliTrustEnv !== undefined && cliTrustEnv !== '') {
     return cliTrustEnv === 'true';
   }
