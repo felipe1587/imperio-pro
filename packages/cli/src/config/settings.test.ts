@@ -1769,13 +1769,24 @@ describe('Settings Loading and Merging', () => {
         '/mock/env/system/settings.json',
       );
 
+      let originalImperioProSystemSettingsPath: string | undefined;
+
       beforeEach(() => {
+        originalImperioProSystemSettingsPath =
+          process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
+        delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
         process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] =
           MOCK_ENV_SYSTEM_SETTINGS_PATH;
       });
 
       afterEach(() => {
         delete process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+        if (originalImperioProSystemSettingsPath === undefined) {
+          delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
+        } else {
+          process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] =
+            originalImperioProSystemSettingsPath;
+        }
       });
 
       it('prefers IMPERIO_PRO_SYSTEM_SETTINGS_PATH over the legacy variable', () => {
