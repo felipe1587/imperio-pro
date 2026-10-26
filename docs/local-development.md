@@ -140,11 +140,11 @@ Here is a basic example:
 
 ```typescript
 import { runInDevTraceSpan } from '@imperio-pro/imperio-pro-core';
-import { GeminiCliOperation } from '@imperio-pro/imperio-pro-core/lib/telemetry/constants.js';
+import { ImperioProOperation } from '@imperio-pro/imperio-pro-core/lib/telemetry/constants.js';
 
 await runInDevTraceSpan(
   {
-    operation: GeminiCliOperation.ToolCall,
+    operation: ImperioProOperation.ToolCall,
     attributes: {
       [GEN_AI_AGENT_NAME]: 'imperio-pro',
     },
@@ -172,7 +172,7 @@ await runInDevTraceSpan(
 In this example:
 
 - `operation`: The operation type of the span, represented by the
-  `GeminiCliOperation` enum.
+  `ImperioProOperation` enum.
 - `metadata.input`: (Optional) An object containing the input data for the
   traced operation.
 - `metadata.output`: (Optional) An object containing the output data from the
