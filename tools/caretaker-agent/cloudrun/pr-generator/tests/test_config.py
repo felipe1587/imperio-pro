@@ -97,3 +97,13 @@ def test_load_and_validate_firestore_doc_non_dict(monkeypatch):
     with pytest.raises(ConfigurationError) as exc_info:
         cfg.load_and_validate_firestore_doc()
     assert "Firestore document specification must be a JSON object" in str(exc_info.value)
+
+def test_config_sets_imperio_pro_workspace_trust_with_legacy_alias(monkeypatch):
+    """Uses the current trust variable while retaining the legacy helper alias."""
+    monkeypatch.delenv("IMPERIO_PRO_TRUST_WORKSPACE", raising=False)
+    monkeypatch.delenv("GEMINI_CLI_WORKSPACE_TRUSTED", raising=False)
+
+    Config()
+
+    assert os.environ["IMPERIO_PRO_TRUST_WORKSPACE"] == "true"
+    assert os.environ["GEMINI_CLI_WORKSPACE_TRUSTED"] == "true"
