@@ -215,7 +215,7 @@ export class McpServerEnablementManager {
   }
 
   constructor() {
-    this.configDir = Storage.getGlobalGeminiDir();
+    this.configDir = Storage.getGlobalImperioProDir();
     this.configFilePath = path.join(this.configDir, MCP_ENABLEMENT_FILENAME);
   }
 
