@@ -99,7 +99,7 @@ export async function runNonInteractive({
     if (
       getImperioProEnv(
         'IMPERIO_PRO_ACTIVITY_LOG_TARGET',
-        'GEMINI_CLI_ACTIVITY_LOG_TARGET',
+        'IMPERIO_PRO_ACTIVITY_LOG_TARGET',
       )
     ) {
       const { setupInitialActivityLogger } = await import(
