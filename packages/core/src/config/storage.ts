@@ -187,12 +187,12 @@ export class Storage {
   }
 
   static getSystemSettingsPath(): string {
-    const systemSettingsPath = getImperioProEnv(
+    const configuredSystemSettingsPath = getImperioProEnv(
       'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
       'GEMINI_CLI_SYSTEM_SETTINGS_PATH',
     );
-    if (systemSettingsPath) {
-      return systemSettingsPath;
+    if (configuredSystemSettingsPath) {
+      return configuredSystemSettingsPath;
     }
     const systemSettingsPath = path.join(
       Storage.getSystemConfigDir(),
