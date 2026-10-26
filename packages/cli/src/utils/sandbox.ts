@@ -24,6 +24,7 @@ import {
   debugLogger,
   FatalSandboxError,
   GEMINI_DIR,
+  getImperioProEnv,
   homedir,
   resolveToRealPath,
 } from '@imperio-pro/imperio-pro-core';
@@ -721,7 +722,7 @@ export async function start_sandbox(
     // CLI starts cannot race on the same sequential name.
     const imageName = parseImageName(image);
     const isIntegrationTest =
-      process.env['GEMINI_CLI_INTEGRATION_TEST'] === 'true';
+      getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST', 'GEMINI_CLI_INTEGRATION_TEST') === 'true';
     const containerNamePrefix = isIntegrationTest
       ? 'imperio-pro-integration-test'
       : imageName;
@@ -731,12 +732,11 @@ export async function start_sandbox(
     debugLogger.log(`ContainerName: ${containerName}`);
     args.push('--name', containerName, '--hostname', containerName);
 
-    // copy GEMINI_CLI_TEST_VAR for integration tests
-    if (process.env['GEMINI_CLI_TEST_VAR']) {
-      args.push(
-        '--env',
-        `GEMINI_CLI_TEST_VAR=${process.env['GEMINI_CLI_TEST_VAR']}`,
-      );
+    // Preserve both names for integration-test containers during migration.
+    const testVar = getImperioProEnv('IMPERIO_PRO_TEST_VAR', 'GEMINI_CLI_TEST_VAR');
+    if (testVar) {
+      args.push('--env', `IMPERIO_PRO_TEST_VAR=${testVar}`);
+      args.push('--env', `GEMINI_CLI_TEST_VAR=${testVar}`);
     }
 
     // copy GEMINI_API_KEY(s)
@@ -928,7 +928,7 @@ export async function start_sandbox(
     let userFlag = '';
     const finalEntrypoint = entrypoint(workdir, cliArgs);
 
-    if (process.env['GEMINI_CLI_INTEGRATION_TEST'] === 'true') {
+    if (getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST', 'GEMINI_CLI_INTEGRATION_TEST') === 'true') {
       args.push('--user', 'root');
       userFlag = '--user root';
     } else if (await shouldUseCurrentUserInSandbox()) {
