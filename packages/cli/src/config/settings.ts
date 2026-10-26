@@ -105,10 +105,7 @@ export function sanitizeEnvVar(value: string): string {
 }
 
 export function getSystemSettingsPath(): string {
-  const systemSettingsPath = getImperioProEnv(
-    'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
-    'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
-  );
+  const systemSettingsPath = getImperioProEnv('IMPERIO_PRO_SYSTEM_SETTINGS_PATH');
   if (systemSettingsPath) {
     return systemSettingsPath;
   }
@@ -132,10 +129,7 @@ export function getSystemSettingsPath(): string {
 }
 
 export function getSystemDefaultsPath(): string {
-  const systemDefaultsPath = getImperioProEnv(
-    'IMPERIO_PRO_SYSTEM_DEFAULTS_PATH',
-    'IMPERIO_PRO_SYSTEM_DEFAULTS_PATH',
-  );
+  const systemDefaultsPath = getImperioProEnv('IMPERIO_PRO_SYSTEM_DEFAULTS_PATH');
   if (systemDefaultsPath) {
     return systemDefaultsPath;
   }
@@ -340,7 +334,7 @@ export interface LoadedSettingsSnapshot {
 }
 
 export const UNTRUSTED_WORKSPACE_SETTINGS_ERROR =
-  'Cannot modify settings in an untrusted workspace. To enable this, verify the source of the repository and set IMPERIO_PRO_TRUST_WORKSPACE=true (legacy: IMPERIO_PRO_TRUST_WORKSPACE=true) or move your configuration to the global settings file.';
+  'Cannot modify settings in an untrusted workspace. To enable this, verify the source of the repository and set IMPERIO_PRO_TRUST_WORKSPACE=true or move your configuration to the global settings file.';
 
 export class LoadedSettings {
   constructor(
@@ -1037,12 +1031,8 @@ function _doLoadSettings(workspaceDir: string): LoadedSettings {
   }
 
   // Support environment variable override from relaunch supervisor across exit code 199
-  const envAuthOverride = getImperioProEnv(
-    'IMPERIO_PRO_AUTH_OVERRIDE',
-    'IMPERIO_PRO_AUTH_OVERRIDE',
-  );
+  const envAuthOverride = getImperioProEnv('IMPERIO_PRO_AUTH_OVERRIDE');
   if (envAuthOverride) {
-    delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
     delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
   }
   const authOverride =
