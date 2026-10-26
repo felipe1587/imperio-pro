@@ -14,7 +14,7 @@ export const SURFACE_NOT_SET = 'terminal';
  * Determines the surface/distribution channel the CLI is running in.
  *
  * Priority:
- * 1. `IMPERIO_PRO_SURFACE` (legacy alias: `IMPERIO_PRO_SURFACE`)
+ * 1. `IMPERIO_PRO_SURFACE` (product-specific override)
  * 2. `SURFACE` (general-purpose override)
  * 3. Auto-detection via environment variables (Cloud Shell, GitHub Actions, IDE, etc.)
  *
@@ -23,10 +23,7 @@ export const SURFACE_NOT_SET = 'terminal';
 export function determineSurface(): string {
   // Priority 1 & 2: Explicit overrides from environment variables.
   const customSurface =
-    getImperioProEnv(
-      'IMPERIO_PRO_SURFACE',
-      'IMPERIO_PRO_SURFACE',
-    ) ||
+    getImperioProEnv('IMPERIO_PRO_SURFACE') ||
     process.env['SURFACE'];
   if (customSurface) {
     return customSurface;
