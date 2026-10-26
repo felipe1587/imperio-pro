@@ -34,7 +34,7 @@ describe.skipIf(skipFlaky)('Interactive file system', () => {
 
     const run = await rig.runInteractive({
       env: {
-        GEMINI_CLI_TRUST_WORKSPACE: 'true',
+        IMPERIO_PRO_TRUST_WORKSPACE: 'true',
       },
     });
 
