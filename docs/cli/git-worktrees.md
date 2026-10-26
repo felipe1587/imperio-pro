@@ -72,8 +72,8 @@ worktree intact so your work is not lost. This includes your uncommitted changes
 have made.
 
 Imperio Pro prioritizes a fast and safe exit: it
-**does not automatically delete** your worktree or branch. You are responsible for cleaning up your worktrees
-manually once you are finished with them.
+**does not automatically delete** your worktree or branch. You are responsible
+for cleaning up your worktrees manually once you are finished with them.
 
 When you exit, Imperio Pro displays instructions on how to resume your work or
 how to manually remove the worktree if you no longer need it.
