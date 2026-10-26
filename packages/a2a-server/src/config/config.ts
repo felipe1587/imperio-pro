@@ -245,8 +245,8 @@ process.chdir = function (directory: string) {
 };
 
 function getCanonicalEnvKey(key: string): string {
-  return key.startsWith('GEMINI_CLI_')
-    ? `IMPERIO_PRO_${key.slice('GEMINI_CLI_'.length)}`
+  return key.startsWith('IMPERIO_PRO_')
+    ? `IMPERIO_PRO_${key.slice('IMPERIO_PRO_'.length)}`
     : key;
 }
 
@@ -464,8 +464,7 @@ export function setIsTrusted(
     return agentSettings.isTrusted;
   }
   const cliTrustEnv =
-    getEnv('IMPERIO_PRO_TRUST_WORKSPACE') ??
-    getEnv('GEMINI_CLI_TRUST_WORKSPACE');
+    getEnv('IMPERIO_PRO_TRUST_WORKSPACE');
   if (cliTrustEnv !== undefined && cliTrustEnv !== '') {
     return cliTrustEnv === 'true';
   }
@@ -687,14 +686,13 @@ async function refreshAuthentication(
       );
 
       const useComputeAdc =
-        getEnvLocal('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true' ||
-        getEnvLocal('GEMINI_CLI_USE_COMPUTE_ADC') === 'true';
+        getEnvLocal('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true';
       const isHeadless = isHeadlessMode();
 
       if (isHeadless || useComputeAdc) {
         const reason = isHeadless
           ? 'headless mode'
-          : 'IMPERIO_PRO_USE_COMPUTE_ADC=true (legacy: GEMINI_CLI_USE_COMPUTE_ADC=true)';
+          : 'IMPERIO_PRO_USE_COMPUTE_ADC=true (legacy: IMPERIO_PRO_USE_COMPUTE_ADC=true)';
         throw new FatalAuthenticationError(
           `COMPUTE_ADC failed: ${adcMessage}. (LOGIN_WITH_GOOGLE fallback skipped due to ${reason}. Run in an interactive terminal to use OAuth.)`,
         );
