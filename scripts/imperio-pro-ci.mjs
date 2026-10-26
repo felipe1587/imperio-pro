@@ -210,14 +210,14 @@ for (const name of runsToExecute) {
     continue;
   }
   report('INFO', 'run-start', 'Executing existing command npm run ' + name + '. No installation is performed by Imperio CI.');
-  process.stderr.write('[CI v3] START npm run ' + name + '\\n');
+  process.stderr.write('[CI v3] START npm run ' + name + '\n');
   const run = spawnSync('npm', ['run', name], { cwd: root, stdio: 'inherit' });
   if (run.status === 0) {
     report('PASS', 'run-script', 'npm run ' + name + ' passed.');
-    process.stderr.write('[CI v3] PASS npm run ' + name + '\\n');
+    process.stderr.write('[CI v3] PASS npm run ' + name + '\n');
   } else {
     report('FAIL', 'run-script', 'npm run ' + name + ' failed with status ' + String(run.status) + '.', 'package.json', undefined, run.error?.message || 'See live command output above.');
-    process.stderr.write('[CI v3] FAIL npm run ' + name + '\\n');
+    process.stderr.write('[CI v3] FAIL npm run ' + name + '\n');
   }
 }
 
@@ -228,14 +228,14 @@ if (profileCi && exists('node_modules')) {
       continue;
     }
     report('INFO', 'profile-step-start', 'Running local CI step: ' + step.label + '. No setup/install step is allowed.');
-    process.stderr.write('[CI v3] START ' + step.label + '\\n');
+    process.stderr.write('[CI v3] START ' + step.label + '\n');
     const run = spawnSync(step.command, step.args, { cwd: root, stdio: 'inherit', env: { ...process.env, CI: 'true' } });
     if (run.status === 0) {
       report('PASS', 'profile-step', 'Local CI step passed: ' + step.label + '.');
-      process.stderr.write('[CI v3] PASS ' + step.label + '\\n');
+      process.stderr.write('[CI v3] PASS ' + step.label + '\n');
     } else {
       report('FAIL', 'profile-step', 'Local CI step failed: ' + step.label + ' (status ' + String(run.status) + ').', undefined, undefined, run.error?.message || 'See live command output above.');
-      process.stderr.write('[CI v3] FAIL ' + step.label + '\\n');
+      process.stderr.write('[CI v3] FAIL ' + step.label + '\n');
     }
   }
 }
