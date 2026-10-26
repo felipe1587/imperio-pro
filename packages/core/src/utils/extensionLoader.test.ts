@@ -15,7 +15,7 @@ import {
 } from 'vitest';
 import { SimpleExtensionLoader } from './extensionLoader.js';
 import { PolicyDecision } from '../policy/types.js';
-import type { Config, GeminiCLIExtension } from '../config/config.js';
+import type { Config, ImperioProExtension } from '../config/config.js';
 import { type McpClientManager } from '../tools/mcp-client-manager.js';
 import type { GeminiClient } from '../core/client.js';
 
@@ -38,7 +38,7 @@ describe('SimpleExtensionLoader', () => {
     removeCheckersBySource: MockInstance;
   };
 
-  const activeExtension: GeminiCLIExtension = {
+  const activeExtension: ImperioProExtension = {
     name: 'test-extension',
     isActive: true,
     version: '1.0.0',
@@ -62,7 +62,7 @@ describe('SimpleExtensionLoader', () => {
     ],
   };
 
-  const inactiveExtension: GeminiCLIExtension = {
+  const inactiveExtension: ImperioProExtension = {
     name: 'test-extension',
     isActive: false,
     version: '1.0.0',
@@ -288,11 +288,11 @@ describe('SimpleExtensionLoader', () => {
 
 // Adding these overrides allows us to access the protected members.
 class TestingSimpleExtensionLoader extends SimpleExtensionLoader {
-  override async startExtension(extension: GeminiCLIExtension): Promise<void> {
+  override async startExtension(extension: ImperioProExtension): Promise<void> {
     await super.startExtension(extension);
   }
 
-  override async stopExtension(extension: GeminiCLIExtension): Promise<void> {
+  override async stopExtension(extension: ImperioProExtension): Promise<void> {
     await super.stopExtension(extension);
   }
 }
