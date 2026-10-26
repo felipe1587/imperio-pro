@@ -806,7 +806,7 @@ describe('sandbox', () => {
         command: 'docker',
         image: 'imperio-pro-sandbox',
       });
-      process.env['GEMINI_CLI_INTEGRATION_TEST'] = 'true';
+      process.env['IMPERIO_PRO_INTEGRATION_TEST'] = 'true';
 
       interface MockProcessWithStdout extends EventEmitter {
         stdout: EventEmitter;
