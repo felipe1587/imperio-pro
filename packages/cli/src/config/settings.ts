@@ -105,7 +105,23 @@ export function sanitizeEnvVar(value: string): string {
 }
 
 export function getSystemSettingsPath(): string {
-  return Storage.getSystemSettingsPath();
+  const systemSettingsPath = getImperioProEnv(
+    'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
+    'GEMINI_CLI_SYSTEM_SETTINGS_PATH',
+  );
+  if (systemSettingsPath) {
+    return systemSettingsPath;
+  }
+  if (platform() === 'darwin') {
+    const imperioProDir = '/Library/Application Support/ImperioPro';
+    const legacyDir = '/Library/Application Support/GeminiCli';
+    return fs.existsSync(imperioProDir) || !fs.existsSync(legacyDir)
+      ? path.join(imperioProDir, 'settings.json')
+      : path.join(legacyDir, 'settings.json');
+  } else if (platform() === 'win32') {
+    return 'C:\\ProgramData\\imperio-pro\\settings.json';
+  }
+  return '/etc/imperio-pro/settings.json';
 }
 
 export function getSystemDefaultsPath(): string {
@@ -1019,6 +1035,7 @@ function _doLoadSettings(workspaceDir: string): LoadedSettings {
     'GEMINI_CLI_AUTH_OVERRIDE',
   );
   if (envAuthOverride) {
+    delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
     delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
   }
   const authOverride =
