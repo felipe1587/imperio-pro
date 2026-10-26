@@ -9,7 +9,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { FileDiscoveryService } from './fileDiscoveryService.js';
-import { GEMINI_IGNORE_FILE_NAME } from '../config/constants.js';
+import { IMPERIO_PRO_IGNORE_FILE_NAME } from '../config/constants.js';
 
 describe('FileDiscoveryService - Symlink Ignore Handling', () => {
   let testRootDir: string;
@@ -51,7 +51,7 @@ describe('FileDiscoveryService - Symlink Ignore Handling', () => {
   });
 
   it('should ignore an unignored symlink when pointing to an ignored target file (Scenario A)', async () => {
-    await createTestFile(GEMINI_IGNORE_FILE_NAME, 'secret.txt\n');
+    await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'secret.txt\n');
     await createTestFile('secret.txt', 'sensitive content');
     await createSymlink('secret.txt', 'public_link.txt');
 
@@ -65,7 +65,7 @@ describe('FileDiscoveryService - Symlink Ignore Handling', () => {
   });
 
   it('should ignore a symlink whose name matches an ignore pattern even if target is not ignored (Scenario B)', async () => {
-    await createTestFile(GEMINI_IGNORE_FILE_NAME, 'ignored_link.txt\n');
+    await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'ignored_link.txt\n');
     await createTestFile('public.txt', 'public content');
     await createSymlink('public.txt', 'ignored_link.txt');
 
@@ -79,7 +79,7 @@ describe('FileDiscoveryService - Symlink Ignore Handling', () => {
   });
 
   it('should handle broken symlinks gracefully without throwing unhandled exceptions (Scenario C)', async () => {
-    await createTestFile(GEMINI_IGNORE_FILE_NAME, 'ignored_missing.txt\n');
+    await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'ignored_missing.txt\n');
     // Create broken symlink pointing to non-existent target
     const linkPath = path.join(projectRoot, 'broken_link.txt');
     await fs.symlink(path.join(projectRoot, 'non_existent.txt'), linkPath);
@@ -92,7 +92,7 @@ describe('FileDiscoveryService - Symlink Ignore Handling', () => {
 
   it('should correctly filter a mixed list of symlinks and files with filterFilesWithReport', async () => {
     await createTestFile(
-      GEMINI_IGNORE_FILE_NAME,
+      IMPERIO_PRO_IGNORE_FILE_NAME,
       'private.txt\nignored_link.txt\n',
     );
     await createTestFile('private.txt', 'private');
@@ -116,7 +116,7 @@ describe('FileDiscoveryService - Symlink Ignore Handling', () => {
   });
 
   it('should respect isSymbolicLink option when passed explicitly (Scenario D)', async () => {
-    await createTestFile(GEMINI_IGNORE_FILE_NAME, 'target.txt\n');
+    await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'target.txt\n');
     await createTestFile('target.txt', 'target content');
     await createSymlink('target.txt', 'link.txt');
 
@@ -134,7 +134,7 @@ describe('FileDiscoveryService - Symlink Ignore Handling', () => {
   });
 
   it('should correctly discover ignored symlink paths in getIgnoredPaths recursive walk (Scenario E)', async () => {
-    await createTestFile(GEMINI_IGNORE_FILE_NAME, 'confidential.txt\n');
+    await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'confidential.txt\n');
     await createTestFile('confidential.txt', 'confidential');
     await createTestFile('regular.txt', 'regular');
     await createSymlink('confidential.txt', 'link_to_confidential.txt');
@@ -150,7 +150,7 @@ describe('FileDiscoveryService - Symlink Ignore Handling', () => {
   });
 
   it('should dynamically detect if a symlink target is a directory to match directory-only ignore patterns (Scenario F)', async () => {
-    await createTestFile(GEMINI_IGNORE_FILE_NAME, 'ignored_dir/\n');
+    await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'ignored_dir/\n');
 
     // Create a directory and a symlink pointing to it
     const targetDir = path.join(projectRoot, 'ignored_dir');
