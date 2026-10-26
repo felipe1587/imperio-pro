@@ -130,10 +130,7 @@ export class Storage {
   }
 
   static getTrustedFoldersPath(): string {
-    const trustedFoldersPath = getImperioProEnv(
-      'IMPERIO_PRO_TRUSTED_FOLDERS_PATH',
-      'IMPERIO_PRO_TRUSTED_FOLDERS_PATH',
-    );
+    const trustedFoldersPath = getImperioProEnv('IMPERIO_PRO_TRUSTED_FOLDERS_PATH');
     if (trustedFoldersPath) {
       return trustedFoldersPath;
     }
@@ -187,10 +184,7 @@ export class Storage {
   }
 
   static getSystemSettingsPath(): string {
-    const configuredSystemSettingsPath = getImperioProEnv(
-      'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
-      'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
-    );
+    const configuredSystemSettingsPath = getImperioProEnv('IMPERIO_PRO_SYSTEM_SETTINGS_PATH');
     if (configuredSystemSettingsPath) {
       return configuredSystemSettingsPath;
     }
