@@ -199,6 +199,13 @@ describe('AuthDialog', () => {
       },
       {
         setup: () => {
+          vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', AuthType.USE_GEMINI);
+        },
+        expected: AuthType.USE_GEMINI,
+        desc: 'from legacy GEMINI_DEFAULT_AUTH_TYPE env var',
+      },
+      {
+        setup: () => {
           vi.stubEnv('GEMINI_API_KEY', 'test-key');
         },
         expected: AuthType.USE_GEMINI,
