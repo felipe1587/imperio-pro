@@ -52,12 +52,17 @@ export class Storage {
     return !!this.projectIdentifier;
   }
 
-  static getGlobalGeminiDir(): string {
+  static getGlobalImperioProDir(): string {
     const homeDir = homedir();
     if (!homeDir) {
       return path.join(os.tmpdir(), IMPERIO_PRO_DIR);
     }
     return path.join(homeDir, IMPERIO_PRO_DIR);
+  }
+
+  /** @deprecated Use getGlobalImperioProDir. */
+  static getGlobalGeminiDir(): string {
+    return Storage.getGlobalImperioProDir();
   }
 
   static getGlobalAgentsDir(): string {
@@ -77,7 +82,7 @@ export class Storage {
   }
 
   static getGlobalSettingsPath(): string {
-    return path.join(Storage.getGlobalGeminiDir(), 'settings.json');
+    return path.join(Storage.getGlobalImperioProDir(), 'settings.json');
   }
 
   /**
@@ -105,7 +110,7 @@ export class Storage {
     // When running in a sandbox, the container launcher mounts an ephemeral
     // directory at the global gemini directory location (/home/node/.gemini).
     // For non-sandbox mode, runtime state and global config share the same path.
-    return Storage.getGlobalGeminiDir();
+    return Storage.getGlobalImperioProDir();
   }
 
   /**
@@ -138,11 +143,11 @@ export class Storage {
   }
 
   static getUserCommandsDir(): string {
-    return path.join(Storage.getGlobalGeminiDir(), 'commands');
+    return path.join(Storage.getGlobalImperioProDir(), 'commands');
   }
 
   static getUserSkillsDir(): string {
-    return path.join(Storage.getGlobalGeminiDir(), 'skills');
+    return path.join(Storage.getGlobalImperioProDir(), 'skills');
   }
 
   static getUserAgentSkillsDir(): string {
@@ -150,20 +155,20 @@ export class Storage {
   }
 
   static getUserPoliciesDir(): string {
-    return path.join(Storage.getGlobalGeminiDir(), 'policies');
+    return path.join(Storage.getGlobalImperioProDir(), 'policies');
   }
 
   static getUserKeybindingsPath(): string {
-    return path.join(Storage.getGlobalGeminiDir(), 'keybindings.json');
+    return path.join(Storage.getGlobalImperioProDir(), 'keybindings.json');
   }
 
   static getUserAgentsDir(): string {
-    return path.join(Storage.getGlobalGeminiDir(), 'agents');
+    return path.join(Storage.getGlobalImperioProDir(), 'agents');
   }
 
   static getAcknowledgedAgentsPath(): string {
     return path.join(
-      Storage.getGlobalGeminiDir(),
+      Storage.getGlobalImperioProDir(),
       'acknowledgments',
       'agents.json',
     );
@@ -283,7 +288,7 @@ export class Storage {
   }
 
   static getOAuthCredsPath(): string {
-    return path.join(Storage.getGlobalGeminiDir(), OAUTH_FILE);
+    return path.join(Storage.getGlobalImperioProDir(), OAUTH_FILE);
   }
 
   getProjectRoot(): string {
