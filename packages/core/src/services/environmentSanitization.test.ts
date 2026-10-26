@@ -58,12 +58,10 @@ describe('sanitizeEnvironment', () => {
     });
   });
 
-  it('should allow canonical and legacy product-prefixed variables', () => {
+  it('should allow variables prefixed with IMPERIO_PRO_', () => {
     const env = {
       IMPERIO_PRO_FOO: 'bar',
       IMPERIO_PRO_BAZ: 'qux',
-      IMPERIO_PRO_FOO: 'legacy-bar',
-      IMPERIO_PRO_BAZ: 'legacy-qux',
     };
     const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
     expect(sanitized).toEqual(env);
