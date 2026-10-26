@@ -15,8 +15,7 @@ export const GOOGLE_ACCOUNTS_FILENAME = 'google_accounts.json';
 export const TRUSTED_FOLDERS_FILENAME = 'trustedFolders.json';
 
 /**
- * Reads the Imperio Pro environment variable first, then its legacy Gemini CLI
- * alias so existing automation keeps working during the migration.
+ * Reads a canonical Imperio Pro environment variable without legacy aliases.
  */
 export function getImperioProEnv(name: string): string | undefined {
   return process.env[name];
