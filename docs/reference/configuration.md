@@ -2655,6 +2655,35 @@ environments. For authentication setup, see the
 [Authentication documentation](../get-started/authentication.mdx) which covers
 all available authentication methods.
 
+### Imperio Pro environment-variable names and legacy aliases
+
+Use `IMPERIO_PRO_*` names for new scripts and deployments. During the migration,
+the runtime still reads the corresponding legacy variable when the canonical
+variable is absent. If both are set, the `IMPERIO_PRO_*` value takes precedence.
+These aliases preserve existing local scripts; they do not change provider
+credentials such as `GEMINI_API_KEY` or Google Cloud variables.
+
+| Canonical variable | Legacy fallback |
+| --- | --- |
+| `IMPERIO_PRO_HOME` | `GEMINI_CLI_HOME` |
+| `IMPERIO_PRO_DEFAULT_AUTH_TYPE` | `GEMINI_DEFAULT_AUTH_TYPE` |
+| `IMPERIO_PRO_NO_RELAUNCH` | `GEMINI_CLI_NO_RELAUNCH` |
+| `IMPERIO_PRO_AUTH_OVERRIDE` | `GEMINI_CLI_AUTH_OVERRIDE` |
+| `IMPERIO_PRO_WORKTREE_HANDLED` | `GEMINI_CLI_WORKTREE_HANDLED` |
+| `IMPERIO_PRO_ACTIVITY_LOG_TARGET` | `GEMINI_CLI_ACTIVITY_LOG_TARGET` |
+| `IMPERIO_PRO_TRUSTED_FOLDERS_PATH` | `GEMINI_CLI_TRUSTED_FOLDERS_PATH` |
+| `IMPERIO_PRO_USE_COMPUTE_ADC` | `GEMINI_CLI_USE_COMPUTE_ADC` |
+| `IMPERIO_PRO_INTEGRATION_TEST` | `GEMINI_CLI_INTEGRATION_TEST` |
+| `IMPERIO_PRO_SURFACE` | `GEMINI_CLI_SURFACE` |
+| `IMPERIO_PRO_TRUST_WORKSPACE` | `GEMINI_CLI_TRUST_WORKSPACE`, `GEMINI_CLI_WORKSPACE_TRUSTED` |
+| `IMPERIO_PRO_IDE_WORKSPACE_PATH` | `GEMINI_CLI_IDE_WORKSPACE_PATH` |
+| `IMPERIO_PRO_EXTENSION_REGISTRY_URI` | `GEMINI_CLI_EXTENSION_REGISTRY_URI` |
+| `IMPERIO_PRO_CUSTOM_HEADERS` | `GEMINI_CLI_CUSTOM_HEADERS` |
+
+Prefer migrating each script to the canonical name when convenient. The physical
+`.gemini` directory and provider-specific Google/Gemini variables remain
+unchanged for compatibility with existing user data and provider integrations.
+
 The CLI automatically loads environment variables from an `.env` file. The
 loading order is:
 
