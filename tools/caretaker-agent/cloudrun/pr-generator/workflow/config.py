@@ -54,7 +54,9 @@ class Config:
         self.pr_repo_path: str = os.path.join(self.pr_dir, self.repo_name)
         self.eval_repo_path: str = os.path.join(self.eval_dir, self.repo_name)
 
-        # Global environment variables to trust the CLI
+        # Keep the current Imperio Pro trust setting canonical. The legacy
+        # variable remains as a compatibility alias for older helper scripts.
+        os.environ["IMPERIO_PRO_TRUST_WORKSPACE"] = "true"
         os.environ["GEMINI_CLI_WORKSPACE_TRUSTED"] = "true"
 
     def load_and_validate_firestore_doc(self) -> dict[str, Any]:
