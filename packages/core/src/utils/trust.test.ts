@@ -45,6 +45,7 @@ describe('Trust Utility (Core)', () => {
     vi.mocked(headless.isHeadlessMode).mockReturnValue(false);
     ideContextStore.clear();
     resetTrustedFoldersForTesting();
+    delete process.env['IMPERIO_PRO_TRUST_WORKSPACE'];
     delete process.env['GEMINI_CLI_TRUST_WORKSPACE'];
   });
 
@@ -160,7 +161,13 @@ describe('Trust Utility (Core)', () => {
       expect(result).toEqual({ isTrusted: false, source: 'env' });
     });
 
-    it('should return trusted from environment when GEMINI_CLI_TRUST_WORKSPACE is true', () => {
+    it('should return trusted from environment when IMPERIO_PRO_TRUST_WORKSPACE is true', () => {
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
+    const result = checkPathTrust({ path: '/test/path', isFolderTrustEnabled: true });
+    expect(result).toEqual({ isTrusted: true, source: 'env' });
+  });
+
+  it('should return trusted from environment when GEMINI_CLI_TRUST_WORKSPACE is true', () => {
       vi.stubEnv('GEMINI_CLI_TRUST_WORKSPACE', 'true');
       const result = checkPathTrust({
         path: '/any',
