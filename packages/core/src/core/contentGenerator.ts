@@ -32,6 +32,7 @@ import { getVersion, resolveModel } from '../../index.js';
 import type { LlmRole } from '../telemetry/llmRole.js';
 import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
 import { getBackendModelMappings } from '../config/models.js';
+import { getImperioProEnv } from '../utils/paths.js';
 
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
@@ -92,7 +93,10 @@ export function getAuthTypeFromEnv(): AuthType | undefined {
   }
   if (
     process.env['CLOUD_SHELL'] === 'true' ||
-    process.env['GEMINI_CLI_USE_COMPUTE_ADC'] === 'true'
+    getImperioProEnv(
+      'IMPERIO_PRO_USE_COMPUTE_ADC',
+      'GEMINI_CLI_USE_COMPUTE_ADC',
+    ) === 'true'
   ) {
     return AuthType.COMPUTE_ADC;
   }
@@ -238,7 +242,10 @@ export async function createContentGenerator(
       gcConfig.hasGemini35FlashGAAccess?.() ?? false,
     );
     const customHeadersEnv =
-      process.env['GEMINI_CLI_CUSTOM_HEADERS'] || undefined;
+      getImperioProEnv(
+        'IMPERIO_PRO_CUSTOM_HEADERS',
+        'GEMINI_CLI_CUSTOM_HEADERS',
+      ) || undefined;
     const clientName = gcConfig.getClientName();
     const surface = determineSurface();
 
