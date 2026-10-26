@@ -26,13 +26,13 @@ import {
   ExtensionLoader,
   IntegrityDataStatus,
   makeFakeConfig,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
 } from '@imperio-pro/imperio-pro-core';
 import { createMockSettings } from '../packages/cli/src/test-utils/settings.js';
 
 // A minimal mock ExtensionManager to bypass integrity checks
 class MockExtensionManager extends ExtensionLoader {
-  override getExtensions(): GeminiCLIExtension[] {
+  override getExtensions(): ImperioProExtension[] {
     return [];
   }
   setRequestConsent = (): void => {};
