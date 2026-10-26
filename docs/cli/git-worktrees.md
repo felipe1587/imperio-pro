@@ -40,8 +40,8 @@ Alternatively, add the following to your `settings.json`:
 
 ## How to use Git worktrees
 
-Use the `--worktree` (`-w`) flag to create an isolated worktree and start Imperio Pro
-in it.
+Use the `--worktree` (`-w`) flag to create an isolated worktree and start
+Imperio Pro in it.
 
 - **Start with a specific name:** The value you pass becomes both the directory
   name (within `.gemini/worktrees/`) and the branch name.
@@ -50,8 +50,8 @@ in it.
   imperio --worktree feature-search
   ```
 
-- **Start with a random name:** If you omit the name, Imperio Pro generates a random
-  one automatically (for example, `worktree-a1b2c3d4`).
+- **Start with a random name:** If you omit the name, Imperio Pro generates a
+  random name automatically (for example, `worktree-a1b2c3d4`).
 
   ```bash
   imperio --worktree
@@ -71,12 +71,12 @@ worktree intact so your work is not lost. This includes your uncommitted changes
 (modified files, staged changes, or untracked files) and any new commits you
 have made.
 
-Imperio Pro prioritizes a fast and safe exit: it **does not automatically delete**
-your worktree or branch. You are responsible for cleaning up your worktrees
+Imperio Pro prioritizes a fast and safe exit: it
+**does not automatically delete** your worktree or branch. You are responsible for cleaning up your worktrees
 manually once you are finished with them.
 
-When you exit, Imperio Pro displays instructions on how to resume your work or how to
-manually remove the worktree if you no longer need it.
+When you exit, Imperio Pro displays instructions on how to resume your work or
+how to manually remove the worktree if you no longer need it.
 
 ## Resuming work in a Git worktree
 
