@@ -394,10 +394,19 @@ if (/gemini-code-dev\/gemini-code-containers\/gemini-code-builder/.test(gcpBuild
   add('PASS', 'infrastructure', 'Development and release Cloud Build configs use the project-local Imperio Pro builder image.');
   add('INFO', 'infrastructure', 'First-time setup must create the us-west1 Artifact Registry repository and run .gcp/bootstrap-builder.yml; verify Cloud Build service-account permissions in Google Cloud.');
 } else add('WARN', 'infrastructure', 'Cloud Build does not use the shared Gemini builder, but a project-local builder and bootstrap configuration were not both found.');
-const legacyRobotSecret = workflows.some((file) => {
+const legacyRobotSecretWorkflows = workflows.filter((file) => {
   try { return fs.readFileSync(file, 'utf8').includes('GEMINI_CLI_ROBOT_GITHUB_PAT'); } catch { return false; }
 });
-if (legacyRobotSecret) add('INFO', 'infrastructure', 'Release automation still consumes the existing GEMINI_CLI_ROBOT_GITHUB_PAT secret name; rename only after the replacement secret is configured in GitHub.');
+if (legacyRobotSecretWorkflows.length) {
+  add(
+    'INFO',
+    'infrastructure',
+    `Legacy GitHub robot secret fallback remains in ${legacyRobotSecretWorkflows.length} workflow(s); remove it only after IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured.`,
+    legacyRobotSecretWorkflows.map((file) => path.relative(root, file)).join(', '),
+  );
+} else {
+  add('PASS', 'infrastructure', 'No workflow references the legacy GEMINI_CLI_ROBOT_GITHUB_PAT secret name.');
+}
 
 const releaseNotesPath = path.join(root, '.github/workflows/release-notes.yml');
 if (fs.existsSync(releaseNotesPath)) {
