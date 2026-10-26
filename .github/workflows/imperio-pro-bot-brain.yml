@@ -273,7 +273,7 @@ jobs:
         if: "${{ github.event.inputs.enable_prs == 'true' || github.event_name == 'issue_comment' || github.event.inputs.run_interactive == 'true' }}"
         env:
           GH_TOKEN: '${{ steps.generate_token.outputs.token }}'
-          FALLBACK_PAT: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT }}'
+          FALLBACK_PAT: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'
         run: |
           if [ -s "${{ runner.temp }}/brain-data/bot-changes.patch" ]; then
             git config user.name "imperio-pro[bot]"
