@@ -27,7 +27,7 @@ const BUNDLE_PATH = join(__dirname, '..', '..', '..', 'bundle/imperio.js');
 // Get timeout based on environment
 export function getDefaultTimeout() {
   if (env['CI']) return 60000; // 1 minute in CI
-  if (env['GEMINI_SANDBOX']) return 30000; // 30s in containers
+  if (env['IMPERIO_PRO_SANDBOX']) return 30000; // 30s in containers
   return 15000; // 15s locally
 }
 
@@ -474,7 +474,7 @@ export class TestRig {
             }
           : {}),
         sandbox:
-          env['GEMINI_SANDBOX'] !== 'false' ? env['GEMINI_SANDBOX'] : false,
+          env['IMPERIO_PRO_SANDBOX'] !== 'false' ? env['IMPERIO_PRO_SANDBOX'] : false,
         // Don't show the IDE connection dialog when running from VsCode
         ide: { enabled: false, hasSeenNudge: true },
       },
@@ -811,7 +811,7 @@ export class TestRig {
   }
 
   private _filterPodmanTelemetry(stdout: string): string {
-    if (env['GEMINI_SANDBOX'] !== 'podman') {
+    if (env['IMPERIO_PRO_SANDBOX'] !== 'podman') {
       return stdout;
     }
 
@@ -1363,7 +1363,7 @@ export class TestRig {
   readToolLogs() {
     // For Podman, first check if telemetry file exists and has content
     // If not, fall back to parsing from stdout
-    if (env['GEMINI_SANDBOX'] === 'podman') {
+    if (env['IMPERIO_PRO_SANDBOX'] === 'podman') {
       // Try reading from file first
       const logFilePath = join(this.homeDir!, 'telemetry.log');
 
