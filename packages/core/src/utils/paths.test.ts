@@ -55,6 +55,13 @@ describe('getImperioProEnv', () => {
     expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('false');
   });
 
+  it('does not fall back when the canonical variable is explicitly empty', () => {
+    vi.stubEnv('IMPERIO_PRO_NO_RELAUNCH', '');
+    vi.stubEnv('GEMINI_CLI_NO_RELAUNCH', 'true');
+
+    expect(getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH')).toBe('');
+  });
+
   it('supports the legacy IDE workspace path while migrating callers', () => {
     delete process.env['IMPERIO_PRO_IDE_WORKSPACE_PATH'];
     vi.stubEnv('GEMINI_CLI_IDE_WORKSPACE_PATH', '/legacy/workspace');
