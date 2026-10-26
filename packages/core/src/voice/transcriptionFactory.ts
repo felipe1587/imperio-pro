@@ -6,7 +6,7 @@
 
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-import { homedir, GEMINI_DIR } from '../utils/paths.js';
+import { homedir, IMPERIO_PRO_DIR } from '../utils/paths.js';
 import { GeminiLiveTranscriptionProvider } from './geminiLiveTranscriptionProvider.js';
 import { WhisperTranscriptionProvider } from './whisperTranscriptionProvider.js';
 import type { TranscriptionProvider } from './transcriptionProvider.js';
@@ -19,7 +19,7 @@ export class TranscriptionFactory {
     const backend = voiceConfig?.backend ?? 'gemini-live';
 
     if (backend === 'whisper') {
-      const modelsDir = path.join(homedir(), GEMINI_DIR, 'whisper_models');
+      const modelsDir = path.join(homedir(), IMPERIO_PRO_DIR, 'whisper_models');
       if (!fs.existsSync(modelsDir)) {
         fs.mkdirSync(modelsDir, { recursive: true });
       }
