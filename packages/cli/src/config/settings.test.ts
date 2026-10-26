@@ -1778,6 +1778,12 @@ describe('Settings Loading and Merging', () => {
         delete process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
       });
 
+      it('prefers IMPERIO_PRO_SYSTEM_SETTINGS_PATH over the legacy variable', () => {
+        process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = '/imperio-pro/settings.json';
+        expect(getSystemSettingsPath()).toBe('/imperio-pro/settings.json');
+        delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
+      });
+
       it('should load system settings from the path specified in the environment variable', () => {
         (mockFsExistsSync as Mock).mockImplementation(
           (p: fs.PathLike) => p === MOCK_ENV_SYSTEM_SETTINGS_PATH,
