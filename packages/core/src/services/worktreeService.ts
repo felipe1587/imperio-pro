@@ -141,13 +141,20 @@ export function isImperioProWorktree(
   try {
     const realDirPath = realpathSync(dirPath);
     const realProjectRoot = realpathSync(projectRoot);
-    const worktreesBaseDir = path.join(realProjectRoot, IMPERIO_PRO_DIR, 'worktrees');
+    const worktreesBaseDir = path.join(
+      realProjectRoot,
+      IMPERIO_PRO_DIR,
+      'worktrees',
+    );
     const relative = path.relative(worktreesBaseDir, realDirPath);
     return !relative.startsWith('..') && !path.isAbsolute(relative);
   } catch {
     return false;
   }
 }
+
+/** @deprecated Use isImperioProWorktree. */
+export const isGeminiWorktree = isImperioProWorktree;
 
 export async function hasWorktreeChanges(
   dirPath: string,
