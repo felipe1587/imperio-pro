@@ -128,9 +128,8 @@ export async function internalEvalTest(evalCase: EvalCase) {
         // Set both names so the in-process Storage and CLI subprocess share
         // the same isolated home during the compatibility migration.
         const originalImperioProHome = process.env['IMPERIO_PRO_HOME'];
-        const originalGeminiHome = process.env['GEMINI_CLI_HOME'];
+        const originalGeminiHome = process.env['IMPERIO_PRO_HOME'];
         process.env['IMPERIO_PRO_HOME'] = rig.homeDir!;
-        process.env['GEMINI_CLI_HOME'] = rig.homeDir!;
         try {
           const storage = new Storage(fs.realpathSync(rig.testDir!));
           await storage.initialize();
@@ -165,9 +164,9 @@ export async function internalEvalTest(evalCase: EvalCase) {
             process.env['IMPERIO_PRO_HOME'] = originalImperioProHome;
           }
           if (originalGeminiHome === undefined) {
-            delete process.env['GEMINI_CLI_HOME'];
+            delete process.env['IMPERIO_PRO_HOME'];
           } else {
-            process.env['GEMINI_CLI_HOME'] = originalGeminiHome;
+            process.env['IMPERIO_PRO_HOME'] = originalGeminiHome;
           }
         }
       }
@@ -179,8 +178,8 @@ export async function internalEvalTest(evalCase: EvalCase) {
         approvalMode: evalCase.approvalMode ?? 'yolo',
         timeout: evalCase.timeout,
         env: {
-          GEMINI_CLI_ACTIVITY_LOG_TARGET: activityLogFile,
-          GEMINI_CLI_TRUST_WORKSPACE: 'true',
+          IMPERIO_PRO_ACTIVITY_LOG_TARGET: activityLogFile,
+          IMPERIO_PRO_TRUST_WORKSPACE: 'true',
         },
       });
 
