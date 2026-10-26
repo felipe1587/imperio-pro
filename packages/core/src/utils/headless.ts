@@ -32,7 +32,7 @@ export function isHeadlessMode(options?: HeadlessModeOptions): boolean {
   if (
     getImperioProEnv(
       'IMPERIO_PRO_INTEGRATION_TEST',
-      'GEMINI_CLI_INTEGRATION_TEST',
+      'IMPERIO_PRO_INTEGRATION_TEST',
     ) !== 'true'
   ) {
     const isCI =
