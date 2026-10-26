@@ -77,8 +77,10 @@ async function run() {
         env: newEnv,
       });
 
-      // Clear one-time auth override from supervisor environment after passing to child
+      // Clear both canonical and legacy one-time auth overrides after passing to child.
+      delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
       delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
+      delete newEnv['IMPERIO_PRO_AUTH_OVERRIDE'];
       delete newEnv['GEMINI_CLI_AUTH_OVERRIDE'];
 
       if (latestAdminSettings) {
@@ -92,7 +94,9 @@ async function run() {
             latestAdminSettings = msg.settings;
           }
           if (msg.type === 'auth-selected-type' && msg.authType) {
+            process.env['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
             process.env['GEMINI_CLI_AUTH_OVERRIDE'] = msg.authType;
+            newEnv['IMPERIO_PRO_AUTH_OVERRIDE'] = msg.authType;
             newEnv['GEMINI_CLI_AUTH_OVERRIDE'] = msg.authType;
           }
         },
