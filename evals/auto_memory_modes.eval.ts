@@ -170,7 +170,6 @@ beforeEach(() => {
 
         const homeDir =
           process.env['IMPERIO_PRO_HOME'] ??
-          process.env['IMPERIO_PRO_HOME'] ??
           os.homedir();
         const globalGeminiDir = path.join(homeDir, '.gemini');
 
