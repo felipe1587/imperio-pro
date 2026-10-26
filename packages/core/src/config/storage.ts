@@ -108,7 +108,7 @@ export class Storage {
     }
 
     // When running in a sandbox, the container launcher mounts an ephemeral
-    // directory at the global gemini directory location (/home/node/.gemini).
+    // directory at the global Imperio Pro config location (/home/node/.gemini).
     // For non-sandbox mode, runtime state and global config share the same path.
     return Storage.getGlobalImperioProDir();
   }
