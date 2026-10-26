@@ -85,7 +85,7 @@ export class FileDiscoveryService {
     } else {
       this.gitIgnoreFilter = null;
     }
-    this.geminiIgnoreFilter = new IgnoreFileParser(
+    this.imperioProIgnoreFilter = new IgnoreFileParser(
       this.projectRoot,
       IMPERIO_PRO_IGNORE_FILE_NAME,
     );
@@ -98,7 +98,7 @@ export class FileDiscoveryService {
       this.customIgnoreFilter = null;
     }
 
-    const geminiPatterns = this.geminiIgnoreFilter.getPatterns();
+    const imperioProPatterns = this.imperioProIgnoreFilter.getPatterns();
     const customPatterns = this.customIgnoreFilter
       ? this.customIgnoreFilter.getPatterns()
       : [];
@@ -108,7 +108,7 @@ export class FileDiscoveryService {
       // Create combined parser: .gitignore + .geminiignore + custom ignore
       this.combinedIgnoreFilter = new GitIgnoreParser(
         this.projectRoot,
-        // customPatterns should go the last to ensure overwriting of geminiPatterns
+        // customPatterns should go the last to ensure overwriting of imperioProPatterns
         extraPatterns,
       );
     } else {
@@ -276,7 +276,7 @@ export class FileDiscoveryService {
 
     if (
       respectGeminiIgnore &&
-      this.geminiIgnoreFilter?.isIgnored(filePath, isDirectory)
+      this.imperioProIgnoreFilter?.isIgnored(filePath, isDirectory)
     ) {
       return true;
     }
@@ -352,10 +352,10 @@ export class FileDiscoveryService {
   getIgnoreFilePaths(): string[] {
     const paths: string[] = [];
     if (
-      this.geminiIgnoreFilter &&
+      this.imperioProIgnoreFilter &&
       this.defaultFilterFileOptions.respectGeminiIgnore
     ) {
-      paths.push(...this.geminiIgnoreFilter.getIgnoreFilePaths());
+      paths.push(...this.imperioProIgnoreFilter.getIgnoreFilePaths());
     }
     if (this.customIgnoreFilter) {
       paths.push(...this.customIgnoreFilter.getIgnoreFilePaths());
