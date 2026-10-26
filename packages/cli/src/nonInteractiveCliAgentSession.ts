@@ -45,6 +45,7 @@ import {
   RECITATION_BLOCKED_MESSAGE,
   OTHER_BLOCKED_MESSAGE,
   TRUE_EMPTY_RESPONSE_MESSAGE,
+  getImperioProEnv,
 } from '@imperio-pro/imperio-pro-core';
 
 import type { Part } from '@google/genai';
@@ -95,7 +96,12 @@ export async function runNonInteractive({
       },
     });
 
-    if (process.env['GEMINI_CLI_ACTIVITY_LOG_TARGET']) {
+    if (
+      getImperioProEnv(
+        'IMPERIO_PRO_ACTIVITY_LOG_TARGET',
+        'GEMINI_CLI_ACTIVITY_LOG_TARGET',
+      )
+    ) {
       const { setupInitialActivityLogger } = await import(
         './utils/devtoolsService.js'
       );
