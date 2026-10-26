@@ -48,6 +48,7 @@ import {
   type HookEventName,
   type OutputFormat,
   detectIdeFromEnv,
+  getImperioProEnv,
 } from '@imperio-pro/imperio-pro-core';
 import {
   type Settings,
@@ -618,8 +619,10 @@ export async function loadCliConfig(
   const ideMode = settings.ide?.enabled ?? false;
 
   const folderTrust =
-    (process.env['IMPERIO_PRO_INTEGRATION_TEST'] ??
-      process.env['GEMINI_CLI_INTEGRATION_TEST']) === 'true' ||
+    getImperioProEnv(
+      'IMPERIO_PRO_INTEGRATION_TEST',
+      'GEMINI_CLI_INTEGRATION_TEST',
+    ) === 'true' ||
     process.env['VITEST'] === 'true'
       ? false
       : (settings.security?.folderTrust?.enabled ?? false);
