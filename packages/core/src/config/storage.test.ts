@@ -429,7 +429,6 @@ describe('Storage - System Paths', () => {
 
   it('getSystemSettingsPath returns correct path based on platform (default)', () => {
     delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
-    delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
 
     const platform = os.platform();
     const result = Storage.getSystemSettingsPath();
