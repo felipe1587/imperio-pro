@@ -1132,7 +1132,7 @@ export function recordModelRoutingMetrics(
     // GCP metric labels have a maximum string size of 1024 characters.
     // Apply strict truncation only in CI workflows to avoid masking data for normal users.
     const isStrictTelemetry =
-      process.env['GEMINI_STRICT_TELEMETRY_LIMITS'] === 'true';
+      process.env['IMPERIO_PRO_STRICT_TELEMETRY_LIMITS'] === 'true';
     attributes['routing.reasoning'] =
       isStrictTelemetry && event.reasoning.length > 1000
         ? event.reasoning.substring(0, 1000) + '...'
@@ -1150,7 +1150,7 @@ export function recordModelRoutingMetrics(
 
   if (event.failed) {
     const isStrictTelemetry =
-      process.env['GEMINI_STRICT_TELEMETRY_LIMITS'] === 'true';
+      process.env['IMPERIO_PRO_STRICT_TELEMETRY_LIMITS'] === 'true';
     modelRoutingFailureCounter.add(1, {
       ...attributes,
       'routing.error_message':
