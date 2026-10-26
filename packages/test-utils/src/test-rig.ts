@@ -676,12 +676,9 @@ export class TestRig {
         key !== 'GEMINI_DEBUG' &&
         key !== 'IMPERIO_PRO_TEST_VAR' &&
         key !== 'IMPERIO_PRO_INTEGRATION_TEST' &&
-        key !== 'GEMINI_CLI_TEST_VAR' &&
-        key !== 'GEMINI_CLI_INTEGRATION_TEST' &&
         key !== 'GOOGLE_GEMINI_BASE_URL' &&
         key !== 'GEMINI_FORCE_FILE_STORAGE' &&
-        !key.startsWith('IMPERIO_PRO_ACTIVITY_LOG') &&
-        !key.startsWith('GEMINI_CLI_ACTIVITY_LOG')
+        !key.startsWith('IMPERIO_PRO_ACTIVITY_LOG')
       ) {
         delete cleanEnv[key];
       }
@@ -690,7 +687,6 @@ export class TestRig {
     return {
       ...cleanEnv,
       IMPERIO_PRO_HOME: this.homeDir!,
-      GEMINI_CLI_HOME: this.homeDir!,
       GEMINI_PTY_INFO: 'child_process',
       GEMINI_FORCE_FILE_STORAGE: 'true',
       ...extraEnv,
