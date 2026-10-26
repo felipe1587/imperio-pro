@@ -1573,7 +1573,6 @@ describe('project hooks loading based on trust', () => {
     expect(loadCliConfig).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      expect.anything(),
       expect.objectContaining({
         projectHooks: hooks,
       }),
@@ -1596,7 +1595,6 @@ describe('project hooks loading based on trust', () => {
     await main();
 
     expect(loadCliConfig).toHaveBeenCalledWith(
-      expect.anything(),
       expect.anything(),
       expect.anything(),
       expect.objectContaining({
