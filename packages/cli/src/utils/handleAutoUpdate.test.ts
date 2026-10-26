@@ -60,7 +60,7 @@ describe('handleAutoUpdate', () => {
   let mockChildProcess: ChildProcess;
 
   beforeEach(() => {
-    vi.stubEnv('GEMINI_SANDBOX', '');
+    vi.stubEnv('IMPERIO_PRO_SANDBOX', '');
     vi.stubEnv('SANDBOX', '');
     mockSpawn = vi.fn();
     vi.clearAllMocks();
