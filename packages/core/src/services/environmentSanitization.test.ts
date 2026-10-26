@@ -267,10 +267,10 @@ describe('sanitizeEnvironment', () => {
       expect(sanitized).toEqual({ OTHER: 'fine' });
     });
 
-    it('should NOT redact canonical or legacy product variables even if their value looks like a secret (fully trusted)', () => {
+    it('should NOT redact canonical product variables even if their value looks like a secret (fully trusted)', () => {
       const env = {
         IMPERIO_PRO_INTERNAL: 'ghp_yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy',
-        IMPERIO_PRO_INTERNAL: 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+        IMPERIO_PRO_INTERNAL_ALT: 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
       };
       const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
       expect(sanitized).toEqual(env);
