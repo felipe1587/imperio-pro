@@ -60,7 +60,7 @@ export function AuthDialog({
         ]
       : getImperioProEnv(
           'IMPERIO_PRO_USE_COMPUTE_ADC',
-          'GEMINI_CLI_USE_COMPUTE_ADC',
+          'IMPERIO_PRO_USE_COMPUTE_ADC',
         ) === 'true'
         ? [
             {
