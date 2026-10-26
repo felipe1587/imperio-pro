@@ -527,7 +527,6 @@ export async function parseArguments(
     result = parsed;
     if (result['skip-trust']) {
       process.env['IMPERIO_PRO_TRUST_WORKSPACE'] = 'true';
-      process.env['IMPERIO_PRO_TRUST_WORKSPACE'] = 'true';
     }
   } catch (e) {
     const msg = getErrorMessage(e);
