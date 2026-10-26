@@ -16,7 +16,7 @@ import { isSubpath, resolveToRealPath } from '../utils/paths.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import type { Config } from '../config/config.js';
-import { GEMINI_IGNORE_FILE_NAME } from '../config/constants.js';
+import { IMPERIO_PRO_IGNORE_FILE_NAME } from '../config/constants.js';
 import { createMockWorkspaceContext } from '../test-utils/mockWorkspaceContext.js';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { PassThrough, Readable } from 'node:stream';
@@ -559,7 +559,7 @@ describe('RipGrepTool', () => {
     it('should filter out files based on FileDiscoveryService even if ripgrep returns them', async () => {
       // Create .geminiignore to ignore 'ignored.txt'
       await fs.writeFile(
-        path.join(tempRootDir, GEMINI_IGNORE_FILE_NAME),
+        path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
         'ignored.txt',
       );
 
@@ -1352,7 +1352,7 @@ describe('RipGrepTool', () => {
 
     it('should add .geminiignore when enabled and patterns exist', async () => {
       const geminiIgnorePath = resolveToRealPath(
-        path.join(tempRootDir, GEMINI_IGNORE_FILE_NAME),
+        path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
       );
       await fs.writeFile(geminiIgnorePath, 'ignored.log');
 
@@ -1398,7 +1398,7 @@ describe('RipGrepTool', () => {
 
     it('should skip .geminiignore when disabled', async () => {
       const geminiIgnorePath = resolveToRealPath(
-        path.join(tempRootDir, GEMINI_IGNORE_FILE_NAME),
+        path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
       );
       await fs.writeFile(geminiIgnorePath, 'ignored.log');
       const configWithoutGeminiIgnore = createMockConfig(tempRootDir);
