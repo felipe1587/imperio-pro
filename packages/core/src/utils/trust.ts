@@ -49,7 +49,7 @@ export function checkPathTrust(options: TrustOptions): TrustResult {
     process.env['GEMINI_RESTRICTED_MODE'] === 'true' ||
     getImperioProEnv(
       'IMPERIO_PRO_TRUST_WORKSPACE',
-      'GEMINI_CLI_TRUST_WORKSPACE',
+      'IMPERIO_PRO_TRUST_WORKSPACE',
     ) === 'false'
   ) {
     return { isTrusted: false, source: 'env' };
@@ -57,7 +57,7 @@ export function checkPathTrust(options: TrustOptions): TrustResult {
   if (
     getImperioProEnv(
       'IMPERIO_PRO_TRUST_WORKSPACE',
-      'GEMINI_CLI_TRUST_WORKSPACE',
+      'IMPERIO_PRO_TRUST_WORKSPACE',
     ) === 'true'
   ) {
     return { isTrusted: true, source: 'env' };
