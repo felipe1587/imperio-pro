@@ -35,9 +35,10 @@ four locations for these files:
 - **System defaults file:**
   - **Location:** `/etc/imperio-pro/system-defaults.json` (Linux),
     `C:\ProgramData\imperio-pro\system-defaults.json` (Windows) or
-    `/Library/Application Support/GeminiCli/system-defaults.json` (macOS). The
-    path can be overridden using the `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`
-    environment variable.
+    `/Library/Application Support/ImperioPro/system-defaults.json` (macOS).
+    Existing macOS installations can continue using the legacy `GeminiCli`
+    directory. Override with `IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`;
+    `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` remains supported.
   - **Scope:** Provides a base layer of system-wide default settings. These
     settings have the lowest precedence and are intended to be overridden by
     user, project, or system override settings.
@@ -52,9 +53,10 @@ four locations for these files:
 - **System settings file:**
   - **Location:** `/etc/imperio-pro/settings.json` (Linux),
     `C:\ProgramData\imperio-pro\settings.json` (Windows) or
-    `/Library/Application Support/GeminiCli/settings.json` (macOS). The path can
-    be overridden using the `GEMINI_CLI_SYSTEM_SETTINGS_PATH` environment
-    variable.
+    `/Library/Application Support/ImperioPro/settings.json` (macOS). Existing
+    macOS installations can continue using the legacy `GeminiCli` directory.
+    Override with `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`;
+    `GEMINI_CLI_SYSTEM_SETTINGS_PATH` remains supported.
   - **Scope:** Applies to all Imperio Pro sessions on the system, for all users.
     System settings act as overrides, taking precedence over all other settings
     files. May be useful for system administrators at enterprises to have
@@ -2681,11 +2683,12 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Overrides the hardcoded default
   - Example: `export GEMINI_MODEL="gemini-3-flash-preview"` (Windows PowerShell:
     `$env:GEMINI_MODEL="gemini-3-flash-preview"`)
-- **`GEMINI_CLI_TRUST_WORKSPACE`**:
+- **`IMPERIO_PRO_TRUST_WORKSPACE`** (legacy alias: `GEMINI_CLI_TRUST_WORKSPACE`):
   - If set to `"true"`, trusts the current workspace for the duration of the
-    session, bypassing the folder trust check.
+    session; `"false"` explicitly marks it untrusted.
   - Useful for headless environments (for example, CI/CD pipelines).
-- **`GEMINI_CLI_TRUSTED_FOLDERS_PATH`**:
+- **`IMPERIO_PRO_TRUSTED_FOLDERS_PATH`** (legacy alias:
+  `GEMINI_CLI_TRUSTED_FOLDERS_PATH`):
   - Overrides the default location for the `trustedFolders.json` file.
   - Useful if you want to store this configuration in a custom location instead
     of the default `~/.gemini/`.
@@ -2694,14 +2697,22 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
     is useful when running Imperio Pro in a standalone terminal while still
     wanting to associate it with a specific IDE instance.
   - Overrides the automatic IDE detection logic.
-- **`GEMINI_CLI_HOME`**:
-  - Specifies the root directory for Imperio Pro's user-level configuration and
-    storage.
-  - By default, this is the user's system home directory. The CLI will create a
-    `.gemini` folder inside this directory.
-  - Useful for shared compute environments or keeping CLI state isolated.
-  - Example: `export GEMINI_CLI_HOME="/path/to/user/config"` (Windows
-    PowerShell: `$env:GEMINI_CLI_HOME="C:\path\to\user\config"`)
+- **`IMPERIO_PRO_HOME`** (legacy alias: `GEMINI_CLI_HOME`):
+  - Overrides the home directory used for Imperio Pro user-level configuration
+    and storage. The default remains the operating system's home directory.
+  - The existing `.gemini` storage layout is retained for compatibility; this
+    setting does not rename or delete existing user data.
+  - Example: `export IMPERIO_PRO_HOME="/path/to/user/config"` (Windows
+    PowerShell: `$env:IMPERIO_PRO_HOME="C:\path\to\user\config"`)
+- **`IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`** (legacy alias:
+  `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`): overrides the system defaults file.
+- **`IMPERIO_PRO_SYSTEM_SETTINGS_PATH`** (legacy alias:
+  `GEMINI_CLI_SYSTEM_SETTINGS_PATH`): overrides the system settings file.
+- **`IMPERIO_PRO_AUTH_OVERRIDE`** (legacy alias:
+  `GEMINI_CLI_AUTH_OVERRIDE`): internal one-time authentication selection for
+  the supervised CLI process.
+- **`IMPERIO_PRO_NO_RELAUNCH`** (legacy alias: `GEMINI_CLI_NO_RELAUNCH`):
+  internal flag used to prevent recursive CLI relaunch.
 - **`GEMINI_CLI_SURFACE`**:
   - Specifies a custom label to include in the `User-Agent` header for API
     traffic reporting.
