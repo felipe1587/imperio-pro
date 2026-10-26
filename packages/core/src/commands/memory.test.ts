@@ -28,7 +28,7 @@ import {
 vi.mock('../config/storage.js', () => ({
   Storage: {
     getUserSkillsDir: vi.fn(),
-    getGlobalGeminiDir: vi.fn(),
+    getGlobalImperioProDir: vi.fn(),
   },
 }));
 
@@ -348,7 +348,7 @@ describe('memory commands', () => {
         },
         isTrustedFolder: () => true,
       } as unknown as Config;
-      vi.mocked(Storage.getGlobalGeminiDir).mockReturnValue(globalMemoryDir);
+      vi.mocked(Storage.getGlobalImperioProDir).mockReturnValue(globalMemoryDir);
     });
 
     afterEach(async () => {
