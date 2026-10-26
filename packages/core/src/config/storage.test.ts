@@ -412,12 +412,18 @@ describe('Storage – additional helpers', () => {
 
 describe('Storage - System Paths', () => {
   const originalEnv = process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+  const originalImperioProEnv = process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
 
   afterEach(() => {
     if (originalEnv !== undefined) {
       process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] = originalEnv;
     } else {
       delete process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'];
+    }
+    if (originalImperioProEnv !== undefined) {
+      process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = originalImperioProEnv;
+    } else {
+      delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
     }
   });
 
@@ -446,6 +452,12 @@ describe('Storage - System Paths', () => {
     const customPath = '/custom/path/settings.json';
     process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] = customPath;
     expect(Storage.getSystemSettingsPath()).toBe(customPath);
+  });
+
+  it('prefers IMPERIO_PRO_SYSTEM_SETTINGS_PATH over the legacy variable', () => {
+    process.env['GEMINI_CLI_SYSTEM_SETTINGS_PATH'] = '/legacy/settings.json';
+    process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = '/imperio-pro/settings.json';
+    expect(Storage.getSystemSettingsPath()).toBe('/imperio-pro/settings.json');
   });
 
   it('getSystemPoliciesDir returns correct path based on platform and ignores env var', () => {
