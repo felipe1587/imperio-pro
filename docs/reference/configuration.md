@@ -2717,13 +2717,24 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   `GEMINI_CLI_EXTENSION_REGISTRY_URI`): overrides the extension registry endpoint.
 - **`IMPERIO_PRO_INTEGRATION_TEST`** (legacy alias:
   `GEMINI_CLI_INTEGRATION_TEST`): internal flag used by integration-test workflows.
-- **`GEMINI_CLI_SURFACE`**:
+- **`IMPERIO_PRO_SURFACE`** (legacy alias: `GEMINI_CLI_SURFACE`):
   - Specifies a custom label to include in the `User-Agent` header for API
     traffic reporting.
   - This is useful for tracking specific internal tools or distribution
     channels.
-  - Example: `export GEMINI_CLI_SURFACE="my-custom-tool"` (Windows PowerShell:
-    `$env:GEMINI_CLI_SURFACE="my-custom-tool"`)
+  - Example: `export IMPERIO_PRO_SURFACE="my-custom-tool"` (Windows PowerShell:
+    `$env:IMPERIO_PRO_SURFACE="my-custom-tool"`)
+- **`IMPERIO_PRO_ACTIVITY_LOG_TARGET`** (legacy alias:
+  `GEMINI_CLI_ACTIVITY_LOG_TARGET`): selects the activity-log output target.
+- **`IMPERIO_PRO_USE_COMPUTE_ADC`** (legacy alias:
+  `GEMINI_CLI_USE_COMPUTE_ADC`): enables Compute Application Default Credentials
+  where supported.
+- **`IMPERIO_PRO_CUSTOM_HEADERS`** (legacy alias:
+  `GEMINI_CLI_CUSTOM_HEADERS`): supplies custom request headers where supported.
+- **`IMPERIO_PRO_EXP_AGENT`** (legacy alias: `GEMINI_CLI_EXP_AGENT`): enables the
+  experimental agent session mode.
+- **`IMPERIO_PRO_IDE_WORKSPACE_PATH`** (legacy alias:
+  `GEMINI_CLI_IDE_WORKSPACE_PATH`): overrides the IDE-provided workspace path.
 - **`GOOGLE_API_KEY`**:
   - Your Google Cloud API key.
   - Required for using Vertex AI in express mode.
@@ -2878,7 +2889,7 @@ to variables inherited from the system or loaded from `.env` files.
 
 - Common system variables (for example, `PATH`, `HOME`, `USER`, `SHELL`, `TERM`,
   `LANG`).
-- Variables starting with `GEMINI_CLI_`.
+- Variables starting with `IMPERIO_PRO_` and the supported legacy `GEMINI_CLI_` prefix.
 - GitHub Action specific variables.
 
 **Configuration:**
