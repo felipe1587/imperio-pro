@@ -85,7 +85,6 @@ if (isInDebugMode) {
   // If this is not set, the debugger will pause on the outer process rather
   // than the relaunched process making it harder to debug.
   env.IMPERIO_PRO_NO_RELAUNCH = 'true';
-  env.IMPERIO_PRO_NO_RELAUNCH = 'true';
 }
 const child = spawn('node', nodeArgs, { stdio: 'inherit', env });
 
