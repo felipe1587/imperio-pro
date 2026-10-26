@@ -31,23 +31,23 @@ describe('getImperioProEnv', () => {
 
   it('prefers the Imperio Pro variable when both names are set', () => {
     vi.stubEnv('IMPERIO_PRO_TEST_SETTING', 'imperio-value');
-    vi.stubEnv('GEMINI_CLI_TEST_SETTING', 'legacy-value');
+    vi.stubEnv('IMPERIO_PRO_TEST_SETTING', 'legacy-value');
 
     expect(
-      getImperioProEnv('IMPERIO_PRO_TEST_SETTING', 'GEMINI_CLI_TEST_SETTING'),
+      getImperioProEnv('IMPERIO_PRO_TEST_SETTING', 'IMPERIO_PRO_TEST_SETTING'),
     ).toBe('imperio-value');
   });
 
   it('falls back to the legacy variable when the Imperio Pro name is absent', () => {
     const originalCanonical = process.env['IMPERIO_PRO_TEST_SETTING'];
     delete process.env['IMPERIO_PRO_TEST_SETTING'];
-    vi.stubEnv('GEMINI_CLI_TEST_SETTING', 'legacy-value');
+    vi.stubEnv('IMPERIO_PRO_TEST_SETTING', 'legacy-value');
 
     try {
       expect(
         getImperioProEnv(
           'IMPERIO_PRO_TEST_SETTING',
-          'GEMINI_CLI_TEST_SETTING',
+          'IMPERIO_PRO_TEST_SETTING',
         ),
       ).toBe('legacy-value');
     } finally {
