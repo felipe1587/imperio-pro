@@ -288,7 +288,7 @@ export async function loadConfig(
   }
 
   const approvalMode =
-    getEnvLocal('GEMINI_YOLO_MODE') === 'true'
+    getEnvLocal('IMPERIO_PRO_YOLO_MODE') === 'true'
       ? ApprovalMode.YOLO
       : ApprovalMode.DEFAULT;
 
