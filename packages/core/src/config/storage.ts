@@ -9,7 +9,7 @@ import * as os from 'node:os';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import {
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   getImperioProEnv,
   homedir,
   GOOGLE_ACCOUNTS_FILENAME,
@@ -55,9 +55,9 @@ export class Storage {
   static getGlobalGeminiDir(): string {
     const homeDir = homedir();
     if (!homeDir) {
-      return path.join(os.tmpdir(), GEMINI_DIR);
+      return path.join(os.tmpdir(), IMPERIO_PRO_DIR);
     }
-    return path.join(homeDir, GEMINI_DIR);
+    return path.join(homeDir, IMPERIO_PRO_DIR);
   }
 
   static getGlobalAgentsDir(): string {
@@ -98,7 +98,7 @@ export class Storage {
     if (process.env['SANDBOX'] === 'sandbox-exec') {
       const homeDir = homedir();
       if (homeDir) {
-        return path.join(homeDir, '.cache', GEMINI_DIR);
+        return path.join(homeDir, '.cache', IMPERIO_PRO_DIR);
       }
     }
 
@@ -231,7 +231,7 @@ export class Storage {
   }
 
   getGeminiDir(): string {
-    return path.join(this.targetDir, GEMINI_DIR);
+    return path.join(this.targetDir, IMPERIO_PRO_DIR);
   }
 
   /**
