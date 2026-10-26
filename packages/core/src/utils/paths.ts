@@ -18,22 +18,16 @@ export const TRUSTED_FOLDERS_FILENAME = 'trustedFolders.json';
  * Reads the Imperio Pro environment variable first, then its legacy Gemini CLI
  * alias so existing automation keeps working during the migration.
  */
-export function getImperioProEnv(
-  name: string,
-  legacyName?: string,
-): string | undefined {
-  return (
-    process.env[name] ?? (legacyName ? process.env[legacyName] : undefined)
-  );
+export function getImperioProEnv(name: string): string | undefined {
+  return process.env[name];
 }
 
 /**
  * Returns the home directory.
- * IMPERIO_PRO_HOME is preferred; GEMINI_CLI_HOME remains supported for
- * existing installations and automation.
+ * Reads the canonical Imperio Pro home override.
  */
 export function homedir(): string {
-  const envHome = getImperioProEnv('IMPERIO_PRO_HOME', 'GEMINI_CLI_HOME');
+  const envHome = getImperioProEnv('IMPERIO_PRO_HOME');
   if (envHome) {
     return envHome;
   }
