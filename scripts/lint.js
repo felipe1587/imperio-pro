@@ -22,7 +22,9 @@ const SHELLCHECK_VERSION = '0.11.0';
 const YAMLLINT_VERSION = '1.35.1';
 
 const TEMP_DIR =
-  process.env.GEMINI_LINT_TEMP_DIR || join(tmpdir(), 'imperio-pro-linters');
+  process.env.IMPERIO_PRO_LINT_TEMP_DIR ||
+  process.env.GEMINI_LINT_TEMP_DIR || // Backward compatibility for existing local setups.
+  join(tmpdir(), 'imperio-pro-linters');
 
 function getPlatformArch() {
   const platform = process.platform;
@@ -31,6 +33,15 @@ function getPlatformArch() {
     return {
       actionlint: 'linux_amd64',
       shellcheck: 'linux.x86_64',
+    };
+  }
+  // Termux reports Android as linux/arm64 through Node.js.
+  // These mappings are used only by the explicit linter setup command;
+  // the local CI profile never downloads or installs tools.
+  if (platform === 'linux' && arch === 'arm64') {
+    return {
+      actionlint: 'linux_arm64',
+      shellcheck: 'linux.aarch64',
     };
   }
   if (platform === 'darwin' && arch === 'x64') {
