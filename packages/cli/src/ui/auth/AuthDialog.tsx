@@ -58,10 +58,7 @@ export function AuthDialog({
             key: AuthType.COMPUTE_ADC,
           },
         ]
-      : getImperioProEnv(
-          'IMPERIO_PRO_USE_COMPUTE_ADC',
-          'IMPERIO_PRO_USE_COMPUTE_ADC',
-        ) === 'true'
+      : getImperioProEnv('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true'
         ? [
             {
               label: 'Use metadata server application default credentials',
