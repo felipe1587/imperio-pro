@@ -525,6 +525,7 @@ export async function parseArguments(
     }
     result = parsed;
     if (result['skip-trust']) {
+      process.env['IMPERIO_PRO_TRUST_WORKSPACE'] = 'true';
       process.env['GEMINI_CLI_TRUST_WORKSPACE'] = 'true';
     }
   } catch (e) {
@@ -617,7 +618,8 @@ export async function loadCliConfig(
   const ideMode = settings.ide?.enabled ?? false;
 
   const folderTrust =
-    process.env['GEMINI_CLI_INTEGRATION_TEST'] === 'true' ||
+    (process.env['IMPERIO_PRO_INTEGRATION_TEST'] ??
+      process.env['GEMINI_CLI_INTEGRATION_TEST']) === 'true' ||
     process.env['VITEST'] === 'true'
       ? false
       : (settings.security?.folderTrust?.enabled ?? false);
@@ -691,6 +693,7 @@ export async function loadCliConfig(
     ?.find((ext) => ext.isActive && ext.plan?.directory)?.plan;
 
   let extensionRegistryURI =
+    process.env['IMPERIO_PRO_EXTENSION_REGISTRY_URI'] ??
     process.env['GEMINI_CLI_EXTENSION_REGISTRY_URI'] ??
     (trustedFolder ? settings.experimental?.extensionRegistryURI : undefined);
 
