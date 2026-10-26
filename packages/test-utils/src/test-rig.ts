@@ -663,11 +663,13 @@ export class TestRig {
   ): Record<string, string | undefined> {
     const cleanEnv: Record<string, string | undefined> = { ...process.env };
 
-    // Clear all GEMINI_ environment variables that might interfere with tests
-    // except for those we explicitly want to keep or set.
+    // Clear product-specific environment variables that might interfere with tests.
+    // Keep explicit provider variables and compatibility aliases required by the rig.
     for (const key of Object.keys(cleanEnv)) {
       if (
-        (key.startsWith('GEMINI_') || key.startsWith('GOOGLE_GEMINI_')) &&
+        (key.startsWith('IMPERIO_PRO_') ||
+          key.startsWith('GEMINI_') ||
+          key.startsWith('GOOGLE_GEMINI_')) &&
         key !== 'GEMINI_API_KEY' &&
         key !== 'GOOGLE_API_KEY' &&
         key !== 'GEMINI_MODEL' &&
