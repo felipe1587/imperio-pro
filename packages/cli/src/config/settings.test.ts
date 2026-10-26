@@ -1779,10 +1779,15 @@ describe('Settings Loading and Merging', () => {
       });
 
       it('prefers IMPERIO_PRO_SYSTEM_SETTINGS_PATH over the legacy variable', () => {
+        const originalPath = process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
         process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] =
           '/imperio-pro/settings.json';
         expect(getSystemSettingsPath()).toBe('/imperio-pro/settings.json');
-        delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
+        if (originalPath === undefined) {
+          delete process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'];
+        } else {
+          process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = originalPath;
+        }
       });
 
       it('should load system settings from the path specified in the environment variable', () => {
