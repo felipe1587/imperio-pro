@@ -150,7 +150,7 @@ function shouldRedactEnvironmentVariable(
   key = key.toUpperCase();
   value = value?.toUpperCase();
 
-  if (key.startsWith('IMPERIO_PRO_') || key.startsWith('IMPERIO_PRO_')) {
+  if (key.startsWith('IMPERIO_PRO_')) {
     return false;
   }
 
