@@ -195,7 +195,7 @@ function runCommand(command, stdio = 'inherit') {
 
 export function setupLinters() {
   console.log('Setting up linters...');
-  if (!process.env.GEMINI_LINT_TEMP_DIR) {
+  if (!process.env.IMPERIO_PRO_LINT_TEMP_DIR && !process.env.GEMINI_LINT_TEMP_DIR) {
     rmSync(TEMP_DIR, { recursive: true, force: true });
   }
   mkdirSync(TEMP_DIR, { recursive: true });
