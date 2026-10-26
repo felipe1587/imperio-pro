@@ -87,6 +87,10 @@ export const DEFAULT_EXCLUDED_ENV_VARS = [
   'DEBUG_MODE',
   'IMPERIO_PRO_IDE_SERVER_STDIO_COMMAND',
   'IMPERIO_PRO_IDE_SERVER_STDIO_ARGS',
+  // Keep the legacy aliases excluded too: these variables can carry commands
+  // and arguments used by the IDE bridge and must not be sourced from a project .env.
+  'GEMINI_CLI_IDE_SERVER_STDIO_COMMAND',
+  'GEMINI_CLI_IDE_SERVER_STDIO_ARGS',
 ];
 
 const AUTH_ENV_VAR_WHITELIST = [
