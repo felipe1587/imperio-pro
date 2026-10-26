@@ -677,7 +677,7 @@ export class TestRig {
         key !== 'IMPERIO_PRO_TEST_VAR' &&
         key !== 'IMPERIO_PRO_INTEGRATION_TEST' &&
         key !== 'GOOGLE_GEMINI_BASE_URL' &&
-        key !== 'GEMINI_FORCE_FILE_STORAGE' &&
+        key !== 'IMPERIO_PRO_FORCE_FILE_STORAGE' &&
         !key.startsWith('IMPERIO_PRO_ACTIVITY_LOG')
       ) {
         delete cleanEnv[key];
@@ -687,8 +687,8 @@ export class TestRig {
     return {
       ...cleanEnv,
       IMPERIO_PRO_HOME: this.homeDir!,
-      GEMINI_PTY_INFO: 'child_process',
-      GEMINI_FORCE_FILE_STORAGE: 'true',
+      IMPERIO_PRO_PTY_INFO: 'child_process',
+      IMPERIO_PRO_FORCE_FILE_STORAGE: 'true',
       ...extraEnv,
     };
   }
