@@ -59,10 +59,12 @@ const PTY_ORPHAN_FD_SEARCH_RANGE = 8;
 export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR = 'IMPERIO_PRO';
 export const GEMINI_CLI_IDENTIFICATION_ENV_VAR = 'GEMINI_CLI';
 
-/**
- * The value of {@link GEMINI_CLI_IDENTIFICATION_ENV_VAR}
- */
-export const GEMINI_CLI_IDENTIFICATION_ENV_VAR_VALUE = '1';
+/** Value assigned to the canonical Imperio Pro shell marker. */
+export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE = '1';
+
+/** Legacy value retained for consumers that still inspect the Gemini CLI marker. */
+export const GEMINI_CLI_IDENTIFICATION_ENV_VAR_VALUE =
+  IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE;
 
 // We want to allow shell outputs that are close to the context window in size.
 // 50,000 lines is roughly equivalent to a large context window while preventing
@@ -583,7 +585,7 @@ export class ShellExecutionService {
     const baseEnv: Record<string, string | undefined> = {
       ...sanitizedEnv,
       [IMPERIO_PRO_IDENTIFICATION_ENV_VAR]:
-        GEMINI_CLI_IDENTIFICATION_ENV_VAR_VALUE,
+        IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
       [GEMINI_CLI_IDENTIFICATION_ENV_VAR]:
         GEMINI_CLI_IDENTIFICATION_ENV_VAR_VALUE,
       TERM: 'xterm-256color',
