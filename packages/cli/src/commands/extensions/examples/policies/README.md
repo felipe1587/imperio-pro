@@ -13,7 +13,7 @@ The extension uses a `policies/` directory containing `.toml` files to define:
 
 ## Structure
 
-- `gemini-extension.json`: The manifest file.
+- `imperio-extension.json`: The manifest file.
 - `policies/`: Contains the `.toml` policy files.
 
 ## How to use
