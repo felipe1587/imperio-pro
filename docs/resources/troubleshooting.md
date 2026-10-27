@@ -21,14 +21,18 @@ topics on:
 
   - **Solution:**
 
-    - **Individual Users:** Unset the `GOOGLE_CLOUD_PROJECT` and
-      `GOOGLE_CLOUD_PROJECT_ID` environment variables. Check and remove these
-      variables from your shell configuration files (for example, `.bashrc`,
-      `.zshrc`) and any `.env` files. If this doesn't resolve the issue, try
-      using a different Google account.
+    - **Individual Users:** Google announced that consumer requests through
+      Gemini CLI and Gemini Code Assist IDE extensions stopped being served on
+      June 18, 2026. Do not keep retrying with another consumer Google account;
+      use a Gemini API key from
+      [Google AI Studio](https://aistudio.google.com/app/apikey) or configure
+      Vertex AI instead. If this error occurs with an organizational account,
+      confirm that the project variables match the intended account.
 
-    - **Organizational Users:** Contact your Google Cloud administrator to be
-      added to your organization's Gemini Code Assist subscription.
+    - **Organizational Users:** Contact your Google Cloud administrator to
+      confirm that your account has an eligible Gemini Code Assist Standard or
+      Enterprise license and that the required project is configured. See the
+      [consumer-account deprecation notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
 
 - **Error:
   `Failed to sign in. Message: Your current account is not eligible... because it is not currently available in your location.`**
