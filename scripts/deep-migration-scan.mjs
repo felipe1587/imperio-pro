@@ -27,7 +27,7 @@ const rules = [
     id: 'old-product-brand',
     level: 'FAIL',
     label: 'Old product branding "Empire Pro"',
-    regex: /\bEmpire Pro\b|\bempire pro\b/g,
+    regex: /\bEmpire Pro\b/gi,
     rationale: 'Replace old product branding with Imperio Pro when it refers to this product.',
   },
   {
