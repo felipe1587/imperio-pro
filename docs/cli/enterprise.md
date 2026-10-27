@@ -579,7 +579,7 @@ patterns discussed above to create a secure, controlled environment for Imperio 
   },
   "mcpServers": {
     "corp-tools": {
-      "command": "/opt/gemini-tools/start.sh",
+      "command": "/opt/imperio-pro-tools/start.sh",
       "timeout": 5000
     }
   },
