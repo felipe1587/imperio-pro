@@ -3,7 +3,7 @@ name: Migration audit report
 on:
   push:
     branches:
-      - fix/migration-cleanup-20261027
+      - fix/identity-docs-alignment-20261027
     paths:
       - 'scripts/**'
       - 'package.json'
