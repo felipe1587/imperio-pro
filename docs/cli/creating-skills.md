@@ -23,7 +23,7 @@ Imperio Pro will then:
 3.  Create the standard resource directories: `scripts/`, `references/`, and
     `assets/`.
 
-Once created, you can find your new skill in `.gemini/skills/code-reviewer/`.
+Once created, you can find your new skill in `.imperio-pro/skills/code-reviewer/`.
 
 ## Manual creation
 
@@ -38,7 +38,7 @@ scripts.
 **macOS/Linux**
 
 ```bash
-mkdir -p .gemini/skills/code-reviewer/scripts
+mkdir -p .imperio-pro/skills/code-reviewer/scripts
 ```
 
 **Windows (PowerShell)**
@@ -50,7 +50,7 @@ New-Item -ItemType Directory -Force -Path ".gemini\skills\code-reviewer\scripts"
 ### 2. Define the skill (`SKILL.md`)
 
 The `SKILL.md` file defines the skill's purpose and instructions for the agent.
-Create a file at `.gemini/skills/code-reviewer/SKILL.md`.
+Create a file at `.imperio-pro/skills/code-reviewer/SKILL.md`.
 
 ```markdown
 ---
@@ -76,10 +76,10 @@ skill is active, you MUST:
 ### 3. Add the tool logic
 
 Skills can bundle resources like scripts to perform deterministic tasks. Create
-a file at `.gemini/skills/code-reviewer/scripts/review.js`.
+a file at `.imperio-pro/skills/code-reviewer/scripts/review.js`.
 
 ```javascript
-// .gemini/skills/code-reviewer/scripts/review.js
+// .imperio-pro/skills/code-reviewer/scripts/review.js
 const file = process.argv[2];
 
 if (!file) {
@@ -103,7 +103,7 @@ Imperio Pro automatically discovers skills in the `.imperio-pro/skills` director
 2.  Imperio Pro matches the request against the `code-reviewer` description and
     asks for permission to activate the skill.
 3.  Once you approve, Imperio Pro executes the bundled script:
-    `node .gemini/skills/code-reviewer/scripts/review.js index.js`
+    `node .imperio-pro/skills/code-reviewer/scripts/review.js index.js`
 
 To determine whether your skill has been correctly loaded, run the command:
 
@@ -115,7 +115,7 @@ To determine whether your skill has been correctly loaded, run the command:
 
 You can share your skills in several ways depending on your target audience.
 
-- **Workspace skills**: Commit your skill to a `.gemini/skills/` directory in
+- **Workspace skills**: Commit your skill to a `.imperio-pro/skills/` directory in
   your project repository.
 - **Extensions**: Bundle your skill within a
   [Imperio Pro extension](../extensions/writing-extensions.md).
@@ -163,8 +163,8 @@ of precedence (lowest to highest):
 
 1.  **Built-in Skills**: Included with Imperio Pro (pre-approved).
 2.  **Extension Skills**: Bundled within [extensions](../extensions/).
-3.  **User Skills**: `~/.gemini/skills/` or the `~/.agents/skills/` alias.
-4.  **Workspace Skills**: `.gemini/skills/` or the `.agents/skills/` alias.
+3.  **User Skills**: `~/.imperio-pro/skills/` or the `~/.agents/skills/` alias.
+4.  **Workspace Skills**: `.imperio-pro/skills/` or the `.agents/skills/` alias.
 
 ### Discovery aliases
 
