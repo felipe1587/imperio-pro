@@ -7,9 +7,9 @@
 
 ![Logo original Imperio Pro — Felipe1587](docs/assets/imperio-pro-logo.svg)
 
-Imperio Pro is an open-source AI agent that brings the power of Gemini directly
-into your terminal. It provides lightweight access to Gemini, giving you a direct path from your
-prompt to the selected Gemini model.
+Imperio Pro is an open-source AI agent for your terminal, with its own CLI,
+tooling, and workflow. Gemini remains the current model integration, so you can
+send prompts directly to the selected Gemini model.
 
 Learn all about Imperio Pro in our [documentation](docs/index.md).
 
