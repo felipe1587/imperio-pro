@@ -6,13 +6,17 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import toml from '@iarna/toml';
 import { z } from 'zod';
 import { fileURLToPath } from 'node:url';
 import { debugLogger } from '../utils/debugLogger.js';
 import { type SandboxPermissions } from '../services/sandboxManager.js';
-import { deduplicateAbsolutePaths, homedir, IMPERIO_PRO_DIR, LEGACY_IMPERIO_PRO_DIR } from '../utils/paths.js';
+import {
+  deduplicateAbsolutePaths,
+  homedir,
+  IMPERIO_PRO_DIR,
+  LEGACY_IMPERIO_PRO_DIR,
+} from '../utils/paths.js';
 import { normalizeCommand } from '../utils/shell-utils.js';
 
 export const SandboxModeConfigSchema = z.object({
