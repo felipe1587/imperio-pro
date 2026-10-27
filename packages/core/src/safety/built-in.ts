@@ -15,6 +15,8 @@ import {
   resolveToRealPath,
   hasBlockedPathSegment,
   trimTrailingSpacesAndDots,
+  IMPERIO_PRO_DIR,
+  LEGACY_IMPERIO_PRO_DIR,
 } from '../utils/paths.js';
 
 const VSCODE_SFN_REGEX = /^(vscode|vs[0-9a-f]{4})~\d+(\..+)?$/i;
@@ -88,7 +90,11 @@ export class AllowedPathChecker implements InProcessChecker {
           if (clean === '.vscode' || VSCODE_SFN_REGEX.test(clean)) {
             isVscodePath = true;
           }
-          if (clean === '.gemini' || GEMINI_SFN_REGEX.test(clean)) {
+          if (
+            clean === IMPERIO_PRO_DIR ||
+            clean === LEGACY_IMPERIO_PRO_DIR ||
+            GEMINI_SFN_REGEX.test(clean)
+          ) {
             isGeminiPath = true;
           }
         }
@@ -104,7 +110,7 @@ export class AllowedPathChecker implements InProcessChecker {
       if (isGeminiPath) {
         return {
           decision: SafetyCheckDecision.ASK_USER,
-          reason: `Modifying .gemini configuration files requires explicit user confirmation.`,
+          reason: `Modifying Imperio Pro state configuration files requires explicit user confirmation.`,
         };
       }
 
