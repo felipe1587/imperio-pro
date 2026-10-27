@@ -133,7 +133,20 @@ fs.mkdirSync(path.dirname(reportPath), { recursive: true });
 fs.writeFileSync(reportPath, lines.join('\n'), 'utf8');
 process.stdout.write('Relatório atualizado: ' + reportRelative + '\n');
 process.stdout.write('Verificações: ' + checks.map((c) => c.label + '=' + c.exitCode).join('; ') + '\n');
-if (checks.some((c) => c.exitCode !== 0 || c.data === null)) {
-  process.stderr.write('Relatório gerado, mas uma ou mais verificações falharam ou não produziram JSON; não considerar a auditoria aprovada.\n');
+const executionFailure = checks.some((c) => c.exitCode !== 0 || c.data === null);
+const blockingFinding = checks.some((c) => {
+  if (!c.data) return false;
+  if ((c.data.counts?.FAIL ?? 0) > 0) return true;
+  if (c.label === 'Deep migration scan' && (c.data.files?.unreadable ?? 0) > 0) return true;
+  if (c.label === 'Deep scanner self-test' && (c.data.failed ?? 0) > 0) return true;
+  return false;
+});
+if (executionFailure || blockingFinding) {
+  if (executionFailure) {
+    process.stderr.write('Relatório gerado, mas uma ou mais verificações falharam ou não produziram JSON.\n');
+  }
+  if (blockingFinding) {
+    process.stderr.write('Auditoria bloqueada: há achados FAIL, arquivos ilegíveis no deep scan ou falhas no self-test. Revisar o relatório antes de aprovar.\n');
+  }
   process.exitCode = 1;
 }
