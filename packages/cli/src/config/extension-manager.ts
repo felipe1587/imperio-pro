@@ -66,6 +66,7 @@ import { resolveEnvVarsInObject } from '../utils/envVarResolver.js';
 import { ExtensionStorage } from './extensions/storage.js';
 import {
   EXTENSIONS_CONFIG_FILENAME,
+  LEGACY_EXTENSIONS_CONFIG_FILENAME,
   INSTALL_METADATA_FILENAME,
   recursivelyHydrateStrings,
   type JsonObject,
@@ -1033,9 +1034,15 @@ Would you like to attempt to install via "git clone" instead?`,
   }
 
   async loadExtensionConfig(extensionDir: string): Promise<ExtensionConfig> {
-    const configFilePath = path.join(extensionDir, EXTENSIONS_CONFIG_FILENAME);
+    const canonicalConfigPath = path.join(extensionDir, EXTENSIONS_CONFIG_FILENAME);
+    const legacyConfigPath = path.join(extensionDir, LEGACY_EXTENSIONS_CONFIG_FILENAME);
+    const configFilePath = fs.existsSync(canonicalConfigPath)
+      ? canonicalConfigPath
+      : legacyConfigPath;
     if (!fs.existsSync(configFilePath)) {
-      throw new Error(`Configuration file not found at ${configFilePath}`);
+      throw new Error(
+        `Extension manifest not found. Expected ${canonicalConfigPath} (canonical) or ${legacyConfigPath} (legacy compatibility).`,
+      );
     }
     try {
       const configContent = await fs.promises.readFile(configFilePath, 'utf-8');
