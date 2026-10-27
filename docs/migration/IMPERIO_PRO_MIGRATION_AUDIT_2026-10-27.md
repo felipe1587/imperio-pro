@@ -172,3 +172,13 @@ A leitura direta dos consumidores confirmou que trocar apenas a constante do dir
 - `packages/core/src/config/storage.ts` agora expõe `Storage.getImperioProDir()` como método canônico para o diretório oculto do workspace. `getGeminiDir()` permanece como alias depreciado para não quebrar consumidores externos durante a transição.
 - O próprio `getWorkspacePoliciesDir()` já usa o método canônico, reduzindo o uso interno do nome antigo sem alterar ainda o caminho físico. Isso prepara uma migração controlada; não equivale à troca de `.gemini` para `.imperio-pro`.
 - O nome físico do diretório continua pendente até que a migração de configuração global, diretórios de workspace, settings, credenciais, extensões, sandbox e scripts seja coordenada.
+
+## 15. Migração do diretório de estado global e de workspace (27/10/2026)
+
+- O diretório canônico agora é `.imperio-pro`; `.gemini` foi separado como diretório legado explícito. O alias de código `GEMINI_DIR` aponta para o nome canônico e permanece depreciado.
+- A primeira resolução do diretório home copia recursivamente arquivos regulares e subdiretórios de `~/.gemini` para `~/.imperio-pro`, sem sobrescrever arquivos que já existam no destino e sem seguir links simbólicos. Os arquivos copiados preservam as permissões de origem. A pasta antiga não é apagada, para permitir recuperação e compatibilidade.
+- A inicialização de `Storage` também aplica a mesma migração não destrutiva ao diretório de workspace, antes de usar o diretório canônico local.
+- Os perfis de sandbox e a verificação de caminhos sensíveis agora protegem tanto `.imperio-pro` quanto `.gemini`. O Dockerfile cria ambos os diretórios no contêiner. A política de sandbox e a fronteira de filesystem ACP reconhecem os dois diretórios.
+- Foi acrescentado um teste focal para a cópia não destrutiva e atualizado o teste de proteção do sandbox para o caminho canônico. **Esses testes não foram executados**, conforme a restrição de créditos. Nenhum build, scanner, workflow ou CI foi iniciado.
+- **Limites ainda a revisar antes de declarar a migração encerrada:** consumidores que constroem caminhos com literais `.gemini` fora de `Storage`, diretórios de projeto acessados antes de instanciar `Storage`, diretórios de cache do sandbox/macOS, fixtures e documentação histórica. Também falta conferir estaticamente os diff completos depois desta alteração. A migração de diretório é best-effort e preserva a origem; não remove a pasta antiga nem prova a integridade funcional de cada integração.
+
