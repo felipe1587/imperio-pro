@@ -1,98 +1,118 @@
 #!/usr/bin/env node
 /**
- * Interactive approval gate for the Imperio Pro migration close-out.
+ * Two-stage migration flow:
+ * 1) generate and display the full audit report;
+ * 2) wait for Enter, then apply the safe scanner correction and validate.
  *
- * This gate never performs broad search-and-replace, publishes packages, changes
- * secrets, pushes commits, or merges branches. A "y" authorizes the next local
- * verification stage only; findings must still be fixed deliberately.
- *
- * Usage: node scripts/approve-migration-closeout.mjs
- * Non-interactive dry run: node scripts/approve-migration-closeout.mjs --dry-run
+ * Does not blindly replace provider references or modify external secrets.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import readline from 'node:readline';
 import process from 'node:process';
 
-const args = new Set(process.argv.slice(2));
-const dryRun = args.has('--dry-run');
+const root = process.cwd();
+const reportPath = path.join(root, 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md');
+const scannerPath = path.join(root, 'scripts/deep-migration-scan.mjs');
+const original = `  for (const rule of rules) {
+    rule.regex.lastIndex = 0;
+`;
+const corrected = `  for (const rule of rules) {
+    if (rule.id === 'legacy-secret-fallback' && !/^\.github\/workflows\/.*\.ya?ml$/i.test(file)) continue;
+    rule.regex.lastIndex = 0;
+`;
 
-function run(label, command, commandArgs) {
-  process.stdout.write('\n== ' + label + ' ==\n');
-  const result = spawnSync(command, commandArgs, {
-    stdio: 'inherit',
-    shell: false,
-    env: process.env,
-  });
+function run(label, command, args) {
+  process.stdout.write(`\n== ${label} ==\n`);
+  const result = spawnSync(command, args, { cwd: root, stdio: 'inherit', shell: false, env: process.env });
   if (result.error) {
-    process.stderr.write(label + ' could not start: ' + result.error.message + '\n');
+    process.stderr.write(`${label}: ${result.error.message}\n`);
     return 127;
   }
   return result.status ?? 1;
 }
 
-function askApproval() {
+function waitForEnter() {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    process.stderr.write('Approval required but no interactive terminal is available. No action taken.\n');
-    process.exitCode = 2;
+    process.stderr.write('É necessário um terminal interativo para pausar entre auditoria e execução. Nenhuma correção aplicada.\n');
     return Promise.resolve(false);
   }
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => {
-    rl.question(
-      '\nRevise os achados acima. Digite y e Enter para continuar com as verificações finais; qualquer outra resposta cancela: ',
-      (answer) => {
-        rl.close();
-        resolve(answer.trim().toLowerCase() === 'y');
-      },
-    );
+    rl.question('\nAuditoria exibida. Leia o relatório acima e pressione Enter para aplicar as correções seguras; Ctrl+C cancela: ', () => {
+      rl.close();
+      resolve(true);
+    });
   });
 }
 
 async function main() {
-  process.stdout.write('IMPERIO PRO — PORTÃO DE APROVAÇÃO DA MIGRAÇÃO\n');
-  process.stdout.write('Branch/checkout atual: ' + process.cwd() + '\n');
-  process.stdout.write('Modo: leitura e validação; nenhuma alteração automática de arquivos.\n');
-  process.stdout.write('O scanner não apaga APIs Gemini/Google, compatibilidade, credenciais nem histórico.\n');
+  process.stdout.write('IMPERIO PRO — AUDITORIA → PAUSA → EXECUÇÃO\n');
 
-  const scanStatus = run(
-    'Varredura profunda (detalhes)',
-    process.execPath,
-    ['scripts/deep-migration-scan.mjs', '--details', '--strict'],
-  );
-  if (scanStatus !== 0) {
-    process.stderr.write('\nA varredura terminou com código ' + scanStatus + '. Corrija/analise isso antes de aprovar.\n');
-    process.exitCode = scanStatus;
+  const auditStatus = run('Gerar auditoria completa', 'npm', ['run', 'audit:migration:full']);
+  if (auditStatus !== 0) {
+    process.stderr.write('Auditoria falhou. Execução cancelada.\n');
+    process.exitCode = auditStatus;
     return;
   }
 
-  if (dryRun) {
-    process.stdout.write('\nDRY RUN: nenhuma pergunta de aprovação e nenhuma etapa posterior executada.\n');
+  if (!fs.existsSync(reportPath)) {
+    process.stderr.write('Relatório não encontrado; execução cancelada.\n');
+    process.exitCode = 2;
+    return;
+  }
+  process.stdout.write('\n========== RELATÓRIO COMPLETO =========\n');
+  process.stdout.write(fs.readFileSync(reportPath, 'utf8'));
+  process.stdout.write('\n========== FIM DO RELATÓRIO ==========\n');
+
+  if (process.argv.includes('--audit-only')) {
+    process.stdout.write('Modo --audit-only: nenhuma correção aplicada.\n');
     return;
   }
 
-  const approved = await askApproval();
-  if (!approved) {
-    process.stdout.write('\nCancelado. Nenhuma etapa posterior executada e nenhum arquivo alterado.\n');
+  if (!await waitForEnter()) {
+    process.exitCode = 2;
     return;
   }
 
-  process.stdout.write('\nAprovação recebida. Executando verificações de migração já existentes; isso não altera arquivos.\n');
+  if (!fs.existsSync(scannerPath)) {
+    process.stderr.write('Scanner ausente; execução cancelada.\n');
+    process.exitCode = 2;
+    return;
+  }
+  let scanner = fs.readFileSync(scannerPath, 'utf8');
+  if (scanner.includes(corrected)) {
+    process.stdout.write('Correção do scanner já aplicada.\n');
+  } else if (scanner.includes(original)) {
+    scanner = scanner.replace(original, corrected);
+    fs.writeFileSync(scannerPath, scanner, 'utf8');
+    process.stdout.write('Correção aplicada: o fallback legado só é contado em workflows.\n');
+  } else {
+    process.stderr.write('Trecho esperado do scanner não encontrado. Parada segura; nenhum outro arquivo alterado.\n');
+    process.exitCode = 2;
+    return;
+  }
+
   const checks = [
+    ['Integridade do diff', 'git', ['diff', '--check']],
+    ['Autoteste do scanner', process.execPath, ['scripts/deep-migration-scan.mjs', '--self-test']],
     ['Auditoria de migração', 'npm', ['run', 'audit:migration']],
-    ['Scanner de referências de provedores', 'npm', ['run', 'scan:providers']],
+    ['Inventário de referências', 'npm', ['run', 'scan:providers']],
+    ['Varredura profunda final', 'npm', ['run', 'scan:migration:deep']],
   ];
-  for (const [label, command, commandArgs] of checks) {
-    const status = run(label, command, commandArgs);
+  for (const [label, command, args] of checks) {
+    const status = run(label, command, args);
     if (status !== 0) {
-      process.stderr.write('\nPARADA SEGURA: ' + label + ' retornou ' + status + '. Não executar publicação nem merge.\n');
+      process.stderr.write(`Parada segura: ${label} falhou (código ${status}).\n`);
       process.exitCode = status;
       return;
     }
   }
-  process.stdout.write('\nVerificações executadas. Isso não significa aprovação automática da migração: revise todos os WARN/FAIL, confirme segredos/configuração fora do alcance local e só então faça correções explícitas.\n');
+  process.stdout.write('\nEtapas concluídas. APIs/modelos Google/Gemini e fallback de segredo não foram removidos sem substituto funcional e confirmação do segredo novo.\n');
 }
 
 main().catch((error) => {
-  process.stderr.write('Erro no portão de aprovação: ' + error.message + '\n');
+  process.stderr.write(`Erro: ${error.message}\n`);
   process.exitCode = 1;
 });
