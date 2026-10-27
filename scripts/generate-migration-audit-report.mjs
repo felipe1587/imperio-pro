@@ -51,7 +51,7 @@ const lines = [
   '|---|---:|---|',
 ];
 for (const c of checks) {
-  const result = c.exitCode === 0 && c.data !== null ? 'PASS — executou e produziu JSON' : 'FAIL — execução/JSON precisa de investigação';
+  const result = c.exitCode === 0 && c.data !== null ? 'OK — execução e JSON disponíveis; avaliar achados abaixo' : 'FAIL — execução/JSON precisa de investigação';
   lines.push('| ' + c.label + ' (' + tick + c.script + ' ' + c.args.join(' ') + tick + ') | ' + c.exitCode + ' | ' + result + ' |');
 }
 lines.push('');
