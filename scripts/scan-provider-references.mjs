@@ -67,6 +67,7 @@ const excluded = [
   /^scripts\/scan-provider-references\.mjs$/,
   /^scripts\/audit-imperio-migration\.mjs$/,
   /^scripts\/deep-migration-scan\.mjs$/,
+  /^scripts\/generate-migration-audit-report\.mjs$/,
   /^docs\/migration\/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27\.md$/,
 ];
 
