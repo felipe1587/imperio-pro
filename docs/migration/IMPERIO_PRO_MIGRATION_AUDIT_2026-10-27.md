@@ -24,7 +24,7 @@ Separar referências antigas de identidade/automação de integrações reais do
 ## 3. Alterações aplicadas nesta etapa
 
 - `scripts/audit-imperio-migration.mjs`: o scanner profundo agora é excluído das verificações de referências obsoletas e do branding antigo. As strings usadas como regras/fixtures de teste dentro do próprio scanner não devem ser reportadas como problemas do produto.
-- `scripts/scan-provider-references.mjs`: exclui `scripts/deep-migration-scan.mjs do inventário de referências, evitando contar regexes e fixtures do próprio detector como referências de runtime.
+- `scripts/scan-provider-references.mjs`: exclui `scripts/deep-migration-scan.mjs` do inventário de referências, evitando contar regexes e fixtures do próprio detector como referências de runtime.
 - Criado o branch de backup antes das alterações: `backup/pre-migration-20261027`.
 - As correções estão isoladas em `fix/migration-cleanup-20261027`; não houve merge para `main`.
 
