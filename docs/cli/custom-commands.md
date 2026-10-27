@@ -292,8 +292,8 @@ touch ~/.imperio-pro/commands/refactor/pure.toml
 **Windows (PowerShell)**
 
 ```powershell
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini\commands\refactor"
-New-Item -ItemType File -Force -Path "$env:USERPROFILE\.gemini\commands\refactor\pure.toml"
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.imperio-pro\commands\refactor"
+New-Item -ItemType File -Force -Path "$env:USERPROFILE\.imperio-pro\commands\refactor\pure.toml"
 ```
 
 **2. Add the content to the file:**
