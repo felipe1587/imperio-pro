@@ -212,7 +212,7 @@ for (const file of textFiles) {
   if (path.relative(root, file) === 'scripts/audit-imperio-migration.mjs') continue;
   let content;
   try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
-  if (/\bEmpire Pro\b|\bempire pro\b/.test(content)) oldBrandFiles.push(path.relative(root, file));
+  if (/\bEmpire Pro\b/gi.test(content)) oldBrandFiles.push(path.relative(root, file));
 }
 if (oldBrandFiles.length) add('WARN', 'branding', `Found ${oldBrandFiles.length} files still using the old "Empire Pro" product name.`, oldBrandFiles.join(', '));
 else add('PASS', 'branding', 'No old "Empire Pro" product branding remains in source/docs/config files.');
