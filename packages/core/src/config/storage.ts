@@ -509,7 +509,7 @@ export class Storage {
   }
 
   getExtensionsConfigPath(): string {
-    return path.join(this.getExtensionsDir(), 'gemini-extension.json');
+    return path.join(this.getExtensionsDir(), 'imperio-extension.json');
   }
 
   getHistoryFilePath(): string {
