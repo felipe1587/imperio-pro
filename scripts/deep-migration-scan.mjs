@@ -174,6 +174,7 @@ if (selfTest) {
   for (const file of files) {
     const normalized = file.replaceAll(path.sep, '/');
     if (normalized.split('/').some((part) => skippedDirs.has(part))) continue;
+    if (normalized === 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md') continue;
     let buffer;
     try {
       buffer = fs.readFileSync(path.join(root, file));
