@@ -147,8 +147,8 @@ function safeResolveToRealPath(targetPath: string): string {
 
 /**
  * Checks if a host path is sensitive and should be prohibited from mounting
- * into the sandbox container. This protects ~/.gemini, user home directories,
- * and sensitive credential files from being accessed or poisoned.
+ * into the sandbox container. This protects canonical and legacy state
+ * directories, user home directories, and sensitive credential files.
  */
 export function isSensitiveHostPath(hostPath: string): boolean {
   try {
