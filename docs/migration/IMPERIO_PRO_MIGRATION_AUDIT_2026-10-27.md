@@ -124,3 +124,23 @@ Esta etapa foi uma inspeção estática por leitura de arquivos e busca no GitHu
 3. Separar correções de identidade próprias do produto de referências necessárias para compatibilidade, autenticação e provedores.
 4. Só depois da revisão estática e do diff, decidir quando executar verificações direcionadas; a suíte global continua fora do escopo desta etapa.
 
+## 10. Revisão estrutural do diretório de estado e contratos de telemetria (27/10/2026)
+
+A leitura direta dos consumidores confirmou que trocar apenas a constante do diretório seria inseguro: o caminho é compartilhado por estado global e armazenamento por projeto. A migração precisa abranger os dois contextos e manter leitura compatível dos dados existentes.
+
+- `packages/core/src/utils/paths.ts` define `.gemini` como valor de `IMPERIO_PRO_DIR` e exporta `GEMINI_DIR` como alias depreciado. Esse valor é usado também para diretórios ocultos dentro do workspace, não só para a pasta global do usuário.
+- `packages/core/src/config/storage.ts` constrói configurações globais, runtime, histórico e estado de instalação a partir dessa constante. Parte dos consumidores acessa `Storage.getGlobalImperioProDir()`; outros juntam `homedir()` e `IMPERIO_PRO_DIR` diretamente. Portanto, mudar a constante isoladamente deixaria consumidores com caminhos diferentes.
+- Há consumidores diretos adicionais, incluindo `packages/core/src/services/fileKeychain.ts` (arquivo `gemini-credentials.json`), `packages/core/src/voice/whisperModelManager.ts` e scripts de telemetria/sandbox. O estado de autenticação e os arquivos de credenciais não devem ser movidos nem renomeados sem uma migração de leitura/gravação e permissões.
+- `packages/core/src/config/storageMigration.ts` atualmente migra diretórios de projeto por hash para slug; não é uma migração da pasta global `.gemini` para um novo diretório. Reutilizá-la sem extensão seria incorreto.
+- Os campos `gemini_cli_key` e os IDs `GEMINI_CLI_*` no Clearcut são nomes de protocolo/telemetria enviados externamente, não meras strings de interface. Não foram renomeados: é preciso confirmar o contrato do consumidor de telemetria e a compatibilidade do backend antes de mudar chaves numéricas/serializadas.
+- O comentário de sandbox em `storage.ts` também descreve o caminho montado pelo container como `/home/node/.gemini`; a imagem/launcher e as permissões precisam acompanhar qualquer alteração de diretório.
+
+### Sequência de implementação segura (ainda pendente)
+
+1. Centralizar a resolução dos caminhos globais e de workspace, separando explicitamente diretório canônico Imperio Pro e caminho legado `.gemini`.
+2. Implementar migração não destrutiva: copiar apenas arquivos ausentes, nunca sobrescrever configurações canônicas existentes, preservar permissões de credenciais e manter o legado intacto até a migração ser confirmada.
+3. Aplicar a mesma resolução a todos os consumidores diretos de `IMPERIO_PRO_DIR`, incluindo keychain, modelos de voz, extensões, histórico, instalação, telemetria e sandbox/container.
+4. Garantir que configurações de projeto e arquivos existentes em `.gemini` continuem legíveis durante a transição; revisar scripts, exemplos e políticas que embutem o caminho em regexes.
+5. Só depois da inspeção de diff, planejar testes focados da migração de caminho/credenciais. Nenhuma suíte, teste, build, scanner ou workflow foi executado nesta etapa.
+
+**Estado:** o diretório `.gemini` ainda não foi renomeado nem migrado. Esta seção documenta os consumidores confirmados e evita uma troca parcial que poderia ocultar configurações, histórico ou credenciais.
