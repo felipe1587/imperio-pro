@@ -9,11 +9,10 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import net from 'node:net';
-import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
-import { IMPERIO_PRO_DIR } from '@imperio-pro/imperio-pro-core';
+import { IMPERIO_PRO_DIR, homedir } from '@imperio-pro/imperio-pro-core';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,19 +23,16 @@ const projectHash = crypto
   .update(projectRoot)
   .digest('hex');
 
-// Returns the home directory, respecting IMPERIO_PRO_HOME
-const homedir = () => process.env['IMPERIO_PRO_HOME'] || os.homedir();
-
-// User-level .gemini directory in home
+// Canonical user-level Imperio Pro state directory in home
 const USER_IMPERIO_PRO_DIR = path.join(homedir(), IMPERIO_PRO_DIR);
-// Project-level .gemini directory in the workspace
+// Canonical project-level Imperio Pro state directory in the workspace
 const WORKSPACE_IMPERIO_PRO_DIR = path.join(projectRoot, IMPERIO_PRO_DIR);
 
-// Telemetry artifacts are stored in a hashed directory under the user's ~/.gemini/tmp
+// Telemetry artifacts are stored in a hashed directory under the user's ~/.imperio-pro/tmp
 export const OTEL_DIR = path.join(USER_IMPERIO_PRO_DIR, 'tmp', projectHash, 'otel');
 export const BIN_DIR = path.join(OTEL_DIR, 'bin');
 
-// Workspace settings remain in the project's .gemini directory
+// Workspace settings remain in the project's .imperio-pro directory
 export const WORKSPACE_SETTINGS_FILE = path.join(
   WORKSPACE_IMPERIO_PRO_DIR,
   'settings.json',
