@@ -64,14 +64,6 @@ Confirmar no ambiente GitHub/Google Cloud os tokens npm, o segredo de robô, o A
 5. Só remover o fallback de segredo após confirmar a configuração do segredo novo no GitHub.
 6. Não fazer merge/publicação até a revisão final e as verificações relevantes estarem concluídas.
 
-## 8. Continuação da revisão remota (27/10/2026)
-
-- Correções documentais nesta branch: identidade em `evals/README.md`, caminho de exemplo em `docs/cli/enterprise.md`, instrução de `tools/imperio-pro-bot/.gemini/skills/metrics/SKILL.md` e nome de contêiner de exemplo em `docs/cli/sandbox.md`.
-- `scripts/deep-migration-scan.mjs`: as definições de regras dos scanners foram excluídas do inventário informativo de compatibilidade para evitar que o detector contabilize suas próprias regras como integrações.
-- `scripts/audit-imperio-migration.mjs`: o arquivo `scripts/scan-provider-references.mjs` foi incluído nas exclusões da verificação de referências obsoletas; o próprio scanner contém literais de padrões antigos e não deve ser interpretado como uso do produto.
-- Verificação feita nesta rodada: leitura posterior dos arquivos modificados e comparação da branch com `fix/migration-cleanup-20261027`. Nenhum teste, build, scanner completo ou workflow foi executado.
-- **Importante:** as contagens registradas nas seções históricas não foram regeneradas nesta rodada. Não são evidência de aprovação do estado atual. A execução de `npm run audit:migration:full` em checkout atualizado continua necessária para gerar resultados novos; a validação funcional e dos segredos/infraestrutura externos continua pendente.
-
 ## 7. Estado da implementação do relatório completo (27/10/2026)
 
 - Foi adicionado `npm run audit:migration:full`, que executa os scanners no checkout atual e grava neste arquivo as contagens e os achados detalhados em JSON: deep scan, auditoria de migração, inventário de referências e self-test.
@@ -80,3 +72,12 @@ Confirmar no ambiente GitHub/Google Cloud os tokens npm, o segredo de robô, o A
 - As execuções do workflow no PR #109 continuam terminando em falha; a mais recente observada foi a run 40438190040. A integração disponível não retornou passos nem logs acessíveis para determinar a causa. **Portanto, não há evidência para afirmar que o novo gerador ou os scanners passaram nesta versão.**
 - O relatório abaixo das seções históricas ainda contém os resultados de execuções anteriores, não resultados recém-gerados pela nova rotina. Para substituir esses dados históricos, é necessário obter uma execução bem-sucedida de `npm run audit:migration:full`.
 - Nenhuma API Gemini/Google, credencial, configuração de publicação ou integração funcional foi removida. O PR #109 permanece em rascunho e não foi mesclado.
+
+## 8. Continuação da revisão remota (27/10/2026)
+
+- Correções documentais nesta branch: identidade em `evals/README.md`, caminho de exemplo em `docs/cli/enterprise.md`, instrução de `tools/imperio-pro-bot/.gemini/skills/metrics/SKILL.md` e nome de contêiner de exemplo em `docs/cli/sandbox.md`.
+- `scripts/deep-migration-scan.mjs`: as definições de regras dos scanners foram excluídas do inventário informativo de compatibilidade para evitar que o detector contabilize suas próprias regras como integrações.
+- `scripts/audit-imperio-migration.mjs`: o arquivo `scripts/scan-provider-references.mjs` foi incluído nas exclusões da verificação de referências obsoletas; o próprio scanner contém literais de padrões antigos e não deve ser interpretado como uso do produto.
+- Verificação feita nesta rodada: leitura posterior dos arquivos modificados e comparação da branch com `fix/migration-cleanup-20261027`. Nenhum teste, build, scanner completo ou workflow foi executado.
+- **Importante:** as contagens registradas nas seções históricas não foram regeneradas nesta rodada. Não são evidência de aprovação do estado atual. A execução de `npm run audit:migration:full` em checkout atualizado continua necessária para gerar resultados novos; a validação funcional e dos segredos/infraestrutura externos continua pendente.
+
