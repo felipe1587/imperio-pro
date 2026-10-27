@@ -98,7 +98,7 @@ updates. From there you can:
 
 - **Read** the full `SKILL.md` body before deciding.
 - **Promote** a skill to your user (`~/.imperio-pro/skills/`) or workspace
-  (`.gemini/skills/`) directory.
+  (`.imperio-pro/skills/`) directory.
 - **Discard** a skill you do not want.
 - **Apply** or reject a `.patch` proposal against an existing skill.
 - **Review** memory diffs before they touch active files.
