@@ -248,8 +248,7 @@ such as Snapcraft and Rockcraft.
 
 - Linux only.
 - LXC/LXD must be installed (`snap install lxd` or `apt install lxd`).
-- A container must be created and running before starting Imperio Pro. Gemini
-  does **not** create the container automatically.
+- A container must be created and running before starting Imperio Pro. Imperio Pro does **not** create the container automatically.
 
 **Quick setup**:
 
