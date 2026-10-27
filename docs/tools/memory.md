@@ -8,7 +8,7 @@ editing Markdown memory files directly.
 The agent routes memories to the appropriate Markdown file: shared project
 instructions go in repository `IMPERIO.md` files, private project notes go in the
 per-project private memory folder, and cross-project personal preferences go in
-the global `~/.gemini/IMPERIO.md` file.
+the global `~/.imperio-pro/IMPERIO.md` file.
 
 ## Technical behavior
 
