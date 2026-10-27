@@ -8,12 +8,16 @@ import * as path from 'node:path';
 import { Storage } from '../config/storage.js';
 import { resolveToRealPath } from '../utils/paths.js';
 
-export const DEFAULT_CONTEXT_FILENAME = 'GEMINI.md';
+export const DEFAULT_CONTEXT_FILENAME = 'IMPERIO.md';
+/** Read compatibility for project instructions created before the Imperio Pro rename. */
+export const LEGACY_CONTEXT_FILENAME = 'GEMINI.md';
 export const PROJECT_MEMORY_INDEX_FILENAME = 'MEMORY.md';
 
-// This variable will hold the currently configured filenames for GEMINI.md context files.
-// It defaults to DEFAULT_CONTEXT_FILENAME but can be extended by setGeminiMdFilename.
-let currentGeminiMdFilename: string | string[] = DEFAULT_CONTEXT_FILENAME;
+// Prefer Imperio Pro's own filename while continuing to discover legacy GEMINI.md files.
+let currentGeminiMdFilename: string | string[] = [
+  DEFAULT_CONTEXT_FILENAME,
+  LEGACY_CONTEXT_FILENAME,
+];
 
 /**
  * Adds one or more filenames to the current context filenames.
@@ -53,7 +57,10 @@ export function setGeminiMdFilename(newFilename: string | string[]): void {
  * This replaces all current filenames.
  */
 export function resetGeminiMdFilename(
-  filename: string | string[] = DEFAULT_CONTEXT_FILENAME,
+  filename: string | string[] = [
+    DEFAULT_CONTEXT_FILENAME,
+    LEGACY_CONTEXT_FILENAME,
+  ],
 ): void {
   const filenames = Array.isArray(filename) ? filename : [filename];
   const cleaned = Array.from(
