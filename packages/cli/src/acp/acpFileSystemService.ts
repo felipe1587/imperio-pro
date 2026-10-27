@@ -6,10 +6,10 @@
 
 import {
   isWithinRoot,
-  type FileSystemService,
   IMPERIO_PRO_DIR,
   LEGACY_IMPERIO_PRO_DIR,
   homedir,
+  type FileSystemService,
 } from '@imperio-pro/imperio-pro-core';
 import type * as acp from '@agentclientprotocol/sdk';
 import path from 'node:path';
@@ -18,9 +18,10 @@ import path from 'node:path';
  * ACP client-based implementation of FileSystemService
  */
 export class AcpFileSystemService implements FileSystemService {
-  private readonly protectedStateDirs = [IMPERIO_PRO_DIR, LEGACY_IMPERIO_PRO_DIR].map(
-    (dirName) => path.join(homedir(), dirName),
-  );
+  private readonly protectedStateDirs = [
+    IMPERIO_PRO_DIR,
+    LEGACY_IMPERIO_PRO_DIR,
+  ].map((dirName) => path.join(homedir(), dirName));
 
   constructor(
     private readonly connection: acp.AgentSideConnection,
