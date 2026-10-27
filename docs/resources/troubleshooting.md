@@ -37,10 +37,14 @@ topics on:
 - **Error:
   `Failed to sign in. Message: Your current account is not eligible... because it is not currently available in your location.`**
 
-  - **Cause:** Imperio Pro does not currently support your location. For a full
-    list of supported locations, see the following pages:
-    - Gemini Code Assist for individuals:
-      [Available locations](https://developers.google.com/gemini-code-assist/resources/available-locations#americas)
+  - **Cause:** The account or service may not be eligible in the current
+    location. Note that Google announced that consumer requests through Gemini
+    CLI and Gemini Code Assist IDE extensions stopped being served on June 18,
+    2026; changing location will not restore that discontinued consumer route.
+    For an eligible organizational Code Assist account, check the current
+    [available locations](https://developers.google.com/gemini-code-assist/resources/available-locations#americas)
+    and confirm license eligibility with the administrator. Individual users
+    should use a Gemini API key or Vertex AI instead.
 
 - **Error: `Failed to sign in. Message: Request contains an invalid argument`**
 
