@@ -89,7 +89,9 @@ const compatibilityRules = [
 ];
 
 function classifyText(text, file) {
-  if (file === 'scripts/deep-migration-scan.mjs') return [];
+  // Scanner/audit implementation files contain the patterns they are designed to detect.
+  // Exclude those rule definitions to prevent self-generated false positives.
+  if (['scripts/deep-migration-scan.mjs', 'scripts/audit-imperio-migration.mjs', 'scripts/scan-provider-references.mjs'].includes(file)) return [];
   const findings = [];
   for (const rule of rules) {
     rule.regex.lastIndex = 0;
