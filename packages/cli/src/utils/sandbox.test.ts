@@ -1015,7 +1015,7 @@ describe('sandbox', () => {
           '--volume',
           '/host/path:/container/path:ro',
           '--volume',
-          expect.stringMatching(/[\\/]home[\\/]node[\\/]\.gemini:rw$/),
+          expect.stringMatching(/[\\/]home[\\/]node[\\/]\.imperio-pro:rw$/),
         ]),
         expect.any(Object),
       );
@@ -1058,7 +1058,10 @@ describe('sandbox', () => {
       expect(spawn).toHaveBeenNthCalledWith(
         2,
         'docker',
-        expect.not.arrayContaining(['/home/user/.gemini:/home/node/.gemini']),
+        expect.not.arrayContaining([
+          '/home/user/.imperio-pro:/home/node/.imperio-pro',
+          '/home/user/.gemini:/home/node/.gemini',
+        ]),
         expect.any(Object),
       );
 
@@ -1069,7 +1072,7 @@ describe('sandbox', () => {
         expect.arrayContaining([
           '--volume',
           expect.stringMatching(
-            /gemini-sandbox.*:[\\/]home[\\/]node[\\/]\.gemini:rw$/,
+            /gemini-sandbox.*:[\\/]home[\\/]node[\\/]\.imperio-pro:rw$/,
           ),
         ]),
         expect.any(Object),
