@@ -7,9 +7,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import {
   getImperioProEnv,
+  homedir,
+  IMPERIO_PRO_DIR,
+  LEGACY_IMPERIO_PRO_DIR,
   escapePath,
   unescapePath,
   isSubpath,
@@ -125,6 +129,37 @@ const mockPlatform = (platform: string) => {
     }),
   );
 };
+
+describe('homedir legacy state migration', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('copies missing files to the canonical directory without overwriting existing files', () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-path-migration-'));
+    const legacyDir = path.join(home, LEGACY_IMPERIO_PRO_DIR);
+    const canonicalDir = path.join(home, IMPERIO_PRO_DIR);
+    fs.mkdirSync(legacyDir, { recursive: true });
+    fs.mkdirSync(canonicalDir, { recursive: true });
+    fs.writeFileSync(path.join(legacyDir, 'settings.json'), '{"source":"legacy"}');
+    fs.writeFileSync(path.join(legacyDir, 'trustedFolders.json'), '{"copied":true}');
+    fs.writeFileSync(path.join(canonicalDir, 'settings.json'), '{"source":"canonical"}');
+    vi.stubEnv('IMPERIO_PRO_HOME', home);
+
+    try {
+      expect(homedir()).toBe(home);
+      expect(fs.readFileSync(path.join(canonicalDir, 'settings.json'), 'utf8')).toBe(
+        '{"source":"canonical"}',
+      );
+      expect(
+        fs.readFileSync(path.join(canonicalDir, 'trustedFolders.json'), 'utf8'),
+      ).toBe('{"copied":true}');
+      expect(fs.existsSync(path.join(legacyDir, 'settings.json'))).toBe(true);
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('escapePath', () => {
   afterEach(() => vi.unstubAllGlobals());
