@@ -102,11 +102,19 @@ npm install -g @imperio-pro/imperio-pro@nightly
 
 ## 🔐 Authentication Options
 
-Choose the authentication method that best fits your needs:
+Choose the authentication method that best fits your needs.
 
-### Option 1: Sign in with Google (OAuth login using your Google Account)
+> [!IMPORTANT]
+> Google announced that, starting June 18, 2026, Gemini CLI and Gemini Code
+> Assist IDE extensions stopped serving requests for consumer accounts,
+> including individual, Google AI Pro, and Google AI Ultra tiers. For individual
+> use, prefer a Gemini API key or Vertex AI. Use Google sign-in only when your
+> account has an eligible Code Assist license; Standard/Enterprise follows a
+> separate schedule. See the [official deprecation notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
 
-#### When using a paid Code Assist License from your organization, remember to set the Google Cloud Project
+### Option 1: Sign in with Google (eligible Code Assist organization accounts)
+
+#### When using an eligible paid Code Assist license from your organization, remember to set the Google Cloud Project
 
 ```bash
 # Set your Google Cloud Project
