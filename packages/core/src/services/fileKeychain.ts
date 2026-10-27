@@ -159,16 +159,22 @@ export class FileKeychain implements Keychain {
 
       if (Object.keys(data).length === 0) {
         try {
-          await Promise.all([
-            fs.unlink(this.tokenFilePath),
-            fs.unlink(this.legacyTokenFilePath),
-          ]);
-        } catch (error: unknown) {
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          const err = error as NodeJS.ErrnoException;
-          if (err.code !== 'ENOENT') {
-            throw error;
+          for (const filePath of [
+            this.tokenFilePath,
+            this.legacyTokenFilePath,
+          ]) {
+            try {
+              await fs.unlink(filePath);
+            } catch (error: unknown) {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+              const err = error as NodeJS.ErrnoException;
+              if (err.code !== 'ENOENT') {
+                throw error;
+              }
+            }
           }
+        } catch (error: unknown) {
+          throw error;
         }
       } else {
         await this.saveData(data);
