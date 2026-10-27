@@ -85,7 +85,7 @@ Settings and customization options for Imperio Pro.
   reference.
 - **[Model configuration](./cli/generation-settings.md):** Fine-tune generation
   parameters like temperature and thinking budget.
-- **[Project context (GEMINI.md)](./cli/imperio-context.md):** Technical
+- **[Project context (IMPERIO.md)](./cli/imperio-context.md):** Technical
   hierarchy of context files.
 - **[System prompt override](./cli/system-prompt.md):** Instruction replacement
   logic.
