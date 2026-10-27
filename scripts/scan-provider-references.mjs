@@ -146,22 +146,22 @@ const report = {
 if (jsonOutput) {
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 } else {
-  console.log(\`Varredura de referências Gemini/Google: \${scanned} arquivos de texto; \${binary} binários ignorados; \${unreadable} arquivos indisponíveis\`);
-  console.log(\`Arquivos com referências encontradas: \${referencePaths.size}; sem correspondências nos padrões: \${scannedPaths.size - referencePaths.size}\`);
+  console.log(`Varredura de referências Gemini/Google: ${scanned} arquivos de texto; ${binary} binários ignorados; ${unreadable} arquivos indisponíveis`);
+  console.log(`Arquivos com referências encontradas: ${referencePaths.size}; sem correspondências nos padrões: ${scannedPaths.size - referencePaths.size}`);
   let alertCount = 0;
   for (const { label } of alerts) {
     const matches = alertResults.get(label);
     alertCount += matches.length;
     if (matches.length) {
-      console.log(\`\n\${label}: \${matches.length} ocorrências\`);
-      for (const match of matches) console.log(\`  \${match}\`);
+      console.log(`\n${label}: ${matches.length} ocorrências`);
+      for (const match of matches) console.log(`  ${match}`);
     }
   }
   if (!alertCount) console.log('\nAlertas de configuração: nenhum');
   for (const { name } of groups) {
     const matches = results.get(name);
     const uniqueFiles = new Set(matches.map((match) => match.slice(0, match.indexOf(':'))));
-    console.log(\`\n\${name}: \${matches.length} linhas em \${uniqueFiles.size} arquivos\`);
-    if (showDetails) for (const match of matches) console.log(\`  \${match}\`);
+    console.log(`\n${name}: ${matches.length} linhas em ${uniqueFiles.size} arquivos`);
+    if (showDetails) for (const match of matches) console.log(`  ${match}`);
   }
 }
