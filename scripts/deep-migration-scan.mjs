@@ -88,6 +88,12 @@ const compatibilityRules = [
   /GeminiSpinner|GeminiMessage|GeminiRespondingSpinner/i,
 ];
 
+const scannerImplementationFiles = new Set([
+  'scripts/deep-migration-scan.mjs',
+  'scripts/audit-imperio-migration.mjs',
+  'scripts/scan-provider-references.mjs',
+]);
+
 function classifyText(text, file) {
   // Scanner/audit implementation files contain the patterns they are designed to detect.
   // Exclude those rule definitions to prevent self-generated false positives.
@@ -202,11 +208,6 @@ if (selfTest) {
     findings.push(...classifyText(text, normalized));
     // Detector implementations contain provider-name patterns by design; do not
     // count those rule definitions as repository integrations in the inventory.
-    const scannerImplementationFiles = new Set([
-      'scripts/deep-migration-scan.mjs',
-      'scripts/audit-imperio-migration.mjs',
-      'scripts/scan-provider-references.mjs',
-    ]);
     if (!scannerImplementationFiles.has(normalized)) {
       const matches = text.split(/\r?\n/).filter((line) => compatibilityRules.some((pattern) => pattern.test(line)));
       if (matches.length) {
