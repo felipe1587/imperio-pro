@@ -25,7 +25,7 @@ Separar referências antigas de identidade/automação de integrações reais do
 
 - `scripts/audit-imperio-migration.mjs`: o scanner profundo agora é excluído das verificações de referências obsoletas e do branding antigo. As strings usadas como regras/fixtures de teste dentro do próprio scanner não devem ser reportadas como problemas do produto.
 - `scripts/scan-provider-references.mjs`: exclui `scripts/deep-migration-scan.mjs` do inventário de referências, evitando contar regexes e fixtures do próprio detector como referências de runtime.
-- `README.md`: remove o selo externo Google Code Wiki e coloca a identidade do Imperio Pro em primeiro plano; deixa explícito que Gemini continua sendo a integração de modelo atual, sem fingir que o provedor já foi substituído.
+- Uma edição prematura do `README.md` foi revertida para o conteúdo da base; nenhuma mudança de migração do produto deve ser mantida antes da aprovação do relatório.
 - Criado o branch de backup antes das alterações: `backup/pre-migration-20261027`.
 - As correções estão isoladas em `fix/migration-cleanup-20261027`; não houve merge para `main`.
 
