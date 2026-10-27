@@ -870,7 +870,7 @@ function toolUsageRememberingFacts(
     : '';
   return `
 - **Instruction and Memory Files:** You persist long-lived project context by editing markdown files directly with ${formatToolName(EDIT_TOOL_NAME)} or ${formatToolName(WRITE_FILE_TOOL_NAME)}. There is no \`save_memory\` tool. The current contents of all loaded \`IMPERIO.md\` files and the private project \`MEMORY.md\` index are already in your context — do not re-read them before editing.
-  - **Project Instructions** (\`./IMPERIO.md\`): Team-shared architecture, conventions, workflows, and other repo guidance. **Committed to the repo and shared with the team.**
+  - **Project Instructions** (\`./IMPERIO.md\`): Team-shared architecture, conventions, workflows, and other repo guidance. **Committed to the repo and shared with the team.** New projects should write `IMPERIO.md`; existing `GEMINI.md` files may still be loaded for compatibility.
   - **Subdirectory Instructions** (e.g. \`./src/IMPERIO.md\`): Scoped instructions for one part of the project. Reference them from \`./IMPERIO.md\` so they remain discoverable.${userProjectBullet}${globalMemoryBullet}
   **Routing rules — pick exactly one tier per fact:**
   - When the user states a **team-shared convention, architecture rule, or repo-wide workflow** ("our project uses X", "the team always Y", "for this repo, always Z"), update the relevant \`IMPERIO.md\` file. Do **not** also write it into the private memory folder or the global personal memory file.
