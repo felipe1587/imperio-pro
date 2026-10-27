@@ -18,11 +18,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: migration-audit-report
-  cancel-in-progress: false
+  group: migration-audit-report-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   audit:
@@ -30,11 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout isolated migration branch
+      - name: Checkout migration branch
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
-          ref: fix/migration-cleanup-20261027
-          persist-credentials: true
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -43,25 +43,26 @@ jobs:
 
       - name: Validate JavaScript syntax
         run: |
+          set -euo pipefail
           node --check scripts/deep-migration-scan.mjs
           node --check scripts/audit-imperio-migration.mjs
           node --check scripts/scan-provider-references.mjs
           node --check scripts/generate-migration-audit-report.mjs
 
-      - name: Generate complete report from live checkout
+      - name: Run migration scanner self-test
+        run: node scripts/deep-migration-scan.mjs --json --self-test
+
+      - name: Generate complete report
         run: node scripts/generate-migration-audit-report.mjs
 
       - name: Check whitespace errors
         run: git diff --check
 
-      - name: Commit refreshed report
-        run: |
-          if git diff --quiet -- docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md; then
-            echo "Report content is already current."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md
-          git commit -m "docs(migration): refresh evidence-backed audit report"
-          git push origin HEAD:fix/migration-cleanup-20261027
+      - name: Upload report and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: imperio-pro-migration-audit-${{ github.run_id }}
+          path: docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md
+          if-no-files-found: error
+          retention-days: 14
