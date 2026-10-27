@@ -235,8 +235,13 @@ export class Storage {
     return path.join(Storage.getGlobalTempDir(), BIN_DIR_NAME);
   }
 
-  getGeminiDir(): string {
+  getImperioProDir(): string {
     return path.join(this.targetDir, IMPERIO_PRO_DIR);
+  }
+
+  /** @deprecated Use getImperioProDir. */
+  getGeminiDir(): string {
+    return this.getImperioProDir();
   }
 
   /**
@@ -269,7 +274,7 @@ export class Storage {
   }
 
   getWorkspacePoliciesDir(): string {
-    return path.join(this.getGeminiDir(), 'policies');
+    return path.join(this.getImperioProDir(), 'policies');
   }
 
   getWorkspaceAutoSavedPolicyPath(): string {
