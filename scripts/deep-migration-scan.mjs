@@ -239,7 +239,7 @@ if (selfTest) {
     if (!findings.length) process.stdout.write('No actionable legacy identity patterns found.\n');
   }
   if (strict && (counts.FAIL > 0 || unreadable > 0)) {
-    process.stderr.write(`Strict scan blocked: ${counts.FAIL} FAIL finding(s), ${unreadable} unreadable file(s).\\n`);
+    process.stderr.write(`Strict scan blocked: ${counts.FAIL} FAIL finding(s), ${unreadable} unreadable file(s).\n`);
     process.exitCode = 1;
   }
 }
