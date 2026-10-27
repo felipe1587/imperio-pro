@@ -13,11 +13,13 @@ import { IMPERIO_PRO_DIR, homedir } from '../utils/paths.js';
 
 export class FileKeychain implements Keychain {
   private readonly tokenFilePath: string;
+  private readonly legacyTokenFilePath: string;
   private readonly encryptionKey: Buffer;
 
   constructor() {
     const configDir = path.join(homedir(), IMPERIO_PRO_DIR);
-    this.tokenFilePath = path.join(configDir, 'gemini-credentials.json');
+    this.tokenFilePath = path.join(configDir, 'imperio-pro-credentials.json');
+    this.legacyTokenFilePath = path.join(configDir, 'gemini-credentials.json');
     this.encryptionKey = this.deriveEncryptionKey();
   }
 
@@ -89,10 +91,22 @@ export class FileKeychain implements Keychain {
     } catch (error: unknown) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
       const err = error as NodeJS.ErrnoException;
-      if (err.code === 'ENOENT') {
-        return {};
+      if (err.code !== 'ENOENT') {
+        throw error;
       }
-      throw error;
+
+      // Read existing credentials without forcing users to re-authenticate.
+      // Any subsequent write uses the canonical Imperio Pro filename.
+      try {
+        data = await fs.readFile(this.legacyTokenFilePath, 'utf-8');
+      } catch (legacyError: unknown) {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        const legacyErr = legacyError as NodeJS.ErrnoException;
+        if (legacyErr.code === 'ENOENT') {
+          return {};
+        }
+        throw legacyError;
+      }
     }
 
     try {
@@ -145,7 +159,10 @@ export class FileKeychain implements Keychain {
 
       if (Object.keys(data).length === 0) {
         try {
-          await fs.unlink(this.tokenFilePath);
+          await Promise.all([
+            fs.unlink(this.tokenFilePath),
+            fs.unlink(this.legacyTokenFilePath),
+          ]);
         } catch (error: unknown) {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           const err = error as NodeJS.ErrnoException;
