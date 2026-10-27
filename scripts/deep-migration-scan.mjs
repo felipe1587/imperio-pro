@@ -116,6 +116,8 @@ function classifyText(text, file) {
 function runSelfTest() {
   const cases = [
     { text: 'Empire Pro', expected: 'old-product-brand', shouldFind: true },
+    { text: 'EMPIRE PRO', expected: 'old-product-brand', shouldFind: true },
+    { text: 'eMpIrE pRo', expected: 'old-product-brand', shouldFind: true },
     { text: 'google-github-actions/run-imperio-pro', expected: 'invalid-action-ref', shouldFind: true },
     { text: 'GEMINI_CLI_ROBOT_GITHUB_PAT', expected: 'legacy-secret-fallback', shouldFind: true },
     { text: 'Gemini API uses @google/genai and GEMINI_API_KEY', expected: 'old-product-brand', shouldFind: false },
