@@ -61,7 +61,7 @@ const lines = [
   '|---|---:|---|',
 ];
 for (const c of checks) {
-  const result = c.exitCode === 0 && c.data !== null ? 'OK — execução e JSON disponíveis; avaliar achados abaixo' : 'FAIL — execução/JSON precisa de investigação';
+  const result = c.exitCode === 0 && c.data !== null && !c.schemaError ? 'OK — execução e JSON disponíveis; avaliar achados abaixo' : 'FAIL — execução/JSON/esquema precisa de investigação';
   lines.push('| ' + c.label + ' (' + tick + c.script + ' ' + c.args.join(' ') + tick + ') | ' + c.exitCode + ' | ' + result + ' |');
 }
 lines.push('');
@@ -70,6 +70,7 @@ for (const c of checks) {
   lines.push('## ' + c.label, '');
   if (c.spawnError) lines.push('- **Erro ao iniciar:** ' + c.spawnError);
   if (c.parseError) lines.push('- **Erro ao interpretar JSON:** ' + c.parseError);
+  if (c.schemaError) lines.push('- **Erro de esquema:** ' + c.schemaError);
   if (c.stderr.trim()) lines.push('- **stderr:**', fence + 'text', c.stderr.trim().slice(0, 12000), fence);
   const d = c.data;
   if (!d) {
@@ -143,7 +144,7 @@ fs.mkdirSync(path.dirname(reportPath), { recursive: true });
 fs.writeFileSync(reportPath, lines.join('\n'), 'utf8');
 process.stdout.write('Relatório atualizado: ' + reportRelative + '\n');
 process.stdout.write('Verificações: ' + checks.map((c) => c.label + '=' + c.exitCode).join('; ') + '\n');
-const executionFailure = checks.some((c) => c.exitCode !== 0 || c.data === null);
+const executionFailure = checks.some((c) => c.exitCode !== 0 || c.data === null || c.schemaError !== null);
 const blockingFinding = checks.some((c) => {
   if (!c.data) return false;
   if ((c.data.counts?.FAIL ?? 0) > 0) return true;
