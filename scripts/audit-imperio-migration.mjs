@@ -168,7 +168,12 @@ for (const { label, regex } of stalePatterns) {
     if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
     let content;
     try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
-    if (regex.test(content)) hits.push(`${path.relative(root, file)} (${content.match(regex)?.length ?? 1})`);
+    regex.lastIndex = 0;
+    if (regex.test(content)) {
+      regex.lastIndex = 0;
+      hits.push(`${path.relative(root, file)} (${content.match(regex)?.length ?? 1})`);
+      regex.lastIndex = 0;
+    }
   }
   if (hits.length) add('WARN', 'references', `Found ${label}.`, hits.join('; '));
   else add('PASS', 'references', `No references to ${label}.`);
