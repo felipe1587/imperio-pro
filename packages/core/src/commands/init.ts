@@ -6,8 +6,8 @@
 
 import type { CommandActionReturn } from './types.js';
 
-export function performInit(doesGeminiMdExist: boolean): CommandActionReturn {
-  if (doesGeminiMdExist) {
+export function performInit(doesContextFileExist: boolean): CommandActionReturn {
+  if (doesContextFileExist) {
     return {
       type: 'message',
       messageType: 'info',
