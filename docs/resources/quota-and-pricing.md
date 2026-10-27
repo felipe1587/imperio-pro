@@ -17,9 +17,7 @@ The following table summarizes the available quotas and their respective limits:
 
 | Authentication method | Tier / Subscription             | Maximum requests per user per day |
 | :-------------------- | :------------------------------ | :-------------------------------- |
-| **Google account**    | Gemini Code Assist (Individual) | 1,000 requests                    |
-|                       | Google AI Pro                   | 1,500 requests                    |
-|                       | Google AI Ultra                 | 2,000 requests                    |
+| **Google account (consumer)** | Individual / Google AI Pro / Ultra | Not supported by the documented consumer Code Assist route since 2026-06-18; confirm provider eligibility |
 | **Gemini API key**    | Free tier (Unpaid)              | 250 requests                      |
 |                       | Pay-as-you-go (Paid)            | Varies                            |
 | **Vertex AI**         | Express mode (Free)             | Varies                            |
@@ -47,17 +45,18 @@ experimentation and light use.
 Your free usage is governed by the following limits, which depend on your
 authorization type.
 
-### Log in with Google (Gemini Code Assist for individuals)
+### Consumer Google sign-in (legacy; eligibility must be confirmed)
 
-For users who authenticate by using their Google account to access Gemini Code
-Assist for individuals. This includes:
+Google announced that, starting June 18, 2026, Gemini CLI and Gemini Code Assist
+IDE extensions stopped serving requests for individual consumer accounts,
+including Google AI Pro and Google AI Ultra. Imperio Pro's Code Assist
+integration uses this service family, so the historic 1,000-request daily limit
+is not presented as currently available. Do not rely on consumer Google
+sign-in for new use unless Google confirms eligibility for the specific account.
 
-- 1000 maximum model requests / user / day
-- Model requests will be made across the Gemini model family as determined by
-  Imperio Pro.
-
-Learn more at
-[Gemini Code Assist for Individuals Limits](https://developers.google.com/gemini-code-assist/resources/quotas#quotas-for-agent-mode-imperio-pro).
+For individual use, prefer a Gemini API key or Vertex AI. See Google's
+[consumer-account deprecation notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
+Gemini Code Assist Standard and Enterprise have a separate schedule.
 
 ### Log in with Gemini API Key (unpaid)
 
@@ -88,25 +87,17 @@ Imperio Pro by upgrading to one of the following subscriptions:
 
 ### Individuals
 
-These tiers apply when you sign in with a personal account. To verify whether
-you're on a personal account, visit
-[Google One](https://one.google.com/about/plans?hl=en-US&g1_landing_page=0):
+Google AI Pro and AI Ultra are consumer subscriptions, but Google announced that
+consumer requests through Gemini CLI and Gemini Code Assist IDE extensions
+stopped being served on June 18, 2026. Do not treat these subscriptions as a
+supported fixed-quota sign-in path for Imperio Pro without confirmation from
+Google. For individual usage, choose a Gemini API key or Vertex AI instead.
 
-- If you are on a personal account, you will see your personal dashboard.
-- If you are not on a personal account, you will see: "You're currently signed
-  in to your Google Workspace Account."
-
-**Supported tiers:** _- Tiers not listed above, including Google AI Plus, are
-not supported._
-
-- [Google AI Pro and AI Ultra](https://gemini.google/subscriptions/). This is
-  recommended for individual developers. Quotas and pricing are based on a fixed
-  price subscription.
-
-  For predictable costs, you can log in with Google.
-
-  Learn more at
-  [Gemini Code Assist Quotas and Limits](https://developers.google.com/gemini-code-assist/resources/quotas)
+You can manage a consumer subscription in
+[Google One](https://one.google.com/about/plans?hl=en-US&g1_landing_page=0),
+but an active subscription does not guarantee access to the Code Assist API.
+See the official
+[consumer-account deprecation notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
 
 ### Through your organization
 
