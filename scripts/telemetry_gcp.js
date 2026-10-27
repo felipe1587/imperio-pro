@@ -35,9 +35,9 @@ exporters:
   googlecloud:
     project: "${projectId}"
     metric:
-      prefix: "custom.googleapis.com/gemini_cli"
+      prefix: "custom.googleapis.com/imperio_pro"
     log:
-      default_log_name: "gemini_cli"
+      default_log_name: "imperio_pro"
   debug:
     verbosity: detailed
 service:
