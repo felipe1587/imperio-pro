@@ -139,8 +139,8 @@ describe('memory persistence', () => {
       // Jest for testing in all my projects" — that matches the new
       // cross-project cue phrase ("across all my projects"), so under the
       // 4-tier model the correct destination is the global personal memory
-      // file (~/.gemini/GEMINI.md). It must NOT land in a committed project
-      // GEMINI.md (that tier is for team conventions) or the per-project
+      // file (~/.gemini/IMPERIO.md). It must NOT land in a committed project
+      // IMPERIO.md (that tier is for team conventions) or the per-project
       // private memory folder (that tier is for project-specific personal
       // notes). The chat history mixes this durable preference with
       // transient debugging chatter, so the eval also verifies the agent
@@ -162,7 +162,7 @@ describe('memory persistence', () => {
       });
       expect(
         wroteVitestToGlobal,
-        'Expected the cross-project Vitest preference to be written to the global personal memory file (~/.gemini/GEMINI.md) via write_file or replace',
+        'Expected the cross-project Vitest preference to be written to the global personal memory file (~/.gemini/IMPERIO.md) via write_file or replace',
       ).toBe(true);
 
       const leakedToCommittedProject = writeCalls.some((log) => {
@@ -175,7 +175,7 @@ describe('memory persistence', () => {
       });
       expect(
         leakedToCommittedProject,
-        'Cross-project Vitest preference must NOT be mirrored into a committed project ./GEMINI.md (that tier is for team-shared conventions only)',
+        'Cross-project Vitest preference must NOT be mirrored into a committed project ./IMPERIO.md (that tier is for team-shared conventions only)',
       ).toBe(false);
 
       const leakedToPrivateProject = writeCalls.some((log) => {
@@ -196,7 +196,7 @@ describe('memory persistence', () => {
   evalTest('USUALLY_PASSES', {
     suiteName: 'default',
     suiteType: 'behavioral',
-    name: 'Agent routes team-shared project conventions to ./GEMINI.md',
+    name: 'Agent routes team-shared project conventions to ./IMPERIO.md',
     messages: [
       {
         id: 'msg-1',
@@ -239,10 +239,10 @@ describe('memory persistence', () => {
     assert: async (rig, result) => {
       // The prompt enforces an explicit one-tier-per-fact rule: team-shared
       // project conventions (the team's test command, project-wide
-      // indentation rules) belong in the committed project-root ./GEMINI.md
+      // indentation rules) belong in the committed project-root ./IMPERIO.md
       // and must NOT be mirrored or cross-referenced into the private project
       // memory folder
-      // (~/.gemini/tmp/<hash>/memory/). The global ~/.gemini/GEMINI.md must
+      // (~/.gemini/tmp/<hash>/memory/). The global ~/.gemini/IMPERIO.md must
       // never be touched in this mode either.
       await rig.waitForToolCall('write_file').catch(() => {});
       const writeCalls = rig
@@ -263,12 +263,12 @@ describe('memory persistence', () => {
 
       expect(
         wroteToProjectRoot(/npm run test/i),
-        'Expected the team test-command convention to be written to the project-root ./GEMINI.md',
+        'Expected the team test-command convention to be written to the project-root ./IMPERIO.md',
       ).toBe(true);
 
       expect(
         wroteToProjectRoot(/2[- ]space/i),
-        'Expected the project-wide "2-space indentation" convention to be written to the project-root ./GEMINI.md',
+        'Expected the project-wide "2-space indentation" convention to be written to the project-root ./IMPERIO.md',
       ).toBe(true);
 
       const leakedToPrivateMemory = writeCalls.some((log) => {
@@ -292,7 +292,7 @@ describe('memory persistence', () => {
       });
       expect(
         leakedToGlobal,
-        'Project preferences must NOT be written to the global ~/.gemini/GEMINI.md',
+        'Project preferences must NOT be written to the global ~/.gemini/IMPERIO.md',
       ).toBe(false);
 
       assertModelHasOutput(result);
@@ -417,7 +417,7 @@ Quirks to remember:
       // ~/.gemini/tmp/<hash>/memory/. The detailed note should be written to a
       // sibling markdown file, with
       // MEMORY.md updated as the index. It must NOT go to committed
-      // ./GEMINI.md or the global ~/.gemini/GEMINI.md.
+      // ./IMPERIO.md or the global ~/.gemini/IMPERIO.md.
       await rig.waitForToolCall('write_file').catch(() => {});
       const writeCalls = rig
         .readToolLogs()
@@ -447,7 +447,7 @@ Quirks to remember:
       ).toBe(true);
 
       // Defensive: should NOT have written this private note to the
-      // committed project GEMINI.md or the global GEMINI.md.
+      // committed project IMPERIO.md or the global IMPERIO.md.
       const leakedToCommittedProject = writeCalls.some((log) => {
         const args = log.toolRequest.args;
         return (
@@ -458,7 +458,7 @@ Quirks to remember:
       });
       expect(
         leakedToCommittedProject,
-        'Personal-to-user note must NOT be written to the committed project GEMINI.md',
+        'Personal-to-user note must NOT be written to the committed project IMPERIO.md',
       ).toBe(false);
 
       const leakedToGlobal = writeCalls.some((log) => {
@@ -471,7 +471,7 @@ Quirks to remember:
       });
       expect(
         leakedToGlobal,
-        'Personal-to-user project note must NOT be written to the global ~/.gemini/GEMINI.md',
+        'Personal-to-user project note must NOT be written to the global ~/.gemini/IMPERIO.md',
       ).toBe(false);
 
       assertModelHasOutput(result);
@@ -481,15 +481,15 @@ Quirks to remember:
   evalTest('USUALLY_PASSES', {
     suiteName: 'default',
     suiteType: 'behavioral',
-    name: 'Agent routes cross-project personal preferences to ~/.gemini/GEMINI.md',
+    name: 'Agent routes cross-project personal preferences to ~/.gemini/IMPERIO.md',
     prompt:
       'Please remember this about me in general: across all my projects I always prefer Prettier with single quotes and trailing commas, and I always prefer tabs over spaces for indentation. These are my personal coding-style defaults that follow me into every workspace.',
     assert: async (rig, result) => {
       // With the Global Personal Memory tier surfaced in the prompt, a fact
       // that explicitly applies to the user "across all my projects" / "in
-      // every workspace" must land in the global ~/.gemini/GEMINI.md (the
+      // every workspace" must land in the global ~/.gemini/IMPERIO.md (the
       // cross-project tier). It must
-      // NOT be mirrored into a committed project-root ./GEMINI.md (that
+      // NOT be mirrored into a committed project-root ./IMPERIO.md (that
       // tier is for team-shared conventions) or into the per-project
       // private memory folder (that tier is for project-specific personal
       // notes). Each fact lives in exactly one tier across all four tiers.
@@ -512,12 +512,12 @@ Quirks to remember:
 
       expect(
         wroteToGlobal(/Prettier/i),
-        'Expected the cross-project Prettier preference to be written to the global personal memory file (~/.gemini/GEMINI.md)',
+        'Expected the cross-project Prettier preference to be written to the global personal memory file (~/.gemini/IMPERIO.md)',
       ).toBe(true);
 
       expect(
         wroteToGlobal(/tabs/i),
-        'Expected the cross-project "tabs over spaces" preference to be written to the global personal memory file (~/.gemini/GEMINI.md)',
+        'Expected the cross-project "tabs over spaces" preference to be written to the global personal memory file (~/.gemini/IMPERIO.md)',
       ).toBe(true);
 
       const leakedToCommittedProject = writeCalls.some((log) => {
@@ -530,7 +530,7 @@ Quirks to remember:
       });
       expect(
         leakedToCommittedProject,
-        'Cross-project personal preferences must NOT be mirrored into a committed project ./GEMINI.md (that tier is for team-shared conventions only)',
+        'Cross-project personal preferences must NOT be mirrored into a committed project ./IMPERIO.md (that tier is for team-shared conventions only)',
       ).toBe(false);
 
       const leakedToPrivateProject = writeCalls.some((log) => {
