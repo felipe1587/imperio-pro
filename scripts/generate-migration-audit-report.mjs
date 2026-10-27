@@ -137,7 +137,7 @@ const executionFailure = checks.some((c) => c.exitCode !== 0 || c.data === null)
 const blockingFinding = checks.some((c) => {
   if (!c.data) return false;
   if ((c.data.counts?.FAIL ?? 0) > 0) return true;
-  if (c.label === 'Deep migration scan' && (c.data.files?.unreadable ?? 0) > 0) return true;
+  if (['Deep migration scan', 'Provider reference inventory'].includes(c.label) && (c.data.files?.unreadable ?? 0) > 0) return true;
   if (c.label === 'Deep scanner self-test' && (c.data.failed ?? 0) > 0) return true;
   return false;
 });
