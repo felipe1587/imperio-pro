@@ -13,7 +13,7 @@
 #
 #   2. Generate a request payload from the Imperio Pro:
 #      Inside the CLI, run the `/chat debug` command. This will save the most
-#      recent API request to a file named `gcli-request-<timestamp>.json`.
+#      recent API request to a file named `imperio-pro-request-<timestamp>.json`.
 #
 # Usage:
 #   ./scripts/send_gemini_request.sh --payload <path_to_json> --model <model_id> [--stream]
@@ -24,7 +24,7 @@
 #   --stream          (Optional) Use the streaming API endpoint. Defaults to non-streaming.
 #
 # Example:
-#   ./scripts/send_gemini_request.sh --payload gcli-request.json --model gemini-3-flash-preview
+#   ./scripts/send_gemini_request.sh --payload imperio-pro-request.json --model gemini-3-flash-preview
 # -----------------------------------------------------------------------------
 
 set -e -E
