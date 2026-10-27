@@ -2,9 +2,9 @@
 
 **Data:** 2026-10-27  
 **Repositório:** `felipe1587/imperio-pro`  
-**Branch de trabalho:** `fix/migration-cleanup-20261027`  
+**Branch de trabalho atual:** `fix/identity-docs-alignment-20261027`  
 **Backup remoto:** `backup/pre-migration-20261027`  
-**Base:** `fix/release-notes-safe-inputs-20261026`
+**Base desta rodada:** `fix/migration-cleanup-20261027`
 
 ## 1. Objetivo e limite da mudança
 
@@ -27,7 +27,7 @@ Separar referências antigas de identidade/automação de integrações reais do
 - `scripts/scan-provider-references.mjs`: exclui `scripts/deep-migration-scan.mjs` do inventário de referências, evitando contar regexes e fixtures do próprio detector como referências de runtime.
 - Uma edição prematura do `README.md` foi revertida para o conteúdo da base; nenhuma mudança de migração do produto deve ser mantida antes da aprovação do relatório.
 - Criado o branch de backup antes das alterações: `backup/pre-migration-20261027`.
-- As correções estão isoladas em `fix/migration-cleanup-20261027`; não houve merge para `main`.
+- A rodada anterior permaneceu isolada em `fix/migration-cleanup-20261027`; esta continuação está isolada em `fix/identity-docs-alignment-20261027`. Não houve merge para `main`.
 
 ## 4. Achados que continuam exigindo decisão/validação
 
@@ -63,6 +63,14 @@ Confirmar no ambiente GitHub/Google Cloud os tokens npm, o segredo de robô, o A
 4. Se os falsos positivos desaparecerem e não surgirem regressões, revisar as referências restantes por categoria e corrigir apenas as que forem comprovadamente obsoletas.
 5. Só remover o fallback de segredo após confirmar a configuração do segredo novo no GitHub.
 6. Não fazer merge/publicação até a revisão final e as verificações relevantes estarem concluídas.
+
+## 8. Continuação da revisão remota (27/10/2026)
+
+- Correções documentais nesta branch: identidade em `evals/README.md`, caminho de exemplo em `docs/cli/enterprise.md`, instrução de `tools/imperio-pro-bot/.gemini/skills/metrics/SKILL.md` e nome de contêiner de exemplo em `docs/cli/sandbox.md`.
+- `scripts/deep-migration-scan.mjs`: as definições de regras dos scanners foram excluídas do inventário informativo de compatibilidade para evitar que o detector contabilize suas próprias regras como integrações.
+- `scripts/audit-imperio-migration.mjs`: o arquivo `scripts/scan-provider-references.mjs` foi incluído nas exclusões da verificação de referências obsoletas; o próprio scanner contém literais de padrões antigos e não deve ser interpretado como uso do produto.
+- Verificação feita nesta rodada: leitura posterior dos arquivos modificados e comparação da branch com `fix/migration-cleanup-20261027`. Nenhum teste, build, scanner completo ou workflow foi executado.
+- **Importante:** as contagens registradas nas seções históricas não foram regeneradas nesta rodada. Não são evidência de aprovação do estado atual. A execução de `npm run audit:migration:full` em checkout atualizado continua necessária para gerar resultados novos; a validação funcional e dos segredos/infraestrutura externos continua pendente.
 
 ## 7. Estado da implementação do relatório completo (27/10/2026)
 
