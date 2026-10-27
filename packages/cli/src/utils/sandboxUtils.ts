@@ -40,6 +40,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export const SENSITIVE_SETTINGS_FILENAMES = new Set([
   'oauth_creds.json',
   'google_accounts.json',
+  'imperio-pro-credentials.json',
   'gemini-credentials.json',
   'mcp-oauth-tokens.json',
   'a2a-oauth-tokens.json',
