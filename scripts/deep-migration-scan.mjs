@@ -59,6 +59,13 @@ const rules = [
     rationale: 'Prefer the published CLI package for installation instructions.',
   },
   {
+    id: 'legacy-request-dump-prefix',
+    level: 'WARN',
+    label: 'Legacy gcli-request debug dump prefix',
+    regex: /\bgcli-request(?:-[A-Za-z0-9._-]+)?/g,
+    rationale: 'New /chat debug payloads should use the Imperio Pro request prefix; retain old names only for documented compatibility.',
+  },
+  {
     id: 'shared-builder',
     level: 'WARN',
     label: 'Shared upstream Gemini builder image',
@@ -125,6 +132,8 @@ function runSelfTest() {
     { text: 'EMPIRE PRO', expected: 'old-product-brand', shouldFind: true },
     { text: 'eMpIrE pRo', expected: 'old-product-brand', shouldFind: true },
     { text: 'google-github-actions/run-imperio-pro', expected: 'invalid-action-ref', shouldFind: true },
+    { text: 'gcli-request-1234567890.json', expected: 'legacy-request-dump-prefix', shouldFind: true },
+    { text: 'imperio-pro-request-1234567890.json', expected: 'legacy-request-dump-prefix', shouldFind: false },
     { text: 'GEMINI_CLI_ROBOT_GITHUB_PAT', file: '.github/workflows/fixture.yml', expected: 'legacy-secret-fallback', shouldFind: true },
     { text: 'Gemini API uses @google/genai and GEMINI_API_KEY', expected: 'old-product-brand', shouldFind: false },
     { text: 'Keep .gemini/settings.json and gemini-extension.json for compatibility', expected: 'old-product-brand', shouldFind: false },
