@@ -26,6 +26,7 @@ const migratedDirectoryBases = new Set<string>();
  * recoverable. Only regular files and directories are migrated.
  */
 export function migrateLegacyImperioProDirectory(baseDir: string): void {
+  if (!baseDir || baseDir.trim() === '') return;
   const normalizedBaseDir = path.resolve(baseDir);
   if (migratedDirectoryBases.has(normalizedBaseDir)) return;
   migratedDirectoryBases.add(normalizedBaseDir);
