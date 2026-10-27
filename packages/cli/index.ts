@@ -30,9 +30,7 @@ async function getMemoryNodeArgs(): Promise<string[]> {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     // Use the canonical Imperio Pro home override when configured.
-    const baseDir =
-      getImperioProEnv('IMPERIO_PRO_HOME') ||
-      join(homedir(), IMPERIO_PRO_DIR);
+    const baseDir = join(homedir(), IMPERIO_PRO_DIR);
     const settingsPath = join(baseDir, 'settings.json');
     const rawSettings = readFileSync(settingsPath, 'utf8');
     const settings = JSON.parse(rawSettings);
