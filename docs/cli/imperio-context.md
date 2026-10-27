@@ -1,8 +1,8 @@
 # Provide context with project instruction files
 
 Imperio Pro uses `IMPERIO.md` as its canonical instruction file. It continues
-to read `IMPERIO.md` from existing workspaces for compatibility; the filename can
-be customized through `context.fileName`.
+to read legacy `GEMINI.md` files from existing workspaces for compatibility; the
+filename can be customized through `context.fileName`.
 These files provide context to the model configured for Imperio Pro. Use them to
 give project-specific instructions, define a persona, or provide coding-style
 guides that make responses more accurate and tailored to your needs.
@@ -104,7 +104,7 @@ While `IMPERIO.md` is the default filename, legacy `GEMINI.md` files are still d
 ```json
 {
   "context": {
-    "fileName": ["AGENTS.md", "CONTEXT.md", "GEMINI.md"]
+    "fileName": ["AGENTS.md", "CONTEXT.md", "IMPERIO.md"]
   }
 }
 ```
