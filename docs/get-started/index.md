@@ -82,13 +82,13 @@ photos/photo2.png
 photos/photo3.png
 ```
 
-Give Gemini the following prompt:
+Give Imperio Pro the following prompt:
 
 ```cli
 Rename the photos in my "photos" directory based on their contents.
 ```
 
-Result: Gemini asks for permission to rename your files.
+Result: Imperio Pro asks for permission to rename your files.
 
 Select **Allow once** and your files are renamed:
 
@@ -112,7 +112,7 @@ Give Imperio Pro the following prompt:
 Clone the 'chalk' repository from https://github.com/chalk/chalk, read its key source files, and explain how it works.
 ```
 
-Result: Gemini performs a sequence of actions to answer your request.
+Result: Imperio Pro performs a sequence of actions to answer your request.
 
 1.  First, it asks for permission to run `git clone` to download the repository.
 2.  Next, it finds the important source files and asks for permission to read
