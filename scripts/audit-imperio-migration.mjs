@@ -165,7 +165,7 @@ const stalePatterns = [
 for (const { label, regex } of stalePatterns) {
   const hits = [];
   for (const file of textFiles) {
-    if (path.relative(root, file) === 'scripts/audit-imperio-migration.mjs') continue;
+    if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
     let content;
     try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
     if (regex.test(content)) hits.push(`${path.relative(root, file)} (${content.match(regex)?.length ?? 1})`);
@@ -209,7 +209,7 @@ else add('PASS', 'sdk', 'SDK tests, examples, and docs use Imperio Pro type name
 
 const oldBrandFiles = [];
 for (const file of textFiles) {
-  if (path.relative(root, file) === 'scripts/audit-imperio-migration.mjs') continue;
+  if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
   let content;
   try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
   if (/\bEmpire Pro\b/gi.test(content)) oldBrandFiles.push(path.relative(root, file));
