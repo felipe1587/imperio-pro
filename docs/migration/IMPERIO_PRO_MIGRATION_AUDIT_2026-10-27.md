@@ -144,3 +144,10 @@ A leitura direta dos consumidores confirmou que trocar apenas a constante do dir
 5. Só depois da inspeção de diff, planejar testes focados da migração de caminho/credenciais. Nenhuma suíte, teste, build, scanner ou workflow foi executado nesta etapa.
 
 **Estado:** o diretório `.gemini` ainda não foi renomeado nem migrado. Esta seção documenta os consumidores confirmados e evita uma troca parcial que poderia ocultar configurações, histórico ou credenciais.
+
+## 11. Correções adicionais de contexto de extensões e documentação de comandos
+
+- `docs/reference/commands.md`: `/init` e `/memory` agora descrevem `IMPERIO.md` como nome canônico; a documentação registra que arquivos `GEMINI.md` existentes continuam legíveis. Também foi corrigido o nome da variável de ambiente de subprocesso para `IMPERIO_PRO=1`.
+- `docs/extensions/reference.md`: o exemplo usa `contextFileName: IMPERIO.md`, descreve o fallback para `GEMINI.md` e deixa explícito que a pasta de runtime `<home>/.gemini/extensions` ainda permanece durante a migração estrutural. O arquivo de manifesto novo continua sendo `imperio-extension.json`, com leitura de compatibilidade de `gemini-extension.json`.
+- `packages/cli/src/config/extension-manager.ts` e `packages/a2a-server/src/config/extension.ts`: quando a extensão não define `contextFileName`, a seleção de contexto agora tenta primeiro `IMPERIO.md` e depois `GEMINI.md`. Isso corrige um caminho de runtime que ainda escolhia apenas o nome antigo mesmo depois da migração do nome padrão.
+- Essas mudanças foram verificadas por releitura dos arquivos no branch e comparação remota. Nenhum teste, build, scanner, workflow ou suíte global foi executado; portanto, a correção está aplicada e lida de volta, mas não foi validada funcionalmente.
