@@ -12,6 +12,7 @@ import { quote } from 'shell-quote';
 import {
   debugLogger,
   IMPERIO_PRO_DIR,
+  LEGACY_IMPERIO_PRO_DIR,
   homedir,
   resolveToRealPath,
 } from '@imperio-pro/imperio-pro-core';
@@ -159,10 +160,14 @@ export function isSensitiveHostPath(hostPath: string): boolean {
         hostPath === '~' ||
         hostPath === '~/' ||
         hostPath === '~\\' ||
-        hostPath === '~/.gemini' ||
-        hostPath.startsWith('~/.gemini/') ||
-        hostPath === '~\\.gemini' ||
-        hostPath.startsWith('~\\.gemini\\')
+        hostPath === `~/${IMPERIO_PRO_DIR}` ||
+        hostPath.startsWith(`~/${IMPERIO_PRO_DIR}/`) ||
+        hostPath === `~\\${IMPERIO_PRO_DIR}` ||
+        hostPath.startsWith(`~\\${IMPERIO_PRO_DIR}\\`) ||
+        hostPath === `~/${LEGACY_IMPERIO_PRO_DIR}` ||
+        hostPath.startsWith(`~/${LEGACY_IMPERIO_PRO_DIR}/`) ||
+        hostPath === `~\\${LEGACY_IMPERIO_PRO_DIR}` ||
+        hostPath.startsWith(`~\\${LEGACY_IMPERIO_PRO_DIR}\\`)
       ) {
         return true;
       }
@@ -191,8 +196,9 @@ export function isSensitiveHostPath(hostPath: string): boolean {
 
     const normalized = safeResolveToRealPath(expandedPath);
 
-    const geminiDirCandidate = path.join(home, IMPERIO_PRO_DIR);
-    const geminiDirOnHost = safeResolveToRealPath(geminiDirCandidate);
+    const protectedStateDirs = [IMPERIO_PRO_DIR, LEGACY_IMPERIO_PRO_DIR].map(
+      (dirName) => safeResolveToRealPath(path.join(home, dirName)),
+    );
 
     const isWindows = os.platform() === 'win32';
     const arePathsEqual = (p1: string, p2: string) =>
@@ -215,11 +221,14 @@ export function isSensitiveHostPath(hostPath: string): boolean {
       return true;
     }
 
-    // Block mounting ~/.gemini, anything inside ~/.gemini, or any of its parent directories
+    // Block both canonical and legacy state directories and their parent paths.
     if (
-      arePathsEqual(normalized, geminiDirOnHost) ||
-      isSubpathOf(normalized, geminiDirOnHost) ||
-      isSubpathOf(geminiDirOnHost, normalized)
+      protectedStateDirs.some(
+        (stateDir) =>
+          arePathsEqual(normalized, stateDir) ||
+          isSubpathOf(normalized, stateDir) ||
+          isSubpathOf(stateDir, normalized),
+      )
     ) {
       return true;
     }
