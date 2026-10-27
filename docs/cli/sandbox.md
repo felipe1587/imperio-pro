@@ -307,7 +307,7 @@ you can disable it by setting `security.toolSandboxing` to `false` in your
 
 <!-- prettier-ignore -->
 > [!NOTE]
-> Changing the `security.toolSandboxing` setting requires a restart of Gemini
+> Changing the `security.toolSandboxing` setting requires a restart of Imperio Pro
 > CLI to take effect.
 
 ## Sandbox expansion
