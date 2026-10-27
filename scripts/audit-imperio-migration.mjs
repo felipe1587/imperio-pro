@@ -155,7 +155,8 @@ try {
   allFiles = walk(root);
 }
 const textFiles = allFiles.filter((file) => /\.(?:json|ya?ml|toml|md|mjs|cjs|js|ts|tsx|sh|txt|npmrc)$/.test(file) || path.basename(file) === '.npmrc')
-  .filter((file) => !path.relative(root, file).startsWith(`memory-tests${path.sep}`));
+  .filter((file) => !path.relative(root, file).startsWith(`memory-tests${path.sep}`))
+  .filter((file) => path.relative(root, file).replaceAll(path.sep, '/') !== 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md');
 const stalePatterns = [
   { label: 'old package ID @google/gemini-cli', regex: /@google\/gemini-cli/g },
   { label: 'old repository google-gemini/gemini-cli', regex: /google-gemini\/gemini-cli/g },
