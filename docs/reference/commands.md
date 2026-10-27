@@ -231,7 +231,7 @@ Slash commands provide meta-level control over the CLI itself.
 
 ### `/init`
 
-- **Description:** To help users easily create a `IMPERIO.md` file, this command
+- **Description:** To help users easily create an `IMPERIO.md` file, this command
   analyzes the current directory and generates a tailored context file, making
   it simpler for them to provide project-specific instructions to the
   Imperio Pro agent.
@@ -265,7 +265,7 @@ Slash commands provide meta-level control over the CLI itself.
 ### `/memory`
 
 - **Description:** Manage the AI's instructional context (hierarchical memory
-  loaded from `IMPERIO.md` files).
+  loaded from `IMPERIO.md` files). Legacy `GEMINI.md` files remain readable for existing projects.
 - **Sub-commands:**
   - **`list`**:
     - **Description:** Lists the paths of the IMPERIO.md files in use for
