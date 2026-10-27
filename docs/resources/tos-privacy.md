@@ -34,9 +34,14 @@ Standard/Enterprise accounts have a separate schedule.
 
 The available authentication paths documented here are:
 
-- Google sign-in for accounts that remain eligible for Gemini Code Assist.
+- Google sign-in only if Google has explicitly authorized this application's
+  OAuth integration and the account remains eligible for Gemini Code Assist.
+  An organizational license alone does not establish that authorization.
 - An API key with Gemini Developer API.
 - Vertex AI GenAI API credentials.
+
+If provider authorization for the Google sign-in integration has not been
+confirmed, prefer a Gemini Developer API key or Vertex AI credentials.
 
 The Terms of Service and Privacy Notices for the corresponding Google services
 are set forth in the table below. For current consumer-account availability,
