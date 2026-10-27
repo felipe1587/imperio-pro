@@ -98,7 +98,7 @@ export class Storage {
    * Returns the directory for global runtime state (temp files, chat history, etc.).
    */
   static getGlobalRuntimeDir(): string {
-    // Under macOS Seatbelt (sandbox-exec), writing to the user's home .gemini
+    // Under macOS Seatbelt (sandbox-exec), writing to the user's home .imperio-pro
     // directory is blocked by the seatbelt profile. Route runtime state to a
     // dedicated subdirectory within the permitted persistent cache directory
     // to ensure history and session state persist across CLI invocations.
@@ -110,7 +110,7 @@ export class Storage {
     }
 
     // When running in a sandbox, the container launcher mounts an ephemeral
-    // directory at the global Imperio Pro config location (/home/node/.gemini).
+    // directory at the global Imperio Pro config location (/home/node/.imperio-pro).
     // For non-sandbox mode, runtime state and global config share the same path.
     return Storage.getGlobalImperioProDir();
   }
