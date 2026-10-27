@@ -182,3 +182,9 @@ A leitura direta dos consumidores confirmou que trocar apenas a constante do dir
 - Foi acrescentado um teste focal para a cópia não destrutiva e atualizado o teste de proteção do sandbox para o caminho canônico. **Esses testes não foram executados**, conforme a restrição de créditos. Nenhum build, scanner, workflow ou CI foi iniciado.
 - **Limites ainda a revisar antes de declarar a migração encerrada:** consumidores que constroem caminhos com literais `.gemini` fora de `Storage`, diretórios de projeto acessados antes de instanciar `Storage`, diretórios de cache do sandbox/macOS, fixtures e documentação histórica. Também falta conferir estaticamente os diff completos depois desta alteração. A migração de diretório é best-effort e preserva a origem; não remove a pasta antiga nem prova a integridade funcional de cada integração.
 
+## 16. Remoção dos aliases de ambiente próprios do CLI (27/10/2026)
+
+- `getImperioProEnv()` agora lê somente o nome canônico informado; removi o mapa de fallback `GEMINI_CLI_*`/`GEMINI_*` para opções internas do produto.
+- Os testes unitários foram atualizados para garantir que `GEMINI_CLI_NO_RELAUNCH` não ativa a opção canônica. O teste foi escrito e relido, mas **não executado**.
+- Isso não renomeia nem remove variáveis reais do provedor, como `GEMINI_API_KEY`, nem os contratos de API Google/Gemini usados pelas integrações. Essas referências continuam classificadas como integração externa, não identidade do produto.
+
