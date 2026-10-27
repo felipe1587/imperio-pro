@@ -9,7 +9,11 @@
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import v8 from 'node:v8';
-import { getImperioProEnv } from '@imperio-pro/imperio-pro-core';
+import {
+  getImperioProEnv,
+  homedir,
+  IMPERIO_PRO_DIR,
+} from '@imperio-pro/imperio-pro-core';
 import {
   RELAUNCH_EXIT_CODE,
   getSpawnConfig,
@@ -28,7 +32,7 @@ async function getMemoryNodeArgs(): Promise<string[]> {
     // Use the canonical Imperio Pro home override when configured.
     const baseDir =
       getImperioProEnv('IMPERIO_PRO_HOME') ||
-      join(os.homedir(), '.gemini');
+      join(homedir(), IMPERIO_PRO_DIR);
     const settingsPath = join(baseDir, 'settings.json');
     const rawSettings = readFileSync(settingsPath, 'utf8');
     const settings = JSON.parse(rawSettings);
