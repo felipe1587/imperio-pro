@@ -188,3 +188,11 @@ A leitura direta dos consumidores confirmou que trocar apenas a constante do dir
 - Os testes unitários foram atualizados para garantir que `GEMINI_CLI_NO_RELAUNCH` não ativa a opção canônica. O teste foi escrito e relido, mas **não executado**.
 - Isso não renomeia nem remove variáveis reais do provedor, como `GEMINI_API_KEY`, nem os contratos de API Google/Gemini usados pelas integrações. Essas referências continuam classificadas como integração externa, não identidade do produto.
 
+## 17. Bloqueio de conclusão: diretório de agente versionado no repositório (27/10/2026)
+
+- A inspeção recursiva da árvore Git da branch identificou **47 arquivos versionados sob o diretório raiz `.gemini/`**: comandos de projeto, `config.yaml`, `settings.json` e skills/scripts de revisão, documentação, CI, avaliações e TUI.
+- Isso é diferente do diretório pessoal `~/.gemini`: a migração de runtime em `paths.ts` não renomeia automaticamente arquivos versionados no repositório. Portanto, não se deve declarar a migração completa enquanto os 47 caminhos do projeto não forem realocados para `.imperio-pro/` e os consumidores desses caminhos forem atualizados.
+- A pasta contém também `.gemini/config.yaml`, que aponta para uma integração externa de Gemini Code Assist. Essa integração precisa ser classificada separadamente: migrar o diretório de comandos/skills não autoriza remover a integração externa se ainda for usada.
+- README e comentários do perfil persistente do navegador foram alinhados para usar `~/.imperio-pro`. Isso não substitui a realocação física dos 47 arquivos versionados.
+- **Estado real desta etapa:** diretório global/workspace com cópia não destrutiva e caminhos de runtime parcialmente alinhados; diretório de configuração versionado do projeto ainda pendente. Nenhum teste/build/scanner/CI foi executado. A conclusão permanece bloqueada até a realocação atômica dos arquivos e a revisão dos consumidores, seguida de readback estático.
+
