@@ -20,6 +20,7 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import os from 'node:os';
 import stripJsonComments from 'strip-json-comments';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
