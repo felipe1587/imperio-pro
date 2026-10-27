@@ -339,8 +339,14 @@ if (fs.existsSync(developmentDockerfile)) {
   } else add('FAIL', 'binaries', 'Development container still renames or expects a Gemini executable path.');
 }
 
-const extensionManifests = allFiles.filter((file) => path.basename(file) === 'gemini-extension.json');
-add('INFO', 'extensions', `Found ${extensionManifests.length} gemini-extension.json manifests. This filename is retained for extension ecosystem compatibility.`);
+const canonicalExtensionManifests = allFiles.filter((file) => path.basename(file) === 'imperio-extension.json');
+const legacyExtensionManifests = allFiles.filter((file) => path.basename(file) === 'gemini-extension.json');
+add('INFO', 'extensions', `Found ${canonicalExtensionManifests.length} canonical imperio-extension.json manifests.`);
+if (legacyExtensionManifests.length) {
+  add('WARN', 'extensions', `Found ${legacyExtensionManifests.length} legacy gemini-extension.json manifests; readers retain fallback support, but new extensions should publish imperio-extension.json.`, legacyExtensionManifests.join(', '));
+} else {
+  add('PASS', 'extensions', 'No legacy gemini-extension.json manifests remain in the scanned repository.');
+}
 const localImageReferences = [];
 const missingImageReferences = [];
 for (const file of textFiles.filter((item) => /\.mdx?$/.test(item))) {
