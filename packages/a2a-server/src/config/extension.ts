@@ -18,11 +18,12 @@ import * as path from 'node:path';
 import { logger } from '../utils/logger.js';
 
 export const EXTENSIONS_DIRECTORY_NAME = path.join(IMPERIO_PRO_DIR, 'extensions');
-export const EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
+export const EXTENSIONS_CONFIG_FILENAME = 'imperio-extension.json';
+export const LEGACY_EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
 export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
 
 /**
- * Extension definition as written to disk in gemini-extension.json files.
+ * Extension definition as written to disk in Imperio Pro extension manifest files.
  * This should *not* be referenced outside of the logic for reading files.
  * If information is required for manipulating extensions (load, unload, update)
  * outside of the loading process that data needs to be stored on the
@@ -86,10 +87,14 @@ function loadExtension(extensionDir: string): ImperioProExtension | null {
     return null;
   }
 
-  const configFilePath = path.join(extensionDir, EXTENSIONS_CONFIG_FILENAME);
+  const canonicalConfigPath = path.join(extensionDir, EXTENSIONS_CONFIG_FILENAME);
+  const legacyConfigPath = path.join(extensionDir, LEGACY_EXTENSIONS_CONFIG_FILENAME);
+  const configFilePath = fs.existsSync(canonicalConfigPath)
+    ? canonicalConfigPath
+    : legacyConfigPath;
   if (!fs.existsSync(configFilePath)) {
     logger.error(
-      `Warning: extension directory ${extensionDir} does not contain a config file ${configFilePath}.`,
+      `Warning: extension directory ${extensionDir} contains neither ${EXTENSIONS_CONFIG_FILENAME} nor the legacy ${LEGACY_EXTENSIONS_CONFIG_FILENAME}.`,
     );
     return null;
   }
