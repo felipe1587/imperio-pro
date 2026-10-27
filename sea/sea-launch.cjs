@@ -109,7 +109,7 @@ function prepareRuntime(manifest, getAssetFn, deps = {}) {
   let tempBase = osMod.tmpdir();
 
   if (process.platform === 'win32' && processEnv.LOCALAPPDATA) {
-    const appDir = pathMod.join(processEnv.LOCALAPPDATA, 'Google', 'GeminiCLI');
+    const appDir = pathMod.join(processEnv.LOCALAPPDATA, 'ImperioPro');
     try {
       if (!fsMod.existsSync(appDir)) {
         fsMod.mkdirSync(appDir, { recursive: true, mode: 0o700 });
