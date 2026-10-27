@@ -66,6 +66,7 @@ const excluded = [
   /^memory-tests\/large-chat-session\.json$/,
   /^scripts\/scan-provider-references\.mjs$/,
   /^scripts\/audit-imperio-migration\.mjs$/,
+  /^scripts\/deep-migration-scan\.mjs$/,
 ];
 
 let files;
