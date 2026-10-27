@@ -634,7 +634,10 @@ export async function loadCliConfig(
   // directly to the Config constructor in core, and have core handle setGeminiMdFilename.
   // However, loadHierarchicalGeminiMemory is called *before* createServerConfig.
   if (settings.context?.fileName) {
-    setServerGeminiMdFilename(settings.context.fileName);
+    const configuredNames = Array.isArray(settings.context.fileName)
+      ? settings.context.fileName
+      : [settings.context.fileName];
+    setServerGeminiMdFilename([...configuredNames, LEGACY_CONTEXT_FILENAME]);
   } else {
     // Reset to default if not provided in settings.
     resetGeminiMdFilename([
