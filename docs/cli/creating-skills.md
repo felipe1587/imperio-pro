@@ -96,7 +96,7 @@ setTimeout(() => {
 
 ### 4. Test the skill
 
-Imperio Pro automatically discovers skills in the `.gemini/skills` directory.
+Imperio Pro automatically discovers skills in the `.imperio-pro/skills` directory.
 
 1.  Start a new session and ask a question that triggers the skill's
     description: "Can you review index.js"
@@ -168,7 +168,7 @@ of precedence (lowest to highest):
 
 ### Discovery aliases
 
-You can use `.agents/skills` as an alternative to `.gemini/skills`. This alias
+You can use `.agents/skills` as an alternative to `.imperio-pro/skills`. This alias
 is compatible with other AI agent tools following the
 [Agent Skills](https://agentskills.io) standard.
 
