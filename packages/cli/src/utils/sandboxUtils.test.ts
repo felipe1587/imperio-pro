@@ -282,6 +282,9 @@ describe('sandboxUtils', () => {
 
     it('should detect sensitive credential files', () => {
       expect(isSensitiveHostPath('/any/path/oauth_creds.json')).toBe(true);
+      expect(isSensitiveHostPath('/any/path/imperio-pro-credentials.json')).toBe(
+        true,
+      );
       expect(isSensitiveHostPath('/any/path/gemini-credentials.json')).toBe(
         true,
       );
@@ -570,6 +573,9 @@ describe('sandboxUtils', () => {
       expect(SENSITIVE_SETTINGS_FILENAMES.has('google_accounts.json')).toBe(
         true,
       );
+      expect(SENSITIVE_SETTINGS_FILENAMES.has('imperio-pro-credentials.json')).toBe(
+        true,
+      );
       expect(SENSITIVE_SETTINGS_FILENAMES.has('gemini-credentials.json')).toBe(
         true,
       );
@@ -597,6 +603,11 @@ describe('sandboxUtils', () => {
       ).toBe(true);
       expect(
         isCredentialOrSensitivePath('/home/user/.gemini/google_accounts.json'),
+      ).toBe(true);
+      expect(
+        isCredentialOrSensitivePath(
+          '/home/user/.gemini/imperio-pro-credentials.json',
+        ),
       ).toBe(true);
       expect(
         isCredentialOrSensitivePath(
