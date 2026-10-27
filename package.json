@@ -75,6 +75,7 @@
     "release:version": "node scripts/version.js",
     "telemetry": "node scripts/telemetry.js",
     "audit:migration": "node scripts/audit-imperio-migration.mjs",
+    "scan:migration:deep": "node scripts/deep-migration-scan.mjs",
     "scan:providers": "node scripts/scan-provider-references.mjs",
     "check:lockfile": "node scripts/check-lockfile.js",
     "clean": "node scripts/clean.js",
