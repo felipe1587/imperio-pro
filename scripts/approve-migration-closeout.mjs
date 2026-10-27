@@ -57,7 +57,7 @@ async function main() {
   const scanStatus = run(
     'Varredura profunda (detalhes)',
     process.execPath,
-    ['scripts/deep-migration-scan.mjs', '--details'],
+    ['scripts/deep-migration-scan.mjs', '--details', '--strict'],
   );
   if (scanStatus !== 0) {
     process.stderr.write('\nA varredura terminou com código ' + scanStatus + '. Corrija/analise isso antes de aprovar.\n');
