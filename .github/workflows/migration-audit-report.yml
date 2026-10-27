@@ -8,6 +8,13 @@ on:
       - 'scripts/**'
       - 'package.json'
       - '.github/workflows/migration-audit-report.yml'
+  pull_request:
+    branches:
+      - fix/release-notes-safe-inputs-20261026
+    paths:
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/migration-audit-report.yml'
   workflow_dispatch:
 
 permissions:
