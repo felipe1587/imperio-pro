@@ -30,8 +30,8 @@ Running this command will open a dialog with your options:
 We recommend selecting one of the above **Auto** options. However, you can
 select **Manual** to select a specific model from those available.
 
-You can also use the `--model` flag to specify a particular Gemini model on
-startup. For more details, refer to the
+You can also use the `--model` flag to specify a model on startup. For more
+details, refer to the
 [configuration documentation](../reference/configuration.md).
 
 Changes to these settings will be applied to all subsequent interactions with
