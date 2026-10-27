@@ -147,8 +147,8 @@ export async function start_sandbox(
       let profileFile = fileURLToPath(
         new URL(`sandbox-macos-${profile}.sb`, import.meta.url),
       );
-      // if profile name is not recognized, look in user-level ~/.gemini first,
-      // then fall back to project-level .gemini. path.basename() strips any
+      // if profile name is not recognized, look in user-level ~/.imperio-pro first,
+      // then fall back to project-level .imperio-pro. path.basename() strips any
       // directory separators to prevent path traversal via SEATBELT_PROFILE.
       if (!BUILTIN_SEATBELT_PROFILES.includes(profile)) {
         const safeProfile = path.basename(profile);
@@ -542,7 +542,7 @@ export async function start_sandbox(
     }
 
     // Sanitize user settings before mounting into the sandbox container.
-    // We STRICTLY do NOT mount ~/.gemini root directory or sensitive credential files
+    // We STRICTLY do NOT mount either state directory root or sensitive credential files
     // (oauth_creds.json, .env, etc.). We only mount the sanitized settings file as read-only (:ro).
     const userHomeDirOnHost = homedir();
     let rawSettings: Record<string, unknown> = {};
