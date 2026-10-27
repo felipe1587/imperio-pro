@@ -14,10 +14,7 @@ export const LEGACY_CONTEXT_FILENAME = 'GEMINI.md';
 export const PROJECT_MEMORY_INDEX_FILENAME = 'MEMORY.md';
 
 // Prefer Imperio Pro's own filename while continuing to discover legacy GEMINI.md files.
-let currentGeminiMdFilename: string | string[] = [
-  DEFAULT_CONTEXT_FILENAME,
-  LEGACY_CONTEXT_FILENAME,
-];
+let currentGeminiMdFilename: string | string[] = DEFAULT_CONTEXT_FILENAME;
 
 /**
  * Adds one or more filenames to the current context filenames.
