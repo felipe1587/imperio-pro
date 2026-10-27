@@ -108,9 +108,10 @@ Choose the authentication method that best fits your needs.
 > Google announced that, starting June 18, 2026, Gemini CLI and Gemini Code
 > Assist IDE extensions stopped serving requests for consumer accounts,
 > including individual, Google AI Pro, and Google AI Ultra tiers. For individual
-> use, prefer a Gemini API key or Vertex AI. Use Google sign-in only when your
-> account has an eligible Code Assist license; Standard/Enterprise follows a
-> separate schedule. See the [official deprecation notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
+> use, prefer a Gemini API key or Vertex AI. Google sign-in should be used
+> only if Google has explicitly authorized this application's OAuth integration
+> and the account is eligible; a Standard/Enterprise license alone does not
+> establish that authorization. See the [official consumer deprecation notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
 
 ### Option 1: Sign in with Google (eligible Code Assist organization accounts)
 
