@@ -154,6 +154,7 @@ export const BUILTIN_SEATBELT_PROFILE_CONTENTS: Record<string, string> = {
 )
 (deny file-read*
     (literal (string-append (param "HOME_DIR") "/.gemini/oauth_creds.json"))
+    (literal (string-append (param "HOME_DIR") "/.gemini/imperio-pro-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/gemini-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/mcp-oauth-tokens.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/a2a-oauth-tokens.json"))
@@ -321,6 +322,7 @@ export const BUILTIN_SEATBELT_PROFILE_CONTENTS: Record<string, string> = {
 )
 (deny file-read*
     (literal (string-append (param "HOME_DIR") "/.gemini/oauth_creds.json"))
+    (literal (string-append (param "HOME_DIR") "/.gemini/imperio-pro-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/gemini-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/mcp-oauth-tokens.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/a2a-oauth-tokens.json"))
@@ -469,6 +471,7 @@ export const BUILTIN_SEATBELT_PROFILE_CONTENTS: Record<string, string> = {
 )
 (deny file-read*
     (literal (string-append (param "HOME_DIR") "/.gemini/oauth_creds.json"))
+    (literal (string-append (param "HOME_DIR") "/.gemini/imperio-pro-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/gemini-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/mcp-oauth-tokens.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/a2a-oauth-tokens.json"))
@@ -617,6 +620,7 @@ export const BUILTIN_SEATBELT_PROFILE_CONTENTS: Record<string, string> = {
 )
 (deny file-read*
     (literal (string-append (param "HOME_DIR") "/.gemini/oauth_creds.json"))
+    (literal (string-append (param "HOME_DIR") "/.gemini/imperio-pro-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/gemini-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/mcp-oauth-tokens.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/a2a-oauth-tokens.json"))
@@ -791,6 +795,7 @@ export const BUILTIN_SEATBELT_PROFILE_CONTENTS: Record<string, string> = {
 )
 (deny file-read*
     (literal (string-append (param "HOME_DIR") "/.gemini/oauth_creds.json"))
+    (literal (string-append (param "HOME_DIR") "/.gemini/imperio-pro-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/gemini-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/mcp-oauth-tokens.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/a2a-oauth-tokens.json"))
@@ -965,6 +970,7 @@ export const BUILTIN_SEATBELT_PROFILE_CONTENTS: Record<string, string> = {
 )
 (deny file-read*
     (literal (string-append (param "HOME_DIR") "/.gemini/oauth_creds.json"))
+    (literal (string-append (param "HOME_DIR") "/.gemini/imperio-pro-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/gemini-credentials.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/mcp-oauth-tokens.json"))
     (literal (string-append (param "HOME_DIR") "/.gemini/a2a-oauth-tokens.json"))
