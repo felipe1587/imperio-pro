@@ -357,7 +357,7 @@ export const debugCommand: SlashCommand = {
     }
 
     const restPayload = convertToRestPayload(req);
-    const filename = `gcli-request-${Date.now()}.json`;
+    const filename = `imperio-pro-request-${Date.now()}.json`;
     const filePath = path.join(process.cwd(), filename);
 
     try {
