@@ -17,7 +17,7 @@ export const GEMINI_DIR = IMPERIO_PRO_DIR;
 export const GOOGLE_ACCOUNTS_FILENAME = 'google_accounts.json';
 export const TRUSTED_FOLDERS_FILENAME = 'trustedFolders.json';
 
-let legacyDirectoryMigrationAttempted = false;
+const migratedDirectoryBases = new Set<string>();
 
 /**
  * Copies legacy global state into the canonical Imperio Pro directory without
@@ -25,12 +25,13 @@ let legacyDirectoryMigrationAttempted = false;
  * is retained so interrupted migrations and older installations remain
  * recoverable. Only regular files and directories are migrated.
  */
-function migrateLegacyGlobalDirectory(homeDir: string): void {
-  if (legacyDirectoryMigrationAttempted) return;
-  legacyDirectoryMigrationAttempted = true;
+export function migrateLegacyImperioProDirectory(baseDir: string): void {
+  const normalizedBaseDir = path.resolve(baseDir);
+  if (migratedDirectoryBases.has(normalizedBaseDir)) return;
+  migratedDirectoryBases.add(normalizedBaseDir);
 
-  const legacyDir = path.join(homeDir, LEGACY_IMPERIO_PRO_DIR);
-  const canonicalDir = path.join(homeDir, IMPERIO_PRO_DIR);
+  const legacyDir = path.join(normalizedBaseDir, LEGACY_IMPERIO_PRO_DIR);
+  const canonicalDir = path.join(normalizedBaseDir, IMPERIO_PRO_DIR);
   try {
     if (!fs.existsSync(legacyDir) || !fs.lstatSync(legacyDir).isDirectory()) {
       return;
@@ -48,6 +49,7 @@ function migrateLegacyGlobalDirectory(homeDir: string): void {
             copyMissingEntries(sourcePath, targetPath);
           } else if (entry.isFile() && !fs.existsSync(targetPath)) {
             fs.copyFileSync(sourcePath, targetPath, fs.constants.COPYFILE_EXCL);
+            fs.chmodSync(targetPath, fs.statSync(sourcePath).mode & 0o777);
           }
         } catch {
           // Keep migrating other entries; never remove or overwrite source data.
@@ -113,7 +115,7 @@ export function getImperioProEnv(name: string): string | undefined {
 export function homedir(): string {
   const envHome = getImperioProEnv('IMPERIO_PRO_HOME');
   const homeDir = envHome || os.homedir();
-  migrateLegacyGlobalDirectory(homeDir);
+  migrateLegacyImperioProDirectory(homeDir);
   return homeDir;
 }
 
