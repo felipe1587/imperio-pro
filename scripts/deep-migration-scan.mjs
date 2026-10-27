@@ -97,7 +97,7 @@ const scannerImplementationFiles = new Set([
 function classifyText(text, file) {
   // Scanner/audit implementation files contain the patterns they are designed to detect.
   // Exclude those rule definitions to prevent self-generated false positives.
-  if (['scripts/deep-migration-scan.mjs', 'scripts/audit-imperio-migration.mjs', 'scripts/scan-provider-references.mjs'].includes(file)) return [];
+  if (scannerImplementationFiles.has(file)) return [];
   const findings = [];
   for (const rule of rules) {
     rule.regex.lastIndex = 0;
