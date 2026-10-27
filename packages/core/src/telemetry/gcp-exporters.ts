@@ -44,7 +44,7 @@ export class GcpMetricExporter extends MetricExporter {
     super({
       projectId,
       credentials,
-      prefix: 'custom.googleapis.com/gemini_cli',
+      prefix: 'custom.googleapis.com/imperio_pro',
     });
   }
 
