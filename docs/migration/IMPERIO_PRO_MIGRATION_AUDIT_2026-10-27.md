@@ -99,6 +99,14 @@ Esta etapa foi uma inspeção estática por leitura de arquivos e busca no GitHu
 - **Bot de revisão externo:** `.gemini/config.yaml` aponta para Gemini Code Assist no GitHub Marketplace. É uma integração externa distinta do CLI; manter até confirmar que o bot foi substituído ou desativado.
 - **Credenciais e infraestrutura:** o fallback `IMPERIO_PRO_ROBOT_GITHUB_PAT || GEMINI_CLI_ROBOT_GITHUB_PAT`, o builder compartilhado e o registry Wombat permanecem decisões pendentes já registradas acima. Não remover sem confirmar secrets, acesso ao registry e substitutos.
 
+### Correções documentais feitas após o inventário
+
+- `README.md`: o login Google deixou de ser apresentado como opção genérica; agora há aviso sobre a mudança de 18/06/2026 e o uso fica limitado a contas Code Assist elegíveis.
+- `docs/get-started/authentication.mdx`: contas individuais são direcionadas para chave Gemini API ou Vertex AI; login Google é descrito para contas Code Assist elegíveis, sem tratar Google AI Pro/Ultra como garantia de elegibilidade.
+- `docs/resources/faq.md` e `docs/resources/quota-and-pricing.md`: removidas as afirmações de quotas consumidoras fixas como se estivessem disponíveis atualmente; a página agora aponta para a política oficial e distingue contas consumidoras de Standard/Enterprise.
+- `docs/resources/tos-privacy.md` e `docs/resources/troubleshooting.md`: esclarecida a disponibilidade do login e substituída a recomendação de tentar outra conta Google consumidora por alternativas de API key/Vertex AI.
+- As alterações foram gravadas e conferidas por releitura dos arquivos no GitHub. Isso confirma o conteúdo documental, não o comportamento real do endpoint OAuth/Code Assist. A elegibilidade desse fluxo para contas específicas ainda precisa de confirmação; nenhum código de autenticação foi alterado.
+
 ### Próxima sequência (sem suíte global)
 
 1. Confirmar o estado real do login consumidor/Code Assist e atualizar FAQ + quotas para não prometer limites indisponíveis.
