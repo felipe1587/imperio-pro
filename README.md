@@ -240,7 +240,7 @@ imperio
   (`/help`, `/chat`, etc).
 - [**Custom Commands**](docs/cli/custom-commands.md) - Create your own reusable
   commands.
-- [**Context Files (GEMINI.md)**](docs/cli/imperio-context.md) - Provide
+- [**Context Files (IMPERIO.md)**](docs/cli/imperio-context.md) - Provide
   persistent context to Imperio Pro.
 - [**Checkpointing**](docs/cli/checkpointing.md) - Save and resume
   conversations.
