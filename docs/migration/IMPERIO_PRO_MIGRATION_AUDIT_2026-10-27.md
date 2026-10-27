@@ -63,3 +63,12 @@ Confirmar no ambiente GitHub/Google Cloud os tokens npm, o segredo de robô, o A
 4. Se os falsos positivos desaparecerem e não surgirem regressões, revisar as referências restantes por categoria e corrigir apenas as que forem comprovadamente obsoletas.
 5. Só remover o fallback de segredo após confirmar a configuração do segredo novo no GitHub.
 6. Não fazer merge/publicação até a revisão final e as verificações relevantes estarem concluídas.
+
+## 7. Estado da implementação do relatório completo (27/10/2026)
+
+- Foi adicionado `npm run audit:migration:full`, que executa os scanners no checkout atual e grava neste arquivo as contagens e os achados detalhados em JSON: deep scan, auditoria de migração, inventário de referências e self-test.
+- O inventário de provedores agora aceita `--json` e inclui cada correspondência com caminho, linha e trecho. O relatório gerado foi excluído das entradas dos scanners para evitar que o próprio documento inflacione os resultados.
+- Foi adicionado o workflow `.github/workflows/migration-audit-report.yml` para verificar a sintaxe e gerar/atualizar o relatório na branch de trabalho.
+- A execução do workflow no PR #109 terminou em falha (run 40438092825); a integração disponível não retornou passos nem logs acessíveis para determinar a causa. **Portanto, não há evidência para afirmar que o novo gerador ou os scanners passaram nesta versão.**
+- O relatório abaixo das seções históricas ainda contém os resultados de execuções anteriores, não resultados recém-gerados pela nova rotina. Para substituir esses dados históricos, é necessário obter uma execução bem-sucedida de `npm run audit:migration:full`.
+- Nenhuma API Gemini/Google, credencial, configuração de publicação ou integração funcional foi removida. O PR #109 permanece em rascunho e não foi mesclado.
