@@ -103,7 +103,7 @@ imperio extensions link <path>
 
 ## Extension format
 
-The runtime extension directory remains `<home>/.gemini/extensions` during the staged state-directory migration; existing installations must not move it manually. Each extension
+The canonical runtime extension directory is `<home>/.imperio-pro/extensions`. Startup copies existing files from `<home>/.gemini/extensions` without overwriting canonical files; keep the legacy directory until the migration has been reviewed. Each extension
 must have a `imperio-extension.json` file in its root directory.
 
 For extensions created before the Imperio Pro rename, the loader also reads the
@@ -131,7 +131,7 @@ The manifest file defines the extension's behavior and configuration.
   "excludeTools": ["run_shell_command"],
   "migratedTo": "https://github.com/new-owner/new-extension-repo",
   "plan": {
-    "directory": ".gemini/plans"
+    "directory": ".imperio-pro/plans"
   }
 }
 ```
