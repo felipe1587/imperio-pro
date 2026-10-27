@@ -84,3 +84,25 @@ Confirmar no ambiente GitHub/Google Cloud os tokens npm, o segredo de robô, o A
 - A run 40446704919 pertence ao PR #109, cuja base atual é `fix/release-notes-safe-inputs-20261026` e cujo head é `fix/migration-cleanup-20261027`. Esta continuação está em `fix/identity-docs-alignment-20261027`, com base `fix/migration-cleanup-20261027`; portanto, a correção do workflow nesta branch não altera retroativamente a execução nem o arquivo do PR #109. Não foi criado PR nem alterada a branch do PR #109.
 - **Importante:** as contagens registradas nas seções históricas não foram regeneradas nesta rodada. Não são evidência de aprovação do estado atual. A execução de `npm run audit:migration:full` em checkout atualizado continua necessária para gerar resultados novos; a validação funcional e dos segredos/infraestrutura externos continua pendente.
 
+## 9. Inventário ampliado de referências para migração (27/10/2026)
+
+Esta etapa foi uma inspeção estática por leitura de arquivos e busca no GitHub. Nenhum scanner, teste, build, workflow ou suíte global foi executado.
+
+### Referências que precisam de decisão de migração
+
+- **Autenticação/quotas de contas consumidoras — revisão prioritária:** `docs/resources/faq.md` ainda descreve limites maiores para Google AI Pro/Ultra e quotas compartilhadas com o Imperio Pro; `docs/resources/quota-and-pricing.md` descreve login individual pelo Gemini Code Assist e 1.000 solicitações por dia. A documentação oficial do Google informou que, desde **18/06/2026**, Gemini CLI e as extensões Gemini Code Assist deixaram de atender as camadas de consumidor (contas individuais, Google AI Pro e Ultra); Standard/Enterprise seguem cronograma separado. Como o código mantém integração OAuth/Code Assist em `packages/core/src/code_assist/oauth2.ts` e `packages/core/src/code_assist/setup.ts`, é necessário confirmar a elegibilidade real do fluxo do Imperio Pro e atualizar as instruções de autenticação/quotas com base nisso. Não foi feita alteração funcional nem removido nenhum método de autenticação. Referências oficiais: https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/ e https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals
+- **Aliases de SDK antigos:** `packages/sdk/src/agent.ts`, `packages/sdk/src/session.ts` e `packages/sdk/src/types.ts` ainda exportam `GeminiCliAgent`, `GeminiCliSession` e `GeminiCliAgentOptions` como aliases depreciados. São candidatos a remoção em uma versão incompatível futura, não substituições automáticas nesta migração; confirmar consumidores antes.
+- **Variáveis e diretório de estado antigos:** `packages/core/src/utils/paths.ts` conserva aliases `GEMINI_CLI_*` e define `.gemini` como diretório canônico atual, com `GEMINI_DIR` depreciado. `docs/cli/enterprise.md` também declara suporte ao diretório legado `GeminiCli` no macOS. Não renomear diretórios ou variáveis sem plano de transição e leitura dos consumidores.
+- **Arquivos de contexto/extensões compatíveis:** `GEMINI.md`, `.geminiignore`, `.gemini/skills` e `gemini-extension.json` aparecem em documentação e caminhos de runtime. Parte dessas referências é formato/ecossistema de compatibilidade, não branding descartável; preservar até existir substituição compatível e migração explícita.
+- **Identificadores de dados internos:** `tools/caretaker-agent/evals/triage/tools/sync_firestore.py` e `tools/caretaker-agent/evals/triage/helpers/summary.py` usam nomes locais `gemini_cli_*.json`. Verificar fixtures, diretórios de resultados e consumidores/coleções Firestore antes de renomear, para não quebrar sincronização de dados existentes.
+- **Script de replay da API:** `scripts/send_gemini_request.sh` e o prefixo `gcli-request-<timestamp>.json` mantêm nomenclatura antiga, mas o script chama diretamente a Gemini API com `GEMINI_API_KEY`. Tratar como candidato de nomenclatura/documentação, não como integração a remover; antes de renomear, localizar todos os chamadores e payloads produzidos por `/chat debug`.
+- **Bot de revisão externo:** `.gemini/config.yaml` aponta para Gemini Code Assist no GitHub Marketplace. É uma integração externa distinta do CLI; manter até confirmar que o bot foi substituído ou desativado.
+- **Credenciais e infraestrutura:** o fallback `IMPERIO_PRO_ROBOT_GITHUB_PAT || GEMINI_CLI_ROBOT_GITHUB_PAT`, o builder compartilhado e o registry Wombat permanecem decisões pendentes já registradas acima. Não remover sem confirmar secrets, acesso ao registry e substitutos.
+
+### Próxima sequência (sem suíte global)
+
+1. Confirmar o estado real do login consumidor/Code Assist e atualizar FAQ + quotas para não prometer limites indisponíveis.
+2. Pesquisar usos/consumidores dos aliases SDK, prefixos de arquivos de triagem e script de replay antes de alterar nomes públicos ou persistidos.
+3. Separar correções de identidade próprias do produto de referências necessárias para compatibilidade, autenticação e provedores.
+4. Só depois da revisão estática e do diff, decidir quando executar verificações direcionadas; a suíte global continua fora do escopo desta etapa.
+
