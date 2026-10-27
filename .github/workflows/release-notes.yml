@@ -1,5 +1,5 @@
 # This workflow is triggered on every new release.
-# It uses Gemini to generate release notes and creates a PR with the changes.
+# It uses the configured model through Imperio Pro to generate release notes and creates a PR.
 name: 'Generate Release Notes'
 
 on:
