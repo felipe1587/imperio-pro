@@ -21,19 +21,16 @@ import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import stripJsonComments from 'strip-json-comments';
-import os from 'node:os';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import dotenv from 'dotenv';
-import { IMPERIO_PRO_DIR } from '@imperio-pro/imperio-pro-core';
+import { IMPERIO_PRO_DIR, homedir } from '@imperio-pro/imperio-pro-core';
 
 const argv = yargs(hideBin(process.argv)).option('q', {
   alias: 'quiet',
   type: 'boolean',
   default: false,
 }).argv;
-
-const homedir = () => process.env['IMPERIO_PRO_HOME'] || os.homedir();
 
 let geminiSandbox = process.env.IMPERIO_PRO_SANDBOX;
 
