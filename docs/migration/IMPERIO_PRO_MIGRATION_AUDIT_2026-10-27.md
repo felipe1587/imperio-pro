@@ -107,6 +107,7 @@ Esta etapa foi uma inspeção estática por leitura de arquivos e busca no GitHu
 - `docs/resources/tos-privacy.md` e `docs/resources/troubleshooting.md`: esclarecida a disponibilidade do login e substituída a recomendação de tentar outra conta Google consumidora por alternativas de API key/Vertex AI.
 - `packages/cli/src/ui/commands/chatCommand.ts`, `packages/cli/src/ui/commands/chatCommand.test.ts` e `scripts/send_gemini_request.sh`: o nome gerado para dumps de `/chat debug` agora usa `imperio-pro-request-...` em vez de `gcli-request-...`; o teste e o exemplo foram alinhados. Não executamos o teste.
 - `scripts/deep-migration-scan.mjs`: adicionada uma regra `WARN` para detectar o prefixo antigo `gcli-request` e dois casos sintéticos que distinguem o prefixo antigo do novo. Os casos foram escritos, mas o self-test não foi executado.
+- `sea/sea-launch.cjs` e `sea/sea-launch.test.js`: o diretório temporário do runtime Windows foi migrado de `%LOCALAPPDATA%\\Google\\GeminiCLI` para `%LOCALAPPDATA%\\ImperioPro`, com as expectativas correspondentes atualizadas. O diretório temporário não é o diretório persistente de configurações; a compatibilidade com o diretório legado de configurações `GeminiCli` foi mantida.
 - As alterações foram gravadas e conferidas por releitura dos arquivos no GitHub. Isso confirma o conteúdo documental, não o comportamento real do endpoint OAuth/Code Assist. A elegibilidade desse fluxo para contas específicas ainda precisa de confirmação; nenhum código de autenticação foi alterado.
 
 ### Próxima sequência (sem suíte global)
