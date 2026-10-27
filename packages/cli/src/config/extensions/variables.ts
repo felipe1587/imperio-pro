@@ -19,7 +19,9 @@ const UNMARSHALL_KEY_IGNORE_LIST: Set<string> = new Set<string>([
 ]);
 
 export const EXTENSIONS_DIRECTORY_NAME = path.join(IMPERIO_PRO_DIR, 'extensions');
-export const EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
+export const EXTENSIONS_CONFIG_FILENAME = 'imperio-extension.json';
+/** Read-only compatibility for extensions published before the Imperio Pro rename. */
+export const LEGACY_EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
 export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
 export const EXTENSION_SETTINGS_FILENAME = '.env';
 
