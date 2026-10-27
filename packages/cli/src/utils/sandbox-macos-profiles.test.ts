@@ -145,6 +145,9 @@ describe('macOS Seatbelt Gemini configuration isolation', () => {
         '(literal (string-append (param "HOME_DIR") "/.gemini/oauth_creds.json"))',
       );
       expect(rules).toContain(
+        '(literal (string-append (param "HOME_DIR") "/.gemini/imperio-pro-credentials.json"))',
+      );
+      expect(rules).toContain(
         '(literal (string-append (param "HOME_DIR") "/.gemini/gemini-credentials.json"))',
       );
       expect(rules).toContain(
