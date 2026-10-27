@@ -29,7 +29,8 @@ const groups = [
   {
     name: 'Identificadores legados de telemetria/protocolo',
     pattern: /gemini_cli_key|proxy_client=geminicli|console_type\s*:\s*['"]GEMINI_CLI['"]/i,
-  },  {
+  },
+  {
     name: 'Identidade antiga do CLI/repositório',
     pattern:
       /google-gemini|@google\/gemini-cli|google-github-actions\/run-gemini-cli|gemini-cli-robot|gemini-cli-bundle|gemini-darwin|google-gemini-cli/,
