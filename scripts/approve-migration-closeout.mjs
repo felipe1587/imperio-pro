@@ -18,6 +18,7 @@ const root = process.cwd();
 const reportPath = path.join(root, 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md');
 const inventoryPath = path.join(root, 'docs/migration/IMPERIO_PRO_REFERENCE_INVENTORY_2026-10-27.json');
 const deepScanPath = path.join(root, 'docs/migration/IMPERIO_PRO_DEEP_SCAN_2026-10-27.json');
+const planPath = path.join(root, 'docs/migration/IMPERIO_PRO_MIGRATION_ACTION_PLAN_2026-10-27.md');
 
 function run(label, command, args) {
   process.stdout.write(`\n== ${label} ==\n`);
@@ -125,6 +126,7 @@ async function main() {
   }
 
   const groups = provider.data.groups ?? [];
+  const alerts = provider.data.alerts ?? [];
   const refs = groups.reduce((sum, group) => sum + (group.count ?? 0), 0);
   const files = provider.data.files ?? {};
   const counts = deep.data.counts ?? {};
@@ -135,7 +137,51 @@ async function main() {
   process.stdout.write(`Deep scan: ${counts.FAIL ?? 0} FAIL; ${counts.WARN ?? 0} WARN\n`);
   process.stdout.write(`Inventário completo: ${path.relative(root, inventoryPath)}\n`);
   process.stdout.write(`Inventário profundo: ${path.relative(root, deepScanPath)}\n\n`);
-  process.stdout.write('IMPORTANTE: o inventário foi gerado; a migração do código de produto NÃO foi aplicada por este script.\n');
+
+  const lines = [
+    '# Imperio Pro — plano acionável de migração',
+    '',
+    '> Gerado automaticamente a partir dos inventários. Esta etapa não altera referências do código de produto.',
+    '',
+    '## Resumo',
+    '',
+    '- Arquivos de texto examinados: ' + (files.scannedText ?? 'n/d'),
+    '- Arquivos com referências: ' + (files.withReferences ?? 'n/d'),
+    '- Correspondências por grupos (podem se sobrepor): ' + refs,
+    '- Deep scan: ' + (counts.FAIL ?? 0) + ' FAIL; ' + (counts.WARN ?? 0) + ' WARN',
+    '',
+    '## Decisões de migração',
+    '',
+    '- Corrigir primeiro findings FAIL de identidade/branding/automação inválida, após conferir contexto e diff.',
+    '- Revisar para migrar referências de identidade antiga, instalações, links, imagens de builder e registries legados, uma por uma.',
+    '- Preservar até existir substituto validado: APIs/SDKs/modelos Gemini, Google Cloud/Vertex, autenticação, arquivos .gemini, GEMINI.md e manifests gemini-extension.json que ainda tenham consumidores.',
+    '- Não remover fallback de segredo: GEMINI_CLI_ROBOT_GITHUB_PAT até pessoa autorizada confirmar IMPERIO_PRO_ROBOT_GITHUB_PAT nos secrets e os workflows dependentes passarem.',
+    '',
+    '## Findings profundos por arquivo e linha',
+    ''
+  ];
+  for (const finding of deep.data.findings ?? []) {
+    lines.push('- [' + finding.level + '] ' + finding.file + ':' + finding.line + ' — ' + finding.label + '. ' + finding.rationale);
+    lines.push('  - Trecho: ' + String(finding.excerpt ?? '').replaceAll(String.fromCharCode(96), "'"));
+  }
+  lines.push('', '## Alertas de configuração', '');
+  for (const alert of alerts) {
+    lines.push('### ' + alert.label + ' (' + alert.count + ')', '');
+    for (const match of alert.matches ?? []) lines.push('- ' + String(match).replaceAll(String.fromCharCode(96), "'"));
+    lines.push('');
+  }
+  lines.push('## Inventário completo por grupo', '');
+  for (const group of groups) {
+    lines.push('### ' + group.name + ' — ' + group.count + ' linhas em ' + group.files + ' arquivos', '');
+    for (const match of group.matches ?? []) lines.push('- ' + String(match).replaceAll(String.fromCharCode(96), "'"));
+    lines.push('');
+  }
+  lines.push('## Critério de encerramento', '');
+  lines.push('Aplicar correções em lotes pequenos; inspecionar cada diff antes de validar; repetir a varredura; testar builds/workflows afetados. A migração só termina quando cada referência estiver corrigida ou tiver justificativa explícita de compatibilidade/integração ativa.', '');
+  fs.writeFileSync(planPath, lines.join('\n'), 'utf8');
+  process.stdout.write('Plano acionável: ' + path.relative(root, planPath) + '\n');
+
+  process.stdout.write('IMPORTANTE: inventário e plano foram gerados; a migração do código de produto NÃO foi aplicada por esta etapa.\n');
   process.stdout.write('Próxima fase: classificar cada referência por arquivo/linha e aplicar substituições específicas, preservando integrações ativas e segredos sem confirmação.\n');
 }
 
