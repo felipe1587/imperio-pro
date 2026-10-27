@@ -106,6 +106,11 @@ imperio extensions link <path>
 Imperio Pro loads extensions from `<home>/.gemini/extensions`. Each extension
 must have a `imperio-extension.json` file in its root directory.
 
+For extensions created before the Imperio Pro rename, the loader also reads the
+legacy `gemini-extension.json` filename when the canonical manifest is absent.
+New extensions should use `imperio-extension.json`; the legacy name is a
+read-compatibility path, not the recommended format.
+
 ### `imperio-extension.json`
 
 The manifest file defines the extension's behavior and configuration.
