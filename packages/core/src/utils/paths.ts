@@ -116,6 +116,8 @@ export function homedir(): string {
   const envHome = getImperioProEnv('IMPERIO_PRO_HOME');
   const homeDir = envHome || os.homedir();
   migrateLegacyImperioProDirectory(homeDir);
+  // macOS Seatbelt stores persistent runtime state in ~/.cache/<state-dir>.
+  migrateLegacyImperioProDirectory(path.join(homeDir, '.cache'));
   return homeDir;
 }
 
