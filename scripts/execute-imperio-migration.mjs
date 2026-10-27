@@ -11,38 +11,38 @@ import { spawnSync } from 'node:child_process';
 
 const root = process.cwd();
 const scannerPath = path.join(root, 'scripts/deep-migration-scan.mjs');
-const original = \`  for (const rule of rules) {
+const original = `  for (const rule of rules) {
     rule.regex.lastIndex = 0;
-\`;
-const corrected = \`  for (const rule of rules) {
-    if (rule.id === 'legacy-secret-fallback' && !/^\\\\.github\\\\/workflows\\\\/.*\\\\.ya?ml$/i.test(file)) continue;
+`;
+const corrected = `  for (const rule of rules) {
+    if (rule.id === 'legacy-secret-fallback' && !/^\.github\/workflows\/.*\.ya?ml$/i.test(file)) continue;
     rule.regex.lastIndex = 0;
-\`;
+`;
 
 function run(label, command, args) {
-  process.stdout.write(\`\\n== \${label} ==\\n\`);
+  process.stdout.write(`\n== ${label} ==\n`);
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit', shell: false, env: process.env });
   if (result.error) {
-    process.stderr.write(\`\${label}: \${result.error.message}\\n\`);
+    process.stderr.write(`${label}: ${result.error.message}\n`);
     return 127;
   }
   return result.status ?? 1;
 }
 
 if (!fs.existsSync(scannerPath)) {
-  process.stderr.write('Arquivo obrigatório ausente: scripts/deep-migration-scan.mjs\\n');
+  process.stderr.write('Arquivo obrigatório ausente: scripts/deep-migration-scan.mjs\n');
   process.exit(2);
 }
 
 let scanner = fs.readFileSync(scannerPath, 'utf8');
 if (scanner.includes(corrected)) {
-  process.stdout.write('Correção do scanner já está aplicada.\\n');
+  process.stdout.write('Correção do scanner já está aplicada.\n');
 } else if (scanner.includes(original)) {
   scanner = scanner.replace(original, corrected);
   fs.writeFileSync(scannerPath, scanner, 'utf8');
-  process.stdout.write('Correção aplicada: fallback legado só é contado em workflows.\\n');
+  process.stdout.write('Correção aplicada: fallback legado só é contado em workflows.\n');
 } else {
-  process.stderr.write('PARADA SEGURA: trecho inesperado no scanner; nenhum arquivo alterado.\\n');
+  process.stderr.write('PARADA SEGURA: trecho inesperado no scanner; nenhum arquivo alterado.\n');
   process.exit(2);
 }
 
@@ -57,12 +57,12 @@ const checks = [
 for (const [label, command, args] of checks) {
   const status = run(label, command, args);
   if (status !== 0) {
-    process.stderr.write(\`\\nPARADA: \${label} falhou (código \${status}); etapas seguintes interrompidas.\\n\`);
+    process.stderr.write(`\nPARADA: ${label} falhou (código ${status}); etapas seguintes interrompidas.\n`);
     process.exit(status);
   }
 }
 
 process.stdout.write(
-  '\\nExecutor terminou as correções seguras e as verificações.\\n' +
-  'Migração funcional de APIs/modelos Google/Gemini e remoção do fallback de segredo continuam condicionadas a substituto funcional e confirmação externa do novo segredo.\\n',
+  '\nExecutor terminou as correções seguras e as verificações.\n' +
+  'Migração funcional de APIs/modelos Google/Gemini e remoção do fallback de segredo continuam condicionadas a substituto funcional e confirmação externa do novo segredo.\n',
 );
