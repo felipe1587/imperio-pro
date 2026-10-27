@@ -242,7 +242,7 @@ imperio
 
 ## Restricting tool access
 
-You can significantly enhance security by controlling which tools the Gemini
+You can significantly enhance security by controlling which tools the configured
 model can use. This is achieved through the `tools.core` setting and the
 [Policy Engine](../reference/policy-engine.md). For a list of available tools,
 see the [Tools reference](../reference/tools.md).
@@ -455,7 +455,7 @@ a custom `sandbox.Dockerfile` as described in the
 
 ## Controlling network access via proxy
 
-In corporate environments with strict network policies, you can configure Gemini
+In corporate environments with strict network policies, you can configure Imperio Pro
 CLI to route all outbound traffic through a corporate proxy. This can be set via
 an environment variable, but it can also be enforced for custom tools via the
 `mcpServers` configuration.
@@ -560,8 +560,7 @@ logins from accounts belonging to the specified domains.
 ## Putting it all together: example system `settings.json`
 
 Here is an example of a system `settings.json` file that combines several of the
-patterns discussed above to create a secure, controlled environment for Gemini
-CLI.
+patterns discussed above to create a secure, controlled environment for Imperio Pro.
 
 ```json
 {
