@@ -24,7 +24,7 @@ export async function setup() {
   if (process.platform === 'win32') {
     process.env['USERPROFILE'] = runDir;
   }
-  process.env['IMPERIO_PRO_CONFIG_DIR'] = join(runDir, '.gemini');
+  process.env['IMPERIO_PRO_CONFIG_DIR'] = join(runDir, '.imperio-pro');
 
   // Download ripgrep to avoid race conditions
   const available = await resolveRipgrepPath();
