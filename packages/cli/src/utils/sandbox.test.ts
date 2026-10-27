@@ -111,7 +111,9 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
         this.name = 'FatalSandboxError';
       }
     },
-    GEMINI_DIR: '.gemini',
+    IMPERIO_PRO_DIR: '.imperio-pro',
+    LEGACY_IMPERIO_PRO_DIR: '.gemini',
+    GEMINI_DIR: '.imperio-pro',
     homedir: mockedHomedir,
   };
 });
