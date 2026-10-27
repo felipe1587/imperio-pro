@@ -32,7 +32,7 @@ function migrateLegacyGlobalDirectory(homeDir: string): void {
   const legacyDir = path.join(homeDir, LEGACY_IMPERIO_PRO_DIR);
   const canonicalDir = path.join(homeDir, IMPERIO_PRO_DIR);
   try {
-    if (!fs.existsSync(legacyDir) || !fs.statSync(legacyDir).isDirectory()) {
+    if (!fs.existsSync(legacyDir) || !fs.lstatSync(legacyDir).isDirectory()) {
       return;
     }
     fs.mkdirSync(canonicalDir, { recursive: true, mode: 0o700 });
@@ -48,8 +48,6 @@ function migrateLegacyGlobalDirectory(homeDir: string): void {
             copyMissingEntries(sourcePath, targetPath);
           } else if (entry.isFile() && !fs.existsSync(targetPath)) {
             fs.copyFileSync(sourcePath, targetPath, fs.constants.COPYFILE_EXCL);
-            const mode = fs.statSync(sourcePath).mode & 0o777;
-            fs.chmodSync(targetPath, mode & 0o077 ? mode : mode);
           }
         } catch {
           // Keep migrating other entries; never remove or overwrite source data.
