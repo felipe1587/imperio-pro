@@ -15,7 +15,7 @@ import type {
 
 export class InitCommand implements Command {
   name = 'init';
-  description = 'Analyzes the project and creates a tailored GEMINI.md file';
+  description = 'Analyzes the project and creates a tailored IMPERIO.md file';
   requiresWorkspace = true;
 
   async execute(
@@ -27,8 +27,11 @@ export class InitCommand implements Command {
       throw new Error('Command requires a workspace.');
     }
 
-    const geminiMdPath = path.join(targetDir, 'GEMINI.md');
-    const result = performInit(fs.existsSync(geminiMdPath));
+    const imperioMdPath = path.join(targetDir, 'IMPERIO.md');
+    const legacyGeminiMdPath = path.join(targetDir, 'GEMINI.md');
+    const result = performInit(
+      fs.existsSync(imperioMdPath) || fs.existsSync(legacyGeminiMdPath),
+    );
 
     switch (result.type) {
       case 'message':
@@ -37,7 +40,7 @@ export class InitCommand implements Command {
           data: result,
         };
       case 'submit_prompt':
-        fs.writeFileSync(geminiMdPath, '', 'utf8');
+        fs.writeFileSync(imperioMdPath, '', 'utf8');
 
         if (typeof result.content !== 'string') {
           throw new Error('Init command content must be a string.');
@@ -51,7 +54,7 @@ export class InitCommand implements Command {
           data: {
             type: 'message',
             messageType: 'info',
-            content: `A template GEMINI.md has been created at ${geminiMdPath}.\n\nTo populate it with project context, you can run the following prompt in a new chat:\n\n${result.content}`,
+            content: `A template IMPERIO.md has been created at ${imperioMdPath}.\n\nTo populate it with project context, you can run the following prompt in a new chat:\n\n${result.content}`,
           },
         };
 
