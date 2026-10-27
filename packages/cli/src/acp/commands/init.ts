@@ -48,7 +48,7 @@ export class InitCommand implements Command {
 
         // Inform the user since we can't trigger the UI-based interactive agent loop here directly.
         // We output the prompt text they can use to re-trigger the generation manually,
-        // or just seed the GEMINI.md file as we've done above.
+        // or seed the new IMPERIO.md file as we've done above.
         return {
           name: this.name,
           data: {
