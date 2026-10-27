@@ -78,7 +78,7 @@ fetch(url, { method: 'HEAD' })
 
 ## Verify discovery
 
-Imperio Pro automatically discovers skills in the `.gemini/skills` directory (as
+Imperio Pro automatically discovers skills in the `.imperio-pro/skills` directory (as
 well as the `.agents/skills` alias).
 
 To check if Imperio Pro found your new skill, use the `/skills list` command
