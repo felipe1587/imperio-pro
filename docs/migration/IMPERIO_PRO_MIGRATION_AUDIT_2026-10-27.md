@@ -103,10 +103,10 @@ Esta etapa foi uma inspeção estática por leitura de arquivos e busca no GitHu
 
 ### Correções documentais feitas após o inventário
 
-- `README.md`: o login Google deixou de ser apresentado como opção genérica; agora há aviso sobre a mudança de 18/06/2026 e o uso fica limitado a contas Code Assist elegíveis.
-- `docs/get-started/authentication.mdx`: contas individuais são direcionadas para chave Gemini API ou Vertex AI; login Google é descrito para contas Code Assist elegíveis, sem tratar Google AI Pro/Ultra como garantia de elegibilidade.
+- `README.md`: o login Google deixou de ser apresentado como opção genérica; o aviso de 18/06/2026 agora exige confirmação explícita de que a integração OAuth deste aplicativo foi autorizada pelo Google, além da elegibilidade da conta.
+- `docs/get-started/authentication.mdx`: contas individuais são direcionadas para chave Gemini API ou Vertex AI; login Google exige elegibilidade da conta e autorização explícita da integração pelo Google.
 - `docs/resources/faq.md` e `docs/resources/quota-and-pricing.md`: removidas as afirmações de quotas consumidoras fixas como se estivessem disponíveis atualmente; a página agora aponta para a política oficial e distingue contas consumidoras de Standard/Enterprise.
-- `docs/resources/tos-privacy.md` e `docs/resources/troubleshooting.md`: esclarecida a disponibilidade do login e substituída a recomendação de tentar outra conta Google consumidora por alternativas de API key/Vertex AI.
+- `docs/resources/tos-privacy.md` e `docs/resources/faq.md`: esclarecido que uma licença não comprova autorização do OAuth deste aplicativo. `docs/resources/troubleshooting.md` orienta usuários consumidores para API key/Vertex AI em vez de tentar outra conta Google.
 - `packages/cli/src/ui/commands/chatCommand.ts`, `packages/cli/src/ui/commands/chatCommand.test.ts` e `scripts/send_gemini_request.sh`: o nome gerado para dumps de `/chat debug` agora usa `imperio-pro-request-...` em vez de `gcli-request-...`; o teste e o exemplo foram alinhados. Não executamos o teste.
 - `scripts/deep-migration-scan.mjs`: adicionada uma regra `WARN` para detectar o prefixo antigo `gcli-request` e dois casos sintéticos que distinguem o prefixo antigo do novo. Os casos foram escritos, mas o self-test não foi executado.
 - `sea/sea-launch.cjs` e `sea/sea-launch.test.js`: o diretório temporário do runtime Windows foi migrado de `%LOCALAPPDATA%\\Google\\GeminiCLI` para `%LOCALAPPDATA%\\ImperioPro`, com as expectativas correspondentes atualizadas. O diretório temporário não é o diretório persistente de configurações; a compatibilidade com o diretório legado de configurações `GeminiCli` foi mantida.
