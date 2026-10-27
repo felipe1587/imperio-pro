@@ -731,7 +731,7 @@ Hi there!`;
 
         const result = await debugCommand.action?.(mockContext, '');
 
-        const expectedFilename = 'gcli-request-1234567890.json';
+        const expectedFilename = 'imperio-pro-request-1234567890.json';
         const expectedPath = path.join('/project/root', expectedFilename);
 
         expect(mockFs.writeFile).toHaveBeenCalledWith(
