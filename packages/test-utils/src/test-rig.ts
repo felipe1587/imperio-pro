@@ -1094,7 +1094,7 @@ export class TestRig {
         return logs.some(
           (logData) =>
             logData.attributes &&
-            logData.attributes['event.name'] === `gemini_cli.${eventName}`,
+            logData.attributes['event.name'] === `imperio_pro.${eventName}`,
         );
       },
       timeout,
@@ -1294,7 +1294,7 @@ export class TestRig {
                 }
               } else if (
                 obj.attributes &&
-                obj.attributes['event.name'] === 'gemini_cli.tool_call'
+                obj.attributes['event.name'] === 'imperio_pro.tool_call'
               ) {
                 logs.push({
                   timestamp: obj.attributes['event.timestamp'],
@@ -1408,7 +1408,7 @@ export class TestRig {
       // Look for tool call logs
       if (
         logData.attributes &&
-        logData.attributes['event.name'] === 'gemini_cli.tool_call'
+        logData.attributes['event.name'] === 'imperio_pro.tool_call'
       ) {
         const toolName = logData.attributes.function_name!;
         logs.push({
@@ -1433,7 +1433,7 @@ export class TestRig {
     const apiRequests = logs.filter(
       (logData) =>
         logData.attributes &&
-        logData.attributes['event.name'] === `gemini_cli.api_request`,
+        logData.attributes['event.name'] === `imperio_pro.api_request`,
     );
     return apiRequests;
   }
@@ -1443,7 +1443,7 @@ export class TestRig {
     const apiRequests = logs.filter(
       (logData) =>
         logData.attributes &&
-        logData.attributes['event.name'] === `gemini_cli.api_request`,
+        logData.attributes['event.name'] === `imperio_pro.api_request`,
     );
     return apiRequests.pop() || null;
   }
@@ -1451,9 +1451,9 @@ export class TestRig {
   async waitForMetric(metricName: string, timeout?: number) {
     await this.waitForTelemetryReady();
 
-    const fullName = metricName.startsWith('gemini_cli.')
+    const fullName = metricName.startsWith('imperio_pro.')
       ? metricName
-      : `gemini_cli.${metricName}`;
+      : `imperio_pro.${metricName}`;
 
     return poll(
       () => {
@@ -1482,7 +1482,7 @@ export class TestRig {
       if (logData && logData.scopeMetrics) {
         for (const scopeMetric of logData.scopeMetrics) {
           for (const metric of scopeMetric.metrics) {
-            if (metric.descriptor.name === `gemini_cli.${metricName}`) {
+            if (metric.descriptor.name === `imperio_pro.${metricName}`) {
               return metric;
             }
           }
@@ -1580,7 +1580,7 @@ export class TestRig {
       if (logData && logData.scopeMetrics) {
         for (const scopeMetric of logData.scopeMetrics) {
           for (const metric of scopeMetric.metrics) {
-            if (metric.descriptor.name === 'gemini_cli.memory.usage') {
+            if (metric.descriptor.name === 'imperio_pro.memory.usage') {
               for (const dp of metric.dataPoints) {
                 const sessionId =
                   (dp.attributes?.['session.id'] as string) || 'unknown';
@@ -1690,7 +1690,7 @@ export class TestRig {
       // Look for tool call logs
       if (
         logData.attributes &&
-        logData.attributes['event.name'] === 'gemini_cli.hook_call'
+        logData.attributes['event.name'] === 'imperio_pro.hook_call'
       ) {
         logs.push({
           hookCall: {
