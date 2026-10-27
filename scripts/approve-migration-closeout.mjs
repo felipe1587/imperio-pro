@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Two-stage migration flow:
+ * Migration workflow:
  * 1) generate and display the full audit report;
- * 2) wait for Enter, then apply the safe scanner correction and validate.
+ * 2) wait for explicit Enter;
+ * 3) validate the scanners and write a machine-readable reference inventory.
  *
- * Does not blindly replace provider references or modify external secrets.
+ * This script never edits product source, provider integrations, secrets, or workflows.
+ * Inventory generation is not presented as a completed product migration.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,14 +16,8 @@ import process from 'node:process';
 
 const root = process.cwd();
 const reportPath = path.join(root, 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md');
-const scannerPath = path.join(root, 'scripts/deep-migration-scan.mjs');
-const original = String.raw`  for (const rule of rules) {
-    rule.regex.lastIndex = 0;
-`;
-const corrected = String.raw`  for (const rule of rules) {
-    if (rule.id === 'legacy-secret-fallback' && !/^\.github\/workflows\/.*\.ya?ml$/i.test(file)) continue;
-    rule.regex.lastIndex = 0;
-`;
+const inventoryPath = path.join(root, 'docs/migration/IMPERIO_PRO_REFERENCE_INVENTORY_2026-10-27.json');
+const deepScanPath = path.join(root, 'docs/migration/IMPERIO_PRO_DEEP_SCAN_2026-10-27.json');
 
 function run(label, command, args) {
   process.stdout.write(`\n== ${label} ==\n`);
@@ -33,14 +29,37 @@ function run(label, command, args) {
   return result.status ?? 1;
 }
 
+function runJson(label, command, args, outputPath) {
+  process.stdout.write(`\n== ${label} ==\n`);
+  const result = spawnSync(command, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: false, env: process.env });
+  if (result.error) {
+    process.stderr.write(`${label}: ${result.error.message}\n`);
+    return { status: 127 };
+  }
+  if (result.status !== 0) {
+    process.stderr.write(result.stderr || `${label} failed with code ${result.status}\n`);
+    return { status: result.status ?? 1 };
+  }
+  try {
+    const parsed = JSON.parse(result.stdout);
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+    fs.writeFileSync(outputPath, JSON.stringify(parsed, null, 2) + '\n', 'utf8');
+    process.stdout.write(`Inventário salvo: ${path.relative(root, outputPath)}\n`);
+    return { status: 0, data: parsed };
+  } catch (error) {
+    process.stderr.write(`${label}: saída JSON inválida: ${error.message}\n`);
+    return { status: 2 };
+  }
+}
+
 function waitForEnter() {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    process.stderr.write('É necessário um terminal interativo para pausar entre auditoria e execução. Nenhuma correção aplicada.\n');
+    process.stderr.write('É necessário um terminal interativo para revisar o relatório. Nenhuma execução iniciada.\n');
     return Promise.resolve(false);
   }
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => {
-    rl.question('\nAuditoria exibida. Leia o relatório acima e pressione Enter para aplicar as correções seguras; Ctrl+C cancela: ', () => {
+    rl.question('\nRelatório exibido. Pressione Enter para gerar e validar os inventários; Ctrl+C cancela: ', () => {
       rl.close();
       resolve(true);
     });
@@ -48,48 +67,29 @@ function waitForEnter() {
 }
 
 async function main() {
-  process.stdout.write('IMPERIO PRO — AUDITORIA → PAUSA → EXECUÇÃO\n');
+  process.stdout.write('IMPERIO PRO — AUDITORIA → REVISÃO → INVENTÁRIO ACIONÁVEL\n');
 
   const auditStatus = run('Gerar auditoria completa', 'npm', ['run', 'audit:migration:full']);
   if (auditStatus !== 0) {
-    process.stderr.write('Auditoria falhou. Execução cancelada.\n');
+    process.stderr.write('Auditoria falhou. Fluxo cancelado.\n');
     process.exitCode = auditStatus;
     return;
   }
 
   if (!fs.existsSync(reportPath)) {
-    process.stderr.write('Relatório não encontrado; execução cancelada.\n');
+    process.stderr.write('Relatório não encontrado; fluxo cancelado.\n');
     process.exitCode = 2;
     return;
   }
-  process.stdout.write('\n========== RELATÓRIO COMPLETO =========\n');
+  process.stdout.write('\n========== RELATÓRIO COMPLETO ==========\n');
   process.stdout.write(fs.readFileSync(reportPath, 'utf8'));
   process.stdout.write('\n========== FIM DO RELATÓRIO ==========\n');
 
   if (process.argv.includes('--audit-only')) {
-    process.stdout.write('Modo --audit-only: nenhuma correção aplicada.\n');
+    process.stdout.write('Modo --audit-only: inventários não gerados; nenhuma migração aplicada.\n');
     return;
   }
-
   if (!await waitForEnter()) {
-    process.exitCode = 2;
-    return;
-  }
-
-  if (!fs.existsSync(scannerPath)) {
-    process.stderr.write('Scanner ausente; execução cancelada.\n');
-    process.exitCode = 2;
-    return;
-  }
-  let scanner = fs.readFileSync(scannerPath, 'utf8');
-  if (scanner.includes(corrected)) {
-    process.stdout.write('Correção do scanner já aplicada.\n');
-  } else if (scanner.includes(original)) {
-    scanner = scanner.replace(original, corrected);
-    fs.writeFileSync(scannerPath, scanner, 'utf8');
-    process.stdout.write('Correção aplicada: o fallback legado só é contado em workflows.\n');
-  } else {
-    process.stderr.write('Trecho esperado do scanner não encontrado. Parada segura; nenhum outro arquivo alterado.\n');
     process.exitCode = 2;
     return;
   }
@@ -98,8 +98,6 @@ async function main() {
     ['Integridade do diff', 'git', ['diff', '--check']],
     ['Autoteste do scanner', process.execPath, ['scripts/deep-migration-scan.mjs', '--self-test']],
     ['Auditoria de migração', 'npm', ['run', 'audit:migration']],
-    ['Inventário de referências', 'npm', ['run', 'scan:providers']],
-    ['Varredura profunda final', 'npm', ['run', 'scan:migration:deep']],
   ];
   for (const [label, command, args] of checks) {
     const status = run(label, command, args);
@@ -109,7 +107,36 @@ async function main() {
       return;
     }
   }
-  process.stdout.write('\nEtapas concluídas. APIs/modelos Google/Gemini e fallback de segredo não foram removidos sem substituto funcional e confirmação do segredo novo.\n');
+
+  const provider = runJson('Inventário completo de referências Google/Gemini', process.execPath,
+    ['scripts/scan-provider-references.mjs', '--json'], inventoryPath);
+  if (provider.status !== 0) {
+    process.stderr.write('Parada segura: não foi possível gerar o inventário completo.\n');
+    process.exitCode = provider.status;
+    return;
+  }
+
+  const deep = runJson('Varredura profunda estruturada', process.execPath,
+    ['scripts/deep-migration-scan.mjs', '--json'], deepScanPath);
+  if (deep.status !== 0) {
+    process.stderr.write('Parada segura: não foi possível gerar a varredura profunda estruturada.\n');
+    process.exitCode = deep.status;
+    return;
+  }
+
+  const groups = provider.data.groups ?? [];
+  const refs = groups.reduce((sum, group) => sum + (group.count ?? 0), 0);
+  const files = provider.data.files ?? {};
+  const counts = deep.data.counts ?? {};
+  process.stdout.write('\n========== RESULTADO DO FLUXO ==========\n');
+  process.stdout.write(`Arquivos de texto examinados: ${files.scannedText ?? 'n/d'}\n`);
+  process.stdout.write(`Arquivos com referências: ${files.withReferences ?? 'n/d'}\n`);
+  process.stdout.write(`Correspondências por grupos de referência: ${refs}\n`);
+  process.stdout.write(`Deep scan: ${counts.FAIL ?? 0} FAIL; ${counts.WARN ?? 0} WARN\n`);
+  process.stdout.write(`Inventário completo: ${path.relative(root, inventoryPath)}\n`);
+  process.stdout.write(`Inventário profundo: ${path.relative(root, deepScanPath)}\n\n`);
+  process.stdout.write('IMPORTANTE: o inventário foi gerado; a migração do código de produto NÃO foi aplicada por este script.\n');
+  process.stdout.write('Próxima fase: classificar cada referência por arquivo/linha e aplicar substituições específicas, preservando integrações ativas e segredos sem confirmação.\n');
 }
 
 main().catch((error) => {
