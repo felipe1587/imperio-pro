@@ -128,6 +128,17 @@ export class FileKeychain implements Keychain {
     const json = JSON.stringify(data, null, 2);
     const encrypted = this.encrypt(json);
     await fs.writeFile(this.tokenFilePath, encrypted, { mode: 0o600 });
+
+    // Once the canonical file is safely written, remove the legacy copy.
+    try {
+      await fs.unlink(this.legacyTokenFilePath);
+    } catch (error: unknown) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+      const err = error as NodeJS.ErrnoException;
+      if (err.code !== 'ENOENT') {
+        throw error;
+      }
+    }
   }
 
   async getPassword(service: string, account: string): Promise<string | null> {
