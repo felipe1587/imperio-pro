@@ -41,7 +41,7 @@ of precedence (lowest to highest):
     foundational capabilities.
 2.  **Extension skills**: Skills bundled within installed
     [extensions](../extensions/index.md).
-3.  **User skills**: Located in `~/.gemini/skills/` or the `~/.agents/skills/`
+3.  **User skills**: Located in `~/.imperio-pro/skills/` or the `~/.agents/skills/`
     alias.
 4.  **Workspace skills**: Located in `.imperio-pro/skills/` or the `.agents/skills/`
     alias. Workspace skills are shared with your team via version control.
