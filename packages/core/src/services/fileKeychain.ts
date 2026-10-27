@@ -86,6 +86,7 @@ export class FileKeychain implements Keychain {
 
   private async loadData(): Promise<Record<string, Record<string, string>>> {
     let data: string;
+    let sourcePath = this.tokenFilePath;
     try {
       data = await fs.readFile(this.tokenFilePath, 'utf-8');
     } catch (error: unknown) {
@@ -98,6 +99,7 @@ export class FileKeychain implements Keychain {
       // Read existing credentials without forcing users to re-authenticate.
       // Any subsequent write uses the canonical Imperio Pro filename.
       try {
+        sourcePath = this.legacyTokenFilePath;
         data = await fs.readFile(this.legacyTokenFilePath, 'utf-8');
       } catch (legacyError: unknown) {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
@@ -115,7 +117,7 @@ export class FileKeychain implements Keychain {
       return JSON.parse(decrypted) as Record<string, Record<string, string>>;
     } catch {
       throw new Error(
-        `Corrupted credentials file detected at: ${this.tokenFilePath}\n` +
+        `Corrupted credentials file detected at: ${sourcePath}\n` +
           `Please delete or rename this file to resolve the issue.`,
       );
     }
