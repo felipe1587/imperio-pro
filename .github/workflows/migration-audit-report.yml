@@ -10,7 +10,7 @@ on:
       - '.github/workflows/migration-audit-report.yml'
   pull_request:
     branches:
-      - fix/release-notes-safe-inputs-20261026
+      - fix/migration-cleanup-20261027
     paths:
       - 'scripts/**'
       - 'package.json'
