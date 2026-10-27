@@ -103,7 +103,7 @@ imperio extensions link <path>
 
 ## Extension format
 
-Imperio Pro loads extensions from `<home>/.gemini/extensions`. Each extension
+The runtime extension directory remains `<home>/.gemini/extensions` during the staged state-directory migration; existing installations must not move it manually. Each extension
 must have a `imperio-extension.json` file in its root directory.
 
 For extensions created before the Imperio Pro rename, the loader also reads the
