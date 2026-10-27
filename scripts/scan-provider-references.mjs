@@ -67,6 +67,7 @@ const excluded = [
   /^scripts\/scan-provider-references\.mjs$/,
   /^scripts\/audit-imperio-migration\.mjs$/,
   /^scripts\/deep-migration-scan\.mjs$/,
+  /^docs\/migration\/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27\.md$/,
 ];
 
 let files;
@@ -89,6 +90,7 @@ let unreadable = 0;
 const scannedPaths = new Set();
 const referencePaths = new Set();
 const showDetails = process.argv.includes('--details');
+const jsonOutput = process.argv.includes('--json');
 
 for (const path of files) {
   if (excluded.some((pattern) => pattern.test(path))) continue;
@@ -128,23 +130,38 @@ for (const path of files) {
   }
 }
 
-console.log(`Varredura de referências Gemini/Google: ${scanned} arquivos de texto; ${binary} binários ignorados; ${unreadable} arquivos indisponíveis`);
-console.log(`Arquivos com referências encontradas: ${referencePaths.size}; sem correspondências nos padrões: ${scannedPaths.size - referencePaths.size}`);
-let alertCount = 0;
-for (const { label } of alerts) {
-  const matches = alertResults.get(label);
-  alertCount += matches.length;
-  if (matches.length) {
-    console.log(`\n${label}: ${matches.length} ocorrências`);
-    for (const match of matches) console.log(`  ${match}`);
-  }
-}
-if (!alertCount) console.log('\nAlertas de configuração: nenhum');
-for (const { name } of groups) {
+const groupSummary = groups.map(({ name }) => {
   const matches = results.get(name);
-  const uniqueFiles = new Set(matches.map((match) => match.slice(0, match.indexOf(':'))));
-  console.log(`\n${name}: ${matches.length} linhas em ${uniqueFiles.size} arquivos`);
-  if (showDetails) {
-    for (const match of matches) console.log(`  ${match}`);
+  const files = [...new Set(matches.map((match) => match.slice(0, match.indexOf(':'))))];
+  return { name, count: matches.length, files: files.length, matches };
+});
+const alertSummary = alerts.map(({ label }) => ({ label, count: alertResults.get(label).length, matches: alertResults.get(label) }));
+const report = {
+  mode: 'read-only-provider-reference-scan',
+  generatedAt: new Date().toISOString(),
+  files: { scannedText: scanned, binarySkipped: binary, unreadable, withReferences: referencePaths.size, withoutMatches: scannedPaths.size - referencePaths.size },
+  alerts: alertSummary,
+  groups: groupSummary,
+};
+if (jsonOutput) {
+  process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+} else {
+  console.log(\`Varredura de referências Gemini/Google: \${scanned} arquivos de texto; \${binary} binários ignorados; \${unreadable} arquivos indisponíveis\`);
+  console.log(\`Arquivos com referências encontradas: \${referencePaths.size}; sem correspondências nos padrões: \${scannedPaths.size - referencePaths.size}\`);
+  let alertCount = 0;
+  for (const { label } of alerts) {
+    const matches = alertResults.get(label);
+    alertCount += matches.length;
+    if (matches.length) {
+      console.log(\`\n\${label}: \${matches.length} ocorrências\`);
+      for (const match of matches) console.log(\`  \${match}\`);
+    }
+  }
+  if (!alertCount) console.log('\nAlertas de configuração: nenhum');
+  for (const { name } of groups) {
+    const matches = results.get(name);
+    const uniqueFiles = new Set(matches.map((match) => match.slice(0, match.indexOf(':'))));
+    console.log(\`\n\${name}: \${matches.length} linhas em \${uniqueFiles.size} arquivos\`);
+    if (showDetails) for (const match of matches) console.log(\`  \${match}\`);
   }
 }
