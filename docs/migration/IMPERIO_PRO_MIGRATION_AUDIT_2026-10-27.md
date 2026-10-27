@@ -57,7 +57,7 @@ Confirmar no ambiente GitHub/Google Cloud os tokens npm, o segredo de robô, o A
 
 ## 6. Próxima sequência segura
 
-1. Atualizar o checkout local para `fix/migration-cleanup-20261027` sem descartar alterações locais.
+1. Atualizar o checkout local para `fix/identity-docs-alignment-20261027` sem descartar alterações locais.
 2. Conferir `git diff` e confirmar que as mudanças anteriores foram preservadas.
 3. Executar `npm run scan:migration:deep -- --self-test`, `npm run audit:migration` e `npm run scan:providers`.
 4. Se os falsos positivos desaparecerem e não surgirem regressões, revisar as referências restantes por categoria e corrigir apenas as que forem comprovadamente obsoletas.
