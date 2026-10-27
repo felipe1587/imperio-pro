@@ -28,7 +28,7 @@ function findDir(base: string, name: string): string | null {
 }
 
 async function loadLatestSessionRecord(homeDir: string, sessionId: string) {
-  const chatsDir = findDir(path.join(homeDir, '.gemini'), 'chats');
+  const chatsDir = findDir(path.join(homeDir, '.imperio-pro'), 'chats');
   if (!chatsDir) {
     throw new Error('Could not find chats directory for eval session logs');
   }
