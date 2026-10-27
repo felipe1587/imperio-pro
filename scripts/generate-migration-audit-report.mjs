@@ -33,6 +33,16 @@ const checks = [
   run('Provider reference inventory', 'scripts/scan-provider-references.mjs', ['--json']),
   run('Deep scanner self-test', 'scripts/deep-migration-scan.mjs', ['--json', '--self-test']),
 ];
+const schemaErrors = {
+  'Deep migration scan': (d) => !d || d.mode !== 'read-only-deep-scan' || !d.counts || typeof d.counts.FAIL !== 'number' || !d.files || typeof d.files.unreadable !== 'number' || !Array.isArray(d.findings),
+  'Migration audit': (d) => !d || !d.counts || typeof d.counts.FAIL !== 'number' || !Array.isArray(d.findings),
+  'Provider reference inventory': (d) => !d || d.mode !== 'read-only-provider-reference-scan' || !d.files || typeof d.files.unreadable !== 'number' || !Array.isArray(d.alerts) || !Array.isArray(d.groups),
+  'Deep scanner self-test': (d) => !d || d.mode !== 'self-test' || typeof d.cases !== 'number' || typeof d.passed !== 'number' || typeof d.failed !== 'number' || !Array.isArray(d.failures),
+};
+for (const c of checks) {
+  c.schemaError = schemaErrors[c.label]?.(c.data) ? 'A saída JSON não contém o esquema esperado para esta verificação.' : null;
+}
+
 const lines = [
   '# Imperio Pro — relatório completo de auditoria de migração',
   '',
