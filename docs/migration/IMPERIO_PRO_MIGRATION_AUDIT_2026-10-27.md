@@ -159,3 +159,10 @@ A leitura direta dos consumidores confirmou que trocar apenas a constante do dir
 - `packages/cli/src/utils/sandboxUtils.ts`, os seis perfis Seatbelt versionados e os perfis embutidos agora tratam o nome novo e o antigo como sensíveis, mantendo ambos bloqueados para leitura no sandbox.
 - `packages/core/src/services/gcmTruncationReproduction.test.ts`, `packages/cli/src/utils/sandboxUtils.test.ts` e `packages/cli/src/utils/sandbox-macos-profiles.test.ts` foram alinhados ao nome canônico e cobrem compatibilidade/proteção de ambos os nomes. Os testes foram editados, mas não executados conforme a restrição de não consumir créditos de validação nesta fase.
 - Esta etapa migra o nome do arquivo de credenciais, não o diretório global: `IMPERIO_PRO_DIR` ainda resolve para `.gemini`. A migração do diretório e dos consumidores diretos continua pendente e exige trabalho coordenado separado.
+
+## 13. Alinhamento dos pontos de entrada de memória e avaliações
+
+- `packages/cli/src/ui/components/Tips.tsx` ainda sugeria criar `GEMINI.md` na interface inicial; agora sugere `IMPERIO.md`, alinhado ao nome gerado pelos comandos `/init`.
+- `docs/index.md` agora usa `IMPERIO.md` no título/link da documentação de contexto.
+- `evals/memory_persistence.eval.ts` e `evals/auto_memory_contract.eval.ts` continham referências ativas a `GEMINI.md` nos cenários, descrições e verificações de arquivo. As referências de nome de arquivo foram alinhadas para `IMPERIO.md` para que futuras avaliações verifiquem o contrato canônico, em vez de continuar ensinando o nome antigo.
+- A compatibilidade de leitura de `GEMINI.md` continua explicitamente documentada no guia de contexto e na lógica de carregamento; as mudanças acima não removem esse fallback. Nenhuma avaliação foi executada.
