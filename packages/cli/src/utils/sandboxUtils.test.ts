@@ -31,7 +31,9 @@ vi.mock('@imperio-pro/imperio-pro-core', () => ({
     log: vi.fn(),
     warn: vi.fn(),
   },
-  GEMINI_DIR: '.gemini',
+  IMPERIO_PRO_DIR: '.imperio-pro',
+  LEGACY_IMPERIO_PRO_DIR: '.gemini',
+  GEMINI_DIR: '.imperio-pro',
   homedir: vi.fn(() => os.homedir()),
   resolveToRealPath: vi.fn((p: string) => path.resolve(p)),
 }));
