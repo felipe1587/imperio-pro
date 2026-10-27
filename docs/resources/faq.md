@@ -141,44 +141,42 @@ Imperio Pro configuration is stored in two `settings.json` files:
 Refer to [Imperio Pro Configuration](../reference/configuration.md) for more
 details.
 
-## Google AI Pro/Ultra and subscription FAQs
+## Google subscriptions and Code Assist availability
 
-### Where can I learn more about my Google AI Pro or Google AI Ultra subscription?
+### Can I rely on Google AI Pro/Ultra or Gemini Code Assist for individuals for Imperio Pro requests?
 
-To learn more about your Google AI Pro or Google AI Ultra subscription, visit
-**Manage subscription** in your [subscription settings](https://one.google.com).
+Do not rely on consumer Google sign-in quotas as an available Imperio Pro route
+without current provider confirmation. Google announced that, starting June 18,
+2026, Gemini CLI and Gemini Code Assist IDE extensions stopped serving requests
+for individual consumer accounts, including Google AI Pro and Google AI Ultra.
+Imperio Pro's Code Assist integration uses Google's Code Assist service, so the
+historic consumer quota claims below have been removed pending confirmation of
+current eligibility.
 
-### How do I know if I have higher limits for Google AI Pro or Ultra?
+For individual use, prefer a Gemini API key or Vertex AI authentication. Gemini
+Code Assist Standard and Enterprise have a separate deprecation schedule; check
+the official [consumer-account deprecation notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals)
+before assuming an account or license is supported.
 
-If you're subscribed to Google AI Pro or Ultra, you automatically have higher
-limits to Gemini Code Assist and Imperio Pro. These are shared across Imperio
-Pro and agent mode in the IDE. You can confirm you have higher limits by
-checking if you are still subscribed to Google AI Pro or Ultra in your
-[subscription settings](https://one.google.com).
+### Where can I manage my Google AI Pro or Google AI Ultra subscription?
 
-### What is the privacy policy for using Gemini Code Assist or Imperio Pro if I've subscribed to Google AI Pro or Ultra?
+Manage the subscription in your [Google subscription settings](https://one.google.com).
+Having an active subscription does not by itself confirm that it is eligible for
+the Imperio Pro Code Assist authentication path.
 
-To learn more about your privacy policy and terms of service governed by your
-subscription, visit
-[Gemini Code Assist: Terms of Service and Privacy Policies](https://developers.google.com/gemini-code-assist/resources/privacy-notices).
+### Where can I find the applicable privacy terms?
 
-### I've upgraded to Google AI Pro or Ultra but it still says I am hitting quota limits. Is this a bug?
+For Code Assist usage, consult Google's
+[Gemini Code Assist terms and privacy notices](https://developers.google.com/gemini-code-assist/resources/privacy-notices).
+These terms do not establish that a consumer subscription remains eligible for
+Imperio Pro requests; confirm the supported authentication path separately.
 
-The higher limits in your Google AI Pro or Ultra subscription are for Gemini 2.5
-across both Gemini 2.5 Pro and Flash. They are shared quota across Imperio Pro
-and agent mode in Gemini Code Assist IDE extensions. You can learn more about
-quota limits for Imperio Pro, Gemini Code Assist and agent mode in Gemini Code
-Assist at
-[Quotas and limits](https://developers.google.com/gemini-code-assist/resources/quotas).
+### What if my account is Gemini Code Assist Standard or Enterprise?
 
-### If I upgrade to higher limits for Imperio Pro and Gemini Code Assist by purchasing a Google AI Pro or Ultra subscription, will Gemini start using my data to improve its machine learning models?
-
-Google does not use your data to improve Google's machine learning models if you
-purchase a paid plan. Note: If you decide to remain on the free version of
-Gemini Code Assist, Gemini Code Assist for individuals, you can also opt out of
-using your data to improve Google's machine learning models. See the
-[Gemini Code Assist for individuals privacy notice](https://developers.google.com/gemini-code-assist/resources/privacy-notice-gemini-code-assist-individuals)
-for more information.
+Standard and Enterprise use a separate schedule from consumer accounts. Confirm
+current license eligibility and applicable quotas in Google's
+[Code Assist quotas and limits](https://developers.google.com/gemini-code-assist/resources/quotas)
+documentation before relying on a specific request limit.
 
 ## Not seeing your question?
 
