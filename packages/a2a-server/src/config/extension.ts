@@ -88,8 +88,14 @@ function loadExtension(extensionDir: string): ImperioProExtension | null {
     return null;
   }
 
-  const canonicalConfigPath = path.join(extensionDir, EXTENSIONS_CONFIG_FILENAME);
-  const legacyConfigPath = path.join(extensionDir, LEGACY_EXTENSIONS_CONFIG_FILENAME);
+  const canonicalConfigPath = path.join(
+    extensionDir,
+    EXTENSIONS_CONFIG_FILENAME,
+  );
+  const legacyConfigPath = path.join(
+    extensionDir,
+    LEGACY_EXTENSIONS_CONFIG_FILENAME,
+  );
   const configFilePath = fs.existsSync(canonicalConfigPath)
     ? canonicalConfigPath
     : legacyConfigPath;
@@ -148,8 +154,14 @@ function getContextFileNames(config: ExtensionConfig): string[] {
 export function loadInstallMetadata(
   extensionDir: string,
 ): ExtensionInstallMetadata | undefined {
-  const canonicalMetadataPath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
-  const legacyMetadataPath = path.join(extensionDir, LEGACY_INSTALL_METADATA_FILENAME);
+  const canonicalMetadataPath = path.join(
+    extensionDir,
+    INSTALL_METADATA_FILENAME,
+  );
+  const legacyMetadataPath = path.join(
+    extensionDir,
+    LEGACY_INSTALL_METADATA_FILENAME,
+  );
   const metadataFilePath = fs.existsSync(canonicalMetadataPath)
     ? canonicalMetadataPath
     : legacyMetadataPath;
