@@ -117,7 +117,7 @@ Imperio Pro uses the `run_shell_command` tool to execute your test runner (for
 example, `npm test` or `jest`). This ensures the changes didn't break existing
 functionality.
 
-## Advanced: Controlling what Gemini sees
+## Advanced: Controlling what Imperio Pro sees
 
 By default, Imperio Pro respects your `.gitignore` file. It won't read or search
 through `node_modules`, build artifacts, or other ignored paths.
