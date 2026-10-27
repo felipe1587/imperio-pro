@@ -16,7 +16,7 @@ describe('AES-GCM Tag Length Verification', () => {
 
   beforeEach(async () => {
     // Create a unique temporary directory for test isolation
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'gemini-test-keychain-'));
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'imperio-pro-test-keychain-'));
     vi.stubEnv('IMPERIO_PRO_HOME', tempDir);
   });
 
@@ -39,7 +39,7 @@ describe('AES-GCM Tag Length Verification', () => {
     const credentialsFilePath = path.join(
       tempDir,
       '.gemini',
-      'gemini-credentials.json',
+      'imperio-pro-credentials.json',
     );
     const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
 
@@ -88,7 +88,7 @@ describe('AES-GCM Tag Length Verification', () => {
     const credentialsFilePath = path.join(
       tempDir,
       '.gemini',
-      'gemini-credentials.json',
+      'imperio-pro-credentials.json',
     );
     const legacyIv = crypto.randomBytes(16);
     const encryptionKey = (keychain as unknown as { encryptionKey: Buffer })
@@ -136,7 +136,7 @@ describe('AES-GCM Tag Length Verification', () => {
     const credentialsFilePath = path.join(
       tempDir,
       '.gemini',
-      'gemini-credentials.json',
+      'imperio-pro-credentials.json',
     );
     const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
 
@@ -174,7 +174,7 @@ describe('AES-GCM Tag Length Verification', () => {
     const credentialsFilePath = path.join(
       tempDir,
       '.gemini',
-      'gemini-credentials.json',
+      'imperio-pro-credentials.json',
     );
     const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
 
