@@ -119,14 +119,14 @@ function runSelfTest() {
     { text: 'EMPIRE PRO', expected: 'old-product-brand', shouldFind: true },
     { text: 'eMpIrE pRo', expected: 'old-product-brand', shouldFind: true },
     { text: 'google-github-actions/run-imperio-pro', expected: 'invalid-action-ref', shouldFind: true },
-    { text: 'GEMINI_CLI_ROBOT_GITHUB_PAT', expected: 'legacy-secret-fallback', shouldFind: true },
+    { text: 'GEMINI_CLI_ROBOT_GITHUB_PAT', file: '.github/workflows/fixture.yml', expected: 'legacy-secret-fallback', shouldFind: true },
     { text: 'Gemini API uses @google/genai and GEMINI_API_KEY', expected: 'old-product-brand', shouldFind: false },
     { text: 'Keep .gemini/settings.json and gemini-extension.json for compatibility', expected: 'old-product-brand', shouldFind: false },
     { text: 'Imperio Pro uses the selected Gemini model', expected: 'old-product-brand', shouldFind: false },
   ];
   const failures = [];
   for (const test of cases) {
-    const actual = classifyText(test.text, 'fixture.md');
+    const actual = classifyText(test.text, test.file ?? 'fixture.md');
     const found = actual.some((item) => item.id === test.expected);
     if (found !== test.shouldFind) failures.push({ input: test.text, expected: test.shouldFind, actual: found });
   }
