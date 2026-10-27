@@ -15,10 +15,10 @@ import process from 'node:process';
 const root = process.cwd();
 const reportPath = path.join(root, 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md');
 const scannerPath = path.join(root, 'scripts/deep-migration-scan.mjs');
-const original = `  for (const rule of rules) {
+const original = String.raw`  for (const rule of rules) {
     rule.regex.lastIndex = 0;
 `;
-const corrected = `  for (const rule of rules) {
+const corrected = String.raw`  for (const rule of rules) {
     if (rule.id === 'legacy-secret-fallback' && !/^\.github\/workflows\/.*\.ya?ml$/i.test(file)) continue;
     rule.regex.lastIndex = 0;
 `;
