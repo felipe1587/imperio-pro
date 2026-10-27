@@ -166,3 +166,9 @@ A leitura direta dos consumidores confirmou que trocar apenas a constante do dir
 - `docs/index.md` agora usa `IMPERIO.md` no título/link da documentação de contexto.
 - `evals/memory_persistence.eval.ts` e `evals/auto_memory_contract.eval.ts` continham referências ativas a `GEMINI.md` nos cenários, descrições e verificações de arquivo. As referências de nome de arquivo foram alinhadas para `IMPERIO.md` para que futuras avaliações verifiquem o contrato canônico, em vez de continuar ensinando o nome antigo.
 - A compatibilidade de leitura de `GEMINI.md` continua explicitamente documentada no guia de contexto e na lógica de carregamento; as mudanças acima não removem esse fallback. Nenhuma avaliação foi executada.
+
+## 14. API de caminho de workspace com nome canônico
+
+- `packages/core/src/config/storage.ts` agora expõe `Storage.getImperioProDir()` como método canônico para o diretório oculto do workspace. `getGeminiDir()` permanece como alias depreciado para não quebrar consumidores externos durante a transição.
+- O próprio `getWorkspacePoliciesDir()` já usa o método canônico, reduzindo o uso interno do nome antigo sem alterar ainda o caminho físico. Isso prepara uma migração controlada; não equivale à troca de `.gemini` para `.imperio-pro`.
+- O nome físico do diretório continua pendente até que a migração de configuração global, diretórios de workspace, settings, credenciais, extensões, sandbox e scripts seja coordenada.
