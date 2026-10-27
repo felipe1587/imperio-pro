@@ -20,7 +20,8 @@ import { logger } from '../utils/logger.js';
 export const EXTENSIONS_DIRECTORY_NAME = path.join(IMPERIO_PRO_DIR, 'extensions');
 export const EXTENSIONS_CONFIG_FILENAME = 'imperio-extension.json';
 export const LEGACY_EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
-export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
+export const INSTALL_METADATA_FILENAME = '.imperio-pro-extension-install.json';
+export const LEGACY_INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
 
 /**
  * Extension definition as written to disk in Imperio Pro extension manifest files.
@@ -147,16 +148,21 @@ function getContextFileNames(config: ExtensionConfig): string[] {
 export function loadInstallMetadata(
   extensionDir: string,
 ): ExtensionInstallMetadata | undefined {
-  const metadataFilePath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
+  const canonicalMetadataPath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
+  const legacyMetadataPath = path.join(extensionDir, LEGACY_INSTALL_METADATA_FILENAME);
+  const metadataFilePath = fs.existsSync(canonicalMetadataPath)
+    ? canonicalMetadataPath
+    : legacyMetadataPath;
   try {
     const configContent = fs.readFileSync(metadataFilePath, 'utf-8');
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     const metadata = JSON.parse(configContent) as ExtensionInstallMetadata;
     return metadata;
   } catch (e) {
-    logger.warn(
+    logger.error(
       `Failed to load or parse extension install metadata at ${metadataFilePath}: ${e}`,
     );
     return undefined;
   }
 }
+
