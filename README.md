@@ -4,12 +4,13 @@
 [![Imperio Pro E2E (Chained)](https://github.com/imperio-pro/imperio-pro/actions/workflows/chained_e2e.yml/badge.svg)](https://github.com/imperio-pro/imperio-pro/actions/workflows/chained_e2e.yml)
 [![Version](https://img.shields.io/npm/v/@imperio-pro/imperio-pro)](https://www.npmjs.com/package/@imperio-pro/imperio-pro)
 [![License](https://img.shields.io/github/license/imperio-pro/imperio-pro)](https://github.com/imperio-pro/imperio-pro/blob/main/LICENSE)
+[![View Code Wiki](https://assets.codewiki.google/readme-badge/static.svg)](https://codewiki.google/github.com/imperio-pro/imperio-pro?utm_source=badge&utm_medium=github&utm_campaign=github.com/imperio-pro/imperio-pro)
 
 ![Logo original Imperio Pro — Felipe1587](docs/assets/imperio-pro-logo.svg)
 
-Imperio Pro is an open-source AI agent for your terminal, with its own CLI,
-tooling, and workflow. Gemini remains the current model integration, so you can
-send prompts directly to the selected Gemini model.
+Imperio Pro is an open-source AI agent that brings the power of Gemini directly
+into your terminal. It provides lightweight access to Gemini, giving you a direct path from your
+prompt to the selected Gemini model.
 
 Learn all about Imperio Pro in our [documentation](docs/index.md).
 
