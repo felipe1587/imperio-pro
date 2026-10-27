@@ -11,7 +11,10 @@ import type {
 } from '@imperio-pro/imperio-pro-core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { INSTALL_METADATA_FILENAME } from './extensions/variables.js';
+import {
+  INSTALL_METADATA_FILENAME,
+  LEGACY_INSTALL_METADATA_FILENAME,
+} from './extensions/variables.js';
 import type { ExtensionSetting } from './extensions/extensionSettings.js';
 
 /**
@@ -57,7 +60,11 @@ export interface ExtensionUpdateInfo {
 export function loadInstallMetadata(
   extensionDir: string,
 ): ExtensionInstallMetadata | undefined {
-  const metadataFilePath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
+  const canonicalMetadataPath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
+  const legacyMetadataPath = path.join(extensionDir, LEGACY_INSTALL_METADATA_FILENAME);
+  const metadataFilePath = fs.existsSync(canonicalMetadataPath)
+    ? canonicalMetadataPath
+    : legacyMetadataPath;
   try {
     const configContent = fs.readFileSync(metadataFilePath, 'utf-8');
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
