@@ -649,7 +649,7 @@ describe('sea-launch', () => {
       prepareRuntime(mockManifest, mockGetAsset, deps);
 
       expect(deps.fs.mkdirSync).toHaveBeenCalledWith(
-        'C:\\Users\\User\\AppData\\Local\\Google\\GeminiCLI',
+        'C:\\Users\\User\\AppData\\Local\\ImperioPro',
         expect.objectContaining({ recursive: true }),
       );
 
@@ -715,7 +715,7 @@ describe('sea-launch', () => {
 
       // Should use tmpdir
       expect(runtime).toContain('C:\\Temp');
-      expect(runtime).not.toContain('Google\\GeminiCLI');
+      expect(runtime).not.toContain('ImperioPro');
 
       Object.defineProperty(process, 'platform', {
         value: originalPlatform,
@@ -734,7 +734,7 @@ describe('sea-launch', () => {
         fs: {
           existsSync: vi.fn().mockReturnValue(false),
           mkdirSync: vi.fn((p) => {
-            if (typeof p === 'string' && p.includes('Google\\GeminiCLI')) {
+            if (typeof p === 'string' && p.includes('ImperioPro')) {
               throw new Error('Permission denied');
             }
           }),
@@ -786,7 +786,7 @@ describe('sea-launch', () => {
       // Should use tmpdir
       expect(runtime).toContain('C:\\Temp');
       expect(deps.fs.mkdirSync).toHaveBeenCalledWith(
-        expect.stringContaining('Google\\GeminiCLI'),
+        expect.stringContaining('ImperioPro'),
         expect.anything(),
       );
 
