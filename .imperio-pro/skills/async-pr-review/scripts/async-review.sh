@@ -26,7 +26,7 @@ if [[ -z "${base_dir}" ]]; then
 fi
 
 # Use the repository's local .gemini/tmp directory for ephemeral worktrees and logs
-pr_dir="${base_dir}/.gemini/tmp/async-reviews/pr-${pr_number}"
+pr_dir="${base_dir}/.imperio-pro/tmp/async-reviews/pr-${pr_number}"
 target_dir="${pr_dir}/worktree"
 log_dir="${pr_dir}/logs"
 
