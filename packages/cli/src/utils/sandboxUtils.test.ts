@@ -265,13 +265,18 @@ describe('sandboxUtils', () => {
       vi.mocked(fs.existsSync).mockReturnValue(true);
     });
 
-    it('should detect ~/.gemini directory path', () => {
+    it('should detect canonical and legacy state directory paths', () => {
       vi.mocked(os.homedir).mockReturnValue('/home/testuser');
       expect(isSensitiveHostPath('/home/testuser/.gemini')).toBe(true);
       expect(isSensitiveHostPath('/home/testuser/.gemini/settings.json')).toBe(
         true,
       );
       expect(isSensitiveHostPath('~/.gemini')).toBe(true);
+      expect(isSensitiveHostPath('/home/testuser/.imperio-pro')).toBe(true);
+      expect(
+        isSensitiveHostPath('/home/testuser/.imperio-pro/settings.json'),
+      ).toBe(true);
+      expect(isSensitiveHostPath('~/.imperio-pro')).toBe(true);
     });
 
     it('should detect user home directory and its parent directories', () => {
