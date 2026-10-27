@@ -144,7 +144,7 @@ function loadExtension(extensionDir: string): ImperioProExtension | null {
 
 function getContextFileNames(config: ExtensionConfig): string[] {
   if (!config.contextFileName) {
-    return ['GEMINI.md'];
+    return ['IMPERIO.md', 'GEMINI.md'];
   } else if (!Array.isArray(config.contextFileName)) {
     return [config.contextFileName];
   }
