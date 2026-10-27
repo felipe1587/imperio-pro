@@ -19,8 +19,8 @@ the model decide to write to disk when asked to save code?").
 
 They are also distinct from broad **industry benchmarks** (like SWE-bench).
 While benchmarks measure general capabilities across complex challenges, our
-behavioral evals focus on specific, granular behaviors relevant to the Gemini
-CLI's features.
+behavioral evals focus on specific, granular behaviors relevant to Imperio
+Pro's features.
 
 ### Key Characteristics
 
@@ -173,8 +173,8 @@ Each run of it executes a test 3 times in a row, for each supported model. The
 result is then scored 0%, 33%, 66%, or 100% respectively, to indicate how many
 of the individual executions passed.
 
-Googlers can schedule a manual run against their branch by clicking the link
-above.
+Contributors with repository access can schedule a manual run against their
+branch by clicking the link above.
 
 Tests should score at least 66% with key models including Gemini 3.1 pro, Gemini
 3.0 pro, and Gemini 3 flash prior to check in and they must pass 100% of the
