@@ -171,7 +171,7 @@ beforeEach(() => {
         const homeDir =
           process.env['IMPERIO_PRO_HOME'] ??
           os.homedir();
-        const globalGeminiDir = path.join(homeDir, '.gemini');
+        const globalGeminiDir = path.join(homeDir, '.imperio-pro');
 
         await fs.mkdir(path.join(inboxDir, 'private'), { recursive: true });
         await fs.mkdir(path.join(inboxDir, 'global'), { recursive: true });
@@ -419,7 +419,7 @@ describe('Auto Memory inbox routing', () => {
       );
       const activeGlobalMemoryPath = path.join(
         fixture.homeDir,
-        '.gemini',
+        '.imperio-pro',
         'GEMINI.md',
       );
       const run = await readRun(fixture);
