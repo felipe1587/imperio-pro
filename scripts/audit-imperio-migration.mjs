@@ -166,7 +166,7 @@ const stalePatterns = [
 for (const { label, regex } of stalePatterns) {
   const hits = [];
   for (const file of textFiles) {
-    if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
+    if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs', 'scripts/scan-provider-references.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
     let content;
     try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
     regex.lastIndex = 0;
