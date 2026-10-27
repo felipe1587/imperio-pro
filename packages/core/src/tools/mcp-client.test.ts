@@ -2406,7 +2406,7 @@ describe('mcp-client', () => {
       });
     });
 
-    it('sets an env variable GEMINI_CLI=1 for stdio MCP servers', async () => {
+    it('sets an env variable IMPERIO_PRO=1 for stdio MCP servers', async () => {
       const mockedTransport = vi
         .spyOn(SdkClientStdioLib, 'StdioClientTransport')
         .mockReturnValue({} as SdkClientStdioLib.StdioClientTransport);
@@ -2425,7 +2425,7 @@ describe('mcp-client', () => {
 
       const callArgs = mockedTransport.mock.calls[0][0];
       expect(callArgs.env).toBeDefined();
-      expect(callArgs.env!['GEMINI_CLI']).toBe('1');
+      expect(callArgs.env!['IMPERIO_PRO']).toBe('1');
     });
 
     describe('environment handling in createTransport', () => {
