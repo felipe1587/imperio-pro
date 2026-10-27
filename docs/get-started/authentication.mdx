@@ -8,8 +8,9 @@ Gemini Code Assist IDE extensions stopped serving requests for consumer
 accounts, including individual, Google AI Pro, and Google AI Ultra tiers. Do
 not rely on consumer Google sign-in for new use unless Google confirms
 eligibility; a Gemini API key or Vertex AI is the recommended path for
-individual use. Eligible Gemini Code Assist Standard/Enterprise accounts have
-a separate schedule.
+individual use. Before recommending Google sign-in for any account, confirm
+that Google has explicitly authorized this application's OAuth integration; a
+Standard/Enterprise license alone does not establish that authorization.
 
 > [!TIP]
 > Looking for a high-level comparison of all available subscriptions?
@@ -17,7 +18,8 @@ a separate schedule.
 > [Plans page](https://imperio-pro.github.io/imperio-pro/plans/).
 
 For individual developers, start with a Gemini API key or Vertex AI. Use
-Google sign-in only when your account has an eligible Code Assist license.
+Google sign-in only when the account is eligible and Google has explicitly
+authorized this application's OAuth integration.
 
 ## Choose your authentication method <a id="auth-methods"></a>
 
@@ -47,8 +49,10 @@ Select the authentication method that matches your situation in the table below:
 
 ## Sign in with Google for eligible Code Assist accounts <a id="login-google"></a>
 
-Use this method only if your account is eligible for the Gemini Code Assist
-service, such as a supported organizational Standard/Enterprise license.
+Use this method only after confirming both that your account is eligible
+for Gemini Code Assist and that Google has explicitly authorized this
+application's OAuth integration. A supported organizational Standard/Enterprise
+license alone does not establish authorization for a third-party client.
 Google announced that consumer accounts, including individual, Google AI Pro,
 and Google AI Ultra tiers, stopped receiving Gemini CLI and Gemini Code Assist
 IDE extension requests on June 18, 2026. An active consumer subscription alone
