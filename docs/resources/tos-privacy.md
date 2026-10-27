@@ -22,25 +22,26 @@ Privacy Policy.
 > See [quotas and pricing](quota-and-pricing.md) for the quota and
 > pricing details that apply to your usage of Imperio Pro.
 
-## Supported authentication methods
+## Authentication methods and applicable terms
 
-Your authentication method refers to the method you use to log into and access
-Google’s services with Imperio Pro. Supported authentication methods include:
+Authentication availability depends on the Google service and account/license.
+Google announced that, starting June 18, 2026, Gemini CLI and Gemini Code Assist
+IDE extensions stopped serving requests for consumer accounts, including
+individual, Google AI Pro, and Google AI Ultra tiers. Do not assume that a
+consumer Google account is currently eligible for Imperio Pro's Code Assist
+authentication path without confirmation from Google. Eligible Code Assist
+Standard/Enterprise accounts have a separate schedule.
 
-- Logging in with your Google account to Gemini Code Assist.
-- Using an API key with Gemini Developer API.
-- Using an API key with Vertex AI GenAI API.
+The available authentication paths documented here are:
 
-The Terms of Service and Privacy Notices applicable to the aforementioned Google
-services are set forth in the table below.
+- Google sign-in for accounts that remain eligible for Gemini Code Assist.
+- An API key with Gemini Developer API.
+- Vertex AI GenAI API credentials.
 
-If you log in with your Google account and you do not already have a Gemini Code
-Assist account associated with your Google account, you will be directed to the
-sign up flow for Gemini Code Assist for individuals. If your Google account is
-managed by your organization, your administrator may not permit access to Gemini
-Code Assist for individuals. See the
-[Gemini Code Assist for individuals FAQs](https://developers.google.com/gemini-code-assist/resources/faqs)
-for further information.
+The Terms of Service and Privacy Notices for the corresponding Google services
+are set forth in the table below. For current consumer-account availability,
+see Google's
+[deprecation notice](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
 
 | Authentication Method    | Service(s)                   | Terms of Service                                                                                        | Privacy Notice                                                                                |
 | :----------------------- | :--------------------------- | :------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------- |
