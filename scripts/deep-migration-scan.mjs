@@ -219,7 +219,7 @@ if (selfTest) {
     legacySecretFallback: { workflowCount: fallbackWorkflows.length, workflows: fallbackWorkflows },
     counts,
     findings,
-    exitPolicy: strict ? 'strict: exit 1 when FAIL findings exist' : 'advisory: exit 1 only when unreadable repository enumeration occurs',
+    exitPolicy: strict ? 'strict: exit 1 when FAIL findings or unreadable files exist; exit 2 when repository enumeration fails' : 'advisory: exit 2 when repository enumeration fails; unreadable files are reported',
   };
   if (jsonOutput) {
     process.stdout.write(JSON.stringify(result, null, 2) + '\n');
@@ -238,5 +238,8 @@ if (selfTest) {
     }
     if (!findings.length) process.stdout.write('No actionable legacy identity patterns found.\n');
   }
-  if (strict && counts.FAIL > 0) process.exitCode = 1;
+  if (strict && (counts.FAIL > 0 || unreadable > 0)) {
+    process.stderr.write(`Strict scan blocked: ${counts.FAIL} FAIL finding(s), ${unreadable} unreadable file(s).\\n`);
+    process.exitCode = 1;
+  }
 }
