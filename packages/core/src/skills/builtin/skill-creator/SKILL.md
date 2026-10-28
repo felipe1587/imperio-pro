@@ -14,8 +14,7 @@ This skill provides guidance for creating effective skills.
 
 Skills are modular, self-contained packages that extend Imperio Pro's
 capabilities by providing specialized knowledge, workflows, and tools. Think of
-them as "onboarding guides" for specific domains or tasks—they transform Gemini
-CLI from a general-purpose agent into a specialized agent equipped with
+them as "onboarding guides" for specific domains or tasks—they transform Imperio Pro from a general-purpose agent into a specialized agent equipped with
 procedural knowledge that no model can fully possess.
 
 ### What Skills Provide
@@ -142,8 +141,8 @@ Imperio Pro produces.
   `assets/font.ttf` for typography
 - **Use cases**: Templates, images, icons, boilerplate code, fonts, sample
   documents that get copied or modified
-- **Benefits**: Separates output resources from documentation, enables Gemini
-  CLI to use files without loading them into context
+- **Benefits**: Separates output resources from documentation, enabling Imperio Pro
+  to use files without loading them into context
 
 #### What to Not Include in a Skill
 
@@ -384,8 +383,8 @@ files as needed.
 When editing the (newly-generated or existing) skill, remember that the skill is
 being created for another instance of Imperio Pro to use. Include information
 that would be beneficial and non-obvious to Imperio Pro. Consider what procedural
-knowledge, domain-specific details, or reusable assets would help another Gemini
-CLI instance execute these tasks more effectively.
+knowledge, domain-specific details, or reusable assets would help another Imperio Pro
+session execute these tasks more effectively.
 
 #### Learn Proven Design Patterns
 
@@ -498,8 +497,8 @@ If the user agrees to an installation, perform it immediately using the
   ```
 
 **Important:** After the installation is complete, notify the user that they
-MUST manually execute the `/skills reload` command in their interactive Gemini
-CLI session to enable the new skill. They can then verify the installation by
+MUST manually execute the `/skills reload` command in their interactive Imperio Pro
+session to enable the new skill. They can then verify the installation by
 running `/skills list`.
 
 Note: You (the agent) cannot execute the `/skills reload` command yourself; it
