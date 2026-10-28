@@ -97,6 +97,9 @@ function toOpenAIMessages(messages: CanonicalMessage[]): OpenAIMessage[] {
   const output: OpenAIMessage[] = [];
 
   for (const message of messages) {
+    if (message.role === 'tool' && !message.toolResult) {
+      throw new Error('Canonical tool messages must include a tool result and tool-call id.');
+    }
     if (message.toolResult) {
       output.push({
         role: 'tool',
