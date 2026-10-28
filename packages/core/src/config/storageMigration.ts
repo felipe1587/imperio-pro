@@ -209,6 +209,7 @@ export class StorageMigration {
         let sourceHandle: fs.promises.FileHandle | undefined;
         let destinationHandle: fs.promises.FileHandle | undefined;
         let destinationCreated = false;
+        let destinationIdentity: { dev: number; ino: number } | undefined;
         let copyComplete = false;
         try {
           // Refuse symlinks at open time where the platform supports O_NOFOLLOW.
@@ -241,6 +242,11 @@ export class StorageMigration {
             privateFileMode,
           );
           destinationCreated = true;
+          const createdDestinationStat = await destinationHandle.stat();
+          destinationIdentity = {
+            dev: createdDestinationStat.dev,
+            ino: createdDestinationStat.ino,
+          };
           await pipeline(
             sourceHandle.createReadStream({ autoClose: false }),
             destinationHandle.createWriteStream({ autoClose: false }),
@@ -273,15 +279,32 @@ export class StorageMigration {
               error,
             ),
           );
-          // Never leave a partial file behind after a failed copy or chmod.
-          // The exclusive open guarantees this invocation created the file.
-          if (destinationCreated && !copyComplete) {
-            await fs.promises.unlink(destinationEntry).catch((error: unknown) =>
-              debugLogger.debug(
-                `Legacy config migration: unable to remove incomplete ${destinationEntry}:`,
-                error,
-              ),
-            );
+          // Remove a partial file only if the path still identifies the file
+          // created by this invocation. This avoids deleting a replacement
+          // installed at the same path after the original handle was opened.
+          // The lstat/unlink pair still has a narrow race on path-based APIs.
+          if (destinationCreated && !copyComplete && destinationIdentity) {
+            try {
+              const currentDestinationStat =
+                await fs.promises.lstat(destinationEntry);
+              if (
+                currentDestinationStat.isFile() &&
+                !currentDestinationStat.isSymbolicLink() &&
+                currentDestinationStat.dev === destinationIdentity.dev &&
+                currentDestinationStat.ino === destinationIdentity.ino
+              ) {
+                await fs.promises.unlink(destinationEntry);
+              }
+            } catch (error: unknown) {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+              const err = error as NodeJS.ErrnoException;
+              if (err.code !== 'ENOENT') {
+                debugLogger.debug(
+                  `Legacy config migration: unable to remove incomplete ${destinationEntry}:`,
+                  error,
+                );
+              }
+            }
           }
         }
       }
