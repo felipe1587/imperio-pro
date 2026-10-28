@@ -149,9 +149,52 @@ export class Storage {
 
     const runtimeDir = Storage.getGlobalRuntimeDir();
     try {
-      await fs.promises.mkdir(runtimeDir, { recursive: true });
+      await fs.promises.mkdir(runtimeDir, { recursive: true, mode: 0o700 });
     } catch {
       // Silently ignore directory creation failures (e.g., read-only filesystems or permission denials)
+    }
+
+    // macOS Seatbelt stores runtime state in ~/.cache/.imperio-pro rather than
+    // the config directory. Migrate only runtime entries there, never settings,
+    // extensions, commands, or credentials from the legacy config tree.
+    const canonicalConfigDir = Storage.getGlobalImperioProDir();
+    if (homeDir && path.resolve(runtimeDir) !== path.resolve(canonicalConfigDir)) {
+      const legacyConfigDir = path.join(homeDir, LEGACY_IMPERIO_PRO_DIR);
+      const runtimeEntries = new Set([
+        'installation_id',
+        'google_accounts.json',
+        'trustedFolders.json',
+        'policy_integrity.json',
+        'mcp-oauth-tokens.json',
+        'a2a-oauth-tokens.json',
+        'projects.json',
+        'tmp',
+        'history',
+      ]);
+      const migrationKey = JSON.stringify([
+        legacyConfigDir,
+        runtimeDir,
+        [...runtimeEntries].sort(),
+      ]);
+      let migrationPromise = legacyGlobalMigrationPromises.get(migrationKey);
+      if (!migrationPromise) {
+        migrationPromise =
+          StorageMigration.migrateLegacyGlobalConfigDirectory(
+            legacyConfigDir,
+            runtimeDir,
+            runtimeEntries,
+          );
+        legacyGlobalMigrationPromises.set(migrationKey, migrationPromise);
+        void migrationPromise.catch(() => {
+          if (
+            legacyGlobalMigrationPromises.get(migrationKey) ===
+            migrationPromise
+          ) {
+            legacyGlobalMigrationPromises.delete(migrationKey);
+          }
+        });
+      }
+      await migrationPromise;
     }
     return runtimeDir;
   }
