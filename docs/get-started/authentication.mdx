@@ -2,9 +2,29 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 # Model provider authentication
 
-Imperio Pro is the product; authentication is configured for the external model
-provider you choose. This guide documents the currently supported Google
-integrations: Gemini API, eligible Google Code Assist OAuth, and Vertex AI.
+Imperio Pro prefers the inference engine operated by the Império stack when
+`IMPERIO_PRO_ENGINE_URL` is configured. The engine endpoint is a service you
+control; using the compatible HTTP request format does not send requests to
+OpenAI. Legacy Google/Gemini integrations remain in the codebase during the
+migration and are not the recommended path for the Imperio-owned runtime.
+
+## Connect the Imperio inference engine
+
+Configure the URL and a model identifier that the engine actually serves:
+
+```bash
+IMPERIO_PRO_ENGINE_URL=http://127.0.0.1:8090/v1
+IMPERIO_PRO_ENGINE_MODEL=<model-id-served-by-your-engine>
+# Optional; only set this if the engine requires authentication:
+IMPERIO_PRO_ENGINE_API_KEY=<engine-credential>
+```
+
+The configured service must expose an OpenAI Chat Completions-compatible
+`/chat/completions` endpoint. Streaming and tool calls depend on the
+capabilities implemented by that service. Embeddings additionally require a
+compatible `/embeddings` endpoint. The URL and model ID are deployment-specific;
+Imperio Pro does not assume that a local engine exists at a hard-coded address.
+
 Their environment variables, credentials, quotas, and account eligibility are
 provider-specific and do not represent a separate Imperio Pro identity. Google announced that, starting June 18, 2026, Gemini CLI and
 Gemini Code Assist IDE extensions stopped serving requests for consumer
