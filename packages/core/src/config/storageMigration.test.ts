@@ -147,6 +147,7 @@ describe('StorageMigration', () => {
   it('migrates only allowlisted runtime state when a separate runtime directory is used', async () => {
     const oldPath = path.join(tempDir, '.gemini');
     const runtimePath = path.join(tempDir, '.cache', '.imperio-pro');
+    fs.mkdirSync(path.dirname(runtimePath), { recursive: true });
     fs.mkdirSync(path.join(oldPath, 'tmp', 'project'), { recursive: true });
     fs.writeFileSync(path.join(oldPath, 'settings.json'), 'settings');
     fs.writeFileSync(path.join(oldPath, 'google_accounts.json'), 'accounts');
