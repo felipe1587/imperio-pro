@@ -10,7 +10,6 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import {
   IMPERIO_PRO_DIR,
-  migrateLegacyImperioProDirectory,
   getImperioProEnv,
   homedir,
   GOOGLE_ACCOUNTS_FILENAME,
@@ -37,7 +36,6 @@ export class Storage {
   private customPlansDir: string | undefined;
 
   constructor(targetDir: string, sessionId?: string) {
-    migrateLegacyImperioProDirectory(targetDir);
     this.targetDir = targetDir;
     this.sessionId = sessionId;
   }
