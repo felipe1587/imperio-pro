@@ -7,7 +7,7 @@
  * are migrated incrementally in subsequent changes.
  */
 
-export type ModelProviderId = 'openai';
+export type ModelProviderId = string;
 
 export type CanonicalRole = 'system' | 'developer' | 'user' | 'assistant' | 'tool';
 
