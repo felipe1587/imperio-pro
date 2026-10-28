@@ -28,9 +28,8 @@ export class InitCommand implements Command {
     }
 
     const imperioMdPath = path.join(targetDir, 'IMPERIO.md');
-    const legacyGeminiMdPath = path.join(targetDir, 'GEMINI.md');
     const result = performInit(
-      fs.existsSync(imperioMdPath) || fs.existsSync(legacyGeminiMdPath),
+      fs.existsSync(imperioMdPath),
     );
 
     switch (result.type) {
