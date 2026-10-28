@@ -199,34 +199,11 @@ export class Storage {
       Storage.getSystemConfigDir(),
       'settings.json',
     );
-    if (os.platform() === 'darwin') {
-      const legacySettingsPath = path.join(
-        '/Library/Application Support/GeminiCli',
-        'settings.json',
-      );
-      // Prefer an existing settings file, even if the other directory exists.
-      if (
-        !fs.existsSync(systemSettingsPath) &&
-        fs.existsSync(legacySettingsPath)
-      ) {
-        return legacySettingsPath;
-      }
-    }
     return systemSettingsPath;
   }
 
   static getSystemPoliciesDir(): string {
-    const policiesDir = path.join(Storage.getSystemConfigDir(), 'policies');
-    if (os.platform() === 'darwin') {
-      const legacyPoliciesDir = path.join(
-        '/Library/Application Support/GeminiCli',
-        'policies',
-      );
-      if (!fs.existsSync(policiesDir) && fs.existsSync(legacyPoliciesDir)) {
-        return legacyPoliciesDir;
-      }
-    }
-    return policiesDir;
+    return path.join(Storage.getSystemConfigDir(), 'policies');
   }
 
   static getGlobalTempDir(): string {
