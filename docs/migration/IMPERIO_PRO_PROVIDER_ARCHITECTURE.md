@@ -69,6 +69,8 @@ IMPERIO_PRO_ENGINE_URL=http://127.0.0.1:8090/v1
 IMPERIO_PRO_ENGINE_MODEL=<id-do-modelo-disponibilizado-pelo-motor>
 # Opcional, somente se o serviço exigir autenticação:
 IMPERIO_PRO_ENGINE_API_KEY=<credencial-do-servico>
+# Opcional; habilite somente se o motor realmente expuser /embeddings:
+IMPERIO_PRO_ENGINE_EMBEDDINGS=true
 ```
 
-A URL e o identificador do modelo dependem do serviço de inferência realmente implantado. Não há endpoint padrão inventado pelo cliente; o operador deve apontar para o motor existente. O cliente envia requisições compatíveis com Chat Completions, suporta streaming e chamadas de ferramentas conforme as capacidades do endpoint, e não envia cabeçalho `Authorization` quando a chave opcional está ausente. O suporte a embeddings só funciona se o endpoint implementar a rota compatível correspondente.
+A URL e o identificador do modelo dependem do serviço de inferência realmente implantado. Não há endpoint padrão inventado pelo cliente; o operador deve apontar para o motor existente. O cliente envia requisições compatíveis com Chat Completions, suporta streaming e chamadas de ferramentas conforme as capacidades do endpoint, e não envia cabeçalho `Authorization` quando a chave opcional está ausente. Embeddings ficam desabilitados por padrão no adaptador do motor; defina `IMPERIO_PRO_ENGINE_EMBEDDINGS=true` somente se o endpoint implementar `/embeddings`.
