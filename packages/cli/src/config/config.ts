@@ -16,8 +16,8 @@ import { hooksCommand } from '../commands/hooks.js';
 import { gemmaCommand } from '../commands/gemma.js';
 import { modelsCommand } from '../commands/models.js';
 import {
-  setGeminiMdFilename as setServerGeminiMdFilename,
-  resetGeminiMdFilename,
+  setContextFilenames as setServerGeminiMdFilename,
+  resetContextFilenames,
   DEFAULT_CONTEXT_FILENAME,
   LEGACY_CONTEXT_FILENAME,
   ApprovalMode,
@@ -631,7 +631,7 @@ export async function loadCliConfig(
 
   // Set the context filename in the server's memory file helpers before loading memory
   // TODO(b/343434939): This is a bit of a hack. The contextFileName should ideally be passed
-  // directly to the Config constructor in core, and have core handle setGeminiMdFilename.
+  // directly to the Config constructor in core, and have core handle setContextFilenames.
   // However, loadHierarchicalGeminiMemory is called *before* createServerConfig.
   if (settings.context?.fileName) {
     const configuredNames = Array.isArray(settings.context.fileName)
@@ -640,7 +640,7 @@ export async function loadCliConfig(
     setServerGeminiMdFilename([...configuredNames, LEGACY_CONTEXT_FILENAME]);
   } else {
     // Reset to default if not provided in settings.
-    resetGeminiMdFilename([
+    resetContextFilenames([
       DEFAULT_CONTEXT_FILENAME,
       LEGACY_CONTEXT_FILENAME,
     ]);
