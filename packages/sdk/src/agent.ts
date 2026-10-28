@@ -124,5 +124,3 @@ export class ImperioProAgent {
   }
 }
 
-/** @deprecated Use ImperioProAgent. */
-export { ImperioProAgent as GeminiCliAgent };
