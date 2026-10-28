@@ -11,7 +11,7 @@ import {
   getUserProjectMemoryPaths,
   getExtensionMemoryPaths,
   getEnvironmentMemoryPaths,
-  readGeminiMdFiles,
+  readContextFiles,
   categorizeAndConcatenate,
   type GeminiFileContent,
   deduplicatePathsByFileIdentity,
@@ -83,7 +83,7 @@ export class MemoryContextManager {
     const { paths: allPaths, identityMap: pathIdentityMap } =
       await deduplicatePathsByFileIdentity(allPathsStringDeduped);
 
-    const allContents = await readGeminiMdFiles(
+    const allContents = await readContextFiles(
       allPaths,
       this.config.getImportFormat(),
       this.config.getMemoryBoundaryMarkers(),
