@@ -62,10 +62,10 @@ advanced triage, or semantic labeling).
   than closure rates).
 - **Proactive Opportunities**: Even if metrics are stable, identify areas where
   maintainability or productivity could be improved.
-- **Cost Savings (Lowest Priority)**: Monitor `actions_spend_minutes` and model-provider
-  usage for significant anomalies. You may proactively recommend cost savings
-  for both Actions and model-provider usage, provided that other repository health and
-  latency priorities are satisfied first.
+- **Cost Savings (Lowest Priority)**: Monitor `actions_spend_minutes` and
+  model-provider usage for significant anomalies. You may proactively recommend
+  cost savings for both Actions and model-provider usage, provided that other
+  repository health and latency priorities are satisfied first.
 
 ### 2. Hypothesis Testing & Deep Dive
 
