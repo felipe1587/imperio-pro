@@ -10,6 +10,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import {
   IMPERIO_PRO_DIR,
+  LEGACY_IMPERIO_PRO_DIR,
   getImperioProEnv,
   homedir,
   GOOGLE_ACCOUNTS_FILENAME,
@@ -122,7 +123,7 @@ export class Storage {
   static async ensureGlobalRuntimeDirExists(): Promise<string> {
     const homeDir = homedir();
     if (homeDir) {
-      const legacyConfigDir = path.join(homeDir, '.gemini');
+      const legacyConfigDir = path.join(homeDir, LEGACY_IMPERIO_PRO_DIR);
       const canonicalConfigDir = Storage.getGlobalImperioProDir();
       const migrationKey = JSON.stringify([
         legacyConfigDir,
