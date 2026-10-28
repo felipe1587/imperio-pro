@@ -39,6 +39,7 @@ function toCanonicalRequest(request: GenerateContentParameters): CanonicalGenera
 
   const contents = Array.isArray(raw['contents']) ? raw['contents'] : raw['contents'] == null ? [] : [raw['contents']];
   const messages: CanonicalMessage[] = [];
+  const toolCallIdsByName = new Map<string, string>();
   const systemInstruction = config['systemInstruction'];
   if (systemInstruction != null) {
     const systemText = typeof systemInstruction === 'string'
@@ -55,8 +56,14 @@ function toCanonicalRequest(request: GenerateContentParameters): CanonicalGenera
     const rawParts = Array.isArray(entry['parts']) ? entry['parts'] : typeof item === 'string' ? [{ text: item }] : [];
     const parts: CanonicalContentPart[] = [];
     const toolCalls: NonNullable<CanonicalMessage['toolCalls']> = [];
+    const functionResults: Array<{ name: string; response: unknown }> = [];
     for (const rawPart of rawParts) {
       const part = record(rawPart);
+      const functionResponse = record(part['functionResponse'] ?? part['function_response']);
+      if (typeof functionResponse['name'] === 'string') {
+        functionResults.push({ name: functionResponse['name'], response: functionResponse['response'] ?? {} });
+        continue;
+      }
       if (typeof part['text'] === 'string') parts.push({ type: 'text', text: part['text'] });
       const inline = record(part['inlineData'] ?? part['inline_data']);
       if (typeof inline['data'] === 'string' && typeof inline['mimeType'] === 'string') {
@@ -68,12 +75,28 @@ function toCanonicalRequest(request: GenerateContentParameters): CanonicalGenera
       }
       const functionCall = record(part['functionCall'] ?? part['function_call']);
       if (typeof functionCall['name'] === 'string') {
+        const callId = typeof functionCall['id'] === 'string' ? functionCall['id'] : `call_${messages.length}_${toolCalls.length}`;
         toolCalls.push({
-          id: typeof functionCall['id'] === 'string' ? functionCall['id'] : `call_${messages.length}_${toolCalls.length}`,
+          id: callId,
           name: functionCall['name'],
           argumentsJson: typeof functionCall['args'] === 'string' ? functionCall['args'] : JSON.stringify(functionCall['args'] ?? {}),
         });
+        toolCallIdsByName.set(functionCall['name'], callId);
       }
+    }
+    if (functionResults.length) {
+      for (const result of functionResults) {
+        const toolCallId = toolCallIdsByName.get(result.name);
+        if (!toolCallId) {
+          throw new Error(`OpenAI history contains a function response without a preceding call: ${result.name}`);
+        }
+        messages.push({
+          role: 'tool',
+          content: [],
+          toolResult: { toolCallId, content: JSON.stringify(result.response) },
+        });
+      }
+      continue;
     }
     const message: CanonicalMessage = { role, content: parts };
     if (toolCalls.length) message.toolCalls = toolCalls;
