@@ -16,8 +16,7 @@ import {
   IMPERIO_PRO_DIR,
 } from '@imperio-pro/imperio-pro-core';
 
-/** @deprecated Use IMPERIO_PRO_DIR. */
-export { IMPERIO_PRO_DIR, IMPERIO_PRO_DIR as GEMINI_DIR };
+export { IMPERIO_PRO_DIR };
 import * as pty from '@lydell/node-pty';
 import stripAnsi from 'strip-ansi';
 import * as os from 'node:os';
