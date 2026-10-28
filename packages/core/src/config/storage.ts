@@ -26,6 +26,9 @@ const TMP_DIR_NAME = 'tmp';
 const BIN_DIR_NAME = 'bin';
 const AGENTS_DIR_NAME = '.agents';
 
+// Share a single migration pass across Storage instances in this process.
+const legacyGlobalMigrationPromises = new Map<string, Promise<void>>();
+
 export const AUTO_SAVED_POLICY_FILENAME = 'auto-saved.toml';
 
 export class Storage {
@@ -121,10 +124,24 @@ export class Storage {
     if (homeDir) {
       const legacyConfigDir = path.join(homeDir, '.gemini');
       const canonicalConfigDir = Storage.getGlobalImperioProDir();
-      await StorageMigration.migrateLegacyGlobalConfigDirectory(
+      const migrationKey = JSON.stringify([
         legacyConfigDir,
         canonicalConfigDir,
-      );
+      ]);
+      let migrationPromise = legacyGlobalMigrationPromises.get(migrationKey);
+      if (!migrationPromise) {
+        migrationPromise = StorageMigration.migrateLegacyGlobalConfigDirectory(
+          legacyConfigDir,
+          canonicalConfigDir,
+        );
+        legacyGlobalMigrationPromises.set(migrationKey, migrationPromise);
+        void migrationPromise.catch(() => {
+          if (legacyGlobalMigrationPromises.get(migrationKey) === migrationPromise) {
+            legacyGlobalMigrationPromises.delete(migrationKey);
+          }
+        });
+      }
+      await migrationPromise;
     }
 
     const runtimeDir = Storage.getGlobalRuntimeDir();
