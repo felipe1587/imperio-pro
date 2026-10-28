@@ -177,28 +177,10 @@ export class FileKeychain implements Keychain {
         delete data[service];
       }
 
-      if (Object.keys(data).length === 0) {
-        try {
-          for (const filePath of [
-            this.tokenFilePath,
-            ...this.legacyTokenFilePaths,
-          ]) {
-            try {
-              await fs.unlink(filePath);
-            } catch (error: unknown) {
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-              const err = error as NodeJS.ErrnoException;
-              if (err.code !== 'ENOENT') {
-                throw error;
-              }
-            }
-          }
-        } catch (error: unknown) {
-          throw error;
-        }
-      } else {
-        await this.saveData(data);
-      }
+      // Persist even an empty canonical file so legacy credentials cannot
+      // become active again after deletion. Legacy files remain untouched as
+      // recovery copies, including any divergent data they may contain.
+      await this.saveData(data);
       return true;
     }
     return false;
