@@ -150,7 +150,7 @@ describe('CPU Performance Tests', () => {
 
         // Create many skill directories with SKILL.md files
         for (let i = 0; i < SKILL_COUNT; i++) {
-          const skillDir = `.gemini/skills/perf-skill-${i}`;
+          const skillDir = `.imperio-pro/skills/perf-skill-${i}`;
           rig.mkdir(skillDir);
           rig.createFile(
             `${skillDir}/SKILL.md`,
