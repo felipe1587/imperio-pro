@@ -136,7 +136,10 @@ export class Storage {
         );
         legacyGlobalMigrationPromises.set(migrationKey, migrationPromise);
         void migrationPromise.catch(() => {
-          if (legacyGlobalMigrationPromises.get(migrationKey) === migrationPromise) {
+          if (
+            legacyGlobalMigrationPromises.get(migrationKey) ===
+            migrationPromise
+          ) {
             legacyGlobalMigrationPromises.delete(migrationKey);
           }
         });
