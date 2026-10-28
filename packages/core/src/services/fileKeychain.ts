@@ -116,12 +116,16 @@ export class FileKeychain implements Keychain {
       });
       return await operation();
     } finally {
-      if (releaseFileLock) {
-        await releaseFileLock();
-      }
-      releaseQueue();
-      if (FileKeychain.mutationQueues.get(key) === queued) {
-        FileKeychain.mutationQueues.delete(key);
+      try {
+        if (releaseFileLock) {
+          await releaseFileLock();
+        }
+      } finally {
+        // Always unblock this process even if lock cleanup itself fails.
+        releaseQueue();
+        if (FileKeychain.mutationQueues.get(key) === queued) {
+          FileKeychain.mutationQueues.delete(key);
+        }
       }
     }
   }
