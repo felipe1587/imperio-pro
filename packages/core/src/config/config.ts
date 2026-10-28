@@ -639,7 +639,7 @@ export interface ConfigParameters {
   usageStatisticsEnabled?: boolean;
   fileFiltering?: {
     respectGitIgnore?: boolean;
-    respectGeminiIgnore?: boolean;
+    respectImperioProIgnore?: boolean;
     enableFileWatcher?: boolean;
     enableRecursiveFileSearch?: boolean;
     enableFuzzySearch?: boolean;
@@ -830,7 +830,7 @@ export class Config implements McpContext, AgentLoopContext {
   private readonly modelAvailabilityService: ModelAvailabilityService;
   private readonly fileFiltering: {
     respectGitIgnore: boolean;
-    respectGeminiIgnore: boolean;
+    respectImperioProIgnore: boolean;
     enableFileWatcher: boolean;
     enableRecursiveFileSearch: boolean;
     enableFuzzySearch: boolean;
@@ -1117,9 +1117,9 @@ export class Config implements McpContext, AgentLoopContext {
       respectGitIgnore:
         params.fileFiltering?.respectGitIgnore ??
         DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore,
-      respectGeminiIgnore:
-        params.fileFiltering?.respectGeminiIgnore ??
-        DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
+      respectImperioProIgnore:
+        params.fileFiltering?.respectImperioProIgnore ??
+        DEFAULT_FILE_FILTERING_OPTIONS.respectImperioProIgnore,
       enableFileWatcher:
         params.fileFiltering?.enableFileWatcher ??
         DEFAULT_FILE_FILTERING_OPTIONS.enableFileWatcher ??
@@ -1794,7 +1794,7 @@ export class Config implements McpContext, AgentLoopContext {
 
     this._sandboxForbiddenPaths = await this.getFileService().getIgnoredPaths({
       respectGitIgnore: false,
-      respectGeminiIgnore: true,
+      respectImperioProIgnore: true,
     });
 
     return this._sandboxForbiddenPaths;
@@ -3007,8 +3007,8 @@ export class Config implements McpContext, AgentLoopContext {
     return this.fileFiltering.respectGitIgnore;
   }
 
-  getFileFilteringRespectGeminiIgnore(): boolean {
-    return this.fileFiltering.respectGeminiIgnore;
+  getFileFilteringRespectImperioProIgnore(): boolean {
+    return this.fileFiltering.respectImperioProIgnore;
   }
 
   getCustomIgnoreFilePaths(): string[] {
@@ -3018,7 +3018,7 @@ export class Config implements McpContext, AgentLoopContext {
   getFileFilteringOptions(): FileFilteringOptions {
     return {
       respectGitIgnore: this.fileFiltering.respectGitIgnore,
-      respectGeminiIgnore: this.fileFiltering.respectGeminiIgnore,
+      respectImperioProIgnore: this.fileFiltering.respectImperioProIgnore,
       enableFileWatcher: this.fileFiltering.enableFileWatcher,
       maxFileCount: this.fileFiltering.maxFileCount,
       searchTimeout: this.fileFiltering.searchTimeout,
@@ -3070,7 +3070,7 @@ export class Config implements McpContext, AgentLoopContext {
     if (!this.fileDiscoveryService) {
       this.fileDiscoveryService = new FileDiscoveryService(this.targetDir, {
         respectGitIgnore: this.fileFiltering.respectGitIgnore,
-        respectGeminiIgnore: this.fileFiltering.respectGeminiIgnore,
+        respectImperioProIgnore: this.fileFiltering.respectImperioProIgnore,
         customIgnoreFilePaths: this.fileFiltering.customIgnoreFilePaths,
       });
     }
