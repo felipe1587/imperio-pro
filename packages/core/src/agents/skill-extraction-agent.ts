@@ -75,7 +75,7 @@ function buildSystemPrompt(skillsDir: string, memoryDir: string): string {
     '  in one canonical `extraction.patch` per kind.',
     '- If no: write a new `extraction.patch` with all your hunks.',
     '',
-    'Project/workspace shared instructions (GEMINI.md and similar files under the',
+    'Project/workspace shared instructions (IMPERIO.md, legacy GEMINI.md, and similar files under the',
     'project root) are NOT auto-extractable. They are managed by humans only; do',
     'not write patches that target files under the project root.',
     '',
