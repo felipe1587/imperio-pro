@@ -65,8 +65,7 @@ type OpenAIStreamChunk = {
 };
 
 export interface OpenAIProviderOptions {
-  apiKey?: string;
-  providerId?: string;
+  apiKey: string;
   baseUrl?: string;
   organization?: string;
   project?: string;
@@ -200,15 +199,14 @@ function parseToolCalls(
 }
 
 export class OpenAIProvider implements ModelProvider {
-  readonly id: string;
+  readonly id = 'openai';
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
 
   constructor(private readonly options: OpenAIProviderOptions) {
-    if (!options.apiKey?.trim() && !options.baseUrl) {
-      throw new Error('An API key is required when no compatible engine URL is configured.');
+    if (!options.apiKey.trim()) {
+      throw new Error('OpenAI API key is required.');
     }
-    this.id = options.providerId ?? 'openai';
     this.baseUrl = (options.baseUrl ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
@@ -238,13 +236,13 @@ export class OpenAIProvider implements ModelProvider {
     const payload = (await response.json()) as OpenAIResponse;
     if (!response.ok) {
       throw new Error(
-        `Inference provider request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
+        `OpenAI API request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
       );
     }
 
     const choice = payload.choices?.[0];
     if (!choice?.message) {
-      throw new Error('Inference provider returned no message choice.');
+      throw new Error('OpenAI API returned no message choice.');
     }
 
     const message: CanonicalMessage = {
@@ -280,12 +278,12 @@ export class OpenAIProvider implements ModelProvider {
     const payload = (await response.json()) as OpenAIEmbeddingResponse;
     if (!response.ok) {
       throw new Error(
-        `Inference provider embeddings request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
+        `OpenAI embeddings request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
       );
     }
     const data = payload.data ?? [];
     if (data.length !== input.length || data.some((item) => !Array.isArray(item.embedding))) {
-      throw new Error('Inference provider embeddings response did not contain one vector per input.');
+      throw new Error('OpenAI embeddings response did not contain one vector per input.');
     }
     return data
       .slice()
@@ -398,7 +396,7 @@ export class OpenAIProvider implements ModelProvider {
   private headers(): Record<string, string> {
     return {
       ...this.options.headers,
-      ...(this.options.apiKey ? { Authorization: `Bearer ${this.options.apiKey}` } : {}),
+      Authorization: `Bearer ${this.options.apiKey}`,
       'Content-Type': 'application/json',
       ...(this.options.organization ? { 'OpenAI-Organization': this.options.organization } : {}),
       ...(this.options.project ? { 'OpenAI-Project': this.options.project } : {}),
