@@ -8,7 +8,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as crypto from 'node:crypto';
-import * as lockfile from 'proper-lockfile';
+import { lock } from 'proper-lockfile';
 import type { Keychain } from './keychainTypes.js';
 import { IMPERIO_PRO_DIR, homedir } from '../utils/paths.js';
 
@@ -102,7 +102,7 @@ export class FileKeychain implements Keychain {
       // proper-lockfile coordinates independent Node processes and refreshes
       // the lock while held. Its stale-lock handling permits recovery after a
       // process exits without running finally.
-      releaseFileLock = await lockfile.lock(path.dirname(this.tokenFilePath), {
+      releaseFileLock = await lock(path.dirname(this.tokenFilePath), {
         realpath: false,
         stale: 10_000,
         update: 5_000,
