@@ -491,6 +491,11 @@ export async function main() {
   slashCommandConflictHandler.start();
   registerCleanup(() => slashCommandConflictHandler.stop());
 
+  // Migrate legacy global settings before loadSettings reads the canonical path.
+  const legacyMigrationHandle = startupProfiler.start('legacy_config_migration');
+  await Storage.ensureGlobalRuntimeDirExists();
+  legacyMigrationHandle?.end();
+
   const loadSettingsHandle = startupProfiler.start('load_settings');
   const settings = loadSettings();
   loadSettingsHandle?.end();
