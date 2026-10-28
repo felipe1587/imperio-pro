@@ -2984,8 +2984,9 @@ for that specific session.
     message.
   - Example: `imperio --list-sessions`
 - **`--model <model_name>`** (**`-m <model_name>`**):
-  - Specifies the Gemini model to use for this session.
-  - Example: `npm start -- --model gemini-3-pro-preview`
+  - Specifies the model identifier for this session. OpenAI model IDs are used
+    by the built-in provider.
+  - Example: `npm start -- --model gpt-4.1`
 - **`--output-format <format>`**:
   - **Description:** Specifies the format of the CLI output for non-interactive
     mode.
