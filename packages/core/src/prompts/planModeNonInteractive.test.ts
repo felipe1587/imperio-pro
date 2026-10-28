@@ -17,7 +17,7 @@ vi.mock('../tools/memoryTool.js', async (importOriginal) => {
     await importOriginal<typeof import('../tools/memoryTool.js')>();
   return {
     ...actual,
-    getAllGeminiMdFilenames: vi.fn().mockReturnValue([]),
+    getAllContextFilenames: vi.fn().mockReturnValue([]),
   };
 });
 
