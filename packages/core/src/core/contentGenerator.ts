@@ -241,26 +241,38 @@ export async function createContentGenerator(
       );
     }
     if (config.authType === AuthType.IMPERIO_ENGINE) {
-      const baseUrl = config.baseUrl || getImperioProEnv('IMPERIO_PRO_ENGINE_URL');
+      const baseUrl =
+        config.baseUrl ||
+        gcConfig.env?.['IMPERIO_PRO_ENGINE_URL'] ||
+        getImperioProEnv('IMPERIO_PRO_ENGINE_URL');
       if (!baseUrl) {
         throw new Error('IMPERIO_PRO_ENGINE_URL is required to connect the Imperio-owned inference engine.');
       }
-      const engineModel = getImperioProEnv('IMPERIO_PRO_ENGINE_MODEL') || gcConfig.env?.['IMPERIO_PRO_ENGINE_MODEL'] || gcConfig.getModel();
+      const engineModel =
+        gcConfig.env?.['IMPERIO_PRO_ENGINE_MODEL'] ||
+        getImperioProEnv('IMPERIO_PRO_ENGINE_MODEL') ||
+        gcConfig.getModel();
       if (!engineModel || engineModel === 'auto' || engineModel.startsWith('gemini-')) {
         throw new Error(
           'Set IMPERIO_PRO_ENGINE_MODEL to a model identifier supported by the Imperio inference engine.',
         );
       }
       const provider = new OpenAIProvider({
-        apiKey: config.apiKey || getImperioProEnv('IMPERIO_PRO_ENGINE_API_KEY') || undefined,
+        apiKey:
+          config.apiKey ||
+          gcConfig.env?.['IMPERIO_PRO_ENGINE_API_KEY'] ||
+          getImperioProEnv('IMPERIO_PRO_ENGINE_API_KEY') ||
+          undefined,
         baseUrl,
         providerId: 'imperio-engine',
-        embeddings: getImperioProEnv('IMPERIO_PRO_ENGINE_EMBEDDINGS') === 'true',
+        embeddings:
+          (gcConfig.env?.['IMPERIO_PRO_ENGINE_EMBEDDINGS'] ||
+            getImperioProEnv('IMPERIO_PRO_ENGINE_EMBEDDINGS')) === 'true',
         ...(config.customHeaders ? { headers: config.customHeaders } : {}),
       });
       const embeddingModel =
-        getImperioProEnv('IMPERIO_PRO_ENGINE_EMBEDDING_MODEL') ||
-        gcConfig.env?.['IMPERIO_PRO_ENGINE_EMBEDDING_MODEL'];
+        gcConfig.env?.['IMPERIO_PRO_ENGINE_EMBEDDING_MODEL'] ||
+        getImperioProEnv('IMPERIO_PRO_ENGINE_EMBEDDING_MODEL');
       return new LoggingContentGenerator(
         new OpenAIContentGenerator(provider, engineModel, embeddingModel),
         gcConfig,
