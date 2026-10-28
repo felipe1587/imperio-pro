@@ -62,6 +62,10 @@ export class StorageMigration {
     oldPath: string,
     newPath: string,
   ): Promise<void> {
+    // Global configuration can contain credentials. Keep all migrated state
+    // private to the current user instead of inheriting unsafe legacy modes.
+    const privateDirectoryMode = 0o700;
+    const privateFileMode = 0o600;
     const copyDirectory = async (
       sourceDir: string,
       destinationDir: string,
@@ -108,7 +112,9 @@ export class StorageMigration {
       } else {
         try {
           // Use a writable temporary mode while populating the new directory.
-          await fs.promises.mkdir(destinationDir, { mode: 0o700 });
+          await fs.promises.mkdir(destinationDir, {
+            mode: privateDirectoryMode,
+          });
           createdDestination = true;
         } catch (error: unknown) {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
@@ -190,9 +196,11 @@ export class StorageMigration {
             destinationEntry,
             fs.constants.COPYFILE_EXCL,
           );
+          // Preserve owner execute permission where needed, but never carry
+          // group/world access into the new private configuration tree.
           await fs.promises.chmod(
             destinationEntry,
-            entryStat.mode & 0o777,
+            (entryStat.mode & 0o100) | privateFileMode,
           );
         } catch (error: unknown) {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
