@@ -28,15 +28,15 @@ While the `packages/cli` portion of Imperio Pro provides the user interface,
 - **Model-provider interaction:** Securely communicating with the configured
   provider (currently documented here through the Google Gemini API), sending
   user prompts, and receiving model responses.
-- **Prompt engineering:** Constructing effective prompts for the Gemini model,
+- **Prompt engineering:** Constructing effective prompts for the configured model,
   potentially incorporating conversation history, tool definitions, and
   instructional context from `IMPERIO.md` files.
 - **Tool management & orchestration:**
   - Registering available tools (for example, file system tools, shell command
     execution).
-  - Interpreting tool use requests from the Gemini model.
+  - Interpreting tool-use requests from the configured model.
   - Executing the requested tools with the provided arguments.
-  - Returning tool execution results to the Gemini model for further processing.
+  - Returning tool execution results to the configured model for further processing.
 - **Session and state management:** Keeping track of the conversation state,
   including history and any relevant context required for coherent interactions.
 - **Configuration:** Managing core-specific configurations, such as API key
@@ -55,13 +55,13 @@ The core plays a vital role in security:
 
 ## Chat history compression
 
-To ensure that long conversations don't exceed the token limits of the Gemini
+To ensure that long conversations don't exceed the token limits of the configured
 model, the core includes a chat history compression feature.
 
-When a conversation approaches the token limit for the configured model, the
-core automatically compresses the conversation history before sending it to the
-model. This compression is designed to be lossless in terms of the information
-conveyed, but it reduces the overall number of tokens used.
+When a conversation approaches the configured model's token limit, the core
+automatically compresses the conversation history before sending it. This
+compression is designed to preserve the information conveyed while reducing the
+overall number of tokens used.
 
 You can find the token limits for each model in the
 [Google AI documentation](https://ai.google.dev/gemini-api/docs/models).
