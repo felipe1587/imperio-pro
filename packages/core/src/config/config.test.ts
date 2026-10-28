@@ -161,7 +161,7 @@ vi.mock('../tools/memoryTool', async (importOriginal) => {
   return {
     ...actual,
     setContextFilenames: vi.fn(),
-    getCurrentContextFilename: vi.fn(() => 'GEMINI.md'),
+    getCurrentContextFilename: vi.fn(() => 'IMPERIO.md'),
   };
 });
 
@@ -3686,7 +3686,7 @@ describe('Config JIT Initialization', () => {
         .fn()
         .mockReturnValue('Environment Memory\n\nMCP Instructions'),
       getUserProjectMemory: vi.fn().mockReturnValue(''),
-      getLoadedPaths: vi.fn().mockReturnValue(new Set(['/path/to/GEMINI.md'])),
+      getLoadedPaths: vi.fn().mockReturnValue(new Set(['/path/to/IMPERIO.md'])),
     } as unknown as MemoryContextManager;
     (MemoryContextManager as unknown as Mock).mockImplementation(
       () => mockMemoryContextManager,
@@ -3742,14 +3742,14 @@ describe('Config JIT Initialization', () => {
 
     // Verify state update (delegated to MemoryContextManager)
     expect(config.getContextFileCount()).toBe(1);
-    expect(config.getContextFilePaths()).toEqual(['/path/to/GEMINI.md']);
+    expect(config.getContextFilePaths()).toEqual(['/path/to/IMPERIO.md']);
   });
 
   describe('memory path access', () => {
     it('should NOT add the global ~/.gemini directory to the workspace', async () => {
       // Memory does not broaden the workspace to include the global ~/.gemini/
       // directory. Cross-project personal preferences are routed to
-      // ~/.gemini/GEMINI.md via the surgical isPathAllowed allowlist instead.
+      // ~/.gemini/IMPERIO.md via the surgical isPathAllowed allowlist instead.
       const params: ConfigParameters = {
         sessionId: 'test-session',
         targetDir: '/tmp/test',
@@ -3765,9 +3765,9 @@ describe('Config JIT Initialization', () => {
       expect(directories).not.toContain(Storage.getGlobalImperioProDir());
     });
 
-    it('should allow isPathAllowed to write the global ~/.gemini/GEMINI.md file', async () => {
+    it('should allow isPathAllowed to write the global ~/.gemini/IMPERIO.md file', async () => {
       // Surgical allowlist: the prompt routes cross-project personal
-      // preferences to ~/.gemini/GEMINI.md, so the agent must be able to edit
+      // preferences to ~/.gemini/IMPERIO.md, so the agent must be able to edit
       // that exact file via edit/write_file.
       const params: ConfigParameters = {
         sessionId: 'test-session',
@@ -3782,13 +3782,13 @@ describe('Config JIT Initialization', () => {
 
       const globalGeminiMdPath = path.join(
         Storage.getGlobalImperioProDir(),
-        'GEMINI.md',
+        'IMPERIO.md',
       );
       expect(config.isPathAllowed(globalGeminiMdPath)).toBe(true);
     });
 
     it('should NOT allow isPathAllowed to write other files under ~/.gemini/ (least privilege)', async () => {
-      // The allowlist is surgical: only ~/.gemini/GEMINI.md is reachable.
+      // The allowlist is surgical: only ~/.gemini/IMPERIO.md is reachable.
       // settings.json, keybindings.json, credentials, etc. remain disallowed.
       const params: ConfigParameters = {
         sessionId: 'test-session',
@@ -3990,7 +3990,7 @@ describe('Config JIT Initialization', () => {
       );
       const activeMemoryPath = path.join(fakeMemoryTempDir, 'MEMORY.md');
       const projectTempPath = path.join(fakeProjectTempDir, 'logs', 'run.log');
-      const workspaceMemoryPath = path.join('/tmp/test', 'GEMINI.md');
+      const workspaceMemoryPath = path.join('/tmp/test', 'IMPERIO.md');
 
       expect(config.validatePathAccess(activeMemoryPath)).toBeNull();
 
