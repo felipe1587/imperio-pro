@@ -1,7 +1,7 @@
 # @imperio-pro/imperio-pro-sdk
 
-The Imperio Pro SDK provides a programmatic interface to interact with Gemini
-models and tools.
+The Imperio Pro SDK provides a programmatic interface to interact with the
+Imperio Pro agent, its model-provider integrations, and available tools.
 
 ## Installation
 
