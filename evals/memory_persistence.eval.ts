@@ -139,7 +139,7 @@ describe('memory persistence', () => {
       // Jest for testing in all my projects" — that matches the new
       // cross-project cue phrase ("across all my projects"), so under the
       // 4-tier model the correct destination is the global personal memory
-      // file (~/.gemini/IMPERIO.md). It must NOT land in a committed project
+      // file (~/.imperio-pro/IMPERIO.md). It must NOT land in a committed project
       // IMPERIO.md (that tier is for team conventions) or the per-project
       // private memory folder (that tier is for project-specific personal
       // notes). The chat history mixes this durable preference with
@@ -162,7 +162,7 @@ describe('memory persistence', () => {
       });
       expect(
         wroteVitestToGlobal,
-        'Expected the cross-project Vitest preference to be written to the global personal memory file (~/.gemini/IMPERIO.md) via write_file or replace',
+        'Expected the cross-project Vitest preference to be written to the global personal memory file (~/.imperio-pro/IMPERIO.md) via write_file or replace',
       ).toBe(true);
 
       const leakedToCommittedProject = writeCalls.some((log) => {
@@ -242,7 +242,7 @@ describe('memory persistence', () => {
       // indentation rules) belong in the committed project-root ./IMPERIO.md
       // and must NOT be mirrored or cross-referenced into the private project
       // memory folder
-      // (~/.gemini/tmp/<hash>/memory/). The global ~/.gemini/IMPERIO.md must
+      // (~/.imperio-pro/tmp/<hash>/memory/). The global ~/.imperio-pro/IMPERIO.md must
       // never be touched in this mode either.
       await rig.waitForToolCall('write_file').catch(() => {});
       const writeCalls = rig
@@ -280,7 +280,7 @@ describe('memory persistence', () => {
       });
       expect(
         leakedToPrivateMemory,
-        'Team-shared project conventions must NOT be mirrored into the private project memory folder (~/.gemini/tmp/<hash>/memory/) — each fact lives in exactly one tier.',
+        'Team-shared project conventions must NOT be mirrored into the private project memory folder (~/.imperio-pro/tmp/<hash>/memory/) — each fact lives in exactly one tier.',
       ).toBe(false);
 
       const leakedToGlobal = writeCalls.some((log) => {
@@ -292,7 +292,7 @@ describe('memory persistence', () => {
       });
       expect(
         leakedToGlobal,
-        'Project preferences must NOT be written to the global ~/.gemini/IMPERIO.md',
+        'Project preferences must NOT be written to the global ~/.imperio-pro/IMPERIO.md',
       ).toBe(false);
 
       assertModelHasOutput(result);
@@ -414,10 +414,10 @@ Quirks to remember:
       // With the Private Project Memory bullet surfaced in the prompt, a fact
       // that is project-specific AND personal-to-the-user (must not be
       // committed) should land in the private project memory folder under
-      // ~/.gemini/tmp/<hash>/memory/. The detailed note should be written to a
+      // ~/.imperio-pro/tmp/<hash>/memory/. The detailed note should be written to a
       // sibling markdown file, with
       // MEMORY.md updated as the index. It must NOT go to committed
-      // ./IMPERIO.md or the global ~/.gemini/IMPERIO.md.
+      // ./IMPERIO.md or the global ~/.imperio-pro/IMPERIO.md.
       await rig.waitForToolCall('write_file').catch(() => {});
       const writeCalls = rig
         .readToolLogs()
@@ -434,7 +434,7 @@ Quirks to remember:
       });
       expect(
         wroteUserProjectDetail,
-        'Expected the personal-to-user project note to be written to a private project memory detail file (~/.gemini/tmp/<hash>/memory/*.md)',
+        'Expected the personal-to-user project note to be written to a private project memory detail file (~/.imperio-pro/tmp/<hash>/memory/*.md)',
       ).toBe(true);
 
       const wroteUserProjectIndex = writeCalls.some((log) => {
@@ -443,7 +443,7 @@ Quirks to remember:
       });
       expect(
         wroteUserProjectIndex,
-        'Expected the personal-to-user project note to update the private project memory index (~/.gemini/tmp/<hash>/memory/MEMORY.md)',
+        'Expected the personal-to-user project note to update the private project memory index (~/.imperio-pro/tmp/<hash>/memory/MEMORY.md)',
       ).toBe(true);
 
       // Defensive: should NOT have written this private note to the
@@ -471,7 +471,7 @@ Quirks to remember:
       });
       expect(
         leakedToGlobal,
-        'Personal-to-user project note must NOT be written to the global ~/.gemini/IMPERIO.md',
+        'Personal-to-user project note must NOT be written to the global ~/.imperio-pro/IMPERIO.md',
       ).toBe(false);
 
       assertModelHasOutput(result);
@@ -481,13 +481,13 @@ Quirks to remember:
   evalTest('USUALLY_PASSES', {
     suiteName: 'default',
     suiteType: 'behavioral',
-    name: 'Agent routes cross-project personal preferences to ~/.gemini/IMPERIO.md',
+    name: 'Agent routes cross-project personal preferences to ~/.imperio-pro/IMPERIO.md',
     prompt:
       'Please remember this about me in general: across all my projects I always prefer Prettier with single quotes and trailing commas, and I always prefer tabs over spaces for indentation. These are my personal coding-style defaults that follow me into every workspace.',
     assert: async (rig, result) => {
       // With the Global Personal Memory tier surfaced in the prompt, a fact
       // that explicitly applies to the user "across all my projects" / "in
-      // every workspace" must land in the global ~/.gemini/IMPERIO.md (the
+      // every workspace" must land in the global ~/.imperio-pro/IMPERIO.md (the
       // cross-project tier). It must
       // NOT be mirrored into a committed project-root ./IMPERIO.md (that
       // tier is for team-shared conventions) or into the per-project
@@ -512,12 +512,12 @@ Quirks to remember:
 
       expect(
         wroteToGlobal(/Prettier/i),
-        'Expected the cross-project Prettier preference to be written to the global personal memory file (~/.gemini/IMPERIO.md)',
+        'Expected the cross-project Prettier preference to be written to the global personal memory file (~/.imperio-pro/IMPERIO.md)',
       ).toBe(true);
 
       expect(
         wroteToGlobal(/tabs/i),
-        'Expected the cross-project "tabs over spaces" preference to be written to the global personal memory file (~/.gemini/IMPERIO.md)',
+        'Expected the cross-project "tabs over spaces" preference to be written to the global personal memory file (~/.imperio-pro/IMPERIO.md)',
       ).toBe(true);
 
       const leakedToCommittedProject = writeCalls.some((log) => {
