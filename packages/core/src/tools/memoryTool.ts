@@ -9,11 +9,9 @@ import { Storage } from '../config/storage.js';
 import { resolveToRealPath } from '../utils/paths.js';
 
 export const DEFAULT_CONTEXT_FILENAME = 'IMPERIO.md';
-/** Read compatibility for project instructions created before the Imperio Pro rename. */
-export const LEGACY_CONTEXT_FILENAME = 'GEMINI.md';
 export const PROJECT_MEMORY_INDEX_FILENAME = 'MEMORY.md';
 
-// Prefer Imperio Pro's own filename while continuing to discover legacy GEMINI.md files.
+// Context discovery uses the canonical Imperio Pro filename by default.
 let currentContextFilename: string | string[] = DEFAULT_CONTEXT_FILENAME;
 
 /**
@@ -54,10 +52,7 @@ export function setContextFilenames(newFilename: string | string[]): void {
  * This replaces all current filenames.
  */
 export function resetContextFilenames(
-  filename: string | string[] = [
-    DEFAULT_CONTEXT_FILENAME,
-    LEGACY_CONTEXT_FILENAME,
-  ],
+  filename: string | string[] = DEFAULT_CONTEXT_FILENAME,
 ): void {
   const filenames = Array.isArray(filename) ? filename : [filename];
   const cleaned = Array.from(
@@ -102,11 +97,3 @@ export function getProjectMemoryIndexFilePath(storage: Storage): string {
   );
 }
 
-/** @deprecated Use setContextFilenames. */
-export const setGeminiMdFilename = setContextFilenames;
-/** @deprecated Use resetContextFilenames. */
-export const resetGeminiMdFilename = resetContextFilenames;
-/** @deprecated Use getCurrentContextFilename. */
-export const getCurrentGeminiMdFilename = getCurrentContextFilename;
-/** @deprecated Use getAllContextFilenames. */
-export const getAllGeminiMdFilenames = getAllContextFilenames;
