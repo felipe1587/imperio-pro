@@ -9,6 +9,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as crypto from 'node:crypto';
+import * as lockfile from 'proper-lockfile';
 import { FileKeychain } from './fileKeychain.js';
 
 describe('AES-GCM Tag Length Verification', () => {
@@ -73,6 +74,37 @@ describe('AES-GCM Tag Length Verification', () => {
     // 5. Verify that decryption works correctly with the 16-byte tag
     const decryptedPassword = await keychain.getPassword(service, account);
     expect(decryptedPassword).toBe(password);
+  });
+
+  it('waits for another process holding the credential directory lock', async () => {
+    const keychain = new FileKeychain();
+    await keychain.setPassword('lock-service', 'initial', 'initial-password');
+
+    const configDir = path.join(tempDir, '.imperio-pro');
+    const releaseExternalLock = await lockfile.lock(configDir, {
+      realpath: false,
+      stale: 10_000,
+      update: 5_000,
+    });
+
+    let writeFinished = false;
+    const pendingWrite = keychain
+      .setPassword('lock-service', 'after-lock', 'after-lock-password')
+      .then(() => {
+        writeFinished = true;
+      });
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(writeFinished).toBe(false);
+    } finally {
+      await releaseExternalLock();
+    }
+
+    await pendingWrite;
+    await expect(
+      keychain.getPassword('lock-service', 'after-lock'),
+    ).resolves.toBe('after-lock-password');
   });
 
   it('preserves concurrent credential updates from separate keychain instances', async () => {
