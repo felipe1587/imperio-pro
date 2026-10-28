@@ -98,8 +98,8 @@ const mockConfigInternal = {
   getUserAgent: () => 'test-agent',
   getUserMemory: () => '',
   setUserMemory: vi.fn(),
-  getGeminiMdFileCount: () => 0,
-  setGeminiMdFileCount: vi.fn(),
+  getContextFileCount: () => 0,
+  setContextFileCount: vi.fn(),
   getToolRegistry: () =>
     ({
       registerTool: vi.fn(),
