@@ -122,7 +122,7 @@ const PATCH_ACTION_CHOICES: PatchAction[] = [
 ];
 
 // Dismiss-first: memory patches modify durable on-disk state outside the
-// project (private MEMORY.md and sibling files, plus ~/.imperio-pro/IMPERIO.md (legacy ~/.gemini/GEMINI.md remains read-compatible)),
+// project (private MEMORY.md and sibling files, plus ~/.imperio-pro/IMPERIO.md (legacy ~/.imperio-pro/GEMINI.md remains read-compatible)),
 // so a stray Enter on a freshly-opened memory-patch preview must NOT apply.
 // The lower-stakes skill-patch list (PATCH_ACTION_CHOICES) keeps Apply as
 // the default.
