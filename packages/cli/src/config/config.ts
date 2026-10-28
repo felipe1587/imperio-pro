@@ -16,10 +16,9 @@ import { hooksCommand } from '../commands/hooks.js';
 import { gemmaCommand } from '../commands/gemma.js';
 import { modelsCommand } from '../commands/models.js';
 import {
-  setContextFilenames as setServerGeminiMdFilename,
+  setContextFilenames as setServerContextFilenames,
   resetContextFilenames,
   DEFAULT_CONTEXT_FILENAME,
-  LEGACY_CONTEXT_FILENAME,
   ApprovalMode,
   DEFAULT_GEMINI_EMBEDDING_MODEL,
   DEFAULT_FILE_FILTERING_OPTIONS,
@@ -637,13 +636,10 @@ export async function loadCliConfig(
     const configuredNames = Array.isArray(settings.context.fileName)
       ? settings.context.fileName
       : [settings.context.fileName];
-    setServerGeminiMdFilename([...configuredNames, LEGACY_CONTEXT_FILENAME]);
+    setServerContextFilenames(configuredNames);
   } else {
     // Reset to default if not provided in settings.
-    resetContextFilenames([
-      DEFAULT_CONTEXT_FILENAME,
-      LEGACY_CONTEXT_FILENAME,
-    ]);
+    resetContextFilenames(DEFAULT_CONTEXT_FILENAME);
   }
 
   const fileService = new FileDiscoveryService(cwd);
