@@ -61,6 +61,7 @@ export class StorageMigration {
   static async migrateLegacyGlobalConfigDirectory(
     oldPath: string,
     newPath: string,
+    entriesToMigrate?: ReadonlySet<string>,
   ): Promise<void> {
     // Global configuration can contain credentials. Keep all migrated state
     // private to the current user instead of inheriting unsafe legacy modes.
@@ -69,6 +70,7 @@ export class StorageMigration {
     const copyDirectory = async (
       sourceDir: string,
       destinationDir: string,
+      allowedEntries?: ReadonlySet<string>,
     ): Promise<void> => {
       let sourceStat: fs.Stats;
       try {
@@ -163,6 +165,9 @@ export class StorageMigration {
       }
 
       for (const entry of entries) {
+        if (allowedEntries && !allowedEntries.has(entry)) {
+          continue;
+        }
         const sourceEntry = path.join(sourceDir, entry);
         const destinationEntry = path.join(destinationDir, entry);
         let entryStat: fs.Stats;
@@ -230,6 +235,6 @@ export class StorageMigration {
       return;
     }
 
-    await copyDirectory(oldPath, newPath);
+    await copyDirectory(oldPath, newPath, entriesToMigrate);
   }
 }
