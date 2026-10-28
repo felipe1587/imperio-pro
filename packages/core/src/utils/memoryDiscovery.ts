@@ -8,7 +8,6 @@ import * as fs from 'node:fs/promises';
 import * as fsSync from 'node:fs';
 import * as path from 'node:path';
 import {
-  getAllContextFilenames,
   PROJECT_MEMORY_INDEX_FILENAME,
 } from '../tools/memoryTool.js';
 import { processImports } from './memoryImportProcessor.js';
@@ -38,7 +37,7 @@ const logger = {
     debugLogger.error('[ERROR] [MemoryDiscovery]', ...args),
 };
 
-export interface GeminiFileContent {
+export interface ContextFileContent {
   filePath: string;
   content: string | null;
 }
@@ -210,15 +209,15 @@ export async function readContextFiles(
   filePaths: string[],
   importFormat: 'flat' | 'tree' = 'tree',
   boundaryMarkers: readonly string[] = ['.git'],
-): Promise<GeminiFileContent[]> {
+): Promise<ContextFileContent[]> {
   // Process files in parallel with concurrency limit to prevent EMFILE errors
   const CONCURRENT_LIMIT = 20; // Higher limit for file reads as they're typically faster
-  const results: GeminiFileContent[] = [];
+  const results: ContextFileContent[] = [];
 
   for (let i = 0; i < filePaths.length; i += CONCURRENT_LIMIT) {
     const batch = filePaths.slice(i, i + CONCURRENT_LIMIT);
     const batchPromises = batch.map(
-      async (filePath): Promise<GeminiFileContent> => {
+      async (filePath): Promise<ContextFileContent> => {
         try {
           const content = await fs.readFile(filePath, 'utf-8');
 
@@ -293,7 +292,7 @@ export async function readContextFiles(
 }
 
 export function concatenateInstructions(
-  instructionContents: GeminiFileContent[],
+  instructionContents: ContextFileContent[],
 ): string {
   return instructionContents
     .filter((item) => typeof item.content === 'string')
@@ -397,7 +396,7 @@ export async function getEnvironmentMemoryPaths(
         ? `git root: ${ceiling})`
         : `trusted root: ${ceiling} — no git root found)`,
     );
-    return findUpwardGeminiFiles(resolvedRoot, ceiling);
+    return findUpwardContextFiles(resolvedRoot, ceiling);
   });
 
   const pathArrays = await Promise.all(traversalPromises);
@@ -415,13 +414,13 @@ export function categorizeAndConcatenate(
     project: string[];
     userProjectMemory?: string[];
   },
-  contentsMap: Map<string, GeminiFileContent>,
+  contentsMap: Map<string, ContextFileContent>,
 ): HierarchicalMemory {
   const getConcatenated = (pList: string[]) =>
     concatenateInstructions(
       pList
         .map((p) => contentsMap.get(p))
-        .filter((c): c is GeminiFileContent => !!c),
+        .filter((c): c is ContextFileContent => !!c),
     );
 
   return {
@@ -438,7 +437,7 @@ export function categorizeAndConcatenate(
  * Files are ordered by directory level (root to leaf), with all filename
  * variants grouped together per directory.
  */
-async function findUpwardGeminiFiles(
+async function findUpwardContextFiles(
   startDir: string,
   stopDir: string,
 ): Promise<string[]> {
@@ -547,7 +546,7 @@ export async function loadJitSubdirectoryMemory(
   }
 
   // Traverse from the resolved directory up to the ceiling
-  const potentialPaths = await findUpwardGeminiFiles(startDir, resolvedCeiling);
+  const potentialPaths = await findUpwardContextFiles(startDir, resolvedCeiling);
 
   if (potentialPaths.length === 0) {
     return { files: [], fileIdentities: [] };
