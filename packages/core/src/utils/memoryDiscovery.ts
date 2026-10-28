@@ -8,7 +8,7 @@ import * as fs from 'node:fs/promises';
 import * as fsSync from 'node:fs';
 import * as path from 'node:path';
 import {
-  getAllGeminiMdFilenames,
+  getAllContextFilenames,
   PROJECT_MEMORY_INDEX_FILENAME,
 } from '../tools/memoryTool.js';
 import { processImports } from './memoryImportProcessor.js';
@@ -260,7 +260,7 @@ export async function readGeminiMdFiles(
               const message =
                 error instanceof Error ? error.message : String(error);
               logger.warn(
-                `Warning: Could not read ${getAllGeminiMdFilenames()} file at ${filePath}. Error: ${message}`,
+                `Warning: Could not read ${getAllContextFilenames()} file at ${filePath}. Error: ${message}`,
               );
             }
             debugLogger.debug(
@@ -316,7 +316,7 @@ export interface MemoryLoadResult {
 
 export async function getGlobalMemoryPaths(): Promise<string[]> {
   const userHome = homedir();
-  const geminiMdFilenames = getAllGeminiMdFilenames();
+  const geminiMdFilenames = getAllContextFilenames();
 
   const accessChecks = geminiMdFilenames.map(async (filename) => {
     const globalPath = toAbsolutePath(
@@ -358,7 +358,7 @@ export async function getUserProjectMemoryPaths(
     // been migrated to MEMORY.md yet.
   }
 
-  const geminiMdFilenames = getAllGeminiMdFilenames();
+  const geminiMdFilenames = getAllContextFilenames();
   const accessChecks = geminiMdFilenames.map(async (filename) => {
     const legacyMemoryPath = toAbsolutePath(
       path.join(projectMemoryDir, filename),
@@ -467,7 +467,7 @@ async function findUpwardGeminiFiles(
   const upwardPaths: string[] = [];
   let currentDir = toAbsolutePath(startDir);
   const resolvedStopDirKey = normalizePath(stopDir);
-  const geminiMdFilenames = getAllGeminiMdFilenames();
+  const geminiMdFilenames = getAllContextFilenames();
   const globalImperioProDirKey = normalizePath(path.join(homedir(), IMPERIO_PRO_DIR));
 
   debugLogger.debug(
