@@ -58,4 +58,3 @@ A migração de identidade de produto já foi iniciada, mas o motor continua for
 ## Critério de conclusão
 
 A migração só poderá ser considerada concluída após revisão estática que confirme: nenhum SDK ou caminho de autenticação Google/Gemini ativo; nenhum contrato interno dependente de tipos do fornecedor antigo; configuração e documentação coerentes; fluxos de ferramentas, streaming e conteúdo multimodal preservados; e pendências de validação claramente registradas.
-
