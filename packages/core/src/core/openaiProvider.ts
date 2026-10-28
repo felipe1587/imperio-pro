@@ -40,6 +40,11 @@ type OpenAIResponse = {
   error?: { message?: string; type?: string; code?: string };
 };
 
+type OpenAIEmbeddingResponse = {
+  data?: Array<{ embedding?: number[]; index?: number }>;
+  error?: { message?: string };
+};
+
 type OpenAIStreamChunk = {
   id?: string;
   model?: string;
@@ -214,7 +219,7 @@ export class OpenAIProvider implements ModelProvider {
       imageInput: true,
       fileInput: false,
       tokenCounting: false,
-      embeddings: false,
+      embeddings: true,
     };
   }
 
@@ -257,6 +262,33 @@ export class OpenAIProvider implements ModelProvider {
       finishReason: mapFinishReason(choice.finish_reason),
       usage: mapUsage(payload.usage),
     };
+  }
+
+  async embed(
+    input: string[],
+    model = 'text-embedding-3-small',
+    signal?: AbortSignal,
+  ): Promise<number[][]> {
+    const response = await this.fetchImpl(`${this.baseUrl}/embeddings`, {
+      method: 'POST',
+      headers: this.headers(),
+      body: JSON.stringify({ model, input }),
+      signal,
+    });
+    const payload = (await response.json()) as OpenAIEmbeddingResponse;
+    if (!response.ok) {
+      throw new Error(
+        `OpenAI embeddings request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
+      );
+    }
+    const data = payload.data ?? [];
+    if (data.length !== input.length || data.some((item) => !Array.isArray(item.embedding))) {
+      throw new Error('OpenAI embeddings response did not contain one vector per input.');
+    }
+    return data
+      .slice()
+      .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+      .map((item) => item.embedding!);
   }
 
   async *stream(
