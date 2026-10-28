@@ -28,7 +28,7 @@ import {
 async function getMemoryNodeArgs(): Promise<string[]> {
   let autoConfigureMemory = true;
   try {
-    const { readFileSync } = await import('node:fs');
+    const { existsSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     // Use the canonical Imperio Pro home override when configured.
     const baseDir = join(homedir(), IMPERIO_PRO_DIR);
