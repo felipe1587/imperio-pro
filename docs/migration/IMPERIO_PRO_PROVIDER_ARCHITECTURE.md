@@ -8,7 +8,9 @@
 
 O Império Pro terá identidade de produto independente de qualquer fornecedor. O núcleo não deverá importar SDKs de provedores nem expor tipos de API de terceiros como seus contratos internos.
 
-A primeira integração de referência será a **OpenAI API**, isolada atrás de um adaptador. A arquitetura não deve assumir que OpenAI é o único provedor possível: adaptadores futuros poderão implementar o mesmo contrato interno. Não será mantido Google/Gemini como provedor alternativo durante a migração solicitada.
+**Prioridade de runtime:** o endpoint de inferência controlado pelo Império, configurado por `IMPERIO_PRO_ENGINE_URL`. O adaptador atual usa o protocolo HTTP compatível com OpenAI Chat Completions como formato de transporte; isso não significa chamar a infraestrutura da OpenAI. A URL aponta para o serviço de inferência escolhido pelo operador. A configuração do modelo é explícita via `IMPERIO_PRO_ENGINE_MODEL`; não se deve enviar silenciosamente um nome `gemini-*` ao motor próprio.
+
+A compatibilidade OpenAI permanece como caminho de migração explícito, não como seleção prioritária. Google/Gemini não deve ser selecionado implicitamente por variáveis antigas.
 
 ## Por que esta abordagem
 
@@ -36,9 +38,9 @@ O adaptador converte esses contratos para o protocolo externo e normaliza respos
 
 1. Inventariar todos os usos de SDK, tipos, autenticação, modelos, chamadas de ferramenta, streaming, contagem de tokens, embeddings, telemetria e integrações de IDE.
 2. Introduzir contratos internos sem alterar ainda o comportamento observado do agente.
-3. Implementar o adaptador OpenAI e conversões explícitas para mensagens, ferramentas, conteúdo multimodal e streaming.
+3. Implementar o adaptador de protocolo HTTP compatível com Chat Completions para o endpoint do motor do Império, com conversões explícitas para mensagens, ferramentas, conteúdo multimodal e streaming.
 4. Migrar o núcleo e os consumidores para os contratos internos, por grupos pequenos de arquivos.
-5. Migrar autenticação, seleção de modelo, configuração, documentação, exemplos e instalação para variáveis `IMPERIO_PRO_*` e credenciais do provedor escolhido.
+5. Migrar autenticação, seleção de modelo, configuração, documentação, exemplos e instalação para variáveis `IMPERIO_PRO_*` e configuração do motor próprio.
 6. Remover SDKs, autenticação, modelos, telemetria e código de integração Google/Gemini que não tenham mais consumidores.
 7. Fazer varredura estática de referências restantes e revisão de diff antes de qualquer validação de execução.
 
@@ -53,8 +55,20 @@ O adaptador converte esses contratos para o protocolo externo e normaliza respos
 
 ## Estado atual conhecido
 
-A migração de identidade de produto já foi iniciada, mas o motor continua fortemente acoplado a `@google/genai`: `contentGenerator.ts`, `geminiChat.ts`, `client.ts` e `models.ts` ainda expõem tipos, nomes e comportamentos específicos do provedor. Portanto, esta decisão é um marco de arquitetura, não uma declaração de migração concluída.
+O caminho de seleção para `IMPERIO_PRO_ENGINE_URL` foi adicionado ao gerador de conteúdo e tem prioridade sobre provedores de compatibilidade. Ele exige `IMPERIO_PRO_ENGINE_MODEL` (ou um modelo não-Gemini já configurado) e aceita `IMPERIO_PRO_ENGINE_API_KEY` opcional. O transporte pressupõe que o endpoint do motor implemente `/chat/completions` e, para embeddings, `/embeddings`; essa compatibilidade precisa existir no serviço de destino. O restante do runtime ainda contém consumidores e dependências Google/Gemini, portanto a migração global não está concluída.
 
 ## Critério de conclusão
 
 A migração só poderá ser considerada concluída após revisão estática que confirme: nenhum SDK ou caminho de autenticação Google/Gemini ativo; nenhum contrato interno dependente de tipos do fornecedor antigo; configuração e documentação coerentes; fluxos de ferramentas, streaming e conteúdo multimodal preservados; e pendências de validação claramente registradas.
+
+
+## Configuração do motor próprio
+
+```bash
+IMPERIO_PRO_ENGINE_URL=http://127.0.0.1:8090/v1
+IMPERIO_PRO_ENGINE_MODEL=<id-do-modelo-disponibilizado-pelo-motor>
+# Opcional, somente se o serviço exigir autenticação:
+IMPERIO_PRO_ENGINE_API_KEY=<credencial-do-servico>
+```
+
+A URL e o identificador do modelo dependem do serviço de inferência realmente implantado. Não há endpoint padrão inventado pelo cliente; o operador deve apontar para o motor existente. O cliente envia requisições compatíveis com Chat Completions, suporta streaming e chamadas de ferramentas conforme as capacidades do endpoint, e não envia cabeçalho `Authorization` quando a chave opcional está ausente. O suporte a embeddings só funciona se o endpoint implementar a rota compatível correspondente.
