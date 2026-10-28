@@ -47,7 +47,7 @@ describe('helpCommand', () => {
   it('should have the correct command properties', () => {
     expect(helpCommand.name).toBe('help');
     expect(helpCommand.kind).toBe(CommandKind.BUILT_IN);
-    expect(helpCommand.description).toBe('For help on imperio-pro');
+    expect(helpCommand.description).toBe('Get help with Imperio Pro');
   });
 
   describe('Antigravity installer commands help', () => {
