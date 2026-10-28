@@ -394,8 +394,8 @@
         },
         "hideContextSummary": {
           "title": "Hide Context Summary",
-          "description": "Hide the context summary (IMPERIO.md and legacy GEMINI.md, MCP servers) above the input.",
-          "markdownDescription": "Hide the context summary (IMPERIO.md and legacy GEMINI.md, MCP servers) above the input.\n\n- Category: `UI`\n- Requires restart: `no`\n- Default: `false`",
+          "description": "Hide the context summary (IMPERIO.md and IMPERIO.md, MCP servers) above the input.",
+          "markdownDescription": "Hide the context summary (IMPERIO.md and IMPERIO.md, MCP servers) above the input.\n\n- Category: `UI`\n- Requires restart: `no`\n- Default: `false`",
           "default": false,
           "type": "boolean"
         },
@@ -2907,8 +2907,8 @@
         },
         "memoryBoundaryMarkers": {
           "title": "Memory Boundary Markers",
-          "description": "File or directory names that mark the boundary for IMPERIO.md and legacy GEMINI.md discovery. The upward traversal stops at the first directory containing any of these markers. An empty array disables parent traversal.",
-          "markdownDescription": "File or directory names that mark the boundary for IMPERIO.md and legacy GEMINI.md discovery. The upward traversal stops at the first directory containing any of these markers. An empty array disables parent traversal.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `[\n  \".git\"\n]`",
+          "description": "File or directory names that mark the boundary for IMPERIO.md and IMPERIO.md discovery. The upward traversal stops at the first directory containing any of these markers. An empty array disables parent traversal.",
+          "markdownDescription": "File or directory names that mark the boundary for IMPERIO.md and IMPERIO.md discovery. The upward traversal stops at the first directory containing any of these markers. An empty array disables parent traversal.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `[\n  \".git\"\n]`",
           "default": [".git"],
           "type": "array",
           "items": {
@@ -2927,8 +2927,8 @@
         },
         "loadMemoryFromIncludeDirectories": {
           "title": "Load Memory From Include Directories",
-          "description": "Controls how /memory reload loads IMPERIO.md and legacy GEMINI.md files. When true, include directories are scanned; when false, only the current directory is used.",
-          "markdownDescription": "Controls how /memory reload loads IMPERIO.md and legacy GEMINI.md files. When true, include directories are scanned; when false, only the current directory is used.\n\n- Category: `Context`\n- Requires restart: `no`\n- Default: `false`",
+          "description": "Controls how /memory reload loads IMPERIO.md and IMPERIO.md files. When true, include directories are scanned; when false, only the current directory is used.",
+          "markdownDescription": "Controls how /memory reload loads IMPERIO.md and IMPERIO.md files. When true, include directories are scanned; when false, only the current directory is used.\n\n- Category: `Context`\n- Requires restart: `no`\n- Default: `false`",
           "default": false,
           "type": "boolean"
         },
@@ -2946,10 +2946,10 @@
               "default": true,
               "type": "boolean"
             },
-            "respectGeminiIgnore": {
-              "title": "Respect .geminiignore",
-              "description": "Respect .geminiignore files when searching.",
-              "markdownDescription": "Respect .geminiignore files when searching.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `true`",
+            "respectImperioProIgnore": {
+              "title": "Respect .imperio-proignore",
+              "description": "Respect .imperio-proignore files when searching.",
+              "markdownDescription": "Respect .imperio-proignore files when searching.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `true`",
               "default": true,
               "type": "boolean"
             },
@@ -2976,8 +2976,8 @@
             },
             "customIgnoreFilePaths": {
               "title": "Custom Ignore File Paths",
-              "description": "Additional ignore file paths to respect. These files take precedence over .geminiignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.",
-              "markdownDescription": "Additional ignore file paths to respect. These files take precedence over .geminiignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `[]`",
+              "description": "Additional ignore file paths to respect. These files take precedence over .imperio-proignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.",
+              "markdownDescription": "Additional ignore file paths to respect. These files take precedence over .imperio-proignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `[]`",
               "default": [],
               "type": "array",
               "items": {
