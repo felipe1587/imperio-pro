@@ -249,7 +249,10 @@ export async function createContentGenerator(
         ...(config.customHeaders ? { headers: config.customHeaders } : {}),
       });
       return new LoggingContentGenerator(
-        new OpenAIContentGenerator(provider),
+        new OpenAIContentGenerator(
+          provider,
+          getImperioProEnv('IMPERIO_PRO_ENGINE_MODEL') || gcConfig.getModel(),
+        ),
         gcConfig,
       );
     }
