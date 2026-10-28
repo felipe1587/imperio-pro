@@ -327,11 +327,11 @@ describe('memoryCommand', () => {
 
   describe('/memory list', () => {
     let listCommand: SlashCommand;
-    let mockGetGeminiMdfilePaths: Mock;
+    let mockGetContextFilePaths: Mock;
 
     beforeEach(() => {
       listCommand = getSubCommand('list');
-      mockGetGeminiMdfilePaths = vi.fn();
+      mockGetContextFilePaths = vi.fn();
       vi.mocked(listMemoryFiles).mockImplementation((config) => {
         const filePaths = config.getContextFilePaths() || [];
         const fileCount = filePaths.length;
@@ -351,7 +351,7 @@ describe('memoryCommand', () => {
         services: {
           agentContext: {
             config: {
-              getContextFilePaths: mockGetGeminiMdfilePaths,
+              getContextFilePaths: mockGetContextFilePaths,
             },
           },
         },
@@ -361,7 +361,7 @@ describe('memoryCommand', () => {
     it('should display a message if no context files are found', async () => {
       if (!listCommand.action) throw new Error('Command has no action');
 
-      mockGetGeminiMdfilePaths.mockReturnValue([]);
+      mockGetContextFilePaths.mockReturnValue([]);
 
       await listCommand.action(mockContext, '');
 
@@ -378,7 +378,7 @@ describe('memoryCommand', () => {
       if (!listCommand.action) throw new Error('Command has no action');
 
       const filePaths = ['/path/one/IMPERIO.md', '/path/two/IMPERIO.md'];
-      mockGetGeminiMdfilePaths.mockReturnValue(filePaths);
+      mockGetContextFilePaths.mockReturnValue(filePaths);
 
       await listCommand.action(mockContext, '');
 
