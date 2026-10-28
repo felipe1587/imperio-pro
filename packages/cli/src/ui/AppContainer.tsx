@@ -1307,7 +1307,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       await config.getMemoryContextManager()?.refresh();
       config.updateSystemInstructionIfInitialized();
       const flattenedMemory = flattenMemory(config.getUserMemory());
-      const fileCount = config.getGeminiMdFileCount();
+      const fileCount = config.getContextFileCount();
 
       historyManager.addItem(
         {
@@ -2673,12 +2673,12 @@ Logging in with Google... Restarting Imperio Pro to continue.
     [pendingHistoryItems],
   );
 
-  const [geminiMdFileCount, setGeminiMdFileCount] = useState<number>(
-    config.getGeminiMdFileCount(),
+  const [contextFileCount, setContextFileCount] = useState<number>(
+    config.getContextFileCount(),
   );
   useEffect(() => {
     const handleMemoryChanged = (result: MemoryChangedPayload) => {
-      setGeminiMdFileCount(result.fileCount);
+      setContextFileCount(result.fileCount);
     };
     coreEvents.on(CoreEvent.MemoryChanged, handleMemoryChanged);
     return () => {
@@ -2791,7 +2791,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       confirmUpdateExtensionRequests,
       loopDetectionConfirmationRequest,
       permissionConfirmationRequest,
-      geminiMdFileCount,
+      contextFileCount,
       streamingState,
       initError,
       pendingGeminiHistoryItems,
@@ -2905,7 +2905,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       confirmUpdateExtensionRequests,
       loopDetectionConfirmationRequest,
       permissionConfirmationRequest,
-      geminiMdFileCount,
+      contextFileCount,
       streamingState,
       initError,
       pendingGeminiHistoryItems,
