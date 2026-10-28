@@ -64,7 +64,6 @@ export interface ContentGenerator {
 }
 
 export enum AuthType {
-  IMPERIO_ENGINE = 'imperio-engine',
   OPENAI = 'openai-api-key',
   LOGIN_WITH_GOOGLE = 'oauth-personal',
   USE_GEMINI = 'gemini-api-key',
@@ -78,13 +77,17 @@ export enum AuthType {
  * Detects the best authentication type based on environment variables.
  *
  * Checks in order:
- * The Imperio-owned inference endpoint takes precedence over compatibility providers.
+ * Checks in order:
+ * 1. GOOGLE_GENAI_USE_GCA=true -> LOGIN_WITH_GOOGLE
+ * 2. GOOGLE_GENAI_USE_VERTEXAI=true -> USE_VERTEX_AI
+ * 3. OPENAI_API_KEY -> OPENAI
+ * 4. GEMINI_API_KEY -> USE_GEMINI
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
-  // Never select a third-party provider from ambient credentials. The
-  // Imperio-owned engine is the only automatic runtime selection.
-  if (process.env['IMPERIO_PRO_ENGINE_URL']) return AuthType.IMPERIO_ENGINE;
-  return undefined;
+  // OpenAI is the only built-in provider. Legacy Google/Gemini environment
+  // variables are intentionally ignored so they cannot silently select a
+  // provider that the product no longer offers.
+  return process.env['OPENAI_API_KEY'] ? AuthType.OPENAI : undefined;
 }
 
 export type ContentGeneratorConfig = {
@@ -159,18 +162,6 @@ export async function createContentGeneratorConfig(
     return contentGeneratorConfig;
   }
 
-  if (authType === AuthType.IMPERIO_ENGINE) {
-    const engineUrl = baseUrl || getEnv('IMPERIO_PRO_ENGINE_URL');
-    if (!engineUrl) {
-      throw new Error('IMPERIO_PRO_ENGINE_URL is required when the Imperio engine is selected.');
-    }
-    validateBaseUrl(engineUrl);
-    contentGeneratorConfig.baseUrl = engineUrl.replace(/\/+$/, '');
-    contentGeneratorConfig.apiKey = apiKey || getEnv('IMPERIO_PRO_ENGINE_API_KEY') || undefined;
-    contentGeneratorConfig.vertexai = false;
-    return contentGeneratorConfig;
-  }
-
   const openAIApiKey = apiKey || getEnv('OPENAI_API_KEY') || undefined;
   if (authType === AuthType.OPENAI) {
     if (!openAIApiKey) {
@@ -235,33 +226,6 @@ export async function createContentGenerator(
         gcConfig.fakeResponses,
       );
       return new LoggingContentGenerator(fakeGenerator, gcConfig);
-    }
-    if (!config.authType) {
-      throw new Error(
-        'No inference engine selected. Configure IMPERIO_PRO_ENGINE_URL and IMPERIO_PRO_ENGINE_MODEL; third-party providers are not selected automatically.',
-      );
-    }
-    if (config.authType === AuthType.IMPERIO_ENGINE) {
-      const baseUrl = config.baseUrl || getImperioProEnv('IMPERIO_PRO_ENGINE_URL');
-      if (!baseUrl) {
-        throw new Error('IMPERIO_PRO_ENGINE_URL is required to connect the Imperio-owned inference engine.');
-      }
-      const engineModel = getImperioProEnv('IMPERIO_PRO_ENGINE_MODEL') || gcConfig.env?.['IMPERIO_PRO_ENGINE_MODEL'] || gcConfig.getModel();
-      if (!engineModel || engineModel === 'auto' || engineModel.startsWith('gemini-')) {
-        throw new Error(
-          'Set IMPERIO_PRO_ENGINE_MODEL to a model identifier supported by the Imperio inference engine.',
-        );
-      }
-      const provider = new OpenAIProvider({
-        apiKey: config.apiKey || getImperioProEnv('IMPERIO_PRO_ENGINE_API_KEY') || undefined,
-        baseUrl,
-        providerId: 'imperio-engine',
-        ...(config.customHeaders ? { headers: config.customHeaders } : {}),
-      });
-      return new LoggingContentGenerator(
-        new OpenAIContentGenerator(provider, engineModel),
-        gcConfig,
-      );
     }
     if (config.authType === AuthType.OPENAI) {
       const apiKey = config.apiKey || getImperioProEnv('OPENAI_API_KEY');
