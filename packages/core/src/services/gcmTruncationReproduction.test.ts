@@ -38,7 +38,7 @@ describe('AES-GCM Tag Length Verification', () => {
     // 2. Read the raw encrypted file from disk
     const credentialsFilePath = path.join(
       tempDir,
-      '.gemini',
+      '.imperio-pro',
       'imperio-pro-credentials.json',
     );
     const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
@@ -76,11 +76,13 @@ describe('AES-GCM Tag Length Verification', () => {
     const service = 'test-service';
     const account = 'legacy-account';
     const password = 'legacy-password';
-    const configDir = path.join(tempDir, '.gemini');
+    const configDir = path.join(tempDir, '.imperio-pro');
     const canonicalPath = path.join(configDir, 'imperio-pro-credentials.json');
-    const legacyPath = path.join(configDir, 'gemini-credentials.json');
+    const legacyDir = path.join(tempDir, '.gemini');
+    const legacyPath = path.join(legacyDir, 'gemini-credentials.json');
 
     await keychain.setPassword(service, account, password);
+    await fs.mkdir(legacyDir, { recursive: true });
     await fs.rename(canonicalPath, legacyPath);
 
     await expect(keychain.getPassword(service, account)).resolves.toBe(password);
@@ -108,7 +110,7 @@ describe('AES-GCM Tag Length Verification', () => {
     // 3. Manually simulate a legacy 16-byte IV credentials file
     const credentialsFilePath = path.join(
       tempDir,
-      '.gemini',
+      '.imperio-pro',
       'imperio-pro-credentials.json',
     );
     const legacyIv = crypto.randomBytes(16);
@@ -156,7 +158,7 @@ describe('AES-GCM Tag Length Verification', () => {
     // 2. Read the raw encrypted file from disk
     const credentialsFilePath = path.join(
       tempDir,
-      '.gemini',
+      '.imperio-pro',
       'imperio-pro-credentials.json',
     );
     const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
@@ -194,7 +196,7 @@ describe('AES-GCM Tag Length Verification', () => {
     // 2. Read the raw encrypted file from disk
     const credentialsFilePath = path.join(
       tempDir,
-      '.gemini',
+      '.imperio-pro',
       'imperio-pro-credentials.json',
     );
     const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
