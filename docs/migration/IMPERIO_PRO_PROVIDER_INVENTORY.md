@@ -35,14 +35,17 @@ A interface chamada `ContentGenerator` ainda não é independente do provedor: s
 ## Sequência de mudanças recomendada
 
 1. [x] Adicionar tipos canônicos próprios em módulo isolado e definir capacidades explícitas (`providerTypes.ts`).
-2. [x] Implementar adaptador OpenAI separado, com geração, streaming, imagens, tool calls e uso de tokens (`openaiProvider.ts`); expor contrato e adaptador pela API do pacote.
-3. [ ] Adicionar conversores bidirecionais entre o histórico Gemini existente e o formato canônico, mantendo sessões persistidas compatíveis.
-4. [ ] Migrar um consumidor por vez para os tipos canônicos; manter a integração atual intacta enquanto a transição está incompleta.
-5. [ ] Alterar a fábrica e a configuração para selecionar OpenAI e remover caminhos de autenticação Google/Gemini.
-6. [ ] Migrar configuração, CLI, documentação, exemplos e telemetria.
-7. [ ] Remover Google/Gemini e dependências sem consumidores, atualizando manifestos e lockfile de maneira coerente.
-8. [ ] Revisar diff e varredura estática; só depois da autorização para validação, executar testes/build/lint.
+2. [x] Implementar adaptador OpenAI para Chat Completions, streaming SSE, imagens, tool calls e embeddings; contagem de tokens de chat usa estimativa.
+3. [x] Criar uma ponte `OpenAIContentGenerator` para integrar o adaptador ao contrato de compatibilidade usado pelo runtime atual.
+4. [x] Ligar `AuthType.OPENAI`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` e a fábrica `createContentGenerator` ao adaptador.
+5. [x] Trocar a opção de autenticação embutida da CLI e ACP para OpenAI; migrar a seleção salva antiga para OpenAI no início da CLI.
+6. [x] Documentar configuração e capacidades/limitações atuais do adaptador.
+7. [ ] Migrar `GeminiChat`, `GeminiClient`, histórico persistido, roteamento, recuperação de erro e telemetria para contratos neutros.
+8. [ ] Remover SDK, autenticação, modelos e integrações Google/Gemini sem consumidores, atualizar manifestos e lockfile.
+9. [ ] Revisar diff e varredura estática; só depois da autorização para validação, executar testes/build/lint.
 
 ## Limite desta etapa
 
-Há agora um contrato canônico exportado e um adaptador OpenAI implementado para Chat Completions, incluindo SSE streaming e chamadas de ferramentas. O adaptador ainda não está ligado à fábrica `ContentGenerator` nem à orquestração `GeminiChat`; contagem de tokens, embeddings e arquivos continuam explicitamente sem suporte no adaptador. A migração permanece incompleta e não validada em execução.
+O caminho de autenticação e geração OpenAI já está ligado à fábrica `ContentGenerator`, com ponte de compatibilidade para as estruturas de resposta que o runtime atual espera. A CLI e ACP expõem OpenAI como única opção embutida e a CLI migra seleções antigas para OpenAI. Embeddings usam `text-embedding-3-small` por padrão; contagem de tokens de chat é estimada; upload de arquivos ainda não foi implementado.
+
+A migração **continua incompleta**: `GeminiChat`, `GeminiClient`, tipos de protocolo, catálogo de modelos, histórico de sessões e integrações auxiliares ainda têm dependências Gemini/Google. Não foram executados testes, build ou lint, conforme a restrição desta etapa; portanto, não há validação de execução.
