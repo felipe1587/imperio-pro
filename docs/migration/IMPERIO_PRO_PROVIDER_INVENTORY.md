@@ -34,15 +34,15 @@ A interface chamada `ContentGenerator` ainda não é independente do provedor: s
 
 ## Sequência de mudanças recomendada
 
-1. Adicionar tipos canônicos próprios em módulo isolado e definir capacidades opcionais.
-2. Adicionar conversores bidirecionais entre o histórico existente e o formato canônico, mantendo o formato persistido compatível.
-3. Migrar um consumidor por vez para os tipos canônicos; manter a integração atual intacta enquanto a transição está incompleta.
-4. Implementar adaptador OpenAI com streaming e tool calls.
-5. Alterar a fábrica para selecionar somente o provedor novo quando a migração funcional estiver pronta.
-6. Migrar configuração, CLI, documentação, exemplos e telemetria.
-7. Remover Google/Gemini e dependências sem consumidores, atualizando manifestos e lockfile de maneira coerente.
-8. Revisar diff e varredura estática; só depois da autorização para validação, executar testes/build/lint.
+1. [x] Adicionar tipos canônicos próprios em módulo isolado e definir capacidades explícitas (`providerTypes.ts`).
+2. [x] Implementar adaptador OpenAI separado, com geração, streaming, imagens, tool calls e uso de tokens (`openaiProvider.ts`); expor contrato e adaptador pela API do pacote.
+3. [ ] Adicionar conversores bidirecionais entre o histórico Gemini existente e o formato canônico, mantendo sessões persistidas compatíveis.
+4. [ ] Migrar um consumidor por vez para os tipos canônicos; manter a integração atual intacta enquanto a transição está incompleta.
+5. [ ] Alterar a fábrica e a configuração para selecionar OpenAI e remover caminhos de autenticação Google/Gemini.
+6. [ ] Migrar configuração, CLI, documentação, exemplos e telemetria.
+7. [ ] Remover Google/Gemini e dependências sem consumidores, atualizando manifestos e lockfile de maneira coerente.
+8. [ ] Revisar diff e varredura estática; só depois da autorização para validação, executar testes/build/lint.
 
 ## Limite desta etapa
 
-Este documento registra o resultado da inspeção dos arquivos e não representa uma implementação de provedor. Ainda não há evidência de que a integração OpenAI cubra os fluxos do agente. A migração permanece incompleta e não validada em execução.
+Há agora um contrato canônico exportado e um adaptador OpenAI implementado para Chat Completions, incluindo SSE streaming e chamadas de ferramentas. O adaptador ainda não está ligado à fábrica `ContentGenerator` nem à orquestração `GeminiChat`; contagem de tokens, embeddings e arquivos continuam explicitamente sem suporte no adaptador. A migração permanece incompleta e não validada em execução.
