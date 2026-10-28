@@ -1,8 +1,9 @@
 # Imperio Pro core
 
-Imperio Pro's core package (`packages/core`) handles communication with the
-Gemini API, manages tools, and processes requests sent from `packages/cli`. For
-a general overview of Imperio Pro, see the
+Imperio Pro's core package (`packages/core`) manages model requests, tools, and
+execution for the command-line application in `packages/cli`. The Gemini API is
+the current model-provider integration documented here; Gemini is a provider,
+not the product identity. For a general overview of Imperio Pro, see the
 [main documentation page](../index.md).
 
 ## Navigating this section
@@ -24,8 +25,9 @@ a general overview of Imperio Pro, see the
 While the `packages/cli` portion of Imperio Pro provides the user interface,
 `packages/core` is responsible for:
 
-- **Gemini API interaction:** Securely communicating with the Google Gemini API,
-  sending user prompts, and receiving model responses.
+- **Model-provider interaction:** Securely communicating with the configured
+  provider (currently documented here through the Google Gemini API), sending
+  user prompts, and receiving model responses.
 - **Prompt engineering:** Constructing effective prompts for the Gemini model,
   potentially incorporating conversation history, tool definitions, and
   instructional context from `IMPERIO.md` files.
