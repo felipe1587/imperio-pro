@@ -2874,9 +2874,10 @@ imperio
 
 For an OpenAI-compatible endpoint, set `OPENAI_BASE_URL` in your environment
 and configure it through the provider settings or ACP gateway metadata. Never
-commit API keys to source control. The chat adapter supports text, image inputs,
-function/tool calls, and streaming; file uploads, embeddings, and provider-native
-token counting are not implemented in this adapter.
+commit API keys to source control. The chat adapter supports text, image inputs, function/tool calls, streaming,
+and embeddings (using `OPENAI_EMBEDDING_MODEL`, defaulting to
+`text-embedding-3-small`). File uploads are not yet implemented; token counts
+for chat requests are estimates rather than provider-native counts.
 
 ### Environment variable redaction
 
