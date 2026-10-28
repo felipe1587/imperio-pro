@@ -144,18 +144,10 @@ export class FileKeychain implements Keychain {
     const encrypted = this.encrypt(json);
     await fs.writeFile(this.tokenFilePath, encrypted, { mode: 0o600 });
 
-    // Remove legacy copies only after the canonical file was safely written.
-    for (const legacyPath of this.legacyTokenFilePaths) {
-      try {
-        await fs.unlink(legacyPath);
-      } catch (error: unknown) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const err = error as NodeJS.ErrnoException;
-        if (err.code !== 'ENOENT') {
-          throw error;
-        }
-      }
-    }
+    // Keep legacy files as recovery copies. Multiple old locations may contain
+    // divergent data, so deleting them automatically could destroy credentials
+    // that were not selected by loadData().
+
   }
 
   async getPassword(service: string, account: string): Promise<string | null> {
