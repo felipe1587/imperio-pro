@@ -51,8 +51,7 @@ four locations for these files:
 - **System settings file:**
   - **Location:** `/etc/imperio-pro/settings.json` (Linux),
     `C:\ProgramData\imperio-pro\settings.json` (Windows) or
-    `/Library/Application Support/ImperioPro/settings.json` (macOS). Existing
-    macOS installations can continue using the legacy `GeminiCli` directory.
+    `/Library/Application Support/ImperioPro/settings.json` (macOS).
     Override the path with `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`.
   - **Scope:** Applies to all Imperio Pro sessions on the system, for all users.
     System settings act as overrides, taking precedence over all other settings
