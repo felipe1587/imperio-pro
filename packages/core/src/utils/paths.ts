@@ -11,6 +11,10 @@ import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const IMPERIO_PRO_DIR = '.imperio-pro';
+/** @deprecated Use IMPERIO_PRO_DIR for new paths. */
+export const GEMINI_DIR = IMPERIO_PRO_DIR;
+/** Previous global/workspace directory retained for non-destructive migration. */
+export const LEGACY_IMPERIO_PRO_DIR = '.gemini';
 export const GOOGLE_ACCOUNTS_FILENAME = 'google_accounts.json';
 export const TRUSTED_FOLDERS_FILENAME = 'trustedFolders.json';
 
