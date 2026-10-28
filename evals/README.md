@@ -299,8 +299,7 @@ setting the `IMPERIO_PRO_DEBUG_LOG_FILE` environment variable.
 It's highly recommended to manually review and/or ask the agent to iterate on
 any prompt changes, even if they pass all evals. The prompt should prefer
 positive traits ('do X') and resort to negative traits ('do not do X') only when
-unable to accomplish the goal with positive traits. Gemini is quite good at
-instrospecting on its prompt when asked the right questions.
+unable to accomplish the goal with positive traits. The configured model can often introspect on its prompt when asked the right questions.
 
 ## Promoting evaluations
 
