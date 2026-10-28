@@ -32,10 +32,9 @@ export const initCommand: SlashCommand = {
     }
     const targetDir = context.services.agentContext.config.getTargetDir();
     const imperioMdPath = path.join(targetDir, 'IMPERIO.md');
-    const legacyGeminiMdPath = path.join(targetDir, 'GEMINI.md');
 
     const result = performInit(
-      fs.existsSync(imperioMdPath) || fs.existsSync(legacyGeminiMdPath),
+      fs.existsSync(imperioMdPath),
     );
 
     if (result.type === 'submit_prompt') {
