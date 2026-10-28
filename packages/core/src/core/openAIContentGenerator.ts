@@ -29,12 +29,12 @@ function record(value: unknown): LooseRecord {
   return value && typeof value === 'object' ? value as LooseRecord : {};
 }
 
-function toCanonicalRequest(request: GenerateContentParameters): CanonicalGenerationRequest {
+function toCanonicalRequest(request: GenerateContentParameters, defaultModel?: string): CanonicalGenerationRequest {
   const raw = record(request);
   const config = record(raw['config']);
   const requestedModel = typeof raw['model'] === 'string' ? raw['model'] : '';
   const model = !requestedModel || requestedModel === 'auto' || requestedModel.startsWith('gemini-')
-    ? (process.env['OPENAI_MODEL'] || 'gpt-4.1')
+    ? (defaultModel || process.env['OPENAI_MODEL'] || 'gpt-4.1')
     : requestedModel;
 
   const contents = Array.isArray(raw['contents']) ? raw['contents'] : raw['contents'] == null ? [] : [raw['contents']];
@@ -170,10 +170,13 @@ function responseFromText(
 }
 
 export class OpenAIContentGenerator implements ContentGenerator {
-  constructor(private readonly provider: OpenAIProvider) {}
+  constructor(
+    private readonly provider: OpenAIProvider,
+    private readonly defaultModel?: string,
+  ) {}
 
   async generateContent(request: GenerateContentParameters, _userPromptId: string, _role: LlmRole): Promise<GenerateContentResponse> {
-    const result = await this.provider.generate(toCanonicalRequest(request));
+    const result = await this.provider.generate(toCanonicalRequest(request, this.defaultModel));
     const text = result.message.content.filter((part) => part.type === 'text').map((part) => part.text).join('');
     return responseFromText(
       result.model,
