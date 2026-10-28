@@ -1299,7 +1299,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
     historyManager.addItem(
       {
         type: MessageType.INFO,
-        text: 'Refreshing hierarchical memory (GEMINI.md or other context files)...',
+        text: 'Refreshing hierarchical memory (IMPERIO.md, legacy GEMINI.md, and other context files)...',
       },
       Date.now(),
     );
