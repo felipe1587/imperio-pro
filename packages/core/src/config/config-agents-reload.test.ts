@@ -38,7 +38,7 @@ describe('Config Agents Reload Integration', () => {
     tmpDir = await createTmpDir({});
 
     // Create the .imperio-pro/agents directory structure
-    await fs.mkdir(path.join(tmpDir, '.gemini', 'agents'), { recursive: true });
+    await fs.mkdir(path.join(tmpDir, '.imperio-pro', 'agents'), { recursive: true });
   });
 
   afterEach(async () => {
