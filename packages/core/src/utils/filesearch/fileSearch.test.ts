@@ -26,7 +26,7 @@ describe('FileSearch', () => {
     vi.restoreAllMocks();
   });
 
-  it('should use .geminiignore rules', async () => {
+  it('should use .imperio-proignore rules', async () => {
     tmpDir = await createTmpDir({
       [IMPERIO_PRO_IGNORE_FILE_NAME]: 'dist/',
       dist: ['ignored.js'],
@@ -37,7 +37,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioProIgnore: true,
       }),
       ignoreDirs: [],
       cache: false,
@@ -56,7 +56,7 @@ describe('FileSearch', () => {
     ]);
   });
 
-  it('should combine .gitignore and .geminiignore rules', async () => {
+  it('should combine .gitignore and .imperio-proignore rules', async () => {
     tmpDir = await createTmpDir({
       '.git': {},
       '.gitignore': 'dist/',
@@ -70,7 +70,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: true,
-        respectGeminiIgnore: true,
+        respectImperioProIgnore: true,
       }),
       ignoreDirs: [],
       cache: false,
@@ -100,7 +100,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: ['logs'],
       cache: false,
@@ -132,7 +132,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -163,7 +163,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -191,7 +191,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -231,7 +231,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -258,7 +258,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -296,7 +296,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -329,7 +329,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -361,7 +361,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: true,
-        respectGeminiIgnore: true,
+        respectImperioProIgnore: true,
       }),
       ignoreDirs: [],
       cache: false,
@@ -390,7 +390,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -418,7 +418,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -446,7 +446,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -474,7 +474,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -511,7 +511,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -541,7 +541,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -574,7 +574,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -599,7 +599,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -624,7 +624,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false, // Explicitly disable .gitignore to isolate this rule
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -650,7 +650,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -679,7 +679,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -718,7 +718,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: true, // Enable caching for this test
@@ -760,7 +760,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -806,7 +806,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: true, // Ensure caching is enabled
@@ -846,7 +846,7 @@ describe('FileSearch', () => {
       projectRoot: tmpDir,
       fileDiscoveryService: new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
       }),
       ignoreDirs: [],
       cache: false,
@@ -879,7 +879,7 @@ describe('FileSearch', () => {
         projectRoot: tmpDir,
         fileDiscoveryService: new FileDiscoveryService(tmpDir, {
           respectGitIgnore: false,
-          respectGeminiIgnore: false,
+          respectImperioProIgnore: false,
         }),
         ignoreDirs: [],
         cache: false,
@@ -906,7 +906,7 @@ describe('FileSearch', () => {
         projectRoot: tmpDir,
         fileDiscoveryService: new FileDiscoveryService(tmpDir, {
           respectGitIgnore: false,
-          respectGeminiIgnore: false,
+          respectImperioProIgnore: false,
         }),
         ignoreDirs: [],
         cache: false,
@@ -933,7 +933,7 @@ describe('FileSearch', () => {
         projectRoot: tmpDir,
         fileDiscoveryService: new FileDiscoveryService(tmpDir, {
           respectGitIgnore: false,
-          respectGeminiIgnore: false,
+          respectImperioProIgnore: false,
         }),
         ignoreDirs: [],
         cache: false,
@@ -959,7 +959,7 @@ describe('FileSearch', () => {
         projectRoot: tmpDir,
         fileDiscoveryService: new FileDiscoveryService(tmpDir, {
           respectGitIgnore: true,
-          respectGeminiIgnore: false,
+          respectImperioProIgnore: false,
         }),
         ignoreDirs: [],
         cache: false,
