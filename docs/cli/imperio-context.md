@@ -24,15 +24,17 @@ order:
 
 2.  **Environment and workspace context files:**
 
-    - **Location:** The CLI searches for `IMPERIO.md` files in your configured
-      workspace directories and their parent directories.
+    - **Location:** The CLI searches configured workspace directories and
+      their parent directories for `IMPERIO.md`, legacy `GEMINI.md`, and any
+      additional filenames configured through `context.fileName`.
     - **Scope:** Provides context relevant to the projects you are currently
       working on.
 
 3.  **Just-in-time (JIT) context files:**
     - **Location:** When a tool accesses a file or directory, the CLI
-      automatically scans for `IMPERIO.md` files in that directory and its
-      ancestors up to a trusted root.
+      automatically scans that directory and its ancestors up to a trusted
+      root for configured context filenames, including `IMPERIO.md` and
+      legacy `GEMINI.md`.
     - **Scope:** Lets the model discover highly specific instructions for
       particular components only when they are needed.
 
