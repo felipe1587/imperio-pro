@@ -5,7 +5,7 @@
  */
 
 import { render } from '../../test-utils/render.js';
-import { GeminiRespondingSpinner } from './GeminiRespondingSpinner.js';
+import { ImperioRespondingSpinner } from './ImperioRespondingSpinner.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useStreamingContext } from '../contexts/StreamingContext.js';
 import { Text, useIsScreenReaderEnabled } from 'ink';
@@ -30,7 +30,7 @@ vi.mock('./ImperioSpinner.js', () => ({
   ),
 }));
 
-describe('GeminiRespondingSpinner', () => {
+describe('ImperioRespondingSpinner', () => {
   const mockUseStreamingContext = vi.mocked(useStreamingContext);
   const mockUseIsScreenReaderEnabled = vi.mocked(useIsScreenReaderEnabled);
 
@@ -41,7 +41,7 @@ describe('GeminiRespondingSpinner', () => {
 
   it('renders spinner when responding', async () => {
     mockUseStreamingContext.mockReturnValue(StreamingState.Responding);
-    const { lastFrame, unmount } = await render(<GeminiRespondingSpinner />);
+    const { lastFrame, unmount } = await render(<ImperioRespondingSpinner />);
     expect(lastFrame()).toContain('ImperioSpinner');
     unmount();
   });
@@ -49,14 +49,14 @@ describe('GeminiRespondingSpinner', () => {
   it('renders screen reader text when responding and screen reader enabled', async () => {
     mockUseStreamingContext.mockReturnValue(StreamingState.Responding);
     mockUseIsScreenReaderEnabled.mockReturnValue(true);
-    const { lastFrame, unmount } = await render(<GeminiRespondingSpinner />);
+    const { lastFrame, unmount } = await render(<ImperioRespondingSpinner />);
     expect(lastFrame()).toContain(SCREEN_READER_RESPONDING);
     unmount();
   });
 
   it('renders nothing when not responding and no non-responding display', async () => {
     mockUseStreamingContext.mockReturnValue(StreamingState.Idle);
-    const { lastFrame, unmount } = await render(<GeminiRespondingSpinner />);
+    const { lastFrame, unmount } = await render(<ImperioRespondingSpinner />);
     expect(lastFrame({ allowEmpty: true })).toBe('');
     unmount();
   });
@@ -64,7 +64,7 @@ describe('GeminiRespondingSpinner', () => {
   it('renders non-responding display when provided', async () => {
     mockUseStreamingContext.mockReturnValue(StreamingState.Idle);
     const { lastFrame, unmount } = await render(
-      <GeminiRespondingSpinner nonRespondingDisplay="Waiting..." />,
+      <ImperioRespondingSpinner nonRespondingDisplay="Waiting..." />,
     );
     expect(lastFrame()).toContain('Waiting...');
     unmount();
@@ -74,7 +74,7 @@ describe('GeminiRespondingSpinner', () => {
     mockUseStreamingContext.mockReturnValue(StreamingState.Idle);
     mockUseIsScreenReaderEnabled.mockReturnValue(true);
     const { lastFrame, unmount } = await render(
-      <GeminiRespondingSpinner nonRespondingDisplay="Waiting..." />,
+      <ImperioRespondingSpinner nonRespondingDisplay="Waiting..." />,
     );
     expect(lastFrame()).toContain(SCREEN_READER_LOADING);
     unmount();
