@@ -24,9 +24,9 @@ vi.mock('ink', async (importOriginal) => {
   };
 });
 
-vi.mock('./GeminiSpinner.js', () => ({
-  GeminiSpinner: ({ altText }: { altText?: string }) => (
-    <Text>GeminiSpinner {altText}</Text>
+vi.mock('./ImperioSpinner.js', () => ({
+  ImperioSpinner: ({ altText }: { altText?: string }) => (
+    <Text>ImperioSpinner {altText}</Text>
   ),
 }));
 
@@ -42,7 +42,7 @@ describe('GeminiRespondingSpinner', () => {
   it('renders spinner when responding', async () => {
     mockUseStreamingContext.mockReturnValue(StreamingState.Responding);
     const { lastFrame, unmount } = await render(<GeminiRespondingSpinner />);
-    expect(lastFrame()).toContain('GeminiSpinner');
+    expect(lastFrame()).toContain('ImperioSpinner');
     unmount();
   });
 
