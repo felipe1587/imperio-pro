@@ -147,7 +147,6 @@ export class FileKeychain implements Keychain {
     // Keep legacy files as recovery copies. Multiple old locations may contain
     // divergent data, so deleting them automatically could destroy credentials
     // that were not selected by loadData().
-
   }
 
   async getPassword(service: string, account: string): Promise<string | null> {
