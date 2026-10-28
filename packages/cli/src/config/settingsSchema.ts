@@ -659,7 +659,7 @@ const SETTINGS_SCHEMA = {
         requiresRestart: false,
         default: false,
         description:
-          'Hide the context summary (IMPERIO.md and legacy GEMINI.md, MCP servers) above the input.',
+          'Hide the context summary (IMPERIO.md and IMPERIO.md, MCP servers) above the input.',
         showInDialog: true,
       },
       footer: {
@@ -1438,7 +1438,7 @@ const SETTINGS_SCHEMA = {
         requiresRestart: true,
         default: ['.git'] as string[],
         description:
-          'File or directory names that mark the boundary for IMPERIO.md and legacy GEMINI.md discovery. ' +
+          'File or directory names that mark the boundary for IMPERIO.md and IMPERIO.md discovery. ' +
           'The upward traversal stops at the first directory containing any of these markers. ' +
           'An empty array disables parent traversal.',
         showInDialog: false,
@@ -1465,7 +1465,7 @@ const SETTINGS_SCHEMA = {
         requiresRestart: false,
         default: false,
         description: oneLine`
-          Controls how /memory reload loads IMPERIO.md and legacy GEMINI.md files.
+          Controls how /memory reload loads IMPERIO.md and IMPERIO.md files.
           When true, include directories are scanned; when false, only the current directory is used.
         `,
         showInDialog: true,
@@ -1488,13 +1488,13 @@ const SETTINGS_SCHEMA = {
             description: 'Respect .gitignore files when searching.',
             showInDialog: true,
           },
-          respectGeminiIgnore: {
+          respectImperioProIgnore: {
             type: 'boolean',
-            label: 'Respect .geminiignore',
+            label: 'Respect .imperio-proignore',
             category: 'Context',
             requiresRestart: true,
             default: true,
-            description: 'Respect .geminiignore files when searching.',
+            description: 'Respect .imperio-proignore files when searching.',
             showInDialog: true,
           },
           enableFileWatcher: {
@@ -1535,7 +1535,7 @@ const SETTINGS_SCHEMA = {
             requiresRestart: true,
             default: [] as string[],
             description:
-              'Additional ignore file paths to respect. These files take precedence over .geminiignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.',
+              'Additional ignore file paths to respect. These files take precedence over .imperio-proignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.',
             showInDialog: true,
             items: { type: 'string' },
             mergeStrategy: MergeStrategy.UNION,
