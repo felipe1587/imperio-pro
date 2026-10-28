@@ -156,7 +156,7 @@ export class StorageMigration {
             .chmod(destinationDir, privateDirectoryMode)
             .catch((chmodError: unknown) =>
               debugLogger.debug(
-                `Legacy config migration: unable to restore permissions on ${destinationDir}:`,
+                `Legacy config migration: unable to secure permissions on ${destinationDir}:`,
                 chmodError,
               ),
             );
@@ -224,7 +224,7 @@ export class StorageMigration {
           .chmod(destinationDir, privateDirectoryMode)
           .catch((chmodError: unknown) =>
             debugLogger.debug(
-              `Legacy config migration: unable to restore permissions on ${destinationDir}:`,
+              `Legacy config migration: unable to secure permissions on ${destinationDir}:`,
               chmodError,
             ),
           );
