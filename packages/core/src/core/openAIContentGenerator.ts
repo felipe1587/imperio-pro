@@ -236,6 +236,9 @@ export class OpenAIContentGenerator implements ContentGenerator {
   }
 
   async embedContent(request: EmbedContentParameters): Promise<EmbedContentResponse> {
+    if (!this.provider.getCapabilities('').embeddings) {
+      throw new Error('The configured inference engine does not advertise embedding support; set IMPERIO_PRO_ENGINE_EMBEDDINGS=true only when its /embeddings endpoint is available.');
+    }
     const raw = record(request);
     const rawContents = raw['contents'];
     const items = Array.isArray(rawContents) ? rawContents : [rawContents];
