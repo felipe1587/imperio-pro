@@ -1,12 +1,10 @@
 # Imperio Pro: License, Terms of Service, and Privacy Notices
 
-Imperio Pro is an open-source tool that lets you interact with Google's powerful
-AI services directly from your command-line interface. Imperio Pro software is
-licensed under the
+Imperio Pro is an open-source command-line AI agent for software development.
+The Imperio Pro software is licensed under the
 [Apache 2.0 license](https://github.com/imperio-pro/imperio-pro/blob/main/LICENSE).
-When you use Imperio Pro to access or use Google’s services, the Terms of
-Service and Privacy Notices applicable to those services apply to such access
-and use.
+When you configure Imperio Pro to access Google services, the Terms of Service
+and Privacy Notices applicable to those services apply to that access and use.
 
 Directly accessing the services powering Imperio Pro (for example, the Gemini
 Code Assist service) using third-party software, tools, or services (for
