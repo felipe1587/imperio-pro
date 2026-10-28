@@ -77,10 +77,7 @@ export class AcpSessionManager {
     );
 
     const authType =
-      loadedSettings.merged.security.auth.selectedType ||
-      (authDetails.baseUrl || process.env['GOOGLE_GEMINI_BASE_URL']
-        ? AuthType.GATEWAY
-        : AuthType.USE_GEMINI);
+      loadedSettings.merged.security.auth.selectedType || AuthType.OPENAI;
 
     let isAuthenticated = false;
     let authErrorMessage = '';
@@ -93,14 +90,14 @@ export class AcpSessionManager {
       );
       isAuthenticated = true;
 
-      // Extra validation for Gemini API key
+      // Validate the selected provider has its required credential.
       const contentGeneratorConfig = config.getContentGeneratorConfig();
       if (
-        authType === AuthType.USE_GEMINI &&
+        authType === AuthType.OPENAI &&
         (!contentGeneratorConfig || !contentGeneratorConfig.apiKey)
       ) {
         isAuthenticated = false;
-        authErrorMessage = 'Gemini API key is missing or not configured.';
+        authErrorMessage = 'OpenAI API key is missing. Set OPENAI_API_KEY or pass an API key through ACP authentication.';
       }
     } catch (e) {
       isAuthenticated = false;
