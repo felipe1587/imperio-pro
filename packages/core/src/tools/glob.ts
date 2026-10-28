@@ -94,7 +94,7 @@ export interface GlobToolParams {
   respect_git_ignore?: boolean;
 
   /**
-   * Whether to respect .geminiignore patterns (optional, defaults to true)
+   * Whether to respect .imperio-proignore patterns (optional, defaults to true)
    */
   respect_gemini_ignore?: boolean;
 }
@@ -228,10 +228,10 @@ class GlobToolInvocation extends BaseToolInvocation<
             this.params?.respect_git_ignore ??
             this.config.getFileFilteringOptions().respectGitIgnore ??
             DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore,
-          respectGeminiIgnore:
+          respectImperioProIgnore:
             this.params?.respect_gemini_ignore ??
-            this.config.getFileFilteringOptions().respectGeminiIgnore ??
-            DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
+            this.config.getFileFilteringOptions().respectImperioProIgnore ??
+            DEFAULT_FILE_FILTERING_OPTIONS.respectImperioProIgnore,
         });
 
       const filteredAbsolutePaths = new Set(
