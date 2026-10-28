@@ -347,7 +347,7 @@ their corresponding top-level category object in your `settings.json` file.
 
 - **`ui.hideContextSummary`** (boolean):
 
-  - **Description:** Hide the context summary (IMPERIO.md and legacy GEMINI.md, MCP servers) above the
+  - **Description:** Hide the context summary (IMPERIO.md, MCP servers) above the
     input.
   - **Default:** `false`
 
@@ -1716,7 +1716,7 @@ their corresponding top-level category object in your `settings.json` file.
 - **`context.memoryBoundaryMarkers`** (array):
 
   - **Description:** File or directory names that mark the boundary for
-    IMPERIO.md and legacy GEMINI.md discovery. The upward traversal stops at the first directory
+    IMPERIO.md discovery. The upward traversal stops at the first directory
     containing any of these markers. An empty array disables parent traversal.
   - **Default:**
 
@@ -1734,7 +1734,7 @@ their corresponding top-level category object in your `settings.json` file.
 
 - **`context.loadMemoryFromIncludeDirectories`** (boolean):
 
-  - **Description:** Controls how /memory reload loads IMPERIO.md and legacy GEMINI.md files. When
+  - **Description:** Controls how /memory reload loads IMPERIO.md files. When
     true, include directories are scanned; when false, only the current
     directory is used.
   - **Default:** `false`
@@ -3007,7 +3007,7 @@ for that specific session.
 ## Context files (hierarchical instructional context)
 
 While not strictly configuration for the CLI's _behavior_, context files
-(defaulting to `IMPERIO.md` with legacy `GEMINI.md` compatibility, configurable via the `context.fileName` setting)
+(defaulting to `IMPERIO.md` with canonical `IMPERIO.md`, configurable via the `context.fileName` setting)
 are crucial for configuring the _instructional context_ (also referred to as
 "memory") provided to the configured model. This powerful feature lets you give
 project-specific instructions, coding style guides, or any relevant background
