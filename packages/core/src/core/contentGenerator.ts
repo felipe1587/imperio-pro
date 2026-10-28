@@ -83,28 +83,10 @@ export enum AuthType {
  * 4. GEMINI_API_KEY -> USE_GEMINI
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
-  if (process.env['OPENAI_API_KEY']) {
-    return AuthType.OPENAI;
-  }
-  if (process.env['GOOGLE_GENAI_USE_GCA'] === 'true') {
-    return AuthType.LOGIN_WITH_GOOGLE;
-  }
-  if (process.env['GOOGLE_GENAI_USE_VERTEXAI'] === 'true') {
-    return AuthType.USE_VERTEX_AI;
-  }
-  if (process.env['GOOGLE_GEMINI_BASE_URL']) {
-    return AuthType.GATEWAY;
-  }
-  if (process.env['GEMINI_API_KEY']) {
-    return AuthType.USE_GEMINI;
-  }
-  if (
-    process.env['CLOUD_SHELL'] === 'true' ||
-    getImperioProEnv('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true'
-  ) {
-    return AuthType.COMPUTE_ADC;
-  }
-  return undefined;
+  // OpenAI is the only built-in provider. Legacy Google/Gemini environment
+  // variables are intentionally ignored so they cannot silently select a
+  // provider that the product no longer offers.
+  return process.env['OPENAI_API_KEY'] ? AuthType.OPENAI : undefined;
 }
 
 export type ContentGeneratorConfig = {
