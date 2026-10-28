@@ -67,6 +67,7 @@ type OpenAIStreamChunk = {
 export interface OpenAIProviderOptions {
   apiKey?: string;
   providerId?: string;
+  embeddings?: boolean;
   baseUrl?: string;
   organization?: string;
   project?: string;
@@ -221,7 +222,7 @@ export class OpenAIProvider implements ModelProvider {
       imageInput: true,
       fileInput: false,
       tokenCounting: false,
-      embeddings: true,
+      embeddings: this.options.embeddings ?? true,
     };
   }
 
