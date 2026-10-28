@@ -1,7 +1,7 @@
 {
   "name": "@imperio-pro/imperio-pro-sdk",
   "version": "0.67.0-nightly.20261020.gb041de017",
-  "description": "Imperio Pro SDK",
+  "description": "SDK for integrating with the Imperio Pro command-line AI agent",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
