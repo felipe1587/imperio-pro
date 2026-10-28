@@ -76,8 +76,9 @@ export class AcpSessionManager {
       loadedSettings,
     );
 
-    const authType =
-      loadedSettings.merged.security.auth.selectedType || AuthType.OPENAI;
+    // ACP sessions use the single built-in provider regardless of legacy
+    // provider values saved in an older workspace settings file.
+    const authType = AuthType.OPENAI;
 
     let isAuthenticated = false;
     let authErrorMessage = '';
