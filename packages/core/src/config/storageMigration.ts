@@ -217,7 +217,7 @@ export class StorageMigration {
           const noFollowFlag =
             process.platform === 'win32'
               ? 0
-              : ((fs.constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0);
+              : (fs.constants.O_NOFOLLOW ?? 0);
           sourceHandle = await fs.promises.open(
             sourceEntry,
             fs.constants.O_RDONLY | noFollowFlag,
