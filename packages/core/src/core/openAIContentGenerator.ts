@@ -32,8 +32,10 @@ function record(value: unknown): LooseRecord {
 function toCanonicalRequest(request: GenerateContentParameters): CanonicalGenerationRequest {
   const raw = record(request);
   const config = record(raw['config']);
-  const model = typeof raw['model'] === 'string' ? raw['model'] : '';
-  if (!model) throw new Error('An OpenAI model must be selected before generation.');
+  const requestedModel = typeof raw['model'] === 'string' ? raw['model'] : '';
+  const model = !requestedModel || requestedModel.startsWith('gemini-')
+    ? (process.env['OPENAI_MODEL'] || 'gpt-4.1')
+    : requestedModel;
 
   const contents = Array.isArray(raw['contents']) ? raw['contents'] : raw['contents'] == null ? [] : [raw['contents']];
   const messages: CanonicalMessage[] = [];
