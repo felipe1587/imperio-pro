@@ -308,13 +308,20 @@ export class OpenAIProvider implements ModelProvider {
         };
         if (part.id) current.id = part.id;
         if (part.function?.name) current.name += part.function.name;
-        if (!current.started && current.id && current.name) {
+        const argumentDelta = part.function?.arguments ?? '';
+        if (argumentDelta) current.argumentsJson += argumentDelta;
+
+        const startedNow = !current.started && Boolean(current.id && current.name);
+        if (startedNow) {
           current.started = true;
           events.push({ type: 'tool_call_start', index, id: current.id, name: current.name });
         }
-        if (part.function?.arguments) {
-          current.argumentsJson += part.function.arguments;
-          events.push({ type: 'tool_call_delta', index, argumentsDelta: part.function.arguments });
+        if (current.started && argumentDelta) {
+          events.push({
+            type: 'tool_call_delta',
+            index,
+            argumentsDelta: startedNow ? current.argumentsJson : argumentDelta,
+          });
         }
         toolCalls.set(index, current);
       }
