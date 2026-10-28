@@ -59,7 +59,7 @@ import {
   IdeClient,
   ideContextStore,
   getErrorMessage,
-  getAllGeminiMdFilenames,
+  getAllContextFilenames,
   AuthType,
   clearCachedCredentialFile,
   type ResumedSessionData,
@@ -1811,7 +1811,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       ? Array.isArray(fromSettings)
         ? fromSettings
         : [fromSettings]
-      : getAllGeminiMdFilenames();
+      : getAllContextFilenames();
   }, [settings.merged.context.fileName]);
   // Initial prompt handling
   const initialPrompt = useMemo(() => config.getQuestion(), [config]);
