@@ -13,7 +13,7 @@ import {
   getEnvironmentMemoryPaths,
   readContextFiles,
   categorizeAndConcatenate,
-  type GeminiFileContent,
+  type ContextFileContent,
   deduplicatePathsByFileIdentity,
 } from '../utils/memoryDiscovery.js';
 import type { Config } from '../config/config.js';
@@ -112,7 +112,7 @@ export class MemoryContextManager {
       project: string[];
       userProjectMemory: string[];
     },
-    contentsMap: Map<string, GeminiFileContent>,
+    contentsMap: Map<string, ContextFileContent>,
   ) {
     const hierarchicalMemory = categorizeAndConcatenate(paths, contentsMap);
 
