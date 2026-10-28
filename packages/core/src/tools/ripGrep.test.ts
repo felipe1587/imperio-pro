@@ -116,14 +116,14 @@ function createMockConfig(
     getDebugMode: () => false,
     getFileFilteringOptions: () => ({
       respectGitIgnore: true,
-      respectGeminiIgnore: true,
+      respectImperioProIgnore: true,
       customIgnoreFilePaths: [],
     }),
     getFileFilteringRespectGitIgnore(this: Config) {
       return this.getFileFilteringOptions().respectGitIgnore;
     },
     getFileFilteringRespectGeminiIgnore(this: Config) {
-      return this.getFileFilteringOptions().respectGeminiIgnore;
+      return this.getFileFilteringOptions().respectImperioProIgnore;
     },
     storage: {
       getProjectTempDir: vi.fn().mockReturnValue('/tmp/project'),
@@ -557,13 +557,13 @@ describe('RipGrepTool', () => {
     }, 10000);
 
     it('should filter out files based on FileDiscoveryService even if ripgrep returns them', async () => {
-      // Create .geminiignore to ignore 'ignored.txt'
+      // Create .imperio-proignore to ignore 'ignored.txt'
       await fs.writeFile(
         path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
         'ignored.txt',
       );
 
-      // Re-initialize tool so FileDiscoveryService loads the new .geminiignore
+      // Re-initialize tool so FileDiscoveryService loads the new .imperio-proignore
       const toolWithIgnore = new RipGrepTool(
         mockConfig,
         createMockMessageBus(),
@@ -1316,7 +1316,7 @@ describe('RipGrepTool', () => {
         'getFileFilteringOptions',
       ).mockReturnValue({
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioProIgnore: true,
         customIgnoreFilePaths: [],
       });
       const gitIgnoreDisabledTool = new RipGrepTool(
@@ -1350,7 +1350,7 @@ describe('RipGrepTool', () => {
       );
     });
 
-    it('should add .geminiignore when enabled and patterns exist', async () => {
+    it('should add .imperio-proignore when enabled and patterns exist', async () => {
       const geminiIgnorePath = resolveToRealPath(
         path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
       );
@@ -1362,7 +1362,7 @@ describe('RipGrepTool', () => {
         'getFileFilteringOptions',
       ).mockReturnValue({
         respectGitIgnore: true,
-        respectGeminiIgnore: true,
+        respectImperioProIgnore: true,
         customIgnoreFilePaths: [],
       });
       const geminiIgnoreTool = new RipGrepTool(
@@ -1396,7 +1396,7 @@ describe('RipGrepTool', () => {
       );
     });
 
-    it('should skip .geminiignore when disabled', async () => {
+    it('should skip .imperio-proignore when disabled', async () => {
       const geminiIgnorePath = resolveToRealPath(
         path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
       );
@@ -1407,7 +1407,7 @@ describe('RipGrepTool', () => {
         'getFileFilteringOptions',
       ).mockReturnValue({
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioProIgnore: false,
         customIgnoreFilePaths: [],
       });
       const geminiIgnoreTool = new RipGrepTool(
