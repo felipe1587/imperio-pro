@@ -29,25 +29,14 @@ For more installation options, see
 
 ## Authenticate
 
-To begin using Imperio Pro, you must authenticate with a Google service. In most
-cases, you can log in with your existing Google account:
+Authentication depends on the external model provider and account available to
+you. Imperio Pro currently documents Gemini API key, eligible Google Code Assist
+OAuth, and Vertex AI options; Google sign-in is not available for every account
+and should not be assumed to work by default.
 
-1. Run Imperio Pro after installation:
-
-   ```bash
-   imperio
-   ```
-
-2. When asked "How would you like to authenticate for this project?" select **1.
-   Sign in with Google**.
-
-3. Select your Google account.
-
-4. Click on **Sign in**.
-
-Certain account types may require you to configure a Google Cloud project. For
-more information, including other authentication methods, see
-[Imperio Pro Authentication Setup](./authentication.mdx).
+Open the [model provider authentication guide](./authentication.mdx) and choose
+the method supported for your account and workload. Follow its provider-specific
+steps to configure credentials before using Imperio Pro.
 
 ## Configure
 
