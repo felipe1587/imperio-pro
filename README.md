@@ -106,7 +106,7 @@ npm install -g @imperio-pro/imperio-pro@nightly
 Imperio Pro is the product; Gemini API, Google Code Assist, and Vertex AI are external model-provider integrations. Choose the authentication method that matches the provider you use.
 
 > [!IMPORTANT]
-> Google announced that, starting June 18, 2026, Imperio Pro and Gemini Code
+> Google announced that, starting June 18, 2026, Gemini CLI and Gemini Code
 > Assist IDE extensions stopped serving requests for consumer accounts,
 > including individual, Google AI Pro, and Google AI Ultra tiers. For individual
 > use, prefer a Gemini API key or Vertex AI. Google sign-in should be used
