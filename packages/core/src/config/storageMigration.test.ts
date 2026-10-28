@@ -93,4 +93,78 @@ describe('StorageMigration', () => {
     expect(fs.existsSync(newPath)).toBe(true);
     expect(fs.existsSync(oldPath)).toBe(true); // Should still exist
   });
+
+  it('copies only missing regular files and preserves existing destination data', async () => {
+    const oldPath = path.join(tempDir, '.gemini');
+    const newPath = path.join(tempDir, '.imperio-pro');
+    fs.mkdirSync(path.join(oldPath, 'nested'), { recursive: true });
+    fs.mkdirSync(newPath, { recursive: true });
+    fs.writeFileSync(path.join(oldPath, 'settings.json'), 'legacy settings');
+    fs.writeFileSync(path.join(newPath, 'settings.json'), 'canonical settings');
+    fs.writeFileSync(path.join(oldPath, 'nested', 'config.json'), 'nested config');
+
+    await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
+
+    expect(fs.readFileSync(path.join(newPath, 'settings.json'), 'utf8')).toBe(
+      'canonical settings',
+    );
+    expect(
+      fs.readFileSync(path.join(newPath, 'nested', 'config.json'), 'utf8'),
+    ).toBe('nested config');
+    expect(fs.readFileSync(path.join(oldPath, 'settings.json'), 'utf8')).toBe(
+      'legacy settings',
+    );
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'does not follow or copy symbolic links from the legacy directory',
+    async () => {
+      const oldPath = path.join(tempDir, '.gemini');
+      const newPath = path.join(tempDir, '.imperio-pro');
+      const outsidePath = path.join(tempDir, 'outside-secret.txt');
+      fs.mkdirSync(oldPath, { recursive: true });
+      fs.mkdirSync(path.join(tempDir, 'outside-dir'));
+      fs.writeFileSync(outsidePath, 'do not copy through symlink');
+      fs.writeFileSync(
+        path.join(tempDir, 'outside-dir', 'secret.txt'),
+        'do not traverse linked directory',
+      );
+      fs.symlinkSync(outsidePath, path.join(oldPath, 'linked-file'));
+      fs.symlinkSync(
+        path.join(tempDir, 'outside-dir'),
+        path.join(oldPath, 'linked-directory'),
+        'dir',
+      );
+
+      await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
+
+      expect(fs.existsSync(path.join(newPath, 'linked-file'))).toBe(false);
+      expect(fs.existsSync(path.join(newPath, 'linked-directory'))).toBe(false);
+      expect(fs.existsSync(outsidePath)).toBe(true);
+      expect(fs.existsSync(path.join(tempDir, 'outside-dir', 'secret.txt'))).toBe(
+        true,
+      );
+    },
+  );
+
+  it('does nothing when the legacy source directory is a symbolic link', async () => {
+    if (process.platform === 'win32') {
+      return;
+    }
+    const actualSource = path.join(tempDir, 'actual-source');
+    const linkedSource = path.join(tempDir, '.gemini');
+    const newPath = path.join(tempDir, '.imperio-pro');
+    fs.mkdirSync(actualSource);
+    fs.writeFileSync(path.join(actualSource, 'settings.json'), 'legacy');
+    fs.symlinkSync(actualSource, linkedSource, 'dir');
+
+    await StorageMigration.migrateLegacyGlobalConfigDirectory(
+      linkedSource,
+      newPath,
+    );
+
+    expect(fs.existsSync(newPath)).toBe(false);
+    expect(fs.existsSync(path.join(actualSource, 'settings.json'))).toBe(true);
+  });
+
 });
