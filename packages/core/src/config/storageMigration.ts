@@ -146,6 +146,17 @@ export class StorageMigration {
 
       let entries: string[];
       try {
+        // Re-check the directory identity after destination setup to reduce
+        // the window in which a replaced legacy path could be traversed.
+        const currentSourceStat = await fs.promises.lstat(sourceDir);
+        if (
+          !currentSourceStat.isDirectory() ||
+          currentSourceStat.isSymbolicLink() ||
+          currentSourceStat.dev !== sourceStat.dev ||
+          currentSourceStat.ino !== sourceStat.ino
+        ) {
+          return;
+        }
         entries = await fs.promises.readdir(sourceDir);
       } catch (error: unknown) {
         debugLogger.debug(
@@ -200,9 +211,30 @@ export class StorageMigration {
         let destinationCreated = false;
         let copyComplete = false;
         try {
+          // Refuse symlinks at open time where the platform supports O_NOFOLLOW.
+          // Comparing the opened file identity with lstat also detects path
+          // replacement between inspection and open on ordinary filesystems.
+          const noFollowFlag =
+            process.platform === 'win32'
+              ? 0
+              : ((fs.constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0);
+          sourceHandle = await fs.promises.open(
+            sourceEntry,
+            fs.constants.O_RDONLY | noFollowFlag,
+          );
+          const openedSourceStat = await sourceHandle.stat();
+          if (
+            !openedSourceStat.isFile() ||
+            openedSourceStat.dev !== entryStat.dev ||
+            openedSourceStat.ino !== entryStat.ino
+          ) {
+            throw new Error(
+              `Legacy source changed during migration: ${sourceEntry}`,
+            );
+          }
+
           // Open the destination exclusively with private permissions from the
           // moment it is created; never expose source permissions during copy.
-          sourceHandle = await fs.promises.open(sourceEntry, 'r');
           destinationHandle = await fs.promises.open(
             destinationEntry,
             'wx',
