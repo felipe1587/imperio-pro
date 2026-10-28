@@ -26,7 +26,7 @@ const MAX_REALPATH_CACHE_SIZE = 20_000;
 
 export interface FilterFilesOptions {
   respectGitIgnore?: boolean;
-  respectGeminiIgnore?: boolean;
+  respectImperioProIgnore?: boolean;
   customIgnoreFilePaths?: string[];
   isSymbolicLink?: boolean;
 }
@@ -44,7 +44,7 @@ export class FileDiscoveryService {
     null;
   private defaultFilterFileOptions: FilterFilesOptions = {
     respectGitIgnore: true,
-    respectGeminiIgnore: true,
+    respectImperioProIgnore: true,
     customIgnoreFilePaths: [],
   };
   private projectRoot: string;
@@ -105,7 +105,7 @@ export class FileDiscoveryService {
     const extraPatterns = [...imperioProPatterns, ...customPatterns];
 
     if (this.gitIgnoreFilter) {
-      // Create combined parser: .gitignore + .geminiignore + custom ignore
+      // Create combined parser: .gitignore + .imperio-proignore + custom ignore
       this.combinedIgnoreFilter = new GitIgnoreParser(
         this.projectRoot,
         // customPatterns should go the last to ensure overwriting of imperioProPatterns
@@ -185,9 +185,9 @@ export class FileDiscoveryService {
     if (options.respectGitIgnore !== undefined) {
       this.defaultFilterFileOptions.respectGitIgnore = options.respectGitIgnore;
     }
-    if (options.respectGeminiIgnore !== undefined) {
-      this.defaultFilterFileOptions.respectGeminiIgnore =
-        options.respectGeminiIgnore;
+    if (options.respectImperioProIgnore !== undefined) {
+      this.defaultFilterFileOptions.respectImperioProIgnore =
+        options.respectImperioProIgnore;
     }
     if (options.customIgnoreFilePaths) {
       this.defaultFilterFileOptions.customIgnoreFilePaths =
@@ -217,7 +217,7 @@ export class FileDiscoveryService {
     filePaths: string[],
     opts: FilterFilesOptions = {
       respectGitIgnore: true,
-      respectGeminiIgnore: true,
+      respectImperioProIgnore: true,
     },
   ): FilterReport {
     const filteredPaths = this.filterFiles(filePaths, opts);
@@ -256,10 +256,10 @@ export class FileDiscoveryService {
   ): boolean {
     const {
       respectGitIgnore = this.defaultFilterFileOptions.respectGitIgnore,
-      respectGeminiIgnore = this.defaultFilterFileOptions.respectGeminiIgnore,
+      respectImperioProIgnore = this.defaultFilterFileOptions.respectImperioProIgnore,
     } = options;
 
-    if (respectGitIgnore && respectGeminiIgnore && this.combinedIgnoreFilter) {
+    if (respectGitIgnore && respectImperioProIgnore && this.combinedIgnoreFilter) {
       return this.combinedIgnoreFilter.isIgnored(filePath, isDirectory);
     }
 
@@ -275,7 +275,7 @@ export class FileDiscoveryService {
     }
 
     if (
-      respectGeminiIgnore &&
+      respectImperioProIgnore &&
       this.imperioProIgnoreFilter?.isIgnored(filePath, isDirectory)
     ) {
       return true;
@@ -347,13 +347,13 @@ export class FileDiscoveryService {
   }
 
   /**
-   * Returns the list of ignore files being used (e.g. .geminiignore) excluding .gitignore.
+   * Returns the list of ignore files being used (e.g. .imperio-proignore) excluding .gitignore.
    */
   getIgnoreFilePaths(): string[] {
     const paths: string[] = [];
     if (
       this.imperioProIgnoreFilter &&
-      this.defaultFilterFileOptions.respectGeminiIgnore
+      this.defaultFilterFileOptions.respectImperioProIgnore
     ) {
       paths.push(...this.imperioProIgnoreFilter.getIgnoreFilePaths());
     }
