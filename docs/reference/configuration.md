@@ -36,8 +36,7 @@ four locations for these files:
   - **Location:** `/etc/imperio-pro/system-defaults.json` (Linux),
     `C:\ProgramData\imperio-pro\system-defaults.json` (Windows) or
     `/Library/Application Support/ImperioPro/system-defaults.json` (macOS).
-    Existing macOS installations can continue using the legacy `GeminiCli`
-    directory. Override the path with `IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`.
+    Override the path with `IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`.
   - **Scope:** Provides a base layer of system-wide default settings. These
     settings have the lowest precedence and are intended to be overridden by
     user, project, or system override settings.
@@ -83,9 +82,7 @@ Pro in a corporate environment, see the
 
 In addition to a project settings file, the canonical `.imperio-pro` directory
 can contain project-specific files related to Imperio Pro's operation. Existing
-workspaces may also contain a legacy `.gemini` directory for compatibility;
-provider-specific files in that directory should remain where the relevant
-integration expects them.
+workspace configuration should use `.imperio-pro` as its canonical directory.
 
 - [Custom sandbox profiles](#sandboxing) (for example,
   `.imperio-pro/sandbox-macos-custom.sb`, `.imperio-pro/sandbox.Dockerfile`).
