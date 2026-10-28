@@ -38,8 +38,8 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   };
 });
 
-vi.mock('../GeminiRespondingSpinner.js', () => ({
-  GeminiRespondingSpinner: () => <Text>Spinner</Text>,
+vi.mock('../ImperioRespondingSpinner.js', () => ({
+  ImperioRespondingSpinner: () => <Text>Spinner</Text>,
 }));
 
 const mockHistory: HistoryItem[] = [
