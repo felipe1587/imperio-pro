@@ -610,6 +610,9 @@ describe('Storage - System Paths', () => {
 
     it('silently ignores directory creation errors in ensureGlobalRuntimeDirExists', async () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
+      vi.mocked(
+        StorageMigration.migrateLegacyGlobalConfigDirectory,
+      ).mockResolvedValue(undefined);
       const expectedDir = path.join(os.homedir(), '.cache', IMPERIO_PRO_DIR);
       const mkdirSpy = vi
         .spyOn(fs.promises, 'mkdir')
