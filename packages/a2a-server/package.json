@@ -1,7 +1,7 @@
 {
   "name": "@imperio-pro/imperio-pro-a2a-server",
   "version": "0.67.0-nightly.20261020.gb041de017",
-  "description": "Imperio Pro A2A Server",
+  "description": "Agent-to-agent protocol server for Imperio Pro",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/imperio-pro/imperio-pro.git",
