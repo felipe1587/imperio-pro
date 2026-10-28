@@ -251,7 +251,9 @@ export async function createContentGenerator(
       }
       const provider = new OpenAIProvider({
         apiKey,
-        ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
+        ...((config.baseUrl || getImperioProEnv('OPENAI_BASE_URL'))
+          ? { baseUrl: config.baseUrl || getImperioProEnv('OPENAI_BASE_URL') }
+          : {}),
         ...(config.customHeaders ? { headers: config.customHeaders } : {}),
       });
       return new LoggingContentGenerator(
