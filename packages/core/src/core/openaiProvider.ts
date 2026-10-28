@@ -127,7 +127,7 @@ function toOpenAIMessages(messages: CanonicalMessage[]): OpenAIMessage[] {
         });
       } else {
         throw new Error(
-          'OpenAI provider does not yet support canonical file parts; provide text or an image URL/data URL.',
+          'Inference provider does not support canonical file parts; provide text or an image URL/data URL.',
         );
       }
     }
