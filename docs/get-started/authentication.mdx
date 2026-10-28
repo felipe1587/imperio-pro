@@ -17,6 +17,9 @@ IMPERIO_PRO_ENGINE_URL=http://127.0.0.1:8090/v1
 IMPERIO_PRO_ENGINE_MODEL=<model-id-served-by-your-engine>
 # Optional; only set this if the engine requires authentication:
 IMPERIO_PRO_ENGINE_API_KEY=<engine-credential>
+# Optional; required when engine embeddings are enabled:
+IMPERIO_PRO_ENGINE_EMBEDDINGS=true
+IMPERIO_PRO_ENGINE_EMBEDDING_MODEL=<engine-embedding-model-id>
 ```
 
 The configured service must expose an OpenAI Chat Completions-compatible
