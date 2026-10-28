@@ -3,9 +3,11 @@
 The
 [Official Imperio Pro Roadmap](https://github.com/orgs/imperio-pro/projects/11/)
 
-Imperio Pro is an open-source AI agent that brings the power of Gemini directly
-into your terminal. It provides lightweight access to Gemini, giving you the
-most direct path from your prompt to our model.
+Imperio Pro is an independent, open-source AI agent for software development.
+It helps developers understand and modify codebases, generate and review code,
+and automate engineering workflows through configurable model and tool
+integrations. The roadmap focuses on the product itself; external providers are
+integrations, not separate editions of Imperio Pro.
 
 This document outlines our approach to the Imperio Pro roadmap. Here, you'll
 find our guiding principles and a breakdown of the key areas we are focused on
@@ -31,8 +33,8 @@ roadmap based on community discussions as well as when our priorities evolve.
 
 Our development is guided by the following principles:
 
-- **Power & Simplicity:** Deliver access to state-of-the-art Gemini models with
-  an intuitive and easy-to-use lightweight command-line interface.
+- **Power & Simplicity:** Deliver an intuitive command-line agent with access to capable
+  models through supported provider integrations.
 - **Extensibility:** An adaptable agent to help you with a variety of use cases
   and environments along with the ability to run these agents anywhere.
 - **Intelligent:** Imperio Pro should be reliably ranked among the best agentic
@@ -65,8 +67,8 @@ To better organize our efforts, we categorize our work into several key feature
 areas. These labels are used on our GitHub Issues to help you filter and find
 initiatives that interest you.
 
-- **Authentication:** Secure user access via API keys, Gemini Code Assist login,
-  etc.
+- **Provider Integrations:** Secure authentication and model access through supported
+  external providers.
 - **Model:** Support new Gemini models, multi-modality, local execution, and
   performance tuning.
 - **User Experience:** Improve the CLI's usability, performance, interactive
