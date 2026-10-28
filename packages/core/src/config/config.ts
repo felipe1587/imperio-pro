@@ -3368,10 +3368,10 @@ export class Config implements McpContext, AgentLoopContext {
       return true;
     }
 
-    // Surgical allowlist: the global personal context file (IMPERIO.md or legacy
-    // GEMINI.md, and ONLY that file) is reachable so the prompt-driven memory flow can persist
-    // cross-project personal preferences. This deliberately does NOT
-    // allowlist other files in the global state directory.
+    // Surgical allowlist: only the configured global context file is reachable
+    // so the prompt-driven memory flow can persist cross-project personal
+    // preferences. This deliberately does NOT allowlist other files in the
+    // global state directory.
     const globalMemoryFilePath = path.join(
       Storage.getGlobalImperioProDir(),
       getCurrentContextFilename(),
