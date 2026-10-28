@@ -75,6 +75,23 @@ describe('AES-GCM Tag Length Verification', () => {
     expect(decryptedPassword).toBe(password);
   });
 
+  it('preserves concurrent credential updates from separate keychain instances', async () => {
+    const first = new FileKeychain();
+    const second = new FileKeychain();
+
+    await Promise.all([
+      first.setPassword('parallel-service', 'account-a', 'password-a'),
+      second.setPassword('parallel-service', 'account-b', 'password-b'),
+    ]);
+
+    await expect(first.getPassword('parallel-service', 'account-a')).resolves.toBe(
+      'password-a',
+    );
+    await expect(second.getPassword('parallel-service', 'account-b')).resolves.toBe(
+      'password-b',
+    );
+  });
+
   it('reads the former credential filename inside the canonical directory', async () => {
     const keychain = new FileKeychain();
     const service = 'test-service';
