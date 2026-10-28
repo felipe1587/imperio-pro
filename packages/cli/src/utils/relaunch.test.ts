@@ -365,7 +365,6 @@ describe('relaunchAppInChildProcess', () => {
       mockedSpawn.mockReturnValue(mockChild);
 
       delete process.env['IMPERIO_PRO_AUTH_OVERRIDE'];
-      delete process.env['GEMINI_CLI_AUTH_OVERRIDE'];
 
       // Start the runner
       const relaunchPromise = relaunchAppInChildProcess([], []);
@@ -377,7 +376,6 @@ describe('relaunchAppInChildProcess', () => {
       });
 
       expect(process.env['IMPERIO_PRO_AUTH_OVERRIDE']).toBe('login_with_google');
-      expect(process.env['GEMINI_CLI_AUTH_OVERRIDE']).toBe('login_with_google');
 
       // Close child
       mockChild.emit('close', 0);
