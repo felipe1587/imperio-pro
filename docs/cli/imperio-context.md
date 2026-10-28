@@ -43,7 +43,7 @@ quick visual cue of the active instructional context.
 
 ### Example `IMPERIO.md` file
 
-Here is an example of what you can include in a `IMPERIO.md` file at the root of
+Here is an example of what you can include in an `IMPERIO.md` file at the root of
 a TypeScript project:
 
 ```markdown
@@ -69,7 +69,7 @@ You can interact with the loaded context files by using the `/memory` command.
 - **`/memory show`**: Displays the full, concatenated content of the current
   hierarchical memory. This lets you inspect the exact instructional context
   being provided to the model.
-- **`/memory reload`**: Forces a re-scan and reload of all `IMPERIO.md` files
+- **`/memory reload`**: Forces a re-scan and reload of project context files, including canonical `IMPERIO.md` and legacy `GEMINI.md` files.
   from all configured locations.
 
 ## Modularize context with imports
