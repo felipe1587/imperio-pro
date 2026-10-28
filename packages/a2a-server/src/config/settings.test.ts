@@ -34,8 +34,8 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const os = await import('node:os');
   return {
     ...actual,
-    IMPERIO_PRO_DIR: '.gemini',
-    GEMINI_DIR: '.gemini', // Legacy export compatibility.
+    IMPERIO_PRO_DIR: '.imperio-pro',
+    IMPERIO_PRO_DIR: '.imperio-pro', // Legacy export compatibility.
     debugLogger: {
       error: vi.fn(),
     },
@@ -52,8 +52,8 @@ describe('loadSettings', () => {
     os.tmpdir(),
     `gemini-workspace-${mocks.suffix}`,
   );
-  const mockGeminiHomeDir = path.join(mockHomeDir, '.gemini');
-  const mockGeminiWorkspaceDir = path.join(mockWorkspaceDir, '.gemini');
+  const mockGeminiHomeDir = path.join(mockHomeDir, '.imperio-pro');
+  const mockGeminiWorkspaceDir = path.join(mockWorkspaceDir, '.imperio-pro');
 
   beforeEach(() => {
     vi.clearAllMocks();
