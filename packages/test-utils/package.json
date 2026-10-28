@@ -1,6 +1,7 @@
 {
   "name": "@imperio-pro/imperio-pro-test-utils",
   "version": "0.67.0-nightly.20261020.gb041de017",
+  "description": "Shared test utilities for the Imperio Pro monorepo.",
   "private": true,
   "main": "src/index.ts",
   "license": "Apache-2.0",
