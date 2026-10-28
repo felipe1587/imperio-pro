@@ -238,13 +238,13 @@ export class OpenAIProvider implements ModelProvider {
     const payload = (await response.json()) as OpenAIResponse;
     if (!response.ok) {
       throw new Error(
-        `OpenAI API request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
+        `Inference provider request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
       );
     }
 
     const choice = payload.choices?.[0];
     if (!choice?.message) {
-      throw new Error('OpenAI API returned no message choice.');
+      throw new Error('Inference provider returned no message choice.');
     }
 
     const message: CanonicalMessage = {
@@ -280,12 +280,12 @@ export class OpenAIProvider implements ModelProvider {
     const payload = (await response.json()) as OpenAIEmbeddingResponse;
     if (!response.ok) {
       throw new Error(
-        `OpenAI embeddings request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
+        `Inference provider embeddings request failed (${response.status}): ${payload.error?.message ?? response.statusText}`,
       );
     }
     const data = payload.data ?? [];
     if (data.length !== input.length || data.some((item) => !Array.isArray(item.embedding))) {
-      throw new Error('OpenAI embeddings response did not contain one vector per input.');
+      throw new Error('Inference provider embeddings response did not contain one vector per input.');
     }
     return data
       .slice()
