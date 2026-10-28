@@ -47,8 +47,8 @@ import {
 import { WriteFileTool } from '../tools/write-file.js';
 import { WebFetchTool } from '../tools/web-fetch.js';
 import {
-  setGeminiMdFilename,
-  getCurrentGeminiMdFilename,
+  setContextFilenames,
+  getCurrentContextFilename,
 } from '../tools/memoryTool.js';
 import { WebSearchTool } from '../tools/web-search.js';
 import { AskUserTool } from '../tools/ask-user.js';
@@ -1418,7 +1418,7 @@ export class Config implements McpContext, AgentLoopContext {
     this.vertexAiRouting = params.vertexAiRouting;
 
     if (params.contextFileName) {
-      setGeminiMdFilename(params.contextFileName);
+      setContextFilenames(params.contextFileName);
     }
 
     if (this.telemetrySettings.enabled) {
@@ -3374,7 +3374,7 @@ export class Config implements McpContext, AgentLoopContext {
     // allowlist other files in the global state directory.
     const globalMemoryFilePath = path.join(
       Storage.getGlobalImperioProDir(),
-      getCurrentGeminiMdFilename(),
+      getCurrentContextFilename(),
     );
     const resolvedGlobalMemoryFilePath =
       resolveToRealPath(globalMemoryFilePath);
