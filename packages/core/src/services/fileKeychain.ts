@@ -197,6 +197,7 @@ export class FileKeychain implements Keychain {
     );
     let tempHandle: Awaited<ReturnType<typeof fs.open>> | undefined;
     let renamed = false;
+    let writeError: unknown;
     try {
       tempHandle = await fs.open(tempPath, 'wx', 0o600);
       await tempHandle.writeFile(encrypted, 'utf-8');
@@ -210,16 +211,24 @@ export class FileKeychain implements Keychain {
       // platforms; if replacement fails, the old canonical file is preserved.
       await fs.rename(tempPath, this.tokenFilePath);
       renamed = true;
+    } catch (error: unknown) {
+      writeError = error;
+      throw error;
     } finally {
       await tempHandle?.close().catch(() => undefined);
       if (!renamed) {
-        await fs.unlink(tempPath).catch((error: unknown) => {
+        try {
+          await fs.unlink(tempPath);
+        } catch (cleanupError: unknown) {
+          // Do not hide the write/rename error with a secondary cleanup error.
+          // If the operation otherwise succeeded, surface unexpected cleanup
+          // failures rather than silently leaving a temporary credential file.
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          const err = error as NodeJS.ErrnoException;
-          if (err.code !== 'ENOENT') {
-            throw error;
+          const err = cleanupError as NodeJS.ErrnoException;
+          if (err.code !== 'ENOENT' && writeError === undefined) {
+            throw cleanupError;
           }
-        });
+        }
       }
     }
 
