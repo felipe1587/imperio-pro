@@ -448,8 +448,6 @@ export interface ImperioProExtension {
   trajectoryProviderModule?: TrajectoryProvider;
 }
 
-/** @deprecated Use ImperioProExtension. */
-export type GeminiCLIExtension = ImperioProExtension;
 
 export interface ExtensionInstallMetadata {
   source: string;
