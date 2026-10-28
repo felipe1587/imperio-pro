@@ -68,7 +68,7 @@ Here is how settings from different levels are combined.
       }
     },
     "context": {
-      "includeDirectories": ["~/gemini-context"]
+      "includeDirectories": ["~/shared-context"]
     }
   }
   ```
@@ -130,7 +130,7 @@ This results in the following merged configuration:
     "context": {
       "includeDirectories": [
         "/etc/imperio-pro/common-context",
-        "~/gemini-context",
+        "~/shared-context",
         "./project-context",
         "/etc/imperio-pro/global-context"
       ]
@@ -151,7 +151,7 @@ This results in the following merged configuration:
 - **Location**:
   - **Linux**: `/etc/imperio-pro/settings.json`
   - **Windows**: `C:\ProgramData\imperio-pro\settings.json`
-  - **macOS**: `/Library/Application Support/ImperioPro/settings.json` (the legacy `GeminiCli` directory remains supported)
+  - **macOS**: `/Library/Application Support/ImperioPro/settings.json` (the legacy `GeminiCli` directory remains supported for existing installations)
   - Override with `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`.
 - **Control**: This file should be managed by system administrators and
   protected with appropriate file permissions to prevent unauthorized
