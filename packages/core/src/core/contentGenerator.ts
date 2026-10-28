@@ -77,7 +77,6 @@ export enum AuthType {
  * Detects the best authentication type based on environment variables.
  *
  * Checks in order:
- * Checks in order:
  * 1. GOOGLE_GENAI_USE_GCA=true -> LOGIN_WITH_GOOGLE
  * 2. GOOGLE_GENAI_USE_VERTEXAI=true -> USE_VERTEX_AI
  * 3. OPENAI_API_KEY -> OPENAI
