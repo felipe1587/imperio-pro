@@ -58,8 +58,8 @@ or fallback to Gemini 2.5 Pro.
 
 <!-- prettier-ignore -->
 > [!NOTE]
-> The **Keep trying** option uses exponential backoff, in which Gemini
-> Imperio Pro waits longer between each retry, when the system is busy. If the retry
+> The **Keep trying** option uses exponential backoff. Imperio Pro waits
+> longer between each retry when the system is busy. If the retry
 > doesn't happen immediately, wait a few minutes for the request to
 > process.
 
