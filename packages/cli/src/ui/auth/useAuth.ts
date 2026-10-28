@@ -100,12 +100,10 @@ export const useAuthCommand = (
           onAuthError(
             'OPENAI_API_KEY detected. Select "OpenAI API Key" to use it.',
           );
-        } else if (process.env['GEMINI_API_KEY']) {
-          onAuthError(
-            'Existing API key detected (GEMINI_API_KEY). Select "Gemini API Key" option to use it.',
-          );
         } else {
-          onAuthError('No authentication method selected.');
+          onAuthError(
+            'No authentication method selected. Configure OPENAI_API_KEY to use Imperio Pro.',
+          );
         }
         return;
       }
