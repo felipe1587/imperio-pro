@@ -2860,6 +2860,24 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Specifies the endpoint for the code assist server.
   - This is useful for development and testing.
 
+### OpenAI model provider
+
+Imperio Pro uses OpenAI as its built-in model provider. Configure the API key
+before starting the CLI:
+
+```bash
+export OPENAI_API_KEY="your-openai-api-key"
+# Optional: choose a model (defaults to gpt-4.1 when the saved model is Gemini-specific)
+export OPENAI_MODEL="gpt-4.1"
+imperio
+```
+
+For an OpenAI-compatible endpoint, set `OPENAI_BASE_URL` in your environment
+and configure it through the provider settings or ACP gateway metadata. Never
+commit API keys to source control. The chat adapter supports text, image inputs,
+function/tool calls, and streaming; file uploads, embeddings, and provider-native
+token counting are not implemented in this adapter.
+
 ### Environment variable redaction
 
 To prevent accidental leakage of sensitive information, Imperio Pro
