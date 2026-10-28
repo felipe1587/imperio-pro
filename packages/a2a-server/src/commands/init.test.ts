@@ -105,7 +105,12 @@ describe('InitCommand', () => {
           status: expect.objectContaining({
             state: 'completed',
             message: expect.objectContaining({
-              parts: [{ kind: 'text', text: 'An IMPERIO.md or legacy GEMINI.md file already exists.' }],
+              parts: [
+                {
+                  kind: 'text',
+                  text: 'An IMPERIO.md or legacy GEMINI.md file already exists.',
+                },
+              ],
             }),
           }),
         }),
@@ -117,7 +122,7 @@ describe('InitCommand', () => {
           status: expect.objectContaining({
             state: 'completed',
             message: expect.objectContaining({
-              parts: [{ kind: 'text', text: 'GEMINI.md already exists.' }],
+              parts: [{ kind: 'text', text: 'An IMPERIO.md or legacy GEMINI.md file already exists.' }],
             }),
           }),
         }),
