@@ -101,7 +101,7 @@ and `refresh` the content of loaded `IMPERIO.md` files.
 
 ## Citations
 
-When Gemini finds it is reciting text from a source it appends the citation to
+When the configured model is quoting or drawing from a source, Imperio Pro appends a citation to
 the output. It is enabled by default but can be disabled with the
 ui.showCitations setting.
 
