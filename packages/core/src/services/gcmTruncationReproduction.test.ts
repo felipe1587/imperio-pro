@@ -75,6 +75,28 @@ describe('AES-GCM Tag Length Verification', () => {
     expect(decryptedPassword).toBe(password);
   });
 
+  it('reads the former credential filename inside the canonical directory', async () => {
+    const keychain = new FileKeychain();
+    const service = 'test-service';
+    const account = 'legacy-filename-account';
+    const password = 'legacy-filename-password';
+    const configDir = path.join(tempDir, '.imperio-pro');
+    const canonicalPath = path.join(configDir, 'imperio-pro-credentials.json');
+    const legacyPath = path.join(configDir, 'gemini-credentials.json');
+
+    await keychain.setPassword(service, account, password);
+    await fs.rename(canonicalPath, legacyPath);
+
+    await expect(keychain.getPassword(service, account)).resolves.toBe(password);
+    await keychain.setPassword(service, account, 'updated-password');
+
+    await expect(fs.readFile(canonicalPath, 'utf-8')).resolves.toBeTruthy();
+    await expect(fs.readFile(legacyPath, 'utf-8')).resolves.toBeTruthy();
+    await expect(keychain.getPassword(service, account)).resolves.toBe(
+      'updated-password',
+    );
+  });
+
   it('reads legacy credential files and writes updates to the canonical filename', async () => {
     const keychain = new FileKeychain();
     const service = 'test-service';
