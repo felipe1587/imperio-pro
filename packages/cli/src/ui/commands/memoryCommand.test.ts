@@ -31,7 +31,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
     refreshMemory: vi.fn(async (config) => {
       await config.getMemoryContextManager()?.refresh();
       const memoryContent = original.flattenMemory(config.getUserMemory());
-      const fileCount = config.getGeminiMdFileCount() || 0;
+      const fileCount = config.getContextFileCount() || 0;
       return {
         type: 'message',
         messageType: 'info',
@@ -81,7 +81,7 @@ describe('memoryCommand', () => {
 
       vi.mocked(showMemory).mockImplementation((config) => {
         const memoryContent = flattenMemory(config.getUserMemory());
-        const fileCount = config.getGeminiMdFileCount() || 0;
+        const fileCount = config.getContextFileCount() || 0;
         let content;
         if (memoryContent.length > 0) {
           content = `Current memory content from ${fileCount} file(s):\n\n---\n${memoryContent}\n---`;
@@ -100,7 +100,7 @@ describe('memoryCommand', () => {
           agentContext: {
             config: {
               getUserMemory: mockGetUserMemory,
-              getGeminiMdFileCount: mockGetGeminiMdFileCount,
+              getContextFileCount: mockGetGeminiMdFileCount,
               getExtensionLoader: () => new SimpleExtensionLoader([]),
             },
           },
@@ -161,7 +161,7 @@ describe('memoryCommand', () => {
 
       const mockConfig = {
         setUserMemory: mockSetUserMemory,
-        setGeminiMdFileCount: mockSetGeminiMdFileCount,
+        setContextFileCount: mockSetGeminiMdFileCount,
         setGeminiMdFilePaths: mockSetGeminiMdFilePaths,
         getWorkingDir: () => '/test/dir',
         getDebugMode: () => false,
@@ -184,7 +184,7 @@ describe('memoryCommand', () => {
           refresh: mockContextManagerRefresh,
         }),
         getUserMemory: vi.fn().mockReturnValue(''),
-        getGeminiMdFileCount: vi.fn().mockReturnValue(0),
+        getContextFileCount: vi.fn().mockReturnValue(0),
       };
 
       mockContext = createMockCommandContext({
@@ -210,7 +210,7 @@ describe('memoryCommand', () => {
       if (!config) throw new Error('Config is undefined');
 
       vi.mocked(config.getUserMemory).mockReturnValue('JIT Memory Content');
-      vi.mocked(config.getGeminiMdFileCount).mockReturnValue(3);
+      vi.mocked(config.getContextFileCount).mockReturnValue(3);
 
       await reloadCommand.action(mockContext, '');
 
@@ -333,7 +333,7 @@ describe('memoryCommand', () => {
       listCommand = getSubCommand('list');
       mockGetGeminiMdfilePaths = vi.fn();
       vi.mocked(listMemoryFiles).mockImplementation((config) => {
-        const filePaths = config.getGeminiMdFilePaths() || [];
+        const filePaths = config.getContextFilePaths() || [];
         const fileCount = filePaths.length;
         let content;
         if (fileCount > 0) {
@@ -351,7 +351,7 @@ describe('memoryCommand', () => {
         services: {
           agentContext: {
             config: {
-              getGeminiMdFilePaths: mockGetGeminiMdfilePaths,
+              getContextFilePaths: mockGetGeminiMdfilePaths,
             },
           },
         },
