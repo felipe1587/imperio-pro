@@ -89,6 +89,8 @@ describe('AES-GCM Tag Length Verification', () => {
 
     await keychain.setPassword(service, account, 'updated-password');
     await expect(fs.readFile(canonicalPath, 'utf-8')).resolves.toBeTruthy();
+    // Keep the old home-directory file as a recovery copy after migration.
+    await expect(fs.readFile(legacyPath, 'utf-8')).resolves.toBeTruthy();
     await expect(keychain.getPassword(service, account)).resolves.toBe(
       'updated-password',
     );
