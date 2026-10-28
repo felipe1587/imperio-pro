@@ -7,9 +7,15 @@ Gemini.
 
 ## Install
 
+The public npm package has not been released yet. This is the intended command
+for the first public release:
+
 ```bash
 npm install -g @imperio-pro/imperio-pro
 ```
+
+For current installation options and release-channel details, see the
+[installation guide](./get-started/installation.mdx).
 
 ## Get started
 
