@@ -12,13 +12,13 @@ editing documents.
 
 ## Install
 
-The standard method to install and run Imperio Pro uses `npm`:
+The intended standard installation method uses `npm`, but the package is not yet available from the public npm registry. The command below will work after the first public release:
 
 ```bash
 npm install -g @imperio-pro/imperio-pro
 ```
 
-Once Imperio Pro is installed, run Imperio Pro from your command line:
+For current installation options, including cloud environments, see the [installation guide](./installation.mdx). After installing a released package, run Imperio Pro from your command line:
 
 ```bash
 imperio
