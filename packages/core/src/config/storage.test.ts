@@ -574,7 +574,9 @@ describe('Storage - System Paths', () => {
 
     it('asynchronously creates runtime directory recursively in ensureGlobalRuntimeDirExists', async () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
-      const expectedDir = path.join(os.homedir(), '.cache', IMPERIO_PRO_DIR);
+      const testHome = path.join(os.tmpdir(), 'imperio-pro-migration-test-home');
+      vi.mocked(homedir).mockReturnValue(testHome);
+      const expectedDir = path.join(testHome, '.cache', IMPERIO_PRO_DIR);
       const mkdirSpy = vi
         .spyOn(fs.promises, 'mkdir')
         .mockResolvedValue(undefined);
@@ -588,9 +590,10 @@ describe('Storage - System Paths', () => {
       expect(
         StorageMigration.migrateLegacyGlobalConfigDirectory,
       ).toHaveBeenCalledWith(
-        path.join(os.homedir(), '.gemini'),
-        path.join(os.homedir(), IMPERIO_PRO_DIR),
+        path.join(testHome, '.gemini'),
+        path.join(testHome, IMPERIO_PRO_DIR),
       );
+      vi.mocked(homedir).mockReturnValue(os.homedir());
       mkdirSpy.mockRestore();
     });
 
