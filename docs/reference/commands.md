@@ -265,19 +265,19 @@ Slash commands provide meta-level control over the CLI itself.
 ### `/memory`
 
 - **Description:** Manage the AI's instructional context (hierarchical memory
-  loaded from `IMPERIO.md` files). Legacy `GEMINI.md` files remain readable for existing projects.
+  loaded from `IMPERIO.md` files). Legacy `IMPERIO.md` files remain readable for existing projects.
 - **Sub-commands:**
   - **`list`**:
     - **Description:** Lists the paths of the project context files in use for
-      hierarchical memory, including legacy `GEMINI.md` files.
+      hierarchical memory, including legacy `IMPERIO.md` files.
   - **`refresh`**:
     - **Description:** Reload the hierarchical instructional memory from all
-      `IMPERIO.md` and supported legacy `GEMINI.md` files found in the configured
+      `IMPERIO.md` and supported legacy `IMPERIO.md` files found in the configured
       locations (global, project/ancestors, and sub-directories). This command
       updates the model with the latest instructional context.
   - **`show`**:
     - **Description:** Display the full, concatenated content of the current
-      hierarchical memory loaded from `IMPERIO.md` and supported legacy `GEMINI.md`
+      hierarchical memory loaded from `IMPERIO.md` and supported legacy `IMPERIO.md`
       files. This lets you inspect the instructional context provided to the
       configured model.
   - **Note:** For more details on how `IMPERIO.md` files contribute to
