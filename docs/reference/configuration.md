@@ -2689,8 +2689,7 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
     `$env:GEMINI_MODEL="gemini-3-flash-preview"`)
 - **`IMPERIO_PRO_DEFAULT_AUTH_TYPE`**:
   - Selects the default authentication method when the CLI prompts for sign-in.
-  - The legacy `GEMINI_DEFAULT_AUTH_TYPE` remains a fallback for existing scripts;
-    prefer the `IMPERIO_PRO_` name for new configuration.
+  - Use `IMPERIO_PRO_DEFAULT_AUTH_TYPE` for application configuration.
 - **`IMPERIO_PRO_TRUST_WORKSPACE`** :
   - If set to `"true"`, trusts the current workspace for the duration of the
     session; `"false"` explicitly marks it untrusted.
@@ -2707,8 +2706,7 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
 - **`IMPERIO_PRO_HOME`** :
   - Overrides the home directory used for Imperio Pro user-level configuration
     and storage. The default remains the operating system's home directory.
-  - The existing `.gemini` storage layout is retained for compatibility; this
-    setting does not rename or delete existing user data.
+  - Configuration and runtime state use the canonical `.imperio-pro` directory.
   - Example: `export IMPERIO_PRO_HOME="/path/to/user/config"` (Windows
     PowerShell: `$env:IMPERIO_PRO_HOME="C:\path\to\user\config"`)
 - **`IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`** : overrides the system defaults file.
