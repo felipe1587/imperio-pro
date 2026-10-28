@@ -50,6 +50,10 @@ const mockConfig = {
 
 describe('getAuthTypeFromEnv', () => {
   beforeEach(() => {
+    vi.stubEnv('IMPERIO_PRO_ENGINE_URL', '');
+    vi.stubEnv('IMPERIO_PRO_ENGINE_API_KEY', '');
+    vi.stubEnv('IMPERIO_PRO_ENGINE_MODEL', '');
+    vi.stubEnv('OPENAI_API_KEY', '');
     vi.stubEnv('GEMINI_API_KEY', '');
   });
 
@@ -57,33 +61,47 @@ describe('getAuthTypeFromEnv', () => {
     vi.unstubAllEnvs();
   });
 
-  it('should detect LOGIN_WITH_GOOGLE when GOOGLE_GENAI_USE_GCA is true', () => {
+  it('prefers the configured Imperio-owned engine over compatibility providers', () => {
+    vi.stubEnv('IMPERIO_PRO_ENGINE_URL', 'http://127.0.0.1:8090/v1');
+    vi.stubEnv('OPENAI_API_KEY', 'compatibility-key');
+    expect(getAuthTypeFromEnv()).toBe(AuthType.IMPERIO_ENGINE);
+  });
+
+  it('selects OpenAI only when the Imperio engine URL is not configured', () => {
+    vi.stubEnv('OPENAI_API_KEY', 'compatibility-key');
+    expect(getAuthTypeFromEnv()).toBe(AuthType.OPENAI);
+  });
+
+  it('does not silently select legacy Google or Gemini authentication', () => {
     vi.stubEnv('GOOGLE_GENAI_USE_GCA', 'true');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.LOGIN_WITH_GOOGLE);
-  });
-
-  it('should detect USE_VERTEX_AI when GOOGLE_GENAI_USE_VERTEXAI is true', () => {
     vi.stubEnv('GOOGLE_GENAI_USE_VERTEXAI', 'true');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.USE_VERTEX_AI);
-  });
-
-  it('should detect GATEWAY when GOOGLE_GEMINI_BASE_URL is present', () => {
-    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', 'https://gateway.example.com');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.GATEWAY);
-  });
-
-  it('should detect USE_GEMINI when GEMINI_API_KEY is present', () => {
-    vi.stubEnv('GEMINI_API_KEY', 'fake-key');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.USE_GEMINI);
-  });
-
-  it('should detect COMPUTE_ADC when CLOUD_SHELL is true', () => {
-    vi.stubEnv('CLOUD_SHELL', 'true');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.COMPUTE_ADC);
-  });
-
-  it('should return undefined when no matching env variables are set', () => {
+    vi.stubEnv('GEMINI_API_KEY', 'legacy-key');
     expect(getAuthTypeFromEnv()).toBeUndefined();
+  });
+
+  it('returns undefined when no supported provider is configured', () => {
+    expect(getAuthTypeFromEnv()).toBeUndefined();
+  });
+});
+
+describe('createContentGeneratorConfig for Imperio engine', () => {
+  it('requires and normalizes the configured engine URL without requiring a vendor API key', async () => {
+    const config = {
+      getProxy: vi.fn().mockReturnValue(undefined),
+      env: { IMPERIO_PRO_ENGINE_URL: 'http://127.0.0.1:8090/v1/' },
+    } as unknown as Config;
+    const result = await createContentGeneratorConfig(config, AuthType.IMPERIO_ENGINE);
+    expect(result.baseUrl).toBe('http://127.0.0.1:8090/v1');
+    expect(result.apiKey).toBeUndefined();
+  });
+
+  it('rejects Imperio engine mode when the endpoint is missing', async () => {
+    const config = {
+      getProxy: vi.fn().mockReturnValue(undefined),
+      env: {},
+    } as unknown as Config;
+    await expect(createContentGeneratorConfig(config, AuthType.IMPERIO_ENGINE))
+      .rejects.toThrow('IMPERIO_PRO_ENGINE_URL is required');
   });
 });
 
