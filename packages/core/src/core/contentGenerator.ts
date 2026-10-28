@@ -33,6 +33,8 @@ import type { LlmRole } from '../telemetry/llmRole.js';
 import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
 import { getBackendModelMappings } from '../config/models.js';
 import { getImperioProEnv } from '../utils/paths.js';
+import { OpenAIProvider } from './openaiProvider.js';
+import { OpenAIContentGenerator } from './openAIContentGenerator.js';
 
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
@@ -62,6 +64,7 @@ export interface ContentGenerator {
 }
 
 export enum AuthType {
+  OPENAI = 'openai-api-key',
   LOGIN_WITH_GOOGLE = 'oauth-personal',
   USE_GEMINI = 'gemini-api-key',
   USE_VERTEX_AI = 'vertex-ai',
@@ -76,9 +79,13 @@ export enum AuthType {
  * Checks in order:
  * 1. GOOGLE_GENAI_USE_GCA=true -> LOGIN_WITH_GOOGLE
  * 2. GOOGLE_GENAI_USE_VERTEXAI=true -> USE_VERTEX_AI
- * 3. GEMINI_API_KEY -> USE_GEMINI
+ * 3. OPENAI_API_KEY -> OPENAI
+ * 4. GEMINI_API_KEY -> USE_GEMINI
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
+  if (process.env['OPENAI_API_KEY']) {
+    return AuthType.OPENAI;
+  }
   if (process.env['GOOGLE_GENAI_USE_GCA'] === 'true') {
     return AuthType.LOGIN_WITH_GOOGLE;
   }
@@ -172,6 +179,16 @@ export async function createContentGeneratorConfig(
     return contentGeneratorConfig;
   }
 
+  const openAIApiKey = apiKey || getEnv('OPENAI_API_KEY') || undefined;
+  if (authType === AuthType.OPENAI) {
+    if (!openAIApiKey) {
+      throw new Error('OPENAI_API_KEY is required when OpenAI authentication is selected.');
+    }
+    contentGeneratorConfig.apiKey = openAIApiKey;
+    contentGeneratorConfig.vertexai = false;
+    return contentGeneratorConfig;
+  }
+
   const geminiApiKey =
     apiKey || getEnv('GEMINI_API_KEY') || (await loadApiKey()) || undefined;
   const googleApiKey = getEnv('GOOGLE_API_KEY') || undefined;
@@ -226,6 +243,21 @@ export async function createContentGenerator(
         gcConfig.fakeResponses,
       );
       return new LoggingContentGenerator(fakeGenerator, gcConfig);
+    }
+    if (config.authType === AuthType.OPENAI) {
+      const apiKey = config.apiKey || getImperioProEnv('OPENAI_API_KEY');
+      if (!apiKey) {
+        throw new Error('OpenAI authentication was selected but OPENAI_API_KEY is missing.');
+      }
+      const provider = new OpenAIProvider({
+        apiKey,
+        ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
+        ...(config.customHeaders ? { headers: config.customHeaders } : {}),
+      });
+      return new LoggingContentGenerator(
+        new OpenAIContentGenerator(provider),
+        gcConfig,
+      );
     }
     const version = await getVersion();
     const model = resolveModel(
