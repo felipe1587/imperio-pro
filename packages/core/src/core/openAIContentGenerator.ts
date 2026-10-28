@@ -29,12 +29,12 @@ function record(value: unknown): LooseRecord {
   return value && typeof value === 'object' ? value as LooseRecord : {};
 }
 
-function toCanonicalRequest(request: GenerateContentParameters, defaultModel?: string): CanonicalGenerationRequest {
+function toCanonicalRequest(request: GenerateContentParameters): CanonicalGenerationRequest {
   const raw = record(request);
   const config = record(raw['config']);
   const requestedModel = typeof raw['model'] === 'string' ? raw['model'] : '';
   const model = !requestedModel || requestedModel === 'auto' || requestedModel.startsWith('gemini-')
-    ? (defaultModel || process.env['OPENAI_MODEL'] || 'gpt-4.1')
+    ? (process.env['OPENAI_MODEL'] || 'gpt-4.1')
     : requestedModel;
 
   const contents = Array.isArray(raw['contents']) ? raw['contents'] : raw['contents'] == null ? [] : [raw['contents']];
@@ -170,13 +170,10 @@ function responseFromText(
 }
 
 export class OpenAIContentGenerator implements ContentGenerator {
-  constructor(
-    private readonly provider: OpenAIProvider,
-    private readonly defaultModel?: string,
-  ) {}
+  constructor(private readonly provider: OpenAIProvider) {}
 
   async generateContent(request: GenerateContentParameters, _userPromptId: string, _role: LlmRole): Promise<GenerateContentResponse> {
-    const result = await this.provider.generate(toCanonicalRequest(request, this.defaultModel));
+    const result = await this.provider.generate(toCanonicalRequest(request));
     const text = result.message.content.filter((part) => part.type === 'text').map((part) => part.text).join('');
     return responseFromText(
       result.model,
@@ -189,7 +186,7 @@ export class OpenAIContentGenerator implements ContentGenerator {
   }
 
   async generateContentStream(request: GenerateContentParameters, _userPromptId: string, _role: LlmRole): Promise<AsyncGenerator<GenerateContentResponse>> {
-    const canonical = toCanonicalRequest(request, this.defaultModel);
+    const canonical = toCanonicalRequest(request);
     const stream = this.provider.stream(canonical);
     return (async function* () {
       let text = '';
