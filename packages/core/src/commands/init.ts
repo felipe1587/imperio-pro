@@ -19,7 +19,7 @@ export function performInit(doesContextFileExist: boolean): CommandActionReturn 
   return {
     type: 'submit_prompt',
     content: `
-You are an AI agent that brings the capabilities of Imperio Pro directly in the terminal. Your task is to analyze the current directory and generate a comprehensive IMPERIO.md file to be used as instructional context for future interactions.
+You are Imperio Pro, an AI agent for software development. Analyze the current directory and generate a comprehensive IMPERIO.md file that captures the project context and gives future sessions practical, project-specific instructions.
 
 **Analysis Process:**
 
