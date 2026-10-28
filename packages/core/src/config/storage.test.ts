@@ -580,18 +580,29 @@ describe('Storage - System Paths', () => {
       const mkdirSpy = vi
         .spyOn(fs.promises, 'mkdir')
         .mockResolvedValue(undefined);
+      vi.mocked(
+        StorageMigration.migrateLegacyGlobalConfigDirectory,
+      ).mockResolvedValue(undefined);
 
       const result = await Storage.ensureGlobalRuntimeDirExists();
 
       expect(result).toBe(expectedDir);
       expect(mkdirSpy).toHaveBeenCalledWith(expectedDir, {
         recursive: true,
+        mode: 0o700,
       });
       expect(
         StorageMigration.migrateLegacyGlobalConfigDirectory,
       ).toHaveBeenCalledWith(
         path.join(testHome, '.gemini'),
         path.join(testHome, IMPERIO_PRO_DIR),
+      );
+      expect(
+        StorageMigration.migrateLegacyGlobalConfigDirectory,
+      ).toHaveBeenCalledWith(
+        path.join(testHome, '.gemini'),
+        expectedDir,
+        expect.any(Set),
       );
       vi.mocked(homedir).mockReturnValue(os.homedir());
       mkdirSpy.mockRestore();
