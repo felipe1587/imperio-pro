@@ -630,7 +630,7 @@ export interface ConfigParameters {
   mcpEnablementCallbacks?: McpEnablementCallbacks;
   userMemory?: string | HierarchicalMemory;
   contextFileCount?: number;
-  geminiMdFilePaths?: string[];
+  contextFilePaths?: string[];
   approvalMode?: ApprovalMode;
   showMemoryUsage?: boolean;
   contextFileName?: string | string[];
@@ -815,7 +815,7 @@ export class Config implements McpContext, AgentLoopContext {
   private readonly mcpEnablementCallbacks?: McpEnablementCallbacks;
   private userMemory: string | HierarchicalMemory;
   private contextFileCount: number;
-  private geminiMdFilePaths: string[];
+  private contextFilePaths: string[];
   private readonly showMemoryUsage: boolean;
   private readonly logRagSnippets: boolean;
   private readonly accessibility: AccessibilitySettings;
@@ -1095,7 +1095,7 @@ export class Config implements McpContext, AgentLoopContext {
       params.enableEnvironmentVariableRedaction ?? false;
     this.userMemory = params.userMemory ?? '';
     this.contextFileCount = params.contextFileCount ?? 0;
-    this.geminiMdFilePaths = params.geminiMdFilePaths ?? [];
+    this.contextFilePaths = params.contextFilePaths ?? [];
     this.showMemoryUsage = params.showMemoryUsage ?? false;
     this.logRagSnippets = params.logRagSnippets ?? false;
     this.accessibility = params.accessibility ?? {};
@@ -2758,15 +2758,15 @@ export class Config implements McpContext, AgentLoopContext {
     if (this.memoryContextManager) {
       return Array.from(this.memoryContextManager.getLoadedPaths());
     }
-    return this.geminiMdFilePaths;
+    return this.contextFilePaths;
   }
 
   getWorkspacePoliciesDir(): string | undefined {
     return this.workspacePoliciesDir;
   }
 
-  setGeminiMdFilePaths(paths: string[]): void {
-    this.geminiMdFilePaths = paths;
+  setContextFilePaths(paths: string[]): void {
+    this.contextFilePaths = paths;
   }
 
   getApprovalMode(): ApprovalMode {
