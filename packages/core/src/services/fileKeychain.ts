@@ -142,9 +142,40 @@ export class FileKeychain implements Keychain {
     await this.ensureDirectoryExists();
     const json = JSON.stringify(data, null, 2);
     const encrypted = this.encrypt(json);
-    await fs.writeFile(this.tokenFilePath, encrypted, { mode: 0o600 });
-    // `mode` only applies when creating a file; enforce it for existing files too.
-    await fs.chmod(this.tokenFilePath, 0o600);
+
+    // Write beside the canonical file, then rename it into place. A crash or
+    // failed write must not leave the only credential file truncated.
+    const tempPath = path.join(
+      path.dirname(this.tokenFilePath),
+      `.imperio-pro-credentials.${crypto.randomUUID()}.tmp`,
+    );
+    let tempHandle: Awaited<ReturnType<typeof fs.open>> | undefined;
+    let renamed = false;
+    try {
+      tempHandle = await fs.open(tempPath, 'wx', 0o600);
+      await tempHandle.writeFile(encrypted, 'utf-8');
+      // Enforce private permissions before the temporary file becomes canonical.
+      await tempHandle.chmod(0o600);
+      await tempHandle.close();
+      tempHandle = undefined;
+
+      // Same-directory rename avoids exposing a partially written JSON payload.
+      // Filesystem rename semantics provide atomic replacement on supported
+      // platforms; if replacement fails, the old canonical file is preserved.
+      await fs.rename(tempPath, this.tokenFilePath);
+      renamed = true;
+    } finally {
+      await tempHandle?.close().catch(() => undefined);
+      if (!renamed) {
+        await fs.unlink(tempPath).catch((error: unknown) => {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+          const err = error as NodeJS.ErrnoException;
+          if (err.code !== 'ENOENT') {
+            throw error;
+          }
+        });
+      }
+    }
 
     // Keep legacy files as recovery copies. Multiple old locations may contain
     // divergent data, so deleting them automatically could destroy credentials
