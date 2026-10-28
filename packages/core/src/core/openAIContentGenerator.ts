@@ -189,7 +189,7 @@ export class OpenAIContentGenerator implements ContentGenerator {
   }
 
   async generateContentStream(request: GenerateContentParameters, _userPromptId: string, _role: LlmRole): Promise<AsyncGenerator<GenerateContentResponse>> {
-    const canonical = toCanonicalRequest(request);
+    const canonical = toCanonicalRequest(request, this.defaultModel);
     const stream = this.provider.stream(canonical);
     return (async function* () {
       let text = '';
