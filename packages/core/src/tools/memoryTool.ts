@@ -14,15 +14,15 @@ export const LEGACY_CONTEXT_FILENAME = 'GEMINI.md';
 export const PROJECT_MEMORY_INDEX_FILENAME = 'MEMORY.md';
 
 // Prefer Imperio Pro's own filename while continuing to discover legacy GEMINI.md files.
-let currentGeminiMdFilename: string | string[] = DEFAULT_CONTEXT_FILENAME;
+let currentContextFilename: string | string[] = DEFAULT_CONTEXT_FILENAME;
 
 /**
  * Adds one or more filenames to the current context filenames.
  * Ensures uniqueness and maintains order.
  */
-export function setGeminiMdFilename(newFilename: string | string[]): void {
+export function setContextFilenames(newFilename: string | string[]): void {
   const filenames = Array.isArray(newFilename) ? newFilename : [newFilename];
-  const current = getAllGeminiMdFilenames();
+  const current = getAllContextFilenames();
   const next = new Set<string>();
 
   for (const filename of filenames) {
@@ -43,9 +43,9 @@ export function setGeminiMdFilename(newFilename: string | string[]): void {
 
   const result = Array.from(next);
   if (result.length > 1) {
-    currentGeminiMdFilename = result;
+    currentContextFilename = result;
   } else if (result.length === 1) {
-    currentGeminiMdFilename = result[0];
+    currentContextFilename = result[0];
   }
 }
 
@@ -53,7 +53,7 @@ export function setGeminiMdFilename(newFilename: string | string[]): void {
  * Resets the context filenames to the provided value, or the default if none provided.
  * This replaces all current filenames.
  */
-export function resetGeminiMdFilename(
+export function resetContextFilenames(
   filename: string | string[] = [
     DEFAULT_CONTEXT_FILENAME,
     LEGACY_CONTEXT_FILENAME,
@@ -69,30 +69,30 @@ export function resetGeminiMdFilename(
   );
 
   if (cleaned.length === 0) {
-    currentGeminiMdFilename = DEFAULT_CONTEXT_FILENAME;
+    currentContextFilename = DEFAULT_CONTEXT_FILENAME;
   } else if (cleaned.length === 1) {
-    currentGeminiMdFilename = cleaned[0];
+    currentContextFilename = cleaned[0];
   } else {
-    currentGeminiMdFilename = cleaned;
+    currentContextFilename = cleaned;
   }
 }
 
-export function getCurrentGeminiMdFilename(): string {
-  if (Array.isArray(currentGeminiMdFilename)) {
-    return currentGeminiMdFilename[0];
+export function getCurrentContextFilename(): string {
+  if (Array.isArray(currentContextFilename)) {
+    return currentContextFilename[0];
   }
-  return currentGeminiMdFilename;
+  return currentContextFilename;
 }
 
-export function getAllGeminiMdFilenames(): string[] {
-  if (Array.isArray(currentGeminiMdFilename)) {
-    return currentGeminiMdFilename;
+export function getAllContextFilenames(): string[] {
+  if (Array.isArray(currentContextFilename)) {
+    return currentContextFilename;
   }
-  return [currentGeminiMdFilename];
+  return [currentContextFilename];
 }
 
 export function getGlobalMemoryFilePath(): string {
-  return path.join(Storage.getGlobalImperioProDir(), getCurrentGeminiMdFilename());
+  return path.join(Storage.getGlobalImperioProDir(), getCurrentContextFilename());
 }
 
 export function getProjectMemoryIndexFilePath(storage: Storage): string {
@@ -101,3 +101,12 @@ export function getProjectMemoryIndexFilePath(storage: Storage): string {
     PROJECT_MEMORY_INDEX_FILENAME,
   );
 }
+
+/** @deprecated Use setContextFilenames. */
+export const setGeminiMdFilename = setContextFilenames;
+/** @deprecated Use resetContextFilenames. */
+export const resetGeminiMdFilename = resetContextFilenames;
+/** @deprecated Use getCurrentContextFilename. */
+export const getCurrentGeminiMdFilename = getCurrentContextFilename;
+/** @deprecated Use getAllContextFilenames. */
+export const getAllGeminiMdFilenames = getAllContextFilenames;
