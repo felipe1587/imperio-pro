@@ -96,6 +96,35 @@ describe('AES-GCM Tag Length Verification', () => {
     );
   });
 
+  it('does not delete legacy recovery files or resurrect deleted credentials', async () => {
+    const keychain = new FileKeychain();
+    const service = 'test-service';
+    const account = 'legacy-account';
+    const password = 'legacy-password';
+    const canonicalPath = path.join(
+      tempDir,
+      '.imperio-pro',
+      'imperio-pro-credentials.json',
+    );
+    const legacyPath = path.join(
+      tempDir,
+      '.gemini',
+      'gemini-credentials.json',
+    );
+
+    await keychain.setPassword(service, account, password);
+    await fs.mkdir(path.dirname(legacyPath), { recursive: true });
+    await fs.rename(canonicalPath, legacyPath);
+
+    await expect(keychain.getPassword(service, account)).resolves.toBe(password);
+    await expect(keychain.deletePassword(service, account)).resolves.toBe(true);
+
+    // The canonical empty file shadows legacy copies, preventing resurrection.
+    await expect(keychain.getPassword(service, account)).resolves.toBeNull();
+    await expect(fs.readFile(legacyPath, 'utf-8')).resolves.toBeTruthy();
+    await expect(fs.readFile(canonicalPath, 'utf-8')).resolves.toBeTruthy();
+  });
+
   it('should support both 12-byte and 16-byte IVs for backward compatibility', async () => {
     const keychain = new FileKeychain();
     const service = 'test-service';
