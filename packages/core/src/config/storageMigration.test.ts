@@ -237,6 +237,33 @@ describe('StorageMigration', () => {
     },
   );
 
+  it.skipIf(process.platform === 'win32')(
+    'does not copy through an existing destination directory symlink',
+    async () => {
+      const oldPath = path.join(tempDir, '.gemini');
+      const newPath = path.join(tempDir, '.imperio-pro');
+      const outsidePath = path.join(tempDir, 'outside-dir');
+      fs.mkdirSync(path.join(oldPath, 'nested'), { recursive: true });
+      fs.mkdirSync(outsidePath);
+      fs.mkdirSync(newPath);
+      fs.writeFileSync(
+        path.join(oldPath, 'nested', 'secret.json'),
+        'legacy secret',
+      );
+      fs.symlinkSync(outsidePath, path.join(newPath, 'nested'), 'dir');
+
+      await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
+
+      expect(fs.existsSync(path.join(outsidePath, 'secret.json'))).toBe(false);
+      expect(fs.lstatSync(path.join(newPath, 'nested')).isSymbolicLink()).toBe(
+        true,
+      );
+      expect(fs.readFileSync(path.join(oldPath, 'nested', 'secret.json'), 'utf8')).toBe(
+        'legacy secret',
+      );
+    },
+  );
+
   it('does nothing when the legacy source directory is a symbolic link', async () => {
     if (process.platform === 'win32') {
       return;
