@@ -197,7 +197,7 @@ export interface SandboxManager {
  */
 export const GOVERNANCE_FILES = [
   { path: '.gitignore', isDirectory: false },
-  { path: '.geminiignore', isDirectory: false },
+  { path: '.imperio-proignore', isDirectory: false },
   { path: '.git', isDirectory: true },
 ] as const;
 
