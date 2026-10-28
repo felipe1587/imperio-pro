@@ -178,6 +178,34 @@ describe('StorageMigration', () => {
     );
   });
 
+  it('rejects overlapping source and destination trees', async () => {
+    const oldPath = path.join(tempDir, '.gemini');
+    const newPath = path.join(oldPath, '.imperio-pro');
+    fs.mkdirSync(oldPath);
+    fs.writeFileSync(path.join(oldPath, 'settings.json'), 'legacy settings');
+
+    await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
+
+    expect(fs.existsSync(newPath)).toBe(false);
+    expect(fs.readFileSync(path.join(oldPath, 'settings.json'), 'utf8')).toBe(
+      'legacy settings',
+    );
+  });
+
+  it('rejects a destination that is an ancestor of the source', async () => {
+    const newPath = path.join(tempDir, '.imperio-pro');
+    const oldPath = path.join(newPath, '.gemini');
+    fs.mkdirSync(oldPath, { recursive: true });
+    fs.writeFileSync(path.join(oldPath, 'settings.json'), 'legacy settings');
+
+    await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
+
+    expect(fs.readFileSync(path.join(oldPath, 'settings.json'), 'utf8')).toBe(
+      'legacy settings',
+    );
+    expect(fs.existsSync(path.join(newPath, 'settings.json'))).toBe(false);
+  });
+
   it.skipIf(process.platform === 'win32')(
     'does not follow or copy symbolic links from the legacy directory',
     async () => {
