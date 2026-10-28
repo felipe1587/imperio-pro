@@ -8,6 +8,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as crypto from 'node:crypto';
+import * as lockfile from 'proper-lockfile';
 import type { Keychain } from './keychainTypes.js';
 import { IMPERIO_PRO_DIR, homedir } from '../utils/paths.js';
 
@@ -88,16 +89,37 @@ export class FileKeychain implements Keychain {
   private async withMutationLock<T>(operation: () => Promise<T>): Promise<T> {
     const key = this.tokenFilePath;
     const previous = FileKeychain.mutationQueues.get(key) ?? Promise.resolve();
-    let release!: () => void;
+    let releaseQueue!: () => void;
     const queued = new Promise<void>((resolve) => {
-      release = resolve;
+      releaseQueue = resolve;
     });
     FileKeychain.mutationQueues.set(key, queued);
     await previous;
+
+    let releaseFileLock: (() => Promise<void>) | undefined;
     try {
+      await this.ensureDirectoryExists();
+      // proper-lockfile coordinates independent Node processes and refreshes
+      // the lock while held. Its stale-lock handling permits recovery after a
+      // process exits without running finally.
+      releaseFileLock = await lockfile.lock(path.dirname(this.tokenFilePath), {
+        realpath: false,
+        stale: 10_000,
+        update: 5_000,
+        retries: {
+          retries: 10,
+          minTimeout: 50,
+          maxTimeout: 250,
+          factor: 1.5,
+          randomize: true,
+        },
+      });
       return await operation();
     } finally {
-      release();
+      if (releaseFileLock) {
+        await releaseFileLock();
+      }
+      releaseQueue();
       if (FileKeychain.mutationQueues.get(key) === queued) {
         FileKeychain.mutationQueues.delete(key);
       }
