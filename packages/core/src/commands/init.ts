@@ -12,7 +12,7 @@ export function performInit(doesContextFileExist: boolean): CommandActionReturn 
       type: 'message',
       messageType: 'info',
       content:
-        'An IMPERIO.md or legacy GEMINI.md file already exists in this directory. No changes were made.',
+        'An IMPERIO.md file already exists in this directory. No changes were made.',
     };
   }
 
