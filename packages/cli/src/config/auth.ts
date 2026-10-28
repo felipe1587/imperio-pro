@@ -4,12 +4,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { AuthType, loadApiKey } from '@imperio-pro/imperio-pro-core';
+import { AuthType, loadApiKey, Storage } from '@imperio-pro/imperio-pro-core';
 import { loadEnvironment, loadSettings } from './settings.js';
 
 export async function validateAuthMethod(
   authMethod: string,
 ): Promise<string | null> {
+  await Storage.ensureGlobalRuntimeDirExists();
   loadEnvironment(loadSettings().merged, process.cwd());
   if (
     authMethod === AuthType.LOGIN_WITH_GOOGLE ||
