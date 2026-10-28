@@ -258,8 +258,11 @@ export async function createContentGenerator(
         embeddings: getImperioProEnv('IMPERIO_PRO_ENGINE_EMBEDDINGS') === 'true',
         ...(config.customHeaders ? { headers: config.customHeaders } : {}),
       });
+      const embeddingModel =
+        getImperioProEnv('IMPERIO_PRO_ENGINE_EMBEDDING_MODEL') ||
+        gcConfig.env?.['IMPERIO_PRO_ENGINE_EMBEDDING_MODEL'];
       return new LoggingContentGenerator(
-        new OpenAIContentGenerator(provider, engineModel),
+        new OpenAIContentGenerator(provider, engineModel, embeddingModel),
         gcConfig,
       );
     }
