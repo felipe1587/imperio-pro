@@ -50,4 +50,154 @@ export class StorageMigration {
       );
     }
   }
+
+  /**
+   * Copies legacy global configuration into the canonical Imperio Pro directory.
+   * Only regular files and real directories are copied. Symlinks are skipped,
+   * existing destination entries are never overwritten, and the source is kept.
+   * Errors are logged per entry so a permission issue does not discard other
+   * recoverable files.
+   */
+  static async migrateLegacyGlobalConfigDirectory(
+    oldPath: string,
+    newPath: string,
+  ): Promise<void> {
+    const copyDirectory = async (
+      sourceDir: string,
+      destinationDir: string,
+    ): Promise<void> => {
+      let sourceStat: fs.Stats;
+      try {
+        sourceStat = await fs.promises.lstat(sourceDir);
+      } catch (error: unknown) {
+        const err = error as NodeJS.ErrnoException;
+        if (err.code !== 'ENOENT') {
+          debugLogger.debug(
+            `Legacy config migration: unable to inspect ${sourceDir}:`,
+            error,
+          );
+        }
+        return;
+      }
+      if (!sourceStat.isDirectory() || sourceStat.isSymbolicLink()) {
+        return;
+      }
+
+      let destinationStat: fs.Stats | undefined;
+      try {
+        destinationStat = await fs.promises.lstat(destinationDir);
+      } catch (error: unknown) {
+        const err = error as NodeJS.ErrnoException;
+        if (err.code !== 'ENOENT') {
+          debugLogger.debug(
+            `Legacy config migration: unable to inspect ${destinationDir}:`,
+            error,
+          );
+          return;
+        }
+      }
+
+      if (destinationStat) {
+        // Never traverse an existing destination symlink or non-directory.
+        if (!destinationStat.isDirectory() || destinationStat.isSymbolicLink()) {
+          return;
+        }
+      } else {
+        try {
+          await fs.promises.mkdir(destinationDir, {
+            mode: sourceStat.mode & 0o777,
+          });
+          await fs.promises.chmod(destinationDir, sourceStat.mode & 0o777);
+        } catch (error: unknown) {
+          const err = error as NodeJS.ErrnoException;
+          if (err.code !== 'EEXIST') {
+            debugLogger.debug(
+              `Legacy config migration: unable to create ${destinationDir}:`,
+              error,
+            );
+            return;
+          }
+          // Another process may have created it. Re-check without following links.
+          try {
+            destinationStat = await fs.promises.lstat(destinationDir);
+          } catch {
+            return;
+          }
+          if (
+            !destinationStat.isDirectory() ||
+            destinationStat.isSymbolicLink()
+          ) {
+            return;
+          }
+        }
+      }
+
+      let entries: string[];
+      try {
+        entries = await fs.promises.readdir(sourceDir);
+      } catch (error: unknown) {
+        debugLogger.debug(
+          `Legacy config migration: unable to list ${sourceDir}:`,
+          error,
+        );
+        return;
+      }
+
+      for (const entry of entries) {
+        const sourceEntry = path.join(sourceDir, entry);
+        const destinationEntry = path.join(destinationDir, entry);
+        let entryStat: fs.Stats;
+        try {
+          entryStat = await fs.promises.lstat(sourceEntry);
+        } catch (error: unknown) {
+          debugLogger.debug(
+            `Legacy config migration: unable to inspect ${sourceEntry}:`,
+            error,
+          );
+          continue;
+        }
+
+        if (entryStat.isSymbolicLink()) {
+          continue;
+        }
+
+        if (entryStat.isDirectory()) {
+          await copyDirectory(sourceEntry, destinationEntry);
+          continue;
+        }
+
+        if (!entryStat.isFile()) {
+          continue;
+        }
+
+        try {
+          // COPYFILE_EXCL makes the no-overwrite rule atomic for regular files.
+          await fs.promises.copyFile(
+            sourceEntry,
+            destinationEntry,
+            fs.constants.COPYFILE_EXCL,
+          );
+          await fs.promises.chmod(
+            destinationEntry,
+            entryStat.mode & 0o777,
+          );
+        } catch (error: unknown) {
+          const err = error as NodeJS.ErrnoException;
+          if (err.code !== 'EEXIST') {
+            debugLogger.debug(
+              `Legacy config migration: unable to copy ${sourceEntry}:`,
+              error,
+            );
+          }
+        }
+      }
+    };
+
+    if (path.resolve(oldPath) === path.resolve(newPath)) {
+      return;
+    }
+
+    await copyDirectory(oldPath, newPath);
+  }
+
 }
