@@ -112,8 +112,8 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
       }
     },
     IMPERIO_PRO_DIR: '.imperio-pro',
-    LEGACY_IMPERIO_PRO_DIR: '.gemini',
-    GEMINI_DIR: '.imperio-pro',
+    LEGACY_IMPERIO_PRO_DIR: '.imperio-pro',
+    IMPERIO_PRO_DIR: '.imperio-pro',
     homedir: mockedHomedir,
   };
 });
@@ -317,7 +317,7 @@ describe('sandbox', () => {
       vi.stubEnv('SEATBELT_PROFILE', 'custom-test');
       vi.mocked(fs.existsSync).mockImplementation((p) =>
         String(p).includes(
-          path.join(homedir(), '.gemini', 'sandbox-macos-custom-test.sb'),
+          path.join(homedir(), '.imperio-pro', 'sandbox-macos-custom-test.sb'),
         ),
       );
       const config: SandboxConfig = createMockSandboxConfig({
@@ -355,7 +355,7 @@ describe('sandbox', () => {
       const profileArg = spawnArgs?.[spawnArgs.indexOf('-f') + 1];
       expect(profileArg).toEqual(
         expect.stringContaining(
-          path.join(homedir(), '.gemini', 'sandbox-macos-custom-test.sb'),
+          path.join(homedir(), '.imperio-pro', 'sandbox-macos-custom-test.sb'),
         ),
       );
     });
@@ -366,8 +366,8 @@ describe('sandbox', () => {
       vi.mocked(fs.existsSync).mockImplementation((p) => {
         const s = String(p);
         return (
-          s.includes(path.join('.gemini', 'sandbox-macos-custom-test.sb')) &&
-          !s.includes(path.join(homedir(), '.gemini'))
+          s.includes(path.join('.imperio-pro', 'sandbox-macos-custom-test.sb')) &&
+          !s.includes(path.join(homedir(), '.imperio-pro'))
         );
       });
       const config: SandboxConfig = createMockSandboxConfig({
@@ -405,7 +405,7 @@ describe('sandbox', () => {
       const profileArg = spawnArgs?.[spawnArgs.indexOf('-f') + 1];
       expect(profileArg).toEqual(
         expect.stringContaining(
-          path.join('.gemini', 'sandbox-macos-custom-test.sb'),
+          path.join('.imperio-pro', 'sandbox-macos-custom-test.sb'),
         ),
       );
       expect(profileArg).not.toContain(homedir());
