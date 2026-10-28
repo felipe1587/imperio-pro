@@ -337,9 +337,9 @@ describe('memoryCommand', () => {
         const fileCount = filePaths.length;
         let content;
         if (fileCount > 0) {
-          content = `There are ${fileCount} GEMINI.md file(s) in use:\n\n${filePaths.join('\n')}`;
+          content = `There are ${fileCount} context file(s) in use:\n\n${filePaths.join('\n')}`;
         } else {
-          content = 'No GEMINI.md files in use.';
+          content = 'No context files in use.';
         }
         return {
           type: 'message',
@@ -358,7 +358,7 @@ describe('memoryCommand', () => {
       });
     });
 
-    it('should display a message if no GEMINI.md files are found', async () => {
+    it('should display a message if no context files are found', async () => {
       if (!listCommand.action) throw new Error('Command has no action');
 
       mockGetGeminiMdfilePaths.mockReturnValue([]);
@@ -368,7 +368,7 @@ describe('memoryCommand', () => {
       expect(mockContext.ui.addItem).toHaveBeenCalledWith(
         {
           type: MessageType.INFO,
-          text: 'No GEMINI.md files in use.',
+          text: 'No context files in use.',
         },
         expect.any(Number),
       );
@@ -385,7 +385,7 @@ describe('memoryCommand', () => {
       expect(mockContext.ui.addItem).toHaveBeenCalledWith(
         {
           type: MessageType.INFO,
-          text: `There are 2 GEMINI.md file(s) in use:\n\n${filePaths.join('\n')}`,
+          text: `There are 2 context file(s) in use:\n\n${filePaths.join('\n')}`,
         },
         expect.any(Number),
       );
