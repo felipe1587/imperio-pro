@@ -269,13 +269,13 @@ By default, planning artifacts are stored in a managed temporary directory
 outside your project: `~/.imperio-pro/tmp/<project>/<session-id>/plans/`.
 
 You can configure a custom directory for plans in your `settings.json`. For
-example, to store plans in a `.gemini/plans` directory within your project:
+example, to store plans in a `.imperio-pro/plans` directory within your project:
 
 ```json
 {
   "general": {
     "plan": {
-      "directory": ".gemini/plans"
+      "directory": ".imperio-pro/plans"
     }
   }
 }
@@ -290,7 +290,7 @@ within the project boundary.
 Using a custom directory requires updating your
 [policy engine](../reference/policy-engine.md) configurations to allow
 `write_file` and `replace` in that specific location. For example, to allow
-writing to the `.gemini/plans` directory within your project, create a policy
+writing to the `.imperio-pro/plans` directory within your project, create a policy
 file at `~/.imperio-pro/policies/plan-custom-directory.toml`:
 
 ```toml
@@ -300,8 +300,8 @@ decision = "allow"
 priority = 100
 modes = ["plan"]
 # Adjust the pattern to match your custom directory.
-# This example matches any .md file in a .gemini/plans directory within the project.
-argsPattern = "\"file_path\":\"[^\"]+[\\\\/]+\\.gemini[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\""
+# This example matches any .md file in a .imperio-pro/plans directory within the project.
+argsPattern = "\"file_path\":\"[^\"]+[\\\\/]+\\.imperio-pro[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\""
 ```
 
 ### Using hooks with Plan Mode
@@ -325,7 +325,7 @@ If your organizational policy requires a record of all execution plans, you can
 use an `AfterTool` hook to securely copy the plan artifact to Google Cloud
 Storage whenever Imperio Pro exits Plan Mode to start the implementation.
 
-**`.gemini/hooks/archive-plan.sh`:**
+**`.imperio-pro/hooks/archive-plan.sh`:**
 
 ```bash
 #!/usr/bin/env bash

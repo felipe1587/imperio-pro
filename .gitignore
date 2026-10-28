@@ -2,19 +2,15 @@
 .env
 .env~
 
-# imperio-pro settings
-# We want to keep the .gemini in the root of the repo and ignore any .gemini
-# in subdirectories. In our root .gemini we want to allow for version control
-# for subcommands.
+# Canonical Imperio Pro workspace settings
+# Keep the root .gemini/config.yaml only for the separate Gemini Code Assist PR bot.
+# Do not track new runtime commands, skills, or settings under the legacy directory.
 **/.gemini/
 !/.gemini/
 .gemini/*
 !.gemini/config.yaml
-!.gemini/commands/
-!.gemini/skills/
-!.gemini/settings.json
 
-# Note: .imperio-propboard/ is NOT in gitignore so Gemini can access pasted images
+# Note: .imperio-propboard/ is NOT in gitignore so Imperio Pro can access pasted images
 
 # Dependency directory
 node_modules

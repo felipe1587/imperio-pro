@@ -30,10 +30,10 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
     homedir: () => '/mock/home/user',
     Storage: class extends actual.Storage {
       static override getGlobalSettingsPath = () =>
-        '/mock/home/user/.gemini/settings.json';
+        '/mock/home/user/.imperio-pro/settings.json';
       override getWorkspaceSettingsPath = () =>
-        '/mock/workspace/.gemini/settings.json';
-      static override getGlobalGeminiDir = () => '/mock/home/user/.gemini';
+        '/mock/workspace/.imperio-pro/settings.json';
+      static override getGlobalGeminiDir = () => '/mock/home/user/.imperio-pro';
     },
   };
 });

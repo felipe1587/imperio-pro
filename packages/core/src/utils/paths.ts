@@ -29,16 +29,18 @@ export function migrateLegacyImperioProDirectory(baseDir: string): void {
   if (!baseDir || baseDir.trim() === '') return;
   const normalizedBaseDir = path.resolve(baseDir);
   if (migratedDirectoryBases.has(normalizedBaseDir)) return;
-  migratedDirectoryBases.add(normalizedBaseDir);
 
   const legacyDir = path.join(normalizedBaseDir, LEGACY_IMPERIO_PRO_DIR);
   const canonicalDir = path.join(normalizedBaseDir, IMPERIO_PRO_DIR);
   try {
+    // Do not cache an absent legacy directory: it may be restored or created
+    // later in the same process, and a subsequent call must still migrate it.
     if (!fs.existsSync(legacyDir) || !fs.lstatSync(legacyDir).isDirectory()) {
       return;
     }
     fs.mkdirSync(canonicalDir, { recursive: true, mode: 0o700 });
 
+    let migrationComplete = true;
     const copyMissingEntries = (sourceDir: string, targetDir: string): void => {
       for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
         const sourcePath = path.join(sourceDir, entry.name);
@@ -46,21 +48,44 @@ export function migrateLegacyImperioProDirectory(baseDir: string): void {
         try {
           if (entry.isSymbolicLink()) continue;
           if (entry.isDirectory()) {
-            fs.mkdirSync(targetPath, { recursive: true, mode: 0o700 });
+            let targetStat: fs.Stats | undefined;
+            try {
+              targetStat = fs.lstatSync(targetPath);
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+            }
+            // Never recurse through a canonical symlink or replace a conflicting
+            // canonical file. Both paths remain intact for manual recovery.
+            if (targetStat?.isSymbolicLink() || (targetStat && !targetStat.isDirectory())) {
+              continue;
+            }
+            if (!targetStat) fs.mkdirSync(targetPath, { mode: 0o700 });
             copyMissingEntries(sourcePath, targetPath);
-          } else if (entry.isFile() && !fs.existsSync(targetPath)) {
-            fs.copyFileSync(sourcePath, targetPath, fs.constants.COPYFILE_EXCL);
-            fs.chmodSync(targetPath, fs.statSync(sourcePath).mode & 0o777);
+          } else if (entry.isFile()) {
+            let targetStat: fs.Stats | undefined;
+            try {
+              targetStat = fs.lstatSync(targetPath);
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+            }
+            if (!targetStat) {
+              fs.copyFileSync(sourcePath, targetPath, fs.constants.COPYFILE_EXCL);
+              fs.chmodSync(targetPath, fs.statSync(sourcePath).mode & 0o777);
+            }
           }
         } catch {
           // Keep migrating other entries; never remove or overwrite source data.
+          // Leave the base uncached so a later call can retry this entry.
+          migrationComplete = false;
         }
       }
     };
 
     copyMissingEntries(legacyDir, canonicalDir);
+    if (migrationComplete) migratedDirectoryBases.add(normalizedBaseDir);
   } catch {
     // Migration is best-effort; the retained legacy directory remains recoverable.
+    // Do not cache failures: a later call should be able to retry.
   }
 }
 

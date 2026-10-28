@@ -460,7 +460,7 @@ describe('chatCommand', () => {
       const result = await shareCommand?.action?.(mockContext, '');
       const expectedPath = path.join(
         process.cwd(),
-        'gemini-conversation-1234567890.json',
+        'imperio-conversation-1234567890.json',
       );
       expect(mockExport).toHaveBeenCalledWith({
         history: mockHistory,

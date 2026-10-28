@@ -3423,7 +3423,7 @@ describe('Settings Loading and Merging', () => {
     });
 
     it('should preserve ${VAR} placeholders across experimental settings migrations into agents.overrides and general.plan', () => {
-      vi.stubEnv('TEST_PLAN_DIR', '.gemini/plans');
+      vi.stubEnv('TEST_PLAN_DIR', '.imperio-pro/plans');
       vi.stubEnv('TEST_PLAN_MODEL_ROUTING', 'false');
       vi.stubEnv('TEST_AUTO_MEMORY', 'true');
       vi.stubEnv('TEST_CI_MODEL', 'gemini-2.5-pro');
@@ -3476,7 +3476,7 @@ describe('Settings Loading and Merging', () => {
       expect(settings.errors).toEqual([]);
 
       // Runtime settings must use expanded and coerced values
-      expect(settings.merged.general.plan.directory).toBe('.gemini/plans');
+      expect(settings.merged.general.plan.directory).toBe('.imperio-pro/plans');
       expect(settings.merged.general.plan.modelRouting).toBe(false);
       expect(settings.merged.general.plan.enabled).toBe(false);
       expect(settings.merged.experimental.autoMemory).toBe(true);

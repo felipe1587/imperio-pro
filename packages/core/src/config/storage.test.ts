@@ -89,17 +89,17 @@ describe('Storage – getGlobalSettingsPath', () => {
     expect(Storage.getGlobalImperioProDir()).toBe(Storage.getGlobalGeminiDir());
   });
 
-  it('returns path to ~/.gemini/settings.json', () => {
+  it('returns path to ~/.imperio-pro/settings.json', () => {
     const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'settings.json');
     expect(Storage.getGlobalSettingsPath()).toBe(expected);
   });
 });
 
 describe('Storage - Security', () => {
-  it('falls back to tmp for gemini but returns empty for agents if the home directory cannot be determined', () => {
+  it('falls back to tmp for Imperio Pro state but returns empty for agents if the home directory cannot be determined', () => {
     vi.mocked(homedir).mockReturnValue('');
 
-    // .gemini falls back for backward compatibility
+    // .imperio-pro uses the safe temporary fallback
     expect(Storage.getGlobalImperioProDir()).toBe(
       path.join(os.tmpdir(), IMPERIO_PRO_DIR),
     );
@@ -121,42 +121,42 @@ describe('Storage – additional helpers', () => {
       .mockReturnValue(PROJECT_SLUG);
   });
 
-  it('getWorkspaceSettingsPath returns project/.gemini/settings.json', () => {
+  it('getWorkspaceSettingsPath returns project/.imperio-pro/settings.json', () => {
     const expected = path.join(projectRoot, IMPERIO_PRO_DIR, 'settings.json');
     expect(storage.getWorkspaceSettingsPath()).toBe(expected);
   });
 
-  it('getUserCommandsDir returns ~/.gemini/commands', () => {
+  it('getUserCommandsDir returns ~/.imperio-pro/commands', () => {
     const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'commands');
     expect(Storage.getUserCommandsDir()).toBe(expected);
   });
 
-  it('getProjectCommandsDir returns project/.gemini/commands', () => {
+  it('getProjectCommandsDir returns project/.imperio-pro/commands', () => {
     const expected = path.join(projectRoot, IMPERIO_PRO_DIR, 'commands');
     expect(storage.getProjectCommandsDir()).toBe(expected);
   });
 
-  it('getUserSkillsDir returns ~/.gemini/skills', () => {
+  it('getUserSkillsDir returns ~/.imperio-pro/skills', () => {
     const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'skills');
     expect(Storage.getUserSkillsDir()).toBe(expected);
   });
 
-  it('getProjectSkillsDir returns project/.gemini/skills', () => {
+  it('getProjectSkillsDir returns project/.imperio-pro/skills', () => {
     const expected = path.join(projectRoot, IMPERIO_PRO_DIR, 'skills');
     expect(storage.getProjectSkillsDir()).toBe(expected);
   });
 
-  it('getUserAgentsDir returns ~/.gemini/agents', () => {
+  it('getUserAgentsDir returns ~/.imperio-pro/agents', () => {
     const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'agents');
     expect(Storage.getUserAgentsDir()).toBe(expected);
   });
 
-  it('getProjectAgentsDir returns project/.gemini/agents', () => {
+  it('getProjectAgentsDir returns project/.imperio-pro/agents', () => {
     const expected = path.join(projectRoot, IMPERIO_PRO_DIR, 'agents');
     expect(storage.getProjectAgentsDir()).toBe(expected);
   });
 
-  it('getProjectMemoryDir returns ~/.gemini/tmp/<identifier>/memory', async () => {
+  it('getProjectMemoryDir returns ~/.imperio-pro/tmp/<identifier>/memory', async () => {
     await storage.initialize();
     const expected = path.join(
       os.homedir(),
@@ -168,7 +168,7 @@ describe('Storage – additional helpers', () => {
     expect(storage.getProjectMemoryDir()).toBe(expected);
   });
 
-  it('getMcpOAuthTokensPath returns ~/.gemini/mcp-oauth-tokens.json', () => {
+  it('getMcpOAuthTokensPath returns ~/.imperio-pro/mcp-oauth-tokens.json', () => {
     const expected = path.join(
       os.homedir(),
       IMPERIO_PRO_DIR,
@@ -177,19 +177,19 @@ describe('Storage – additional helpers', () => {
     expect(Storage.getMcpOAuthTokensPath()).toBe(expected);
   });
 
-  it('getGlobalBinDir returns ~/.gemini/tmp/bin', () => {
+  it('getGlobalBinDir returns ~/.imperio-pro/tmp/bin', () => {
     const expected = path.join(os.homedir(), IMPERIO_PRO_DIR, 'tmp', 'bin');
     expect(Storage.getGlobalBinDir()).toBe(expected);
   });
 
-  it('getProjectTempPlansDir returns ~/.gemini/tmp/<identifier>/plans when no sessionId is provided', async () => {
+  it('getProjectTempPlansDir returns ~/.imperio-pro/tmp/<identifier>/plans when no sessionId is provided', async () => {
     await storage.initialize();
     const tempDir = storage.getProjectTempDir();
     const expected = path.join(tempDir, 'plans');
     expect(storage.getProjectTempPlansDir()).toBe(expected);
   });
 
-  it('getProjectTempPlansDir returns ~/.gemini/tmp/<identifier>/<sessionId>/plans when sessionId is provided', async () => {
+  it('getProjectTempPlansDir returns ~/.imperio-pro/tmp/<identifier>/<sessionId>/plans when sessionId is provided', async () => {
     const sessionId = 'test-session-id';
     const storageWithSession = new Storage(projectRoot, sessionId);
     ProjectRegistry.prototype.getShortId = vi
@@ -201,14 +201,14 @@ describe('Storage – additional helpers', () => {
     expect(storageWithSession.getProjectTempPlansDir()).toBe(expected);
   });
 
-  it('getProjectTempTrackerDir returns ~/.gemini/tmp/<identifier>/tracker when no sessionId is provided', async () => {
+  it('getProjectTempTrackerDir returns ~/.imperio-pro/tmp/<identifier>/tracker when no sessionId is provided', async () => {
     await storage.initialize();
     const tempDir = storage.getProjectTempDir();
     const expected = path.join(tempDir, 'tracker');
     expect(storage.getProjectTempTrackerDir()).toBe(expected);
   });
 
-  it('getProjectTempTrackerDir returns ~/.gemini/tmp/<identifier>/<sessionId>/tracker when sessionId is provided', async () => {
+  it('getProjectTempTrackerDir returns ~/.imperio-pro/tmp/<identifier>/<sessionId>/tracker when sessionId is provided', async () => {
     const sessionId = 'test-session-id';
     const storageWithSession = new Storage(projectRoot, sessionId);
     ProjectRegistry.prototype.getShortId = vi
@@ -541,7 +541,7 @@ describe('Storage - System Paths', () => {
       );
     });
 
-    it('routes getGlobalRuntimeDir to ~/.cache/.gemini under macOS Seatbelt (sandbox-exec)', () => {
+    it('routes getGlobalRuntimeDir to ~/.cache/.imperio-pro under macOS Seatbelt (sandbox-exec)', () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
 
       const expectedDir = path.join(os.homedir(), '.cache', IMPERIO_PRO_DIR);

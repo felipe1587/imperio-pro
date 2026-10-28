@@ -25,7 +25,7 @@ mkdir -p .imperio-pro/skills/api-auditor/scripts
 **Windows (PowerShell)**
 
 ```powershell
-New-Item -ItemType Directory -Force -Path ".gemini\skills\api-auditor\scripts"
+New-Item -ItemType Directory -Force -Path ".imperio-pro\skills\api-auditor\scripts"
 ```
 
 ### 2. Create the definition (`SKILL.md`)

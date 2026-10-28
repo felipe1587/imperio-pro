@@ -27,7 +27,7 @@ directory. Subdirectories are used to create namespaced commands, with the path
 separator (`/` or `\`) being converted to a colon (`:`).
 
 - A file at `~/.imperio-pro/commands/test.toml` becomes the command `/test`.
-- A file at `<project>/ .imperio-pro/commands/git/commit.toml` becomes the namespaced
+- A file at `<project>/.imperio-pro/commands/git/commit.toml` becomes the namespaced
   command `/git:commit`.
 
 <!-- prettier-ignore -->
@@ -132,7 +132,7 @@ model, explaining where to find the user's input, and specifying the expected
 format and behavior.
 
 ```toml
-# In: <project>/ .imperio-pro/commands/changelog.toml
+# In: <project>/.imperio-pro/commands/changelog.toml
 # Invoked via: /changelog 1.2.0 added "Support for default argument parsing."
 
 description = "Adds a new entry to the project's CHANGELOG.md file."
@@ -199,7 +199,7 @@ This command gets the staged git diff and uses it to ask the model to write a
 commit message.
 
 ````toml
-# In: <project>/ .imperio-pro/commands/git/commit.toml
+# In: <project>/.imperio-pro/commands/git/commit.toml
 # Invoked via: /git:commit
 
 description = "Generates a Git commit message based on staged changes."
@@ -252,7 +252,7 @@ This command injects the content of a _fixed_ best practices file
 the review.
 
 ```toml
-# In: <project>/ .imperio-pro/commands/review.toml
+# In: <project>/.imperio-pro/commands/review.toml
 # Invoked via: /review FileCommandLoader.ts
 
 description = "Reviews the provided context using a best practice guide."

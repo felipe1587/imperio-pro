@@ -383,7 +383,7 @@ DEBUG=1 imperio
 ```
 
 **Note:** If you have `DEBUG=true` in a project's `.env` file, it won't affect
-imperio-pro due to automatic exclusion. Use `.gemini/.env` files for imperio-pro
+imperio-pro due to automatic exclusion. Use `.imperio-pro/.env` files for imperio-pro
 specific debug settings.
 
 ### React DevTools
@@ -431,8 +431,8 @@ Available built-in profiles are `permissive-{open,proxied}`,
 `restrictive-{open,proxied}`, and `strict-{open,proxied}` (see below for proxied
 networking). You can also switch to a custom profile
 `SEATBELT_PROFILE=<profile>` if you also create a file
-`.gemini/sandbox-macos-<profile>.sb` under your project settings directory
-`.gemini`.
+`.imperio-pro/sandbox-macos-<profile>.sb` under your project settings directory
+`.imperio-pro`.
 
 #### Container-based sandboxing (all platforms)
 
@@ -452,8 +452,8 @@ as you start/stop Imperio Pro. Files created within the sandbox should be
 automatically mapped to your user/group on host machine. You can easily specify
 additional mounts, ports, or environment variables by setting
 `SANDBOX_{MOUNTS,PORTS,ENV}` as needed. You can also fully customize the sandbox
-for your projects by creating the files `.gemini/sandbox.Dockerfile` and/or
-`.gemini/sandbox.bashrc` under your project settings directory (`.gemini`) and
+for your projects by creating the files `.imperio-pro/sandbox.Dockerfile` and/or
+`.imperio-pro/sandbox.bashrc` under your project settings directory (`.imperio-pro`) and
 running `imperio` with `BUILD_SANDBOX=1` to trigger building of your custom
 sandbox.
 

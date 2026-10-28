@@ -10,7 +10,7 @@ This is an example of a Imperio Pro extension that adds a custom theme.
     imperio extensions link packages/cli/src/commands/extensions/examples/themes-example
     ```
 
-2.  Set the theme in your settings file (`~/.gemini/settings.json`):
+2.  Set the theme in your settings file (`~/.imperio-pro/settings.json`):
 
     ```json
     {

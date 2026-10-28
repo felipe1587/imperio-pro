@@ -126,8 +126,8 @@ risk.
 
 To store your API keys securely, you can:
 
-- **Use a `.env` file:** Create a `.env` file in your project's `.gemini`
-  directory (`.gemini/.env`) and store your keys there. Imperio Pro will
+- **Use a `.env` file:** Create a `.env` file in your project's `.imperio-pro`
+  directory (`.imperio-pro/.env`) and store your keys there. Imperio Pro will
   automatically load these variables.
 - **Use your system's keyring:** For the most secure storage, use your operating
   system's secret management tool (like macOS Keychain, Windows Credential
@@ -138,8 +138,8 @@ To store your API keys securely, you can:
 
 Imperio Pro configuration is stored in two `settings.json` files:
 
-1.  In your home directory: `~/.gemini/settings.json`.
-2.  In your project's root directory: `./.gemini/settings.json`.
+1.  In your home directory: `~/.imperio-pro/settings.json`.
+2.  In your project's root directory: `./.imperio-pro/settings.json`.
 
 Refer to [Imperio Pro Configuration](../reference/configuration.md) for more
 details.

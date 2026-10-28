@@ -44,7 +44,7 @@ mkdir -p .imperio-pro/skills/code-reviewer/scripts
 **Windows (PowerShell)**
 
 ```powershell
-New-Item -ItemType Directory -Force -Path ".gemini\skills\code-reviewer\scripts"
+New-Item -ItemType Directory -Force -Path ".imperio-pro\skills\code-reviewer\scripts"
 ```
 
 ### 2. Define the skill (`SKILL.md`)
