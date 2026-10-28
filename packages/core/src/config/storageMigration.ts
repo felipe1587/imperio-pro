@@ -6,6 +6,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { debugLogger } from '../utils/debugLogger.js';
 
 /**
@@ -194,19 +195,30 @@ export class StorageMigration {
           continue;
         }
 
+        let sourceHandle: fs.promises.FileHandle | undefined;
+        let destinationHandle: fs.promises.FileHandle | undefined;
+        let destinationCreated = false;
+        let copyComplete = false;
         try {
-          // COPYFILE_EXCL makes the no-overwrite rule atomic for regular files.
-          await fs.promises.copyFile(
-            sourceEntry,
+          // Open the destination exclusively with private permissions from the
+          // moment it is created; never expose source permissions during copy.
+          sourceHandle = await fs.promises.open(sourceEntry, 'r');
+          destinationHandle = await fs.promises.open(
             destinationEntry,
-            fs.constants.COPYFILE_EXCL,
+            'wx',
+            privateFileMode,
+          );
+          destinationCreated = true;
+          await pipeline(
+            sourceHandle.createReadStream({ autoClose: false }),
+            destinationHandle.createWriteStream({ autoClose: false }),
           );
           // Preserve owner execute permission where needed, but never carry
           // group/world access into the new private configuration tree.
-          await fs.promises.chmod(
-            destinationEntry,
+          await destinationHandle.chmod(
             (entryStat.mode & 0o100) | privateFileMode,
           );
+          copyComplete = true;
         } catch (error: unknown) {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           const err = error as NodeJS.ErrnoException;
@@ -214,6 +226,29 @@ export class StorageMigration {
             debugLogger.debug(
               `Legacy config migration: unable to copy ${sourceEntry}:`,
               error,
+            );
+          }
+        } finally {
+          await sourceHandle?.close().catch((error: unknown) =>
+            debugLogger.debug(
+              `Legacy config migration: unable to close ${sourceEntry}:`,
+              error,
+            ),
+          );
+          await destinationHandle?.close().catch((error: unknown) =>
+            debugLogger.debug(
+              `Legacy config migration: unable to close ${destinationEntry}:`,
+              error,
+            ),
+          );
+          // Never leave a partial file behind after a failed copy or chmod.
+          // The exclusive open guarantees this invocation created the file.
+          if (destinationCreated && !copyComplete) {
+            await fs.promises.unlink(destinationEntry).catch((error: unknown) =>
+              debugLogger.debug(
+                `Legacy config migration: unable to remove incomplete ${destinationEntry}:`,
+                error,
+              ),
             );
           }
         }
