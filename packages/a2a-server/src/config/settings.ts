@@ -47,7 +47,7 @@ export interface CheckpointingSettings {
 
 export interface FileFilteringSettings {
   respectGitIgnore?: boolean;
-  respectGeminiIgnore?: boolean;
+  respectImperioProIgnore?: boolean;
   enableRecursiveFileSearch?: boolean;
   enableFuzzySearch?: boolean;
   customIgnoreFilePaths?: string[];
@@ -716,7 +716,7 @@ export const settingsZodSchema = z
         fileFiltering: z
           .object({
             respectGitIgnore: booleanPreprocess.optional(),
-            respectGeminiIgnore: booleanPreprocess.optional(),
+            respectImperioProIgnore: booleanPreprocess.optional(),
             enableRecursiveFileSearch: booleanPreprocess.optional(),
             enableFuzzySearch: booleanPreprocess.optional(),
             customIgnoreFilePaths: z.array(z.string()).optional(),
