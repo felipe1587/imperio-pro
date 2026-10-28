@@ -80,7 +80,7 @@ import {
 } from './settings.js';
 import {
   FatalConfigError,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   Storage,
   AuthType,
   type MCPServerConfig,
@@ -95,10 +95,10 @@ import {
 import { createMockSettings } from '../test-utils/settings.js';
 
 const MOCK_WORKSPACE_DIR = path.resolve(path.resolve('/mock/workspace'));
-// Use the (mocked) GEMINI_DIR for consistency
+// Use the (mocked) IMPERIO_PRO_DIR for consistency
 const MOCK_WORKSPACE_SETTINGS_PATH = path.join(
   MOCK_WORKSPACE_DIR,
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   'settings.json',
 );
 
@@ -1836,7 +1836,7 @@ describe('Settings Loading and Merging', () => {
       const mockSymlinkDir = path.resolve('/mock/symlink/to/home');
       const mockWorkspaceSettingsPath = path.join(
         mockSymlinkDir,
-        GEMINI_DIR,
+        IMPERIO_PRO_DIR,
         'settings.json',
       );
 
@@ -2314,7 +2314,7 @@ describe('Settings Loading and Merging', () => {
       delete process.env['GEMINI_API_KEY']; // reset
       delete process.env['TESTTEST']; // reset
       const geminiEnvPath = path.resolve(
-        path.join(MOCK_WORKSPACE_DIR, GEMINI_DIR, '.env'),
+        path.join(MOCK_WORKSPACE_DIR, IMPERIO_PRO_DIR, '.env'),
       );
       const workspaceEnvPath = path.resolve(
         path.join(MOCK_WORKSPACE_DIR, '.env'),
