@@ -6,7 +6,6 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { pipeline } from 'node:stream/promises';
 import { debugLogger } from '../utils/debugLogger.js';
 
 /**
@@ -247,10 +246,24 @@ export class StorageMigration {
             dev: createdDestinationStat.dev,
             ino: createdDestinationStat.ino,
           };
-          await pipeline(
-            sourceHandle.createReadStream({ autoClose: false }),
-            destinationHandle.createWriteStream({ autoClose: false }),
-          );
+          const copyBuffer = Buffer.allocUnsafe(64 * 1024);
+          while (true) {
+            const { bytesRead } = await sourceHandle.read(
+              copyBuffer, 0, copyBuffer.length, null,
+            );
+            if (bytesRead === 0) break;
+
+            let offset = 0;
+            while (offset < bytesRead) {
+              const { bytesWritten } = await destinationHandle.write(
+                copyBuffer, offset, bytesRead - offset, null,
+              );
+              if (bytesWritten === 0) {
+                throw new Error(`Unable to finish copying ${sourceEntry}`);
+              }
+              offset += bytesWritten;
+            }
+          }
           // Preserve owner execute permission where needed, but never carry
           // group/world access into the new private configuration tree.
           await destinationHandle.chmod(
