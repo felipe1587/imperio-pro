@@ -226,6 +226,26 @@ export function resolveModel(
       ? String(requestedModel ?? '').trim() || ''
       : requestedModel.trim() || '';
 
+  // The OpenAI runtime has its own model namespace. Resolve legacy aliases
+  // and persisted Gemini IDs to a valid OpenAI model before any downstream
+  // routing, token-limit, or prompt code can send them to the provider.
+  if (process.env['OPENAI_API_KEY']) {
+    const openAIModel = process.env['OPENAI_MODEL'] || 'gpt-4.1';
+    if (
+      !normalizedModel ||
+      normalizedModel === GEMINI_MODEL_ALIAS_AUTO ||
+      normalizedModel === GEMINI_MODEL_ALIAS_PRO ||
+      normalizedModel === GEMINI_MODEL_ALIAS_FLASH ||
+      normalizedModel === GEMINI_MODEL_ALIAS_FLASH_LITE ||
+      normalizedModel === DEFAULT_GEMINI_MODEL_AUTO ||
+      normalizedModel === PREVIEW_GEMINI_MODEL_AUTO ||
+      normalizedModel.startsWith('gemini-') ||
+      normalizedModel.startsWith('gemma-')
+    ) {
+      return openAIModel;
+    }
+  }
+
   const effectiveUseLatestFlash =
     useLatestFlash || (config?.hasLatestFlashGAAccess?.() ?? false);
   const effectiveUseLatestFlashLite =
