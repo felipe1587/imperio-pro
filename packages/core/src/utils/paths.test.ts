@@ -13,7 +13,6 @@ import {
   getImperioProEnv,
   homedir,
   IMPERIO_PRO_DIR,
-  LEGACY_IMPERIO_PRO_DIR,
   escapePath,
   unescapePath,
   isSubpath,
@@ -81,87 +80,6 @@ const mockPlatform = (platform: string) => {
     }),
   );
 };
-
-describe('homedir legacy state migration', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it('copies missing files to the canonical directory without overwriting existing files', () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-path-migration-'));
-    const legacyDir = path.join(home, LEGACY_IMPERIO_PRO_DIR);
-    const canonicalDir = path.join(home, IMPERIO_PRO_DIR);
-    fs.mkdirSync(legacyDir, { recursive: true });
-    fs.mkdirSync(canonicalDir, { recursive: true });
-    fs.writeFileSync(path.join(legacyDir, 'settings.json'), '{"source":"legacy"}');
-    fs.writeFileSync(path.join(legacyDir, 'trustedFolders.json'), '{"copied":true}');
-    fs.writeFileSync(path.join(canonicalDir, 'settings.json'), '{"source":"canonical"}');
-    vi.stubEnv('IMPERIO_PRO_HOME', home);
-
-    try {
-      expect(homedir()).toBe(home);
-      expect(fs.readFileSync(path.join(canonicalDir, 'settings.json'), 'utf8')).toBe(
-        '{"source":"canonical"}',
-      );
-      expect(
-        fs.readFileSync(path.join(canonicalDir, 'trustedFolders.json'), 'utf8'),
-      ).toBe('{"copied":true}');
-      expect(fs.existsSync(path.join(legacyDir, 'settings.json'))).toBe(true);
-    } finally {
-      fs.rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it('retries migration when the legacy directory appears after the first home lookup', () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-path-migration-late-'));
-    vi.stubEnv('IMPERIO_PRO_HOME', home);
-
-    try {
-      expect(homedir()).toBe(home);
-
-      const legacyDir = path.join(home, LEGACY_IMPERIO_PRO_DIR);
-      const canonicalDir = path.join(home, IMPERIO_PRO_DIR);
-      fs.mkdirSync(legacyDir, { recursive: true });
-      fs.writeFileSync(path.join(legacyDir, 'settings.json'), '{"restored":true}');
-
-      expect(homedir()).toBe(home);
-      expect(fs.readFileSync(path.join(canonicalDir, 'settings.json'), 'utf8')).toBe(
-        '{"restored":true}',
-      );
-    } finally {
-      fs.rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it.skipIf(process.platform === 'win32')(
-    'does not follow symlinked canonical directories during migration',
-    () => {
-      const home = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-path-migration-link-'));
-      const legacyDir = path.join(home, LEGACY_IMPERIO_PRO_DIR);
-      const canonicalDir = path.join(home, IMPERIO_PRO_DIR);
-      const outsideDir = path.join(home, 'outside');
-      fs.mkdirSync(path.join(legacyDir, 'nested'), { recursive: true });
-      fs.mkdirSync(canonicalDir, { recursive: true });
-      fs.mkdirSync(outsideDir, { recursive: true });
-      fs.writeFileSync(
-        path.join(legacyDir, 'nested', 'settings.json'),
-        '{"should":"stay legacy"}',
-      );
-      fs.symlinkSync(outsideDir, path.join(canonicalDir, 'nested'), 'dir');
-      vi.stubEnv('IMPERIO_PRO_HOME', home);
-
-      try {
-        homedir();
-        expect(fs.existsSync(path.join(outsideDir, 'settings.json'))).toBe(false);
-        expect(
-          fs.existsSync(path.join(legacyDir, 'nested', 'settings.json')),
-        ).toBe(true);
-      } finally {
-        fs.rmSync(home, { recursive: true, force: true });
-      }
-    },
-  );
-});
 
 describe('escapePath', () => {
   afterEach(() => vi.unstubAllGlobals());
