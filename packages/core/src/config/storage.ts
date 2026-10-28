@@ -156,10 +156,13 @@ export class Storage {
     }
 
     // macOS Seatbelt stores runtime state in ~/.cache/.imperio-pro rather than
-    // the config directory. Migrate only runtime entries there, never settings,
-    // extensions, commands, or credentials from the legacy config tree.
+    // the config directory. Migrate only entries consumed by runtime APIs;
+    // settings, extensions, commands, and the primary OAuth file stay in config.
     const canonicalConfigDir = Storage.getGlobalImperioProDir();
-    if (homeDir && path.resolve(runtimeDir) !== path.resolve(canonicalConfigDir)) {
+    if (
+      homeDir &&
+      path.resolve(runtimeDir) !== path.resolve(canonicalConfigDir)
+    ) {
       const legacyConfigDir = path.join(homeDir, LEGACY_IMPERIO_PRO_DIR);
       const runtimeEntries = new Set([
         'installation_id',
