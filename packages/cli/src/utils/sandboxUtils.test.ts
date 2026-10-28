@@ -32,8 +32,8 @@ vi.mock('@imperio-pro/imperio-pro-core', () => ({
     warn: vi.fn(),
   },
   IMPERIO_PRO_DIR: '.imperio-pro',
-  LEGACY_IMPERIO_PRO_DIR: '.gemini',
-  GEMINI_DIR: '.imperio-pro',
+  LEGACY_IMPERIO_PRO_DIR: '.imperio-pro',
+  IMPERIO_PRO_DIR: '.imperio-pro',
   homedir: vi.fn(() => os.homedir()),
   resolveToRealPath: vi.fn((p: string) => path.resolve(p)),
 }));
@@ -330,7 +330,7 @@ describe('sandboxUtils', () => {
           (os.platform() === 'win32' &&
             resolvedP.toLowerCase() === symlinkGemini.toLowerCase())
         ) {
-          return path.join(homeDir, '.gemini');
+          return path.join(homeDir, '.imperio-pro');
         }
         if (
           resolvedP === symlinkHome ||
@@ -365,7 +365,7 @@ describe('sandboxUtils', () => {
       );
 
       expect(
-        isSensitiveHostPath(path.join(homeDir, '.gemini', 'non-existent-sub')),
+        isSensitiveHostPath(path.join(homeDir, '.imperio-pro', 'non-existent-sub')),
       ).toBe(true);
       expect(isSensitiveHostPath(path.join(safeDir, 'non-existent-sub'))).toBe(
         false,
@@ -389,7 +389,7 @@ describe('sandboxUtils', () => {
       });
 
       expect(
-        isSensitiveHostPath(path.join(homeDir, '.gemini', 'non-existent-sub')),
+        isSensitiveHostPath(path.join(homeDir, '.imperio-pro', 'non-existent-sub')),
       ).toBe(true);
       expect(isSensitiveHostPath(path.join(safeDir, 'non-existent-sub'))).toBe(
         false,
@@ -399,7 +399,7 @@ describe('sandboxUtils', () => {
     it('should detect broken symlinks pointing into ~/.gemini as sensitive', () => {
       const homeDir = path.resolve('/home/testuser');
       const brokenSymlink = path.resolve('/workspace/broken_symlink');
-      const targetFile = path.join(homeDir, '.gemini', 'trusted_hooks.json');
+      const targetFile = path.join(homeDir, '.imperio-pro', 'trusted_hooks.json');
 
       vi.mocked(os.homedir).mockReturnValue(homeDir);
 
@@ -498,7 +498,7 @@ describe('sandboxUtils', () => {
       vi.mocked(os.homedir).mockReturnValue('');
 
       expect(isSensitiveHostPath(process.cwd())).toBe(false);
-      expect(isSensitiveHostPath(path.join(process.cwd(), '.gemini'))).toBe(
+      expect(isSensitiveHostPath(path.join(process.cwd(), '.imperio-pro'))).toBe(
         false,
       );
       expect(isSensitiveHostPath('/workspace/safe-project')).toBe(false);
