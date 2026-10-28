@@ -1,8 +1,9 @@
 # Imperio Pro documentation
 
-Imperio Pro brings the power of Gemini models directly into your terminal. Use
-it to understand code, automate tasks, and build workflows with your local
-project context.
+Imperio Pro is an open-source command-line AI agent for software development.
+Use it to understand and modify code, automate tasks, and build workflows with
+local project context and supported model-provider integrations, including
+Gemini.
 
 ## Install
 
