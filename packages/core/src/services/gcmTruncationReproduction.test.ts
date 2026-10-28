@@ -9,7 +9,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as crypto from 'node:crypto';
-import * as lockfile from 'proper-lockfile';
+import { lock } from 'proper-lockfile';
 import { FileKeychain } from './fileKeychain.js';
 
 describe('AES-GCM Tag Length Verification', () => {
@@ -81,7 +81,7 @@ describe('AES-GCM Tag Length Verification', () => {
     await keychain.setPassword('lock-service', 'initial', 'initial-password');
 
     const configDir = path.join(tempDir, '.imperio-pro');
-    const releaseExternalLock = await lockfile.lock(configDir, {
+    const releaseExternalLock = await lock(configDir, {
       realpath: false,
       stale: 10_000,
       update: 5_000,
