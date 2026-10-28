@@ -117,6 +117,16 @@ export class Storage {
    * Asynchronously ensures the global runtime directory exists.
    */
   static async ensureGlobalRuntimeDirExists(): Promise<string> {
+    const homeDir = homedir();
+    if (homeDir) {
+      const legacyConfigDir = path.join(homeDir, '.gemini');
+      const canonicalConfigDir = Storage.getGlobalImperioProDir();
+      await StorageMigration.migrateLegacyGlobalConfigDirectory(
+        legacyConfigDir,
+        canonicalConfigDir,
+      );
+    }
+
     const runtimeDir = Storage.getGlobalRuntimeDir();
     try {
       await fs.promises.mkdir(runtimeDir, { recursive: true });
