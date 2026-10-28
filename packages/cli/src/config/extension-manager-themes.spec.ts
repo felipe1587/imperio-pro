@@ -209,7 +209,7 @@ describe('ExtensionManager theme loading', () => {
       }),
       setUserMemory: vi.fn(),
       setContextFileCount: vi.fn(),
-      setGeminiMdFilePaths: vi.fn(),
+      setContextFilePaths: vi.fn(),
       getEnableExtensionReloading: () => true,
       getGeminiClient: () => ({
         isInitialized: () => false,
