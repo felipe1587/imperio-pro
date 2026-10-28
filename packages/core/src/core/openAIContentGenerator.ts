@@ -173,6 +173,7 @@ export class OpenAIContentGenerator implements ContentGenerator {
   constructor(
     private readonly provider: OpenAIProvider,
     private readonly defaultModel?: string,
+    private readonly embeddingModel?: string,
   ) {}
 
   async generateContent(request: GenerateContentParameters, _userPromptId: string, _role: LlmRole): Promise<GenerateContentResponse> {
@@ -189,7 +190,7 @@ export class OpenAIContentGenerator implements ContentGenerator {
   }
 
   async generateContentStream(request: GenerateContentParameters, _userPromptId: string, _role: LlmRole): Promise<AsyncGenerator<GenerateContentResponse>> {
-    const canonical = toCanonicalRequest(request);
+    const canonical = toCanonicalRequest(request, this.defaultModel);
     const stream = this.provider.stream(canonical);
     return (async function* () {
       let text = '';
@@ -251,9 +252,18 @@ export class OpenAIContentGenerator implements ContentGenerator {
     if (texts.some((text) => !text.trim())) {
       throw new Error('OpenAI embeddings require non-empty text inputs.');
     }
-    const model = typeof raw['model'] === 'string' && raw['model'] && !raw['model'].startsWith('gemini-')
+    const requestedModel = typeof raw['model'] === 'string' && raw['model'] && !raw['model'].startsWith('gemini-')
       ? raw['model']
-      : (process.env['OPENAI_EMBEDDING_MODEL'] || 'text-embedding-3-small');
+      : undefined;
+    const isImperioEngine = this.provider.id === 'imperio-engine';
+    const model = requestedModel || this.embeddingModel || (
+      isImperioEngine
+        ? ''
+        : process.env['OPENAI_EMBEDDING_MODEL'] || 'text-embedding-3-small'
+    );
+    if (!model) {
+      throw new Error('Set IMPERIO_PRO_ENGINE_EMBEDDING_MODEL to a model supported by the engine embeddings endpoint.');
+    }
     const vectors = await this.provider.embed(texts, model);
     return {
       embeddings: vectors.map((values) => ({ values })),
