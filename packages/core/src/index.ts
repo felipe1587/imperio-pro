@@ -38,6 +38,7 @@ export * from './core/client.js';
 export * from './core/contentGenerator.js';
 export * from './core/providerTypes.js';
 export * from './core/openaiProvider.js';
+export * from './core/openAIContentGenerator.js';
 export * from './core/fakeContentGenerator.js';
 export * from './core/loggingContentGenerator.js';
 export * from './core/geminiChat.js';
