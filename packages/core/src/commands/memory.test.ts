@@ -127,7 +127,7 @@ describe('memory commands', () => {
 
   describe('listMemoryFiles', () => {
     it('should list the memory files in use', () => {
-      const filePaths = ['/path/to/GEMINI.md', '/other/path/GEMINI.md'];
+      const filePaths = ['/path/to/IMPERIO.md', '/other/path/IMPERIO.md'];
       vi.mocked(mockConfig.getContextFilePaths).mockReturnValue(filePaths);
 
       const result = listMemoryFiles(mockConfig);
@@ -404,7 +404,7 @@ describe('memory commands', () => {
       await fs.mkdir(patchDir, { recursive: true });
       await fs.writeFile(
         path.join(patchDir, 'escape.patch'),
-        buildCreationPatch(path.join(projectRoot, 'GEMINI.md'), 'Hi.\n'),
+        buildCreationPatch(path.join(projectRoot, 'IMPERIO.md'), 'Hi.\n'),
       );
 
       const patches = await listInboxMemoryPatches(patchConfig);
@@ -490,7 +490,7 @@ describe('memory commands', () => {
       await fs.writeFile(
         path.join(patchDir, 'nested.patch'),
         buildCreationPatch(
-          path.join(globalMemoryDir, 'GEMINI.md', 'nested.md'),
+          path.join(globalMemoryDir, 'IMPERIO.md', 'nested.md'),
           'rejected\n',
         ),
       );
@@ -945,7 +945,7 @@ describe('memory commands', () => {
       await fs.writeFile(
         path.join(patchDir, 'nested.patch'),
         buildCreationPatch(
-          path.join(globalMemoryDir, 'GEMINI.md', 'nested.md'),
+          path.join(globalMemoryDir, 'IMPERIO.md', 'nested.md'),
           'Should be rejected.\n',
         ),
       );
@@ -972,7 +972,7 @@ describe('memory commands', () => {
         ).rejects.toThrow();
       }
       await expect(
-        fs.access(path.join(globalMemoryDir, 'GEMINI.md', 'nested.md')),
+        fs.access(path.join(globalMemoryDir, 'IMPERIO.md', 'nested.md')),
       ).rejects.toThrow();
     });
 
