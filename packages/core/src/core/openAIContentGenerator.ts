@@ -105,11 +105,31 @@ function toCanonicalRequest(request: GenerateContentParameters): CanonicalGenera
   };
 }
 
-function responseFromText(model: string, text: string, finishReason: string, usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number }): GenerateContentResponse {
+function responseFromText(
+  model: string,
+  text: string,
+  finishReason: string,
+  usage?: { inputTokens?: number; outputTokens?: number; totalTokens?: number },
+  toolCalls: Array<{ id: string; name: string; argumentsJson: string }> = [],
+  refusal?: string,
+): GenerateContentResponse {
+  const parts: LooseRecord[] = [];
+  if (text) parts.push({ text });
+  if (refusal) parts.push({ text: refusal });
+  for (const call of toolCalls) {
+    let args: unknown = {};
+    try {
+      args = JSON.parse(call.argumentsJson || '{}') as unknown;
+    } catch {
+      // Preserve malformed provider arguments as a string so downstream validation can reject them.
+      args = call.argumentsJson;
+    }
+    parts.push({ functionCall: { id: call.id, name: call.name, args } });
+  }
   const result: LooseRecord = {
     candidates: [{
-      content: { role: 'model', parts: [{ text }] },
-      finishReason: finishReason === 'length' ? 'MAX_TOKENS' : finishReason === 'tool_calls' ? 'STOP' : 'STOP',
+      content: { role: 'model', parts },
+      finishReason: finishReason === 'length' ? 'MAX_TOKENS' : finishReason === 'content_filter' ? 'SAFETY' : 'STOP',
       index: 0,
     }],
     modelVersion: model,
@@ -128,7 +148,14 @@ export class OpenAIContentGenerator implements ContentGenerator {
   async generateContent(request: GenerateContentParameters, _userPromptId: string, _role: LlmRole): Promise<GenerateContentResponse> {
     const result = await this.provider.generate(toCanonicalRequest(request));
     const text = result.message.content.filter((part) => part.type === 'text').map((part) => part.text).join('');
-    return responseFromText(result.model, text, result.finishReason, result.usage);
+    return responseFromText(
+      result.model,
+      text,
+      result.finishReason,
+      result.usage,
+      result.message.toolCalls,
+      result.message.refusal,
+    );
   }
 
   async generateContentStream(request: GenerateContentParameters, _userPromptId: string, _role: LlmRole): Promise<AsyncGenerator<GenerateContentResponse>> {
