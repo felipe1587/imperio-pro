@@ -2,4 +2,4 @@
 
 ## All code in this package is experimental and under active development
 
-This package contains the A2A server implementation for the Imperio Pro.
+This package provides Imperio Pro's experimental Agent2Agent (A2A) protocol server.
