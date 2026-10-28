@@ -4,7 +4,6 @@
 [![Imperio Pro E2E (Chained)](https://github.com/imperio-pro/imperio-pro/actions/workflows/chained_e2e.yml/badge.svg)](https://github.com/imperio-pro/imperio-pro/actions/workflows/chained_e2e.yml)
 [![Version](https://img.shields.io/npm/v/@imperio-pro/imperio-pro)](https://www.npmjs.com/package/@imperio-pro/imperio-pro)
 [![License](https://img.shields.io/github/license/imperio-pro/imperio-pro)](https://github.com/imperio-pro/imperio-pro/blob/main/LICENSE)
-[![View Code Wiki](https://assets.codewiki.google/readme-badge/static.svg)](https://codewiki.google/github.com/imperio-pro/imperio-pro?utm_source=badge&utm_medium=github&utm_campaign=github.com/imperio-pro/imperio-pro)
 
 ![Logo original Imperio Pro — Felipe1587](docs/assets/imperio-pro-logo.svg)
 
@@ -102,9 +101,9 @@ npm install -g @imperio-pro/imperio-pro@nightly
   [media generation with Imagen, Veo or Lyria](https://github.com/GoogleCloudPlatform/vertex-ai-creative-studio/tree/main/experiments/mcp-genmedia)
 - Run non-interactively in scripts for workflow automation
 
-## 🔐 Authentication Options
+## 🔐 Model Provider Authentication
 
-Choose the authentication method that best fits your needs.
+Imperio Pro is the product; Gemini API, Google Code Assist, and Vertex AI are external model-provider integrations. Choose the authentication method that matches the provider you use.
 
 > [!IMPORTANT]
 > Google announced that, starting June 18, 2026, Gemini CLI and Gemini Code
