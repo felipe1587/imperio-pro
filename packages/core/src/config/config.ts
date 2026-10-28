@@ -629,7 +629,7 @@ export interface ConfigParameters {
   mcpServers?: Record<string, MCPServerConfig>;
   mcpEnablementCallbacks?: McpEnablementCallbacks;
   userMemory?: string | HierarchicalMemory;
-  geminiMdFileCount?: number;
+  contextFileCount?: number;
   geminiMdFilePaths?: string[];
   approvalMode?: ApprovalMode;
   showMemoryUsage?: boolean;
@@ -814,7 +814,7 @@ export class Config implements McpContext, AgentLoopContext {
   private mcpServers: Record<string, MCPServerConfig> | undefined;
   private readonly mcpEnablementCallbacks?: McpEnablementCallbacks;
   private userMemory: string | HierarchicalMemory;
-  private geminiMdFileCount: number;
+  private contextFileCount: number;
   private geminiMdFilePaths: string[];
   private readonly showMemoryUsage: boolean;
   private readonly logRagSnippets: boolean;
@@ -1094,7 +1094,7 @@ export class Config implements McpContext, AgentLoopContext {
     this.enableEnvironmentVariableRedaction =
       params.enableEnvironmentVariableRedaction ?? false;
     this.userMemory = params.userMemory ?? '';
-    this.geminiMdFileCount = params.geminiMdFileCount ?? 0;
+    this.contextFileCount = params.contextFileCount ?? 0;
     this.geminiMdFilePaths = params.geminiMdFilePaths ?? [];
     this.showMemoryUsage = params.showMemoryUsage ?? false;
     this.logRagSnippets = params.logRagSnippets ?? false;
@@ -2743,18 +2743,18 @@ export class Config implements McpContext, AgentLoopContext {
     };
   }
 
-  getGeminiMdFileCount(): number {
+  getContextFileCount(): number {
     if (this.memoryContextManager) {
       return this.memoryContextManager.getLoadedPaths().size;
     }
-    return this.geminiMdFileCount;
+    return this.contextFileCount;
   }
 
-  setGeminiMdFileCount(count: number): void {
-    this.geminiMdFileCount = count;
+  setContextFileCount(count: number): void {
+    this.contextFileCount = count;
   }
 
-  getGeminiMdFilePaths(): string[] {
+  getContextFilePaths(): string[] {
     if (this.memoryContextManager) {
       return Array.from(this.memoryContextManager.getLoadedPaths());
     }
