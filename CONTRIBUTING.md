@@ -348,11 +348,8 @@ npm run lint
 
 - Please adhere to the coding style, patterns, and conventions used throughout
   the existing codebase.
-- Consult
-  [IMPERIO.md](https://github.com/imperio-pro/imperio-pro/blob/main/IMPERIO.md)
-  (typically found in the project root) for specific instructions related to
-  AI-assisted development, including conventions for React, comments, and Git
-  usage.
+- Consult the repository's [README](README.md) and [documentation index](docs/index.md)
+  for project-specific guidance on development and AI-assisted workflows.
 - **Imports:** Pay special attention to import paths. The project uses ESLint to
   enforce restrictions on relative imports between packages.
 
