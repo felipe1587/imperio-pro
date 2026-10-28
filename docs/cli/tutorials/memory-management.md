@@ -53,7 +53,7 @@ loaded into every conversation.
 Context is loaded hierarchically. This lets you have general rules for
 everything and specific rules for sub-projects.
 
-1.  **Global:** `~/.gemini/IMPERIO.md` (Rules for _every_ project you work on).
+1.  **Global:** `~/.imperio-pro/IMPERIO.md` (rules for _every_ project you work on).
 2.  **Project Root:** `./IMPERIO.md` (Rules for the current repository).
 3.  **Subdirectory:** `./src/IMPERIO.md` (Rules specific to the `src` folder).
 
