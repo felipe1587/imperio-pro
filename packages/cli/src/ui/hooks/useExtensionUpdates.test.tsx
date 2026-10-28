@@ -11,7 +11,7 @@ import * as path from 'node:path';
 import { createExtension } from '../../test-utils/createExtension.js';
 import { useExtensionUpdates } from './useExtensionUpdates.js';
 import {
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   loadAgentsFromDirectory,
   loadSkillsFromDir,
 } from '@imperio-pro/imperio-pro-core';
@@ -76,7 +76,7 @@ describe('useExtensionUpdates', () => {
       path.join(tempHomeDir, 'imperio-pro-test-workspace-'),
     );
     vi.spyOn(process, 'cwd').mockReturnValue(tempWorkspaceDir);
-    userExtensionsDir = path.join(tempHomeDir, GEMINI_DIR, 'extensions');
+    userExtensionsDir = path.join(tempHomeDir, IMPERIO_PRO_DIR, 'extensions');
     fs.mkdirSync(userExtensionsDir, { recursive: true });
     vi.mocked(checkForAllExtensionUpdates).mockReset();
     vi.mocked(updateExtension).mockReset();
