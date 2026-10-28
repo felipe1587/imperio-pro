@@ -190,7 +190,7 @@ function parseToolCalls(
   return (calls ?? []).map((call) => {
     const name = call.function?.name;
     if (!call.id || !name) {
-      throw new Error('OpenAI returned a tool call without an id or function name.');
+      throw new Error('Inference provider returned a tool call without an id or function name.');
     }
     return {
       id: call.id,
@@ -306,9 +306,9 @@ export class OpenAIProvider implements ModelProvider {
     });
     if (!response.ok) {
       const body = await response.text();
-      throw new Error(`OpenAI stream request failed (${response.status}): ${body || response.statusText}`);
+      throw new Error(`Inference provider stream request failed (${response.status}): ${body || response.statusText}`);
     }
-    if (!response.body) throw new Error('OpenAI stream response has no body.');
+    if (!response.body) throw new Error('Inference provider stream response has no body.');
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -324,7 +324,7 @@ export class OpenAIProvider implements ModelProvider {
       try {
         chunk = JSON.parse(data) as OpenAIStreamChunk;
       } catch {
-        throw new Error('OpenAI stream returned malformed JSON.');
+        throw new Error('Inference provider stream returned malformed JSON.');
       }
 
       const events: CanonicalStreamEvent[] = [];
@@ -382,7 +382,7 @@ export class OpenAIProvider implements ModelProvider {
       }
       for (const [index, call] of [...toolCalls.entries()].sort((a, b) => a[0] - b[0])) {
         if (!call.id || !call.name) {
-          throw new Error(`OpenAI stream returned an incomplete tool call at index ${index}.`);
+          throw new Error(`Inference provider stream returned an incomplete tool call at index ${index}.`);
         }
         yield {
           type: 'tool_call_complete',
