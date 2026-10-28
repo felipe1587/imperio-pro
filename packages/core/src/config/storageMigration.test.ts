@@ -125,6 +125,39 @@ describe('StorageMigration', () => {
     ).toBe(0o600);
   });
 
+  it('migrates only allowlisted runtime state when a separate runtime directory is used', async () => {
+    const oldPath = path.join(tempDir, '.gemini');
+    const runtimePath = path.join(tempDir, '.cache', '.imperio-pro');
+    fs.mkdirSync(path.join(oldPath, 'tmp', 'project'), { recursive: true });
+    fs.writeFileSync(path.join(oldPath, 'settings.json'), 'settings');
+    fs.writeFileSync(path.join(oldPath, 'google_accounts.json'), 'accounts');
+    fs.writeFileSync(
+      path.join(oldPath, 'tmp', 'project', 'session.json'),
+      'session',
+    );
+    const allowed = new Set(['google_accounts.json', 'tmp']);
+
+    await StorageMigration.migrateLegacyGlobalConfigDirectory(
+      oldPath,
+      runtimePath,
+      allowed,
+    );
+
+    expect(
+      fs.readFileSync(path.join(runtimePath, 'google_accounts.json'), 'utf8'),
+    ).toBe('accounts');
+    expect(
+      fs.readFileSync(
+        path.join(runtimePath, 'tmp', 'project', 'session.json'),
+        'utf8',
+      ),
+    ).toBe('session');
+    expect(fs.existsSync(path.join(runtimePath, 'settings.json'))).toBe(false);
+    expect(fs.readFileSync(path.join(oldPath, 'settings.json'), 'utf8')).toBe(
+      'settings',
+    );
+  });
+
   it.skipIf(process.platform === 'win32')(
     'does not follow or copy symbolic links from the legacy directory',
     async () => {
