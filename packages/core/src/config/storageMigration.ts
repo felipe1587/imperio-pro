@@ -153,7 +153,7 @@ export class StorageMigration {
         );
         if (createdDestination) {
           await fs.promises
-            .chmod(destinationDir, sourceStat.mode & 0o777)
+            .chmod(destinationDir, privateDirectoryMode)
             .catch((chmodError: unknown) =>
               debugLogger.debug(
                 `Legacy config migration: unable to restore permissions on ${destinationDir}:`,
@@ -221,7 +221,7 @@ export class StorageMigration {
 
       if (createdDestination) {
         await fs.promises
-          .chmod(destinationDir, sourceStat.mode & 0o777)
+          .chmod(destinationDir, privateDirectoryMode)
           .catch((chmodError: unknown) =>
             debugLogger.debug(
               `Legacy config migration: unable to restore permissions on ${destinationDir}:`,
