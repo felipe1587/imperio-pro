@@ -139,12 +139,8 @@ export class InitCommand implements Command {
       process.env['CODER_AGENT_WORKSPACE_PATH']!,
       'IMPERIO.md',
     );
-    const legacyGeminiMdPath = path.join(
-      process.env['CODER_AGENT_WORKSPACE_PATH']!,
-      'GEMINI.md',
-    );
     const result = performInit(
-      fs.existsSync(imperioMdPath) || fs.existsSync(legacyGeminiMdPath),
+      fs.existsSync(imperioMdPath),
     );
 
     const taskId = uuidv4();
