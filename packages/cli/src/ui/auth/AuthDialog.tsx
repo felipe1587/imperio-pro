@@ -87,7 +87,7 @@ export function AuthDialog({
       return item.value === AuthType.USE_GEMINI;
     }
 
-    return item.value === AuthType.LOGIN_WITH_GOOGLE;
+    return item.value === AuthType.OPENAI;
   });
   if (settings.merged.security.auth.enforcedType) {
     initialAuthIndex = 0;
