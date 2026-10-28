@@ -298,7 +298,25 @@ export class StorageMigration {
       }
     };
 
-    if (path.resolve(oldPath) === path.resolve(newPath)) {
+    const resolvedOldPath = path.resolve(oldPath);
+    const resolvedNewPath = path.resolve(newPath);
+    const isWithin = (parent: string, candidate: string): boolean => {
+      const relative = path.relative(parent, candidate);
+      return (
+        relative === '' ||
+        (!path.isAbsolute(relative) &&
+          relative !== '..' &&
+          !relative.startsWith(`..${path.sep}`))
+      );
+    };
+
+    // Overlapping trees can cause recursive self-copy or copy the source into
+    // its own destination. Global config migrations are expected to be siblings
+    // (or otherwise disjoint), so reject either containment direction.
+    if (
+      isWithin(resolvedOldPath, resolvedNewPath) ||
+      isWithin(resolvedNewPath, resolvedOldPath)
+    ) {
       return;
     }
 
