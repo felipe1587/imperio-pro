@@ -427,7 +427,7 @@ export class AppRig {
             accountSuspensionInfo: null,
             themeError: null,
             shouldOpenAuthDialog: false,
-            geminiMdFileCount: 0,
+            contextFileCount: 0,
           }}
         />,
         {
