@@ -13,6 +13,8 @@ import {
   getImperioProEnv,
   homedir,
   IMPERIO_PRO_DIR,
+  GEMINI_DIR,
+  LEGACY_IMPERIO_PRO_DIR,
   escapePath,
   unescapePath,
   isSubpath,
@@ -28,6 +30,14 @@ import {
   hasBlockedPathSegment,
   stripExtendedLengthPrefix,
 } from './paths.js';
+
+describe('global config directory names', () => {
+  it('uses the Imperio Pro directory as canonical and retains legacy aliases', () => {
+    expect(IMPERIO_PRO_DIR).toBe('.imperio-pro');
+    expect(GEMINI_DIR).toBe(IMPERIO_PRO_DIR);
+    expect(LEGACY_IMPERIO_PRO_DIR).toBe('.gemini');
+  });
+});
 
 describe('getImperioProEnv', () => {
   afterEach(() => vi.unstubAllEnvs());
