@@ -206,7 +206,7 @@ async function findProjectRoot(
   }
 }
 
-export async function readGeminiMdFiles(
+export async function readContextFiles(
   filePaths: string[],
   importFormat: 'flat' | 'tree' = 'tree',
   boundaryMarkers: readonly string[] = ['.git'],
@@ -245,12 +245,12 @@ export async function readGeminiMdFiles(
             (error as NodeJS.ErrnoException).code === 'EISDIR';
 
           if (isEISDIR) {
-            // A directory exists where a GEMINI.md file is expected.
+            // A directory exists where a IMPERIO.md file is expected.
             // This is valid in some project structures (e.g. a folder named
-            // GEMINI.md held for organisational purposes) — skip it silently
+            // IMPERIO.md held for organisational purposes) — skip it silently
             // instead of surfacing a confusing warning to the user.
             debugLogger.debug(
-              '[DEBUG] [MemoryDiscovery] Skipping directory at GEMINI.md path:',
+              '[DEBUG] [MemoryDiscovery] Skipping directory at IMPERIO.md path:',
               filePath,
             );
           } else {
@@ -316,9 +316,9 @@ export interface MemoryLoadResult {
 
 export async function getGlobalMemoryPaths(): Promise<string[]> {
   const userHome = homedir();
-  const geminiMdFilenames = getAllContextFilenames();
+  const contextFilenames = getAllContextFilenames();
 
-  const accessChecks = geminiMdFilenames.map(async (filename) => {
+  const accessChecks = contextFilenames.map(async (filename) => {
     const globalPath = toAbsolutePath(
       path.join(userHome, IMPERIO_PRO_DIR, filename),
     );
@@ -354,30 +354,8 @@ export async function getUserProjectMemoryPaths(
     );
     return [preferredMemoryPath];
   } catch {
-    // Fall back to the legacy private GEMINI.md file if the project has not
-    // been migrated to MEMORY.md yet.
+    return [];
   }
-
-  const geminiMdFilenames = getAllContextFilenames();
-  const accessChecks = geminiMdFilenames.map(async (filename) => {
-    const legacyMemoryPath = toAbsolutePath(
-      path.join(projectMemoryDir, filename),
-    );
-    try {
-      await fs.access(legacyMemoryPath, fsSync.constants.R_OK);
-      debugLogger.debug(
-        '[DEBUG] [MemoryDiscovery] Found legacy user project memory file:',
-        legacyMemoryPath,
-      );
-      return legacyMemoryPath;
-    } catch {
-      return null;
-    }
-  });
-
-  return (await Promise.all(accessChecks)).filter(
-    (p): p is string => p !== null,
-  );
 }
 
 export function getExtensionMemoryPaths(
@@ -455,7 +433,7 @@ export function categorizeAndConcatenate(
 }
 
 /**
- * Traverses upward from startDir to stopDir, finding all GEMINI.md variants.
+ * Traverses upward from startDir to stopDir, finding all IMPERIO.md variants.
  *
  * Files are ordered by directory level (root to leaf), with all filename
  * variants grouped together per directory.
@@ -467,7 +445,7 @@ async function findUpwardGeminiFiles(
   const upwardPaths: string[] = [];
   let currentDir = toAbsolutePath(startDir);
   const resolvedStopDirKey = normalizePath(stopDir);
-  const geminiMdFilenames = getAllContextFilenames();
+  const contextFilenames = getAllContextFilenames();
   const globalImperioProDirKey = normalizePath(path.join(homedir(), IMPERIO_PRO_DIR));
 
   debugLogger.debug(
@@ -483,7 +461,7 @@ async function findUpwardGeminiFiles(
     }
 
     // Parallelize checks for all filename variants in the current directory
-    const accessChecks = geminiMdFilenames.map(async (filename) => {
+    const accessChecks = contextFilenames.map(async (filename) => {
       const potentialPath = toAbsolutePath(path.join(currentDir, filename));
       try {
         await fs.access(potentialPath, fsSync.constants.R_OK);
@@ -555,7 +533,7 @@ export async function loadJitSubdirectoryMemory(
   // Resolve the target to a directory before traversing upward.
   // When the target is a file (e.g. /app/src/file.ts), start from its
   // parent directory to avoid a wasted fs.access check on a nonsensical
-  // path like /app/src/file.ts/GEMINI.md.
+  // path like /app/src/file.ts/IMPERIO.md.
   let startDir = resolvedTarget;
   try {
     const stat = await fs.stat(resolvedTarget);
@@ -633,7 +611,7 @@ export async function loadJitSubdirectoryMemory(
     JSON.stringify(newPaths),
   );
 
-  const contents = await readGeminiMdFiles(newPaths, 'tree', boundaryMarkers);
+  const contents = await readContextFiles(newPaths, 'tree', boundaryMarkers);
 
   return {
     files: contents
