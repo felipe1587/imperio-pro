@@ -380,7 +380,7 @@ export async function loadConfig(
     // Git-aware file filtering settings
     fileFiltering: {
       respectGitIgnore: resolvedFileFiltering?.respectGitIgnore,
-      respectGeminiIgnore: resolvedFileFiltering?.respectGeminiIgnore,
+      respectImperioProIgnore: resolvedFileFiltering?.respectImperioProIgnore,
       enableRecursiveFileSearch:
         resolvedFileFiltering?.enableRecursiveFileSearch,
       customIgnoreFilePaths: [
