@@ -71,13 +71,13 @@ describe('memoryCommand', () => {
   describe('/memory show', () => {
     let showCommand: SlashCommand;
     let mockGetUserMemory: Mock;
-    let mockGetGeminiMdFileCount: Mock;
+    let mockGetContextFileCount: Mock;
 
     beforeEach(() => {
       showCommand = getSubCommand('show');
 
       mockGetUserMemory = vi.fn();
-      mockGetGeminiMdFileCount = vi.fn();
+      mockGetContextFileCount = vi.fn();
 
       vi.mocked(showMemory).mockImplementation((config) => {
         const memoryContent = flattenMemory(config.getUserMemory());
@@ -100,7 +100,7 @@ describe('memoryCommand', () => {
           agentContext: {
             config: {
               getUserMemory: mockGetUserMemory,
-              getContextFileCount: mockGetGeminiMdFileCount,
+              getContextFileCount: mockGetContextFileCount,
               getExtensionLoader: () => new SimpleExtensionLoader([]),
             },
           },
@@ -112,7 +112,7 @@ describe('memoryCommand', () => {
       if (!showCommand.action) throw new Error('Command has no action');
 
       mockGetUserMemory.mockReturnValue('');
-      mockGetGeminiMdFileCount.mockReturnValue(0);
+      mockGetContextFileCount.mockReturnValue(0);
 
       await showCommand.action(mockContext, '');
 
@@ -131,7 +131,7 @@ describe('memoryCommand', () => {
       const memoryContent = 'This is a test memory.';
 
       mockGetUserMemory.mockReturnValue(memoryContent);
-      mockGetGeminiMdFileCount.mockReturnValue(1);
+      mockGetContextFileCount.mockReturnValue(1);
 
       await showCommand.action(mockContext, '');
 
@@ -148,20 +148,20 @@ describe('memoryCommand', () => {
   describe('/memory reload', () => {
     let reloadCommand: SlashCommand;
     let mockSetUserMemory: Mock;
-    let mockSetGeminiMdFileCount: Mock;
+    let mockSetContextFileCount: Mock;
     let mockSetContextFilePaths: Mock;
     let mockContextManagerRefresh: Mock;
 
     beforeEach(() => {
       reloadCommand = getSubCommand('reload');
       mockSetUserMemory = vi.fn();
-      mockSetGeminiMdFileCount = vi.fn();
+      mockSetContextFileCount = vi.fn();
       mockSetContextFilePaths = vi.fn();
       mockContextManagerRefresh = vi.fn().mockResolvedValue(undefined);
 
       const mockConfig = {
         setUserMemory: mockSetUserMemory,
-        setContextFileCount: mockSetGeminiMdFileCount,
+        setContextFileCount: mockSetContextFileCount,
         setContextFilePaths: mockSetContextFilePaths,
         getWorkingDir: () => '/test/dir',
         getDebugMode: () => false,
@@ -290,7 +290,7 @@ describe('memoryCommand', () => {
 
       expect(mockRefreshMemory).toHaveBeenCalledOnce();
       expect(mockSetUserMemory).not.toHaveBeenCalled();
-      expect(mockSetGeminiMdFileCount).not.toHaveBeenCalled();
+      expect(mockSetContextFileCount).not.toHaveBeenCalled();
       expect(mockSetContextFilePaths).not.toHaveBeenCalled();
 
       expect(mockContext.ui.addItem).toHaveBeenCalledWith(
