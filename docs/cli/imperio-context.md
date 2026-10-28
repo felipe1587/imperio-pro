@@ -1,8 +1,7 @@
 # Provide context with project instruction files
 
-Imperio Pro uses `IMPERIO.md` as its canonical instruction file. It continues
-to read `IMPERIO.md` files from existing workspaces for compatibility; the
-filename can be customized through `context.fileName`.
+Imperio Pro uses `IMPERIO.md` as its canonical instruction file. Additional
+filenames can be configured through `context.fileName`.
 These files provide context to the model configured for Imperio Pro. Use them to
 give project-specific instructions, define a persona, or provide coding-style
 guides that make responses more accurate and tailored to your needs.
@@ -25,7 +24,7 @@ order:
 2.  **Environment and workspace context files:**
 
     - **Location:** The CLI searches configured workspace directories and
-      their parent directories for `IMPERIO.md`, `IMPERIO.md`, and any
+      their parent directories for `IMPERIO.md` and any
       additional filenames configured through `context.fileName`.
     - **Scope:** Provides context relevant to the projects you are currently
       working on.
@@ -33,8 +32,7 @@ order:
 3.  **Just-in-time (JIT) context files:**
     - **Location:** When a tool accesses a file or directory, the CLI
       automatically scans that directory and its ancestors up to a trusted
-      root for configured context filenames, including `IMPERIO.md` and
-      `IMPERIO.md`.
+      root for configured context filenames, including `IMPERIO.md`.
     - **Scope:** Lets the model discover highly specific instructions for
       particular components only when they are needed.
 
@@ -69,7 +67,7 @@ You can interact with the loaded context files by using the `/memory` command.
 - **`/memory show`**: Displays the full, concatenated content of the current
   hierarchical memory. This lets you inspect the exact instructional context
   being provided to the model.
-- **`/memory reload`**: Forces a re-scan and reload of project context files, including canonical `IMPERIO.md` and `IMPERIO.md` files.
+- **`/memory reload`**: Forces a re-scan and reload of project context files, including `IMPERIO.md` files.
   from all configured locations.
 
 ## Modularize context with imports
@@ -97,7 +95,7 @@ documentation.
 
 ## Customize the context file name
 
-While `IMPERIO.md` is the default filename, `IMPERIO.md` files are still discovered. You can configure the filename in your
+By default, Imperio Pro discovers `IMPERIO.md`. You can configure additional filenames in your
 `settings.json` file. To specify a different name or a list of names, use the
 `context.fileName` property.
 
