@@ -19,7 +19,7 @@ import { removeCommand } from './remove.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { GEMINI_DIR, debugLogger } from '@imperio-pro/imperio-pro-core';
+import { IMPERIO_PRO_DIR, debugLogger } from '@imperio-pro/imperio-pro-core';
 
 vi.mock('fs', async (importOriginal) => {
   const actualFs = await importOriginal<typeof fs>();
@@ -112,7 +112,7 @@ describe('mcp remove command', () => {
         forScope: () => ({ settings: mockSettings, readOnly: true }),
         setValue: mockSetValue,
         workspace: { path: '', readOnly: true },
-        user: { path: '/home/user/.gemini/settings.json', readOnly: false },
+        user: { path: '/home/user/.imperio-pro/settings.json', readOnly: false },
       } as unknown as LoadedSettings);
 
       const debugErrorSpy = vi
@@ -153,7 +153,7 @@ describe('mcp remove command', () => {
       vi.restoreAllMocks();
 
       tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-remove-test-'));
-      settingsDir = path.join(tempDir, GEMINI_DIR);
+      settingsDir = path.join(tempDir, IMPERIO_PRO_DIR);
       settingsPath = path.join(settingsDir, 'settings.json');
       fs.mkdirSync(settingsDir, { recursive: true });
 
