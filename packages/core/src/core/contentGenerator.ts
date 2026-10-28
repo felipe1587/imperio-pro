@@ -81,10 +81,9 @@ export enum AuthType {
  * The Imperio-owned inference endpoint takes precedence over compatibility providers.
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
-  // Prefer the Imperio-owned engine when explicitly configured. Provider
-  // compatibility modes remain available only as explicit migration options.
+  // Never select a third-party provider from ambient credentials. The
+  // Imperio-owned engine is the only automatic runtime selection.
   if (process.env['IMPERIO_PRO_ENGINE_URL']) return AuthType.IMPERIO_ENGINE;
-  if (process.env['OPENAI_API_KEY']) return AuthType.OPENAI;
   return undefined;
 }
 
@@ -236,6 +235,11 @@ export async function createContentGenerator(
         gcConfig.fakeResponses,
       );
       return new LoggingContentGenerator(fakeGenerator, gcConfig);
+    }
+    if (!config.authType) {
+      throw new Error(
+        'No inference engine selected. Configure IMPERIO_PRO_ENGINE_URL and IMPERIO_PRO_ENGINE_MODEL; third-party providers are not selected automatically.',
+      );
     }
     if (config.authType === AuthType.IMPERIO_ENGINE) {
       const baseUrl = config.baseUrl || getImperioProEnv('IMPERIO_PRO_ENGINE_URL');
