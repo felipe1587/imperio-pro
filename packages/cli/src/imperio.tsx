@@ -597,6 +597,20 @@ export async function main() {
     validateDnsResolutionOrder(settings.merged.advanced.dnsResolutionOrder),
   );
 
+  // Migrate saved provider selection to the single supported built-in provider.
+  // This prevents an old profile from silently continuing to call Google/Gemini.
+  if (
+    !settings.merged.security.auth.useExternal &&
+    settings.merged.security.auth.selectedType &&
+    settings.merged.security.auth.selectedType !== AuthType.OPENAI
+  ) {
+    settings.setValue(
+      SettingScope.User,
+      'security.auth.selectedType',
+      AuthType.OPENAI,
+    );
+  }
+
   // Set a default auth type if one isn't set or is set to a legacy type
   if (
     !settings.merged.security.auth.selectedType ||
