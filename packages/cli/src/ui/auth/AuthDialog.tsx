@@ -46,6 +46,11 @@ export function AuthDialog({
   const [exiting, setExiting] = useState(false);
   let items = [
     {
+      label: 'OpenAI API Key (OPENAI_API_KEY)',
+      value: AuthType.OPENAI,
+      key: AuthType.OPENAI,
+    },
+    {
       label: 'Sign in with Google',
       value: AuthType.LOGIN_WITH_GOOGLE,
       key: AuthType.LOGIN_WITH_GOOGLE,
@@ -104,6 +109,10 @@ export function AuthDialog({
 
     if (defaultAuthType) {
       return item.value === defaultAuthType;
+    }
+
+    if (process.env['OPENAI_API_KEY']) {
+      return item.value === AuthType.OPENAI;
     }
 
     if (process.env['GEMINI_API_KEY']) {
