@@ -349,7 +349,7 @@ npm run lint
 - Please adhere to the coding style, patterns, and conventions used throughout
   the existing codebase.
 - Consult
-  [GEMINI.md](https://github.com/imperio-pro/imperio-pro/blob/main/GEMINI.md)
+  [IMPERIO.md](https://github.com/imperio-pro/imperio-pro/blob/main/IMPERIO.md)
   (typically found in the project root) for specific instructions related to
   AI-assisted development, including conventions for React, comments, and Git
   usage.
