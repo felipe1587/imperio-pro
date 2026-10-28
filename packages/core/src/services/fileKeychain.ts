@@ -211,7 +211,7 @@ export class FileKeychain implements Keychain {
     );
     let tempHandle: Awaited<ReturnType<typeof fs.open>> | undefined;
     let renamed = false;
-    let writeError: unknown;
+    let writeFailed = false;
     try {
       tempHandle = await fs.open(tempPath, 'wx', 0o600);
       await tempHandle.writeFile(encrypted, 'utf-8');
@@ -226,7 +226,7 @@ export class FileKeychain implements Keychain {
       await fs.rename(tempPath, this.tokenFilePath);
       renamed = true;
     } catch (error: unknown) {
-      writeError = error;
+      writeFailed = true;
       throw error;
     } finally {
       await tempHandle?.close().catch(() => undefined);
@@ -239,7 +239,7 @@ export class FileKeychain implements Keychain {
           // failures rather than silently leaving a temporary credential file.
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           const err = cleanupError as NodeJS.ErrnoException;
-          if (err.code !== 'ENOENT' && writeError === undefined) {
+          if (err.code !== 'ENOENT' && !writeFailed) {
             throw cleanupError;
           }
         }
