@@ -30,7 +30,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import { loadEnvironment, type Settings } from './settings.js';
 import {
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   homedir as coreHomedir,
 } from '@imperio-pro/imperio-pro-core';
 
@@ -103,10 +103,10 @@ describe('Environment Isolation', () => {
     delete process.env['GEMINI_API_KEY'];
   });
 
-  it('should still load .gemini/.env even if ignoreLocalEnv is true', () => {
-    const workspaceGeminiEnv = path.join(mockWorkspace, GEMINI_DIR, '.env');
+  it('should still load .imperio-pro/.env even if ignoreLocalEnv is true', () => {
+    const workspaceImperioProEnv = path.join(mockWorkspace, IMPERIO_PRO_DIR, '.env');
     vi.mocked(fs.existsSync).mockImplementation(
-      (p) => p.toString() === workspaceGeminiEnv,
+      (p) => p.toString() === workspaceImperioProEnv,
     );
     vi.mocked(fs.readFileSync).mockReturnValue('GEMINI_API_KEY=gemini-local');
 
