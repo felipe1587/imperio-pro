@@ -55,7 +55,7 @@ const agent = new ImperioProAgent({
 
 Validation:
 
-- Static string instructions show up where GEMINI.md content normally would in
+- Static string instructions are included directly in the model call, serving a role similar to project instructions in IMPERIO.md.
   model call
 - Dynamic instructions show up and contain dynamic content.
 
