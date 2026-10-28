@@ -8,7 +8,7 @@ import { expect, describe, it } from 'vitest';
 import { performInit } from './init.js';
 
 describe('performInit', () => {
-  it('returns info if GEMINI.md already exists', () => {
+  it('returns info if IMPERIO.md or legacy GEMINI.md already exists', () => {
     const result = performInit(true);
 
     expect(result.type).toBe('message');
@@ -18,12 +18,12 @@ describe('performInit', () => {
     }
   });
 
-  it('returns submit_prompt if GEMINI.md does not exist', () => {
+  it('returns submit_prompt if neither context file exists', () => {
     const result = performInit(false);
     expect(result.type).toBe('submit_prompt');
 
     if (result.type === 'submit_prompt') {
-      expect(result.content).toContain('You are an AI agent');
+      expect(result.content).toContain('You are Imperio Pro, an AI agent for software development.');
     }
   });
 });
