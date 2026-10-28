@@ -18,6 +18,12 @@ export async function validateAuthMethod(
     return null;
   }
 
+  if (authMethod === AuthType.OPENAI) {
+    return process.env['OPENAI_API_KEY']
+      ? null
+      : 'When using OpenAI, set the OPENAI_API_KEY environment variable and try again.';
+  }
+
   if (authMethod === AuthType.USE_GEMINI) {
     const key = process.env['GEMINI_API_KEY'] || (await loadApiKey());
     if (!key) {
