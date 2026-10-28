@@ -112,7 +112,7 @@ export class StorageMigration {
           createdDestination = true;
         } catch (error: unknown) {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const err = error as NodeJS.ErrnoException;
+          const err = error as NodeJS.ErrnoException;
           if (err.code !== 'EEXIST') {
             debugLogger.debug(
               `Legacy config migration: unable to create ${destinationDir}:`,
@@ -196,7 +196,7 @@ export class StorageMigration {
           );
         } catch (error: unknown) {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const err = error as NodeJS.ErrnoException;
+          const err = error as NodeJS.ErrnoException;
           if (err.code !== 'EEXIST') {
             debugLogger.debug(
               `Legacy config migration: unable to copy ${sourceEntry}:`,
@@ -224,5 +224,4 @@ export class StorageMigration {
 
     await copyDirectory(oldPath, newPath);
   }
-
 }
