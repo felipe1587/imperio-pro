@@ -1,6 +1,7 @@
 {
   "name": "@imperio-pro/imperio-pro-devtools",
   "version": "0.67.0-nightly.20261020.gb041de017",
+  "description": "Local network and console log viewer for Imperio Pro development sessions.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "dist/src/index.js",
