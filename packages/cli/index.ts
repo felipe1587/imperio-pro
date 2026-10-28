@@ -13,6 +13,7 @@ import {
   getImperioProEnv,
   homedir,
   IMPERIO_PRO_DIR,
+  LEGACY_IMPERIO_PRO_DIR,
 } from '@imperio-pro/imperio-pro-core';
 import {
   RELAUNCH_EXIT_CODE,
@@ -31,7 +32,15 @@ async function getMemoryNodeArgs(): Promise<string[]> {
     const { join } = await import('node:path');
     // Use the canonical Imperio Pro home override when configured.
     const baseDir = join(homedir(), IMPERIO_PRO_DIR);
-    const settingsPath = join(baseDir, 'settings.json');
+    const canonicalSettingsPath = join(baseDir, 'settings.json');
+    const legacySettingsPath = join(
+      homedir(),
+      LEGACY_IMPERIO_PRO_DIR,
+      'settings.json',
+    );
+    const settingsPath = existsSync(canonicalSettingsPath)
+      ? canonicalSettingsPath
+      : legacySettingsPath;
     const rawSettings = readFileSync(settingsPath, 'utf8');
     const settings = JSON.parse(rawSettings);
     if (settings?.advanced?.autoConfigureMemory === false) {
