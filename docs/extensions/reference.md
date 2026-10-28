@@ -163,7 +163,7 @@ The manifest file defines the extension's behavior and configuration.
 - `contextFileName`: The name of the file that contains the context for the
   extension. This will be used to load the context from the extension directory.
   If this property is not used, `IMPERIO.md` is the default context file. For
-  compatibility, an existing legacy `GEMINI.md` file is still loaded when the
+  compatibility, an existing legacy `IMPERIO.md` file is still loaded when the
   canonical file is absent.
 - `excludeTools`: An array of tool names to exclude from the model. You can also
   specify command-specific restrictions for tools that support it, like the
