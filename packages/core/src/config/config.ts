@@ -2974,7 +2974,7 @@ export class Config implements McpContext, AgentLoopContext {
 
   /**
    * Updates the system instruction with the latest user memory.
-   * Whenever the user memory (GEMINI.md files) is updated.
+   * Whenever the user memory (IMPERIO.md or legacy GEMINI.md files) is updated.
    */
   updateSystemInstructionIfInitialized(): void {
     const geminiClient = this.geminiClient;
@@ -3368,8 +3368,8 @@ export class Config implements McpContext, AgentLoopContext {
       return true;
     }
 
-    // Surgical allowlist: the global personal GEMINI.md file (and ONLY that
-    // file) is reachable so the prompt-driven memory flow can persist
+    // Surgical allowlist: the global personal context file (IMPERIO.md or legacy
+    // GEMINI.md, and ONLY that file) is reachable so the prompt-driven memory flow can persist
     // cross-project personal preferences. This deliberately does NOT
     // allowlist other files in the global state directory.
     const globalMemoryFilePath = path.join(
