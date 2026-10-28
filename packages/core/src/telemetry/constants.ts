@@ -6,7 +6,7 @@
 
 export const SERVICE_NAME = 'imperio-pro';
 export const SERVICE_DESCRIPTION =
-  'Imperio Pro is an open-source AI agent that brings the power of Gemini directly into your terminal. It is designed to be a terminal-first, extensible, and powerful tool for developers, engineers, SREs, and beyond.';
+  'Imperio Pro is an open-source command-line AI agent for software development. It helps developers understand and modify code, automate engineering workflows, and use supported model-provider integrations.';
 
 // Imperio Pro specific semantic conventions
 // https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/#genai-attributes
