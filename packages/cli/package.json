@@ -1,7 +1,7 @@
 {
   "name": "@imperio-pro/imperio-pro",
   "version": "0.67.0-nightly.20261020.gb041de017",
-  "description": "Imperio Pro",
+  "description": "Open-source command-line AI agent for software development",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
