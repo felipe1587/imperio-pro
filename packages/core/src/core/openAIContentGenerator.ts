@@ -33,7 +33,7 @@ function toCanonicalRequest(request: GenerateContentParameters): CanonicalGenera
   const raw = record(request);
   const config = record(raw['config']);
   const requestedModel = typeof raw['model'] === 'string' ? raw['model'] : '';
-  const model = !requestedModel || requestedModel.startsWith('gemini-')
+  const model = !requestedModel || requestedModel === 'auto' || requestedModel.startsWith('gemini-')
     ? (process.env['OPENAI_MODEL'] || 'gpt-4.1')
     : requestedModel;
 
