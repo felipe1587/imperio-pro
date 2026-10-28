@@ -356,11 +356,11 @@ export class OpenAIProvider implements ModelProvider {
 
   private headers(): Record<string, string> {
     return {
+      ...this.options.headers,
       Authorization: `Bearer ${this.options.apiKey}`,
       'Content-Type': 'application/json',
       ...(this.options.organization ? { 'OpenAI-Organization': this.options.organization } : {}),
       ...(this.options.project ? { 'OpenAI-Project': this.options.project } : {}),
-      ...this.options.headers,
     };
   }
 }
