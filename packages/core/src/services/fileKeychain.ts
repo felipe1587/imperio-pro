@@ -12,6 +12,7 @@ import type { Keychain } from './keychainTypes.js';
 import { IMPERIO_PRO_DIR, homedir } from '../utils/paths.js';
 
 export class FileKeychain implements Keychain {
+  private static readonly mutationQueues = new Map<string, Promise<void>>();
   private readonly tokenFilePath: string;
   private readonly legacyTokenFilePaths: string[];
   private readonly encryptionKey: Buffer;
@@ -82,6 +83,25 @@ export class FileKeychain implements Keychain {
     decrypted += decipher.final('utf8');
 
     return decrypted;
+  }
+
+  private async withMutationLock<T>(operation: () => Promise<T>): Promise<T> {
+    const key = this.tokenFilePath;
+    const previous = FileKeychain.mutationQueues.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const queued = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    FileKeychain.mutationQueues.set(key, queued);
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      release();
+      if (FileKeychain.mutationQueues.get(key) === queued) {
+        FileKeychain.mutationQueues.delete(key);
+      }
+    }
   }
 
   private async ensureDirectoryExists(): Promise<void> {
@@ -192,30 +212,34 @@ export class FileKeychain implements Keychain {
     account: string,
     password: string,
   ): Promise<void> {
-    const data = await this.loadData();
-    if (!data[service]) {
-      data[service] = {};
-    }
-    data[service][account] = password;
-    await this.saveData(data);
+    await this.withMutationLock(async () => {
+      const data = await this.loadData();
+      if (!data[service]) {
+        data[service] = {};
+      }
+      data[service][account] = password;
+      await this.saveData(data);
+    });
   }
 
   async deletePassword(service: string, account: string): Promise<boolean> {
-    const data = await this.loadData();
-    if (data[service] && account in data[service]) {
-      delete data[service][account];
+    return this.withMutationLock(async () => {
+      const data = await this.loadData();
+      if (data[service] && account in data[service]) {
+        delete data[service][account];
 
-      if (Object.keys(data[service]).length === 0) {
-        delete data[service];
+        if (Object.keys(data[service]).length === 0) {
+          delete data[service];
+        }
+
+        // Persist even an empty canonical file so legacy credentials cannot
+        // become active again after deletion. Legacy files remain untouched as
+        // recovery copies, including any divergent data they may contain.
+        await this.saveData(data);
+        return true;
       }
-
-      // Persist even an empty canonical file so legacy credentials cannot
-      // become active again after deletion. Legacy files remain untouched as
-      // recovery copies, including any divergent data they may contain.
-      await this.saveData(data);
-      return true;
-    }
-    return false;
+      return false;
+    });
   }
 
   async findCredentials(
