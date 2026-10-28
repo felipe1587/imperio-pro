@@ -110,7 +110,7 @@ describe('ExtensionManager theme loading', () => {
         isIgnored: () => false,
       }),
       getMemoryContextManager: () => undefined,
-      getGeminiMdFilePaths: () => [],
+      getContextFilePaths: () => [],
       getMcpServers: () => ({}),
       getAllowedMcpServers: () => [],
       getSanitizationConfig: () => ({
@@ -208,7 +208,7 @@ describe('ExtensionManager theme loading', () => {
         stopExtension: vi.fn().mockResolvedValue(undefined),
       }),
       setUserMemory: vi.fn(),
-      setGeminiMdFileCount: vi.fn(),
+      setContextFileCount: vi.fn(),
       setGeminiMdFilePaths: vi.fn(),
       getEnableExtensionReloading: () => true,
       getGeminiClient: () => ({
