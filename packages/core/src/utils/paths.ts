@@ -11,8 +11,6 @@ import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const IMPERIO_PRO_DIR = '.imperio-pro';
-/** @deprecated Use IMPERIO_PRO_DIR. */
-export const GEMINI_DIR = IMPERIO_PRO_DIR;
 export const GOOGLE_ACCOUNTS_FILENAME = 'google_accounts.json';
 export const TRUSTED_FOLDERS_FILENAME = 'trustedFolders.json';
 
