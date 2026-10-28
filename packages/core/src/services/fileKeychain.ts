@@ -143,6 +143,8 @@ export class FileKeychain implements Keychain {
     const json = JSON.stringify(data, null, 2);
     const encrypted = this.encrypt(json);
     await fs.writeFile(this.tokenFilePath, encrypted, { mode: 0o600 });
+    // `mode` only applies when creating a file; enforce it for existing files too.
+    await fs.chmod(this.tokenFilePath, 0o600);
 
     // Keep legacy files as recovery copies. Multiple old locations may contain
     // divergent data, so deleting them automatically could destroy credentials
