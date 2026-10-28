@@ -15,7 +15,7 @@ import type { Config } from '../config/config.js';
 import type { AgentDefinition } from '../agents/types.js';
 import { CodebaseInvestigatorAgent } from '../agents/codebase-investigator.js';
 import { AGENT_TOOL_NAME } from '../tools/tool-names.js';
-import { GEMINI_DIR } from '../utils/paths.js';
+import { IMPERIO_PRO_DIR } from '../utils/paths.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import {
   PREVIEW_GEMINI_MODEL,
@@ -781,7 +781,7 @@ describe('Core System Prompt (prompts.ts)', () => {
     it.each(['true', '1'])(
       'should read from default path when IMPERIO_PRO_SYSTEM_MD is "%s"',
       (value) => {
-        const defaultPath = path.resolve(path.join(GEMINI_DIR, 'system.md'));
+        const defaultPath = path.resolve(path.join(IMPERIO_PRO_DIR, 'system.md'));
         vi.stubEnv('IMPERIO_PRO_SYSTEM_MD', value);
         vi.mocked(fs.existsSync).mockReturnValue(true);
         vi.mocked(fs.readFileSync).mockReturnValue('custom system prompt');
@@ -834,7 +834,7 @@ describe('Core System Prompt (prompts.ts)', () => {
     it.each(['true', '1'])(
       'should write to default path when IMPERIO_PRO_WRITE_SYSTEM_MD is "%s"',
       (value) => {
-        const defaultPath = path.resolve(path.join(GEMINI_DIR, 'system.md'));
+        const defaultPath = path.resolve(path.join(IMPERIO_PRO_DIR, 'system.md'));
         vi.stubEnv('IMPERIO_PRO_WRITE_SYSTEM_MD', value);
         getCoreSystemPrompt(mockConfig);
         expect(fs.writeFileSync).toHaveBeenCalledWith(
