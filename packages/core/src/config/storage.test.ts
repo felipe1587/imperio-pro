@@ -585,6 +585,12 @@ describe('Storage - System Paths', () => {
       expect(mkdirSpy).toHaveBeenCalledWith(expectedDir, {
         recursive: true,
       });
+      expect(
+        StorageMigration.migrateLegacyGlobalConfigDirectory,
+      ).toHaveBeenCalledWith(
+        path.join(os.homedir(), '.gemini'),
+        path.join(os.homedir(), IMPERIO_PRO_DIR),
+      );
       mkdirSpy.mockRestore();
     });
 
