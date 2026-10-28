@@ -242,6 +242,12 @@ export async function createContentGenerator(
       if (!baseUrl) {
         throw new Error('IMPERIO_PRO_ENGINE_URL is required to connect the Imperio-owned inference engine.');
       }
+      const engineModel = getImperioProEnv('IMPERIO_PRO_ENGINE_MODEL') || gcConfig.getModel();
+      if (!engineModel || engineModel === 'auto' || engineModel.startsWith('gemini-')) {
+        throw new Error(
+          'Set IMPERIO_PRO_ENGINE_MODEL to a model identifier supported by the Imperio inference engine.',
+        );
+      }
       const provider = new OpenAIProvider({
         apiKey: config.apiKey || getImperioProEnv('IMPERIO_PRO_ENGINE_API_KEY') || undefined,
         baseUrl,
@@ -249,10 +255,7 @@ export async function createContentGenerator(
         ...(config.customHeaders ? { headers: config.customHeaders } : {}),
       });
       return new LoggingContentGenerator(
-        new OpenAIContentGenerator(
-          provider,
-          getImperioProEnv('IMPERIO_PRO_ENGINE_MODEL') || gcConfig.getModel(),
-        ),
+        new OpenAIContentGenerator(provider, engineModel),
         gcConfig,
       );
     }
