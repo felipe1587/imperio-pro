@@ -125,6 +125,25 @@ describe('StorageMigration', () => {
     ).toBe(0o600);
   });
 
+  it('creates a private canonical directory and private file copies', async () => {
+    const oldPath = path.join(tempDir, '.gemini');
+    const newPath = path.join(tempDir, '.imperio-pro');
+    fs.mkdirSync(oldPath);
+    fs.chmodSync(oldPath, 0o755);
+    fs.writeFileSync(path.join(oldPath, 'oauth_creds.json'), 'secret');
+    fs.chmodSync(path.join(oldPath, 'oauth_creds.json'), 0o644);
+
+    await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
+
+    expect(fs.statSync(newPath).mode & 0o777).toBe(0o700);
+    expect(
+      fs.statSync(path.join(newPath, 'oauth_creds.json')).mode & 0o777,
+    ).toBe(0o600);
+    expect(fs.readFileSync(path.join(oldPath, 'oauth_creds.json'), 'utf8')).toBe(
+      'secret',
+    );
+  });
+
   it('migrates only allowlisted runtime state when a separate runtime directory is used', async () => {
     const oldPath = path.join(tempDir, '.gemini');
     const runtimePath = path.join(tempDir, '.cache', '.imperio-pro');
