@@ -154,7 +154,9 @@ function responseFromText(
   const result: LooseRecord = {
     candidates: [{
       content: { role: 'model', parts },
-      finishReason: finishReason === 'length' ? 'MAX_TOKENS' : finishReason === 'content_filter' ? 'SAFETY' : 'STOP',
+      ...(finishReason === 'unknown' ? {} : {
+        finishReason: finishReason === 'length' ? 'MAX_TOKENS' : finishReason === 'content_filter' ? 'SAFETY' : 'STOP',
+      }),
       index: 0,
     }],
     modelVersion: model,
@@ -218,7 +220,9 @@ export class OpenAIContentGenerator implements ContentGenerator {
           modelVersion: canonical.model,
         }) as GenerateContentResponse;
       }
-      if (!text && !toolCalls.size) yield responseFromText(canonical.model, '', finishReason, latestUsage);
+      // Always emit a terminal response so the Gemini-shaped stream consumer
+      // receives the provider's final finish reason and usage metadata.
+      yield responseFromText(canonical.model, '', finishReason, latestUsage);
     })();
   }
 
