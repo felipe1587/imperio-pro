@@ -67,9 +67,10 @@ describe('getAuthTypeFromEnv', () => {
     expect(getAuthTypeFromEnv()).toBe(AuthType.IMPERIO_ENGINE);
   });
 
-  it('selects OpenAI only when the Imperio engine URL is not configured', () => {
+  it('does not auto-select a third-party provider from ambient credentials', () => {
     vi.stubEnv('OPENAI_API_KEY', 'compatibility-key');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.OPENAI);
+    vi.stubEnv('GEMINI_API_KEY', 'legacy-key');
+    expect(getAuthTypeFromEnv()).toBeUndefined();
   });
 
   it('does not silently select legacy Google or Gemini authentication', () => {
@@ -115,6 +116,11 @@ describe('createContentGenerator', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('fails closed when no inference engine is configured', async () => {
+    await expect(createContentGenerator({}, mockConfig))
+      .rejects.toThrow('No inference engine selected');
   });
 
   it('should create a FakeContentGenerator', async () => {
