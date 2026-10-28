@@ -15,7 +15,7 @@ import {
   getEnvironmentMemoryPaths,
   getUserProjectMemoryPaths,
   loadJitSubdirectoryMemory,
-  readGeminiMdFiles,
+  readContextFiles,
 } from './memoryDiscovery.js';
 import {
   setContextFilenames,
@@ -98,13 +98,13 @@ describe('memoryDiscovery', () => {
     });
   });
 
-  describe('EISDIR handling for GEMINI.md as a directory', () => {
-    it('readGeminiMdFiles returns null content (without throwing) when path is a directory', async () => {
+  describe('EISDIR handling for IMPERIO.md as a directory', () => {
+    it('readContextFiles returns null content (without throwing) when path is a directory', async () => {
       const dirAsFilePath = await createEmptyDir(
         path.join(projectRoot, DEFAULT_CONTEXT_FILENAME),
       );
 
-      const results = await readGeminiMdFiles([dirAsFilePath]);
+      const results = await readContextFiles([dirAsFilePath]);
 
       expect(results).toHaveLength(1);
       expect(results[0].filePath).toBe(dirAsFilePath);
@@ -166,19 +166,19 @@ describe('memoryDiscovery', () => {
       );
     });
 
-    it('should fall back to legacy GEMINI.md when MEMORY.md is absent', async () => {
+    it('should not treat context files as private memory when MEMORY.md is absent', async () => {
       const memoryDir = await createEmptyDir(path.join(testRootDir, 'memdir3'));
-      const legacyFile = await createTestFile(
+      await createTestFile(
         path.join(memoryDir, DEFAULT_CONTEXT_FILENAME),
-        'legacy memory',
+        'project instructions, not private memory',
       );
 
       const result = await getUserProjectMemoryPaths(memoryDir);
 
-      expect(result).toContain(legacyFile);
+      expect(result).toEqual([]);
     });
 
-    it('should return empty array when neither MEMORY.md nor GEMINI.md exists', async () => {
+    it('should return empty array when neither MEMORY.md nor IMPERIO.md exists', async () => {
       const memoryDir = await createEmptyDir(path.join(testRootDir, 'memdir4'));
 
       const result = await getUserProjectMemoryPaths(memoryDir);
@@ -190,7 +190,7 @@ describe('memoryDiscovery', () => {
   describe('getExtensionMemoryPaths', () => {
     it('should return active extension context files', async () => {
       const extFile = await createTestFile(
-        path.join(testRootDir, 'ext', 'GEMINI.md'),
+        path.join(testRootDir, 'ext', 'IMPERIO.md'),
         'Extension content',
       );
       const loader = new SimpleExtensionLoader([
@@ -208,7 +208,7 @@ describe('memoryDiscovery', () => {
 
     it('should ignore inactive extensions', async () => {
       const extFile = await createTestFile(
-        path.join(testRootDir, 'ext', 'GEMINI.md'),
+        path.join(testRootDir, 'ext', 'IMPERIO.md'),
         'Extension content',
       );
       const loader = new SimpleExtensionLoader([
@@ -269,11 +269,11 @@ describe('memoryDiscovery', () => {
       );
 
       // No .git, so ceiling falls back to the trusted root itself.
-      // notesDir has no GEMINI.md and won't traverse up to docsDir.
+      // notesDir has no IMPERIO.md and won't traverse up to docsDir.
       const resultNotes = await getEnvironmentMemoryPaths([notesDir]);
       expect(resultNotes).toHaveLength(0);
 
-      // docsDir has a GEMINI.md at the trusted root itself, so it's found.
+      // docsDir has a IMPERIO.md at the trusted root itself, so it's found.
       const resultDocs = await getEnvironmentMemoryPaths([docsDir]);
       expect(resultDocs).toHaveLength(1);
       expect(resultDocs[0]).toBe(docsFile);
@@ -310,7 +310,7 @@ describe('memoryDiscovery', () => {
             const normalizedPath = String(filePath).replace(/\\/g, '/');
             return {
               dev: 1,
-              ino: normalizedPath.endsWith('/GEMINI.md') ? 101 : 202,
+              ino: normalizedPath.endsWith('/IMPERIO.md') ? 101 : 202,
             };
           }),
         };
@@ -321,7 +321,7 @@ describe('memoryDiscovery', () => {
         const memoryTool = await import('../tools/memoryTool.js');
         const memoryDiscovery = await import('./memoryDiscovery.js');
         vi.mocked(paths.homedir).mockReturnValue('/home/tester');
-        memoryTool.setContextFilenames(['GEMINI.md', 'gemini.md']);
+        memoryTool.setContextFilenames(['IMPERIO.md', 'imperio.md']);
 
         const result = await memoryDiscovery.getEnvironmentMemoryPaths(
           ['/case-root'],
@@ -329,8 +329,8 @@ describe('memoryDiscovery', () => {
         );
 
         expect(result).toEqual([
-          paths.toAbsolutePath('/case-root/GEMINI.md'),
-          paths.toAbsolutePath('/case-root/gemini.md'),
+          paths.toAbsolutePath('/case-root/IMPERIO.md'),
+          paths.toAbsolutePath('/case-root/imperio.md'),
         ]);
       } finally {
         platformSpy.mockRestore();
@@ -399,12 +399,12 @@ describe('memoryDiscovery', () => {
   describe('file identity deduplication', () => {
     it('should deduplicate files that point to the same inode (same physical file)', async () => {
       const geminiFile = await createTestFile(
-        path.join(projectRoot, 'gemini.md'),
+        path.join(projectRoot, 'imperio.md'),
         'Project root memory',
       );
 
       // create hard link to simulate case-insensitive filesystem behavior
-      const geminiFileLink = path.join(projectRoot, 'GEMINI.md');
+      const geminiFileLink = path.join(projectRoot, 'IMPERIO.md');
       try {
         await fsPromises.link(geminiFile, geminiFileLink);
       } catch (error) {
@@ -444,11 +444,11 @@ describe('memoryDiscovery', () => {
 
     it('should handle case where files have different inodes (different files)', async () => {
       const geminiFileLower = await createTestFile(
-        path.join(projectRoot, 'gemini.md'),
+        path.join(projectRoot, 'imperio.md'),
         'Lowercase file content',
       );
       const geminiFileUpper = await createTestFile(
-        path.join(projectRoot, 'GEMINI.md'),
+        path.join(projectRoot, 'IMPERIO.md'),
         'Uppercase file content',
       );
 
@@ -469,7 +469,7 @@ describe('memoryDiscovery', () => {
 
     it("should handle files that cannot be stat'd (missing files)", async () => {
       const geminiFile = await createTestFile(
-        path.join(projectRoot, 'gemini.md'),
+        path.join(projectRoot, 'imperio.md'),
         'Valid file content',
       );
       const missingFile = path.join(projectRoot, 'missing.md');
@@ -485,12 +485,12 @@ describe('memoryDiscovery', () => {
 
     it('should deduplicate multiple paths pointing to same file (3+ duplicates)', async () => {
       const geminiFile = await createTestFile(
-        path.join(projectRoot, 'gemini.md'),
+        path.join(projectRoot, 'imperio.md'),
         'Project root memory',
       );
 
-      const link1 = path.join(projectRoot, 'GEMINI.md');
-      const link2 = path.join(projectRoot, 'Gemini.md');
+      const link1 = path.join(projectRoot, 'IMPERIO.md');
+      const link2 = path.join(projectRoot, 'Imperio.md');
 
       try {
         await fsPromises.link(geminiFile, link1);
@@ -619,11 +619,11 @@ describe('memoryDiscovery', () => {
       const targetFile = path.join(subDir, 'target.txt');
 
       const geminiFile = await createTestFile(
-        path.join(subDir, 'gemini.md'),
+        path.join(subDir, 'imperio.md'),
         'JIT memory content',
       );
 
-      const geminiFileLink = path.join(subDir, 'GEMINI.md');
+      const geminiFileLink = path.join(subDir, 'IMPERIO.md');
       try {
         await fsPromises.link(geminiFile, geminiFileLink);
       } catch (error) {
@@ -643,7 +643,7 @@ describe('memoryDiscovery', () => {
       const stats2 = await fsPromises.lstat(geminiFileLink);
       expect(stats1.ino).toBe(stats2.ino);
 
-      setContextFilenames(['gemini.md', 'GEMINI.md']);
+      setContextFilenames(['imperio.md', 'IMPERIO.md']);
 
       const result = await loadJitSubdirectoryMemory(
         targetFile,
@@ -716,7 +716,7 @@ describe('memoryDiscovery', () => {
         new Set(),
       );
 
-      // Should find the GEMINI.md in the same directory as the file
+      // Should find the IMPERIO.md in the same directory as the file
       expect(result.files).toHaveLength(1);
       expect(result.files[0].path).toBe(subDirMemory);
       expect(result.files[0].content).toBe('Src context rules');
@@ -767,7 +767,7 @@ describe('memoryDiscovery', () => {
         new Set(),
       );
 
-      // subDir is within the trusted root, so its GEMINI.md is found
+      // subDir is within the trusted root, so its IMPERIO.md is found
       expect(result.files).toHaveLength(1);
       expect(result.files[0].path).toBe(subDirMemory);
       expect(result.files[0].content).toBe('Content without git');
