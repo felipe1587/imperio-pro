@@ -97,6 +97,7 @@ export class FileKeychain implements Keychain {
     await previous;
 
     let releaseFileLock: (() => Promise<void>) | undefined;
+    let operationFailed = false;
     try {
       await this.ensureDirectoryExists();
       // proper-lockfile coordinates independent Node processes and refreshes
@@ -114,11 +115,24 @@ export class FileKeychain implements Keychain {
           randomize: true,
         },
       });
-      return await operation();
+      try {
+        return await operation();
+      } catch (error: unknown) {
+        operationFailed = true;
+        throw error;
+      }
     } finally {
       try {
         if (releaseFileLock) {
-          await releaseFileLock();
+          try {
+            await releaseFileLock();
+          } catch (releaseError: unknown) {
+            // Preserve the mutation error if both the operation and cleanup
+            // fail. Report lock-release errors when the operation succeeded.
+            if (!operationFailed) {
+              throw releaseError;
+            }
+          }
         }
       } finally {
         // Always unblock this process even if lock cleanup itself fails.
