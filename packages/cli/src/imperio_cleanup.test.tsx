@@ -135,7 +135,7 @@ vi.mock('./core/initializer.js', () => ({
     authError: null,
     themeError: null,
     shouldOpenAuthDialog: false,
-    geminiMdFileCount: 0,
+    contextFileCount: 0,
   }),
 }));
 
@@ -240,7 +240,7 @@ describe('gemini.tsx main function cleanup', () => {
       getIdeMode: vi.fn(() => false),
       getAcpMode: vi.fn(() => true),
       getScreenReader: vi.fn(() => false),
-      getGeminiMdFileCount: vi.fn(() => 0),
+      getContextFileCount: vi.fn(() => 0),
       getProjectRoot: vi.fn(() => '/'),
       getListExtensions: vi.fn(() => false),
       getListSessions: vi.fn(() => false),
@@ -439,7 +439,7 @@ describe('gemini.tsx main function cleanup', () => {
       getIdeMode: vi.fn(() => false),
       getAcpMode: vi.fn(() => false),
       getScreenReader: vi.fn(() => false),
-      getGeminiMdFileCount: vi.fn(() => 0),
+      getContextFileCount: vi.fn(() => 0),
       getProjectRoot: vi.fn(() => '/'),
       getListExtensions: vi.fn(() => false),
       getListSessions: vi.fn(() => false),
