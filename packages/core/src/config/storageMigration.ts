@@ -70,6 +70,7 @@ export class StorageMigration {
       try {
         sourceStat = await fs.promises.lstat(sourceDir);
       } catch (error: unknown) {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
         const err = error as NodeJS.ErrnoException;
         if (err.code !== 'ENOENT') {
           debugLogger.debug(
@@ -84,9 +85,11 @@ export class StorageMigration {
       }
 
       let destinationStat: fs.Stats | undefined;
+      let createdDestination = false;
       try {
         destinationStat = await fs.promises.lstat(destinationDir);
       } catch (error: unknown) {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
         const err = error as NodeJS.ErrnoException;
         if (err.code !== 'ENOENT') {
           debugLogger.debug(
@@ -104,12 +107,12 @@ export class StorageMigration {
         }
       } else {
         try {
-          await fs.promises.mkdir(destinationDir, {
-            mode: sourceStat.mode & 0o777,
-          });
-          await fs.promises.chmod(destinationDir, sourceStat.mode & 0o777);
+          // Use a writable temporary mode while populating the new directory.
+          await fs.promises.mkdir(destinationDir, { mode: 0o700 });
+          createdDestination = true;
         } catch (error: unknown) {
-          const err = error as NodeJS.ErrnoException;
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        const err = error as NodeJS.ErrnoException;
           if (err.code !== 'EEXIST') {
             debugLogger.debug(
               `Legacy config migration: unable to create ${destinationDir}:`,
@@ -140,6 +143,16 @@ export class StorageMigration {
           `Legacy config migration: unable to list ${sourceDir}:`,
           error,
         );
+        if (createdDestination) {
+          await fs.promises
+            .chmod(destinationDir, sourceStat.mode & 0o777)
+            .catch((chmodError: unknown) =>
+              debugLogger.debug(
+                `Legacy config migration: unable to restore permissions on ${destinationDir}:`,
+                chmodError,
+              ),
+            );
+        }
         return;
       }
 
@@ -182,7 +195,8 @@ export class StorageMigration {
             entryStat.mode & 0o777,
           );
         } catch (error: unknown) {
-          const err = error as NodeJS.ErrnoException;
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        const err = error as NodeJS.ErrnoException;
           if (err.code !== 'EEXIST') {
             debugLogger.debug(
               `Legacy config migration: unable to copy ${sourceEntry}:`,
@@ -190,6 +204,17 @@ export class StorageMigration {
             );
           }
         }
+      }
+
+      if (createdDestination) {
+        await fs.promises
+          .chmod(destinationDir, sourceStat.mode & 0o777)
+          .catch((chmodError: unknown) =>
+            debugLogger.debug(
+              `Legacy config migration: unable to restore permissions on ${destinationDir}:`,
+              chmodError,
+            ),
+          );
       }
     };
 
