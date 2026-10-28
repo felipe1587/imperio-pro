@@ -232,7 +232,25 @@ export class OpenAIContentGenerator implements ContentGenerator {
     return { totalTokens: Math.ceil(content.length / 4) } as CountTokensResponse;
   }
 
-  async embedContent(_request: EmbedContentParameters): Promise<EmbedContentResponse> {
-    throw new Error('Embeddings are not supported by the configured OpenAI chat provider. Configure an embedding provider explicitly.');
+  async embedContent(request: EmbedContentParameters): Promise<EmbedContentResponse> {
+    const raw = record(request);
+    const rawContents = raw['contents'];
+    const items = Array.isArray(rawContents) ? rawContents : [rawContents];
+    const texts = items.map((item) => {
+      if (typeof item === 'string') return item;
+      const entry = record(item);
+      const parts = Array.isArray(entry['parts']) ? entry['parts'] : [];
+      return parts.map((part) => String(record(part)['text'] ?? '')).join('');
+    });
+    if (texts.some((text) => !text.trim())) {
+      throw new Error('OpenAI embeddings require non-empty text inputs.');
+    }
+    const model = typeof raw['model'] === 'string' && raw['model'] && !raw['model'].startsWith('gemini-')
+      ? raw['model']
+      : (process.env['OPENAI_EMBEDDING_MODEL'] || 'text-embedding-3-small');
+    const vectors = await this.provider.embed(texts, model);
+    return {
+      embeddings: vectors.map((values) => ({ values })),
+    } as EmbedContentResponse;
   }
 }
