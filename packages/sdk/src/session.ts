@@ -315,5 +315,3 @@ export class ImperioProSession {
   }
 }
 
-/** @deprecated Use ImperioProSession. */
-export { ImperioProSession as GeminiCliSession };
