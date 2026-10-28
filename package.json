@@ -79,7 +79,9 @@
     "check:lockfile": "node scripts/check-lockfile.js",
     "clean": "node scripts/clean.js",
     "pre-commit": "node scripts/pre-commit.js",
-    "imperio:ci": "node scripts/imperio-pro-ci.mjs"
+    "imperio:ci": "node scripts/imperio-pro-ci.mjs",
+    "audit:migration:full": "node scripts/generate-migration-audit-report.mjs",
+    "scan:migration:deep": "node scripts/deep-migration-scan.mjs"
   },
   "overrides": {
     "ink": "npm:@jrichman/ink@6.6.9",
