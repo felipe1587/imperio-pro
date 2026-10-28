@@ -79,11 +79,13 @@ from your shell environment. Additionally, each extension can have its own
 Pro in a corporate environment, see the
 [Enterprise Configuration](../cli/enterprise.md) documentation.
 
-### The `.gemini` directory in your project
+### Imperio Pro configuration directories in your project
 
-In addition to a project settings file, a project's `.gemini` directory can
-contain other project-specific files related to Imperio Pro's operation, such
-as:
+In addition to a project settings file, the canonical `.imperio-pro` directory
+can contain project-specific files related to Imperio Pro's operation. Existing
+workspaces may also contain a legacy `.gemini` directory for compatibility;
+provider-specific files in that directory should remain where the relevant
+integration expects them.
 
 - [Custom sandbox profiles](#sandboxing) (for example,
   `.imperio-pro/sandbox-macos-custom.sb`, `.imperio-pro/sandbox.Dockerfile`).
