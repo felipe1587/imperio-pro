@@ -65,7 +65,8 @@ type OpenAIStreamChunk = {
 };
 
 export interface OpenAIProviderOptions {
-  apiKey: string;
+  apiKey?: string;
+  providerId?: string;
   baseUrl?: string;
   organization?: string;
   project?: string;
@@ -199,14 +200,15 @@ function parseToolCalls(
 }
 
 export class OpenAIProvider implements ModelProvider {
-  readonly id = 'openai';
+  readonly id: string;
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
 
   constructor(private readonly options: OpenAIProviderOptions) {
-    if (!options.apiKey.trim()) {
-      throw new Error('OpenAI API key is required.');
+    if (!options.apiKey?.trim() && !options.baseUrl) {
+      throw new Error('An API key is required when no compatible engine URL is configured.');
     }
+    this.id = options.providerId ?? 'openai';
     this.baseUrl = (options.baseUrl ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
@@ -396,7 +398,7 @@ export class OpenAIProvider implements ModelProvider {
   private headers(): Record<string, string> {
     return {
       ...this.options.headers,
-      Authorization: `Bearer ${this.options.apiKey}`,
+      ...(this.options.apiKey ? { Authorization: `Bearer ${this.options.apiKey}` } : {}),
       'Content-Type': 'application/json',
       ...(this.options.organization ? { 'OpenAI-Organization': this.options.organization } : {}),
       ...(this.options.project ? { 'OpenAI-Project': this.options.project } : {}),
