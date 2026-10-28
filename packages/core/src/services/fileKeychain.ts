@@ -13,13 +13,18 @@ import { IMPERIO_PRO_DIR, homedir } from '../utils/paths.js';
 
 export class FileKeychain implements Keychain {
   private readonly tokenFilePath: string;
-  private readonly legacyTokenFilePath: string;
+  private readonly legacyTokenFilePaths: string[];
   private readonly encryptionKey: Buffer;
 
   constructor() {
     const configDir = path.join(homedir(), IMPERIO_PRO_DIR);
     this.tokenFilePath = path.join(configDir, 'imperio-pro-credentials.json');
-    this.legacyTokenFilePath = path.join(configDir, 'gemini-credentials.json');
+    this.legacyTokenFilePaths = [
+      // Compatibility with the former filename in the canonical directory.
+      path.join(configDir, 'gemini-credentials.json'),
+      // Compatibility with installations that still have credentials only in ~/.gemini.
+      path.join(homedir(), '.gemini', 'gemini-credentials.json'),
+    ];
     this.encryptionKey = this.deriveEncryptionKey();
   }
 
@@ -96,18 +101,26 @@ export class FileKeychain implements Keychain {
         throw error;
       }
 
-      // Read existing credentials without forcing users to re-authenticate.
+      // Read legacy credentials without forcing users to re-authenticate.
+      // Prefer the legacy filename in the canonical directory, then ~/.gemini.
       // Any subsequent write uses the canonical Imperio Pro filename.
-      try {
-        sourcePath = this.legacyTokenFilePath;
-        data = await fs.readFile(this.legacyTokenFilePath, 'utf-8');
-      } catch (legacyError: unknown) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        const legacyErr = legacyError as NodeJS.ErrnoException;
-        if (legacyErr.code === 'ENOENT') {
-          return {};
+      let foundLegacy = false;
+      for (const legacyPath of this.legacyTokenFilePaths) {
+        try {
+          sourcePath = legacyPath;
+          data = await fs.readFile(legacyPath, 'utf-8');
+          foundLegacy = true;
+          break;
+        } catch (legacyError: unknown) {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+          const legacyErr = legacyError as NodeJS.ErrnoException;
+          if (legacyErr.code !== 'ENOENT') {
+            throw legacyError;
+          }
         }
-        throw legacyError;
+      }
+      if (!foundLegacy) {
+        return {};
       }
     }
 
@@ -131,14 +144,16 @@ export class FileKeychain implements Keychain {
     const encrypted = this.encrypt(json);
     await fs.writeFile(this.tokenFilePath, encrypted, { mode: 0o600 });
 
-    // Once the canonical file is safely written, remove the legacy copy.
-    try {
-      await fs.unlink(this.legacyTokenFilePath);
-    } catch (error: unknown) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-      const err = error as NodeJS.ErrnoException;
-      if (err.code !== 'ENOENT') {
-        throw error;
+    // Remove legacy copies only after the canonical file was safely written.
+    for (const legacyPath of this.legacyTokenFilePaths) {
+      try {
+        await fs.unlink(legacyPath);
+      } catch (error: unknown) {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        const err = error as NodeJS.ErrnoException;
+        if (err.code !== 'ENOENT') {
+          throw error;
+        }
       }
     }
   }
@@ -174,7 +189,7 @@ export class FileKeychain implements Keychain {
         try {
           for (const filePath of [
             this.tokenFilePath,
-            this.legacyTokenFilePath,
+            ...this.legacyTokenFilePaths,
           ]) {
             try {
               await fs.unlink(filePath);
