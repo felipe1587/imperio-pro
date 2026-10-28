@@ -1745,9 +1745,9 @@ their corresponding top-level category object in your `settings.json` file.
   - **Default:** `true`
   - **Requires restart:** Yes
 
-- **`context.fileFiltering.respectGeminiIgnore`** (boolean):
+- **`context.fileFiltering.respectImperioProIgnore`** (boolean):
 
-  - **Description:** Respect .geminiignore files when searching.
+  - **Description:** Respect .imperio-proignore files when searching.
   - **Default:** `true`
   - **Requires restart:** Yes
 
@@ -1773,7 +1773,7 @@ their corresponding top-level category object in your `settings.json` file.
 
 - **`context.fileFiltering.customIgnoreFilePaths`** (array):
   - **Description:** Additional ignore file paths to respect. These files take
-    precedence over .geminiignore and .gitignore. Files earlier in the array
+    precedence over .imperio-proignore and .gitignore. Files earlier in the array
     take precedence over files later in the array, e.g. the first file takes
     precedence over the second one.
   - **Default:** `[]`
