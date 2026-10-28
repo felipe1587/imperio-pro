@@ -114,14 +114,7 @@ export function getSystemSettingsPath(): string {
       '/Library/Application Support/ImperioPro',
       'settings.json',
     );
-    const legacySettingsPath = path.join(
-      '/Library/Application Support/GeminiCli',
-      'settings.json',
-    );
-    return !fs.existsSync(imperioProSettingsPath) &&
-      fs.existsSync(legacySettingsPath)
-      ? legacySettingsPath
-      : imperioProSettingsPath;
+    return imperioProSettingsPath;
   } else if (platform() === 'win32') {
     return 'C:\\ProgramData\\imperio-pro\\settings.json';
   }
