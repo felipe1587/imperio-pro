@@ -10,16 +10,13 @@ troubleshooting general errors.
 
 ### Why can't I use third-party software like Claude Code, OpenClaw, or OpenCode with Imperio Pro?
 
-Using third-party software, tools, or services to harvest or piggyback on Gemini
-CLI's OAuth authentication to access our backend services is a direct violation
-of our [applicable terms and policies](tos-privacy.md). Doing so bypasses our
-intended authentication and security structures, and such actions may be grounds
-for immediate suspension or termination of your account. Do not assume that
-a Google account or Code Assist license authorizes this application's OAuth
-integration. If you would like to use a third-party coding agent with Gemini,
-the supported and secure method is to use a Vertex AI or Google AI Studio API
-key unless Google has explicitly authorized the OAuth integration for that
-application.
+Using third-party software, tools, or services to reuse OAuth credentials
+issued to a different client to access provider backend services can violate the
+provider's [applicable terms and policies](tos-privacy.md). It can bypass
+intended authentication and security controls and may result in account
+restrictions. Do not assume that an account subscription or a credential issued
+to another application authorizes its use in Imperio Pro. Use an authentication
+method explicitly supported for this application and the provider you configure.
 
 ### Why am I getting an `API error: 429 - Resource exhausted`?
 
