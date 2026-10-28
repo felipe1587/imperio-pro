@@ -43,6 +43,10 @@ describe('AES-GCM Tag Length Verification', () => {
     );
     const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
 
+    if (process.platform !== 'win32') {
+      expect((await fs.stat(credentialsFilePath)).mode & 0o777).toBe(0o600);
+    }
+
     // 3. Parse the encrypted data format (iv:authTag:encrypted)
     const parts = rawEncryptedData.split(':');
     expect(parts).toHaveLength(3);
