@@ -240,5 +240,3 @@ export interface SessionContext {
   session: ImperioProSession;
 }
 
-/** @deprecated Use ImperioProAgentOptions. */
-export type GeminiCliAgentOptions = ImperioProAgentOptions;
