@@ -3741,8 +3741,8 @@ describe('Config JIT Initialization', () => {
     expect(sessionMemoryWithoutExtension).toContain('</loaded_context>');
 
     // Verify state update (delegated to MemoryContextManager)
-    expect(config.getGeminiMdFileCount()).toBe(1);
-    expect(config.getGeminiMdFilePaths()).toEqual(['/path/to/GEMINI.md']);
+    expect(config.getContextFileCount()).toBe(1);
+    expect(config.getContextFilePaths()).toEqual(['/path/to/GEMINI.md']);
   });
 
   describe('memory path access', () => {
