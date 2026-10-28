@@ -63,6 +63,27 @@ describe('initCommand', () => {
     expect(fs.writeFileSync).not.toHaveBeenCalled();
   });
 
+  it('should preserve a legacy GEMINI.md without creating IMPERIO.md', async () => {
+    vi.mocked(fs.existsSync).mockImplementation(
+      (filePath) => filePath === path.join(targetDir, 'GEMINI.md'),
+    );
+
+    const result = await initCommand.action!(mockContext, '');
+
+    expect(result).toEqual({
+      type: 'message',
+      messageType: 'info',
+      content:
+        'An IMPERIO.md or legacy GEMINI.md file already exists in this directory. No changes were made.',
+    });
+    expect(fs.existsSync).toHaveBeenNthCalledWith(1, imperioMdPath);
+    expect(fs.existsSync).toHaveBeenNthCalledWith(
+      2,
+      path.join(targetDir, 'GEMINI.md'),
+    );
+    expect(fs.writeFileSync).not.toHaveBeenCalled();
+  });
+
   it('should create IMPERIO.md and submit a prompt if neither context file exists', async () => {
     // Arrange: Simulate that the file does not exist
     vi.mocked(fs.existsSync).mockReturnValue(false);
