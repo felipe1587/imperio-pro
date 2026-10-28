@@ -155,7 +155,8 @@ try {
   allFiles = walk(root);
 }
 const textFiles = allFiles.filter((file) => /\.(?:json|ya?ml|toml|md|mjs|cjs|js|ts|tsx|sh|txt|npmrc)$/.test(file) || path.basename(file) === '.npmrc')
-  .filter((file) => !path.relative(root, file).startsWith(`memory-tests${path.sep}`));
+  .filter((file) => !path.relative(root, file).startsWith(`memory-tests${path.sep}`))
+  .filter((file) => path.relative(root, file).replaceAll(path.sep, '/') !== 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md');
 const stalePatterns = [
   { label: 'old package ID @google/gemini-cli', regex: /@google\/gemini-cli/g },
   { label: 'old repository google-gemini/gemini-cli', regex: /google-gemini\/gemini-cli/g },
@@ -165,7 +166,7 @@ const stalePatterns = [
 for (const { label, regex } of stalePatterns) {
   const hits = [];
   for (const file of textFiles) {
-    if (path.relative(root, file) === 'scripts/audit-imperio-migration.mjs') continue;
+    if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs', 'scripts/generate-migration-audit-report.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
     let content;
     try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
     if (regex.test(content)) hits.push(`${path.relative(root, file)} (${content.match(regex)?.length ?? 1})`);
@@ -198,7 +199,7 @@ const approvedSdkAliases = new Set([
 const oldSdkReferences = [];
 for (const file of textFiles) {
   const relative = path.relative(root, file).replaceAll(path.sep, '/');
-  if (relative === 'scripts/audit-imperio-migration.mjs' || approvedSdkAliases.has(relative)) continue;
+  if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs', 'scripts/generate-migration-audit-report.mjs'].includes(relative) || relative === 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md' || approvedSdkAliases.has(relative)) continue;
   let content;
   try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
   const matches = content.match(oldSdkNames);
@@ -209,7 +210,7 @@ else add('PASS', 'sdk', 'SDK tests, examples, and docs use Imperio Pro type name
 
 const oldBrandFiles = [];
 for (const file of textFiles) {
-  if (path.relative(root, file) === 'scripts/audit-imperio-migration.mjs') continue;
+  if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs', 'scripts/generate-migration-audit-report.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
   let content;
   try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
   if (/\bEmpire Pro\b|\bempire pro\b/.test(content)) oldBrandFiles.push(path.relative(root, file));
