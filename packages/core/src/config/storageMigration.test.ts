@@ -100,8 +100,11 @@ describe('StorageMigration', () => {
     fs.mkdirSync(path.join(oldPath, 'nested'), { recursive: true });
     fs.mkdirSync(newPath, { recursive: true });
     fs.writeFileSync(path.join(oldPath, 'settings.json'), 'legacy settings');
+    fs.chmodSync(path.join(oldPath, 'settings.json'), 0o644);
     fs.writeFileSync(path.join(newPath, 'settings.json'), 'canonical settings');
     fs.writeFileSync(path.join(oldPath, 'nested', 'config.json'), 'nested config');
+    fs.chmodSync(path.join(oldPath, 'nested'), 0o755);
+    fs.chmodSync(path.join(oldPath, 'nested', 'config.json'), 0o644);
 
     await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
 
@@ -114,6 +117,12 @@ describe('StorageMigration', () => {
     expect(fs.readFileSync(path.join(oldPath, 'settings.json'), 'utf8')).toBe(
       'legacy settings',
     );
+    expect(
+      fs.statSync(path.join(newPath, 'nested')).mode & 0o777,
+    ).toBe(0o700);
+    expect(
+      fs.statSync(path.join(newPath, 'nested', 'config.json')).mode & 0o777,
+    ).toBe(0o600);
   });
 
   it.skipIf(process.platform === 'win32')(
