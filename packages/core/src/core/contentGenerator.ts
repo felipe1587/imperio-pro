@@ -255,6 +255,7 @@ export async function createContentGenerator(
         apiKey: config.apiKey || getImperioProEnv('IMPERIO_PRO_ENGINE_API_KEY') || undefined,
         baseUrl,
         providerId: 'imperio-engine',
+        embeddings: getImperioProEnv('IMPERIO_PRO_ENGINE_EMBEDDINGS') === 'true',
         ...(config.customHeaders ? { headers: config.customHeaders } : {}),
       });
       return new LoggingContentGenerator(
