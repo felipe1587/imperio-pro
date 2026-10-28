@@ -4,7 +4,7 @@ We would love to accept your patches and contributions to this project. This
 document includes:
 
 - **[Before you begin](#before-you-begin):** Essential steps to take before
-  becoming a Imperio Pro contributor.
+  becoming an Imperio Pro contributor.
 - **[Code contribution process](#code-contribution-process):** How to contribute
   code to Imperio Pro.
 - **[Development setup and workflow](#development-setup-and-workflow):** How to
@@ -254,7 +254,7 @@ To skip building the sandbox container, you can use `npm run build` instead.
 
 ### Running the CLI
 
-To start the Imperio Pro from the source code (after building), run the
+To start Imperio Pro from the source code (after building), run the
 following command from the root directory:
 
 ```bash
@@ -285,7 +285,7 @@ comprehensive check, it is recommended to run `npm run preflight`.
 #### Integration tests
 
 The integration tests are designed to validate the end-to-end functionality of
-the Imperio Pro. They are not run as part of the default `npm run test` command.
+Imperio Pro. They are not run as part of the default `npm run test` command.
 
 To run the integration tests, use the following command:
 
@@ -390,7 +390,7 @@ specific debug settings.
 
 To debug the CLI's React-based UI, you can use React DevTools.
 
-1.  **Start the Imperio Pro in development mode:**
+1.  **Start Imperio Pro in development mode:**
 
     ```bash
     DEV=true npm start
