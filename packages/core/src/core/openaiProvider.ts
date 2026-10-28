@@ -288,7 +288,7 @@ export class OpenAIProvider implements ModelProvider {
     return data
       .slice()
       .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
-      .map((item) => item.embedding!);
+      .map((item) => item.embedding ?? []);
   }
 
   async *stream(
