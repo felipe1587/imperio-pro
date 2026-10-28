@@ -1,6 +1,7 @@
 {
   "name": "@imperio-pro/imperio-pro",
   "version": "0.67.0-nightly.20261020.gb041de017",
+  "description": "Open-source command-line AI agent for software development.",
   "engines": {
     "node": ">=20.0.0"
   },
