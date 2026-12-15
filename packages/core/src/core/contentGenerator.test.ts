@@ -24,6 +24,7 @@ import { FakeContentGenerator } from './fakeContentGenerator.js';
 import { RecordingContentGenerator } from './recordingContentGenerator.js';
 import { resetVersionCache } from '../utils/version.js';
 import type { LlmRole } from '../telemetry/llmRole.js';
+import { ImperioLocalContentGenerator } from '../providers/imperio/imperioLocalContentGenerator.js';
 
 vi.mock('../code_assist/codeAssist.js');
 vi.mock('@google/genai');
@@ -51,6 +52,7 @@ const mockConfig = {
 describe('getAuthTypeFromEnv', () => {
   beforeEach(() => {
     vi.stubEnv('GEMINI_API_KEY', '');
+    vi.stubEnv('IMPERIO_PROVIDER', '');
   });
 
   afterEach(() => {
@@ -84,6 +86,17 @@ describe('getAuthTypeFromEnv', () => {
 
   it('should return undefined when no matching env variables are set', () => {
     expect(getAuthTypeFromEnv()).toBeUndefined();
+  });
+
+  it('should detect USE_IMPERIO_LOCAL when IMPERIO_PROVIDER=imperio-local, even with a Gemini key present', () => {
+    vi.stubEnv('IMPERIO_PROVIDER', 'imperio-local');
+    vi.stubEnv('GEMINI_API_KEY', 'fake-key');
+    expect(getAuthTypeFromEnv()).toBe(AuthType.USE_IMPERIO_LOCAL);
+  });
+
+  it('should throw on unknown IMPERIO_PROVIDER instead of falling back to Google (fail-closed)', () => {
+    vi.stubEnv('IMPERIO_PROVIDER', 'whatever');
+    expect(() => getAuthTypeFromEnv()).toThrow(/fail-closed/);
   });
 });
 
@@ -121,6 +134,16 @@ describe('createContentGenerator', () => {
     expect(generator).toEqual(
       new LoggingContentGenerator(mockGenerator, mockConfigWithFake),
     );
+  });
+
+  it('should create the Império local provider without any credential', async () => {
+    const generator = await createContentGenerator(
+      { authType: AuthType.USE_IMPERIO_LOCAL },
+      mockConfig,
+    );
+    expect(generator).toBeInstanceOf(LoggingContentGenerator);
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+    expect(ImperioLocalContentGenerator).toBeDefined();
   });
 
   it('should create a RecordingContentGenerator', async () => {

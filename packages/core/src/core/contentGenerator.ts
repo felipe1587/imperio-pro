@@ -4,14 +4,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  GoogleGenAI,
-  type CountTokensResponse,
-  type GenerateContentResponse,
-  type GenerateContentParameters,
-  type CountTokensParameters,
-  type EmbedContentResponse,
-  type EmbedContentParameters,
+import type {
+  CountTokensResponse,
+  GenerateContentResponse,
+  GenerateContentParameters,
+  CountTokensParameters,
+  EmbedContentResponse,
+  EmbedContentParameters,
 } from '@google/genai';
 import { HttpProxyAgent } from 'http-proxy-agent';
 import { HttpsProxyAgent } from 'https-proxy-agent';
@@ -33,6 +32,9 @@ import type { LlmRole } from '../telemetry/llmRole.js';
 import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
 import { getBackendModelMappings } from '../config/models.js';
 import { getImperioProEnv } from '../utils/paths.js';
+import { createImperioLocalContentGenerator } from '../providers/imperio/imperioLocalContentGenerator.js';
+import { resolveImperioProviderKind } from '../providers/imperio/providerSelection.js';
+import { createLegacyGoogleContentGenerator } from '../providers/legacy-google/legacyGoogleContentGenerator.js';
 
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
@@ -68,6 +70,8 @@ export enum AuthType {
   LEGACY_CLOUD_SHELL = 'cloud-shell',
   COMPUTE_ADC = 'compute-default-credentials',
   GATEWAY = 'gateway',
+  /** Império local provider: no credential, loopback model server. */
+  USE_IMPERIO_LOCAL = 'imperio-local',
 }
 
 /**
@@ -79,6 +83,11 @@ export enum AuthType {
  * 3. GEMINI_API_KEY -> USE_GEMINI
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
+  // Explicit provider selection wins over legacy env detection. An invalid
+  // IMPERIO_PROVIDER throws (fail-closed) instead of silently using Google.
+  if (resolveImperioProviderKind() === 'imperio-local') {
+    return AuthType.USE_IMPERIO_LOCAL;
+  }
   if (process.env['GOOGLE_GENAI_USE_GCA'] === 'true') {
     return AuthType.LOGIN_WITH_GOOGLE;
   }
@@ -167,7 +176,9 @@ export async function createContentGeneratorConfig(
   // (WSL/SSH/Docker/CI) keytar can block indefinitely on its functional probe.
   if (
     authType === AuthType.LOGIN_WITH_GOOGLE ||
-    authType === AuthType.COMPUTE_ADC
+    authType === AuthType.COMPUTE_ADC ||
+    // Local provider needs no credential; never touch the keychain for it.
+    authType === AuthType.USE_IMPERIO_LOCAL
   ) {
     return contentGeneratorConfig;
   }
@@ -226,6 +237,14 @@ export async function createContentGenerator(
         gcConfig.fakeResponses,
       );
       return new LoggingContentGenerator(fakeGenerator, gcConfig);
+    }
+    if (config.authType === AuthType.USE_IMPERIO_LOCAL) {
+      // Own provider: no model-name mapping (that rewrites to backend
+      // Gemini names) and no credential. Fail-closed inside the provider.
+      return new LoggingContentGenerator(
+        createImperioLocalContentGenerator(),
+        gcConfig,
+      );
     }
     const version = await getVersion();
     const model = resolveModel(
@@ -383,17 +402,20 @@ export async function createContentGenerator(
         : undefined;
       const useVertex =
         config.vertexai ?? config.authType === AuthType.USE_VERTEX_AI;
-      const googleGenAI = new GoogleGenAI({
-        apiKey:
+      // Legacy Google/Gemini construction is isolated in the legacy
+      // adapter (providers/legacy-google/); see that file for the
+      // fail-closed credential rules. Arguments are unchanged.
+      const legacyGenerator = createLegacyGoogleContentGenerator({
+        authKind:
           config.authType === AuthType.GATEWAY
-            ? config.apiKey
-            : config.apiKey === ''
-              ? undefined
-              : config.apiKey,
-        vertexai: config.vertexai ?? config.authType === AuthType.USE_VERTEX_AI,
+            ? 'gateway'
+            : config.authType === AuthType.USE_VERTEX_AI
+              ? 'vertex-ai'
+              : 'gemini-api-key',
+        apiKey: config.apiKey,
+        vertexai: config.vertexai,
         httpOptions,
-        ...(apiVersionEnv && { apiVersion: apiVersionEnv }),
-        // Merge proxy and GDCH endpoint into googleAuthOptions if either exists
+        apiVersion: apiVersionEnv,
         ...((proxyAgent || (useVertex && baseUrl)) && {
           googleAuthOptions: {
             clientOptions: {
@@ -409,7 +431,7 @@ export async function createContentGenerator(
         }),
       });
       return new LoggingContentGenerator(
-        new ModelMappingContentGenerator(googleGenAI.models, () =>
+        new ModelMappingContentGenerator(legacyGenerator, () =>
           getBackendModelMappings(gcConfig, false),
         ),
         gcConfig,
