@@ -88,7 +88,7 @@ describe('AgentChatHistory', () => {
     });
   });
 
-  it('should return raw Content array via getContents()', () => {
+  it('should return raw Império content array via getContents()', () => {
     const history = new AgentChatHistory(dummyTurns);
     expect(history.getContents()).toEqual(
       dummyTurns.map((turn) => turn.content),

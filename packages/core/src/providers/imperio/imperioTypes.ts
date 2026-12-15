@@ -65,6 +65,16 @@ export interface ImperioPartLike {
   fileData?: unknown;
 }
 
+/**
+ * Império-owned content shape (role + parts): the heart's history and
+ * conversion boundary use this instead of importing the legacy Google
+ * SDK `Content` type. Legacy contents remain structurally assignable.
+ */
+export interface ImperioContent {
+  role?: string;
+  parts?: ImperioPartLike[];
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

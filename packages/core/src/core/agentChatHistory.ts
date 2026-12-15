@@ -4,16 +4,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Content } from '@google/genai';
+import type { ImperioContent } from '../providers/imperio/imperioTypes.js';
 
 /**
- * A durable wrapper for Gemini Content that carries a stable ID.
+ * A durable wrapper for Império content that carries a stable ID.
  * This ID is preserved across all transformations and is used as the anchor
- * for context graph node identity.
+ * for context graph node identity. The content shape is Império-owned
+ * (`ImperioContent`); no legacy Google SDK type is imported here.
  */
 export interface HistoryTurn {
   readonly id: string;
-  readonly content: Content;
+  readonly content: ImperioContent;
 }
 
 /**
@@ -61,9 +62,9 @@ export class AgentChatHistory {
   }
 
   /**
-   * Returns a copy of the raw Gemini Content[] for API consumption.
+   * Returns a copy of the raw Império content list for API consumption.
    */
-  getContents(): Content[] {
+  getContents(): ImperioContent[] {
     return this.history.map((h) => h.content);
   }
 
