@@ -18,12 +18,10 @@ import {
 import {
   BaseLlmClient,
   type GenerateContentOptions,
+  type GenerateContentResponse,
   type GenerateJsonOptions,
 } from './baseLlmClient.js';
-import { AuthType, type ContentGenerator } from './contentGenerator.js';
-import type { ModelAvailabilityService } from '../availability/modelAvailabilityService.js';
-import { createAvailabilityServiceMock } from '../availability/testUtils.js';
-import type { GenerateContentResponse } from '@google/genai';
+import type { ContentGenerator } from './contentGenerator.js';
 import type { Config } from '../config/config.js';
 import { reportError } from '../utils/errorReporting.js';
 import { logMalformedJsonResponse } from '../telemetry/loggers.js';
@@ -31,53 +29,161 @@ import { retryWithBackoff } from '../utils/retry.js';
 import { MalformedJsonResponseEvent, LlmRole } from '../telemetry/types.js';
 import { getErrorMessage } from '../utils/errors.js';
 import type { ModelConfigService } from '../services/modelConfigService.js';
-import { makeResolvedModelConfig } from '../services/modelConfigServiceTestUtils.js';
 
-vi.mock('../utils/errorReporting.js');
-vi.mock('../telemetry/loggers.js');
-vi.mock('../utils/errors.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../utils/errors.js')>();
-  return {
-    ...actual,
-    getErrorMessage: vi.fn((e) => (e instanceof Error ? e.message : String(e))),
-  };
-});
+/**
+ * Heart migration, partial tree: the runtime dependencies below do not
+ * exist in imperio-pro-src yet (fallback/handler, utils/partUtils,
+ * utils/errorReporting, utils/errors, telemetry/loggers, telemetry/types,
+ * utils/retry, utils/events, config/models, availability/policyHelpers).
+ * They are factory-mocked here at their existing import paths — no module
+ * is invented — so this suite validates BaseLlmClient itself. When each
+ * module lands, drop its factory mock and re-run; the availability and
+ * resolved-config helpers that used to come from availability/testUtils
+ * and services/modelConfigServiceTestUtils are likewise local to this
+ * file until those modules exist.
+ */
+vi.mock('../fallback/handler.js', () => ({
+  handleFallback: vi.fn(async () => false),
+}));
+vi.mock('../utils/partUtils.js', () => ({
+  getResponseText: vi.fn((response) => {
+    const parts = response?.candidates?.[0]?.content?.parts ?? [];
+    const texts = parts
+      .map((part: { text?: unknown }) => part.text)
+      .filter((text: unknown) => typeof text === 'string');
+    return texts.length > 0 ? texts.join('') : undefined;
+  }),
+}));
+vi.mock('../utils/errorReporting.js', () => ({
+  reportError: vi.fn(async () => undefined),
+}));
+vi.mock('../telemetry/loggers.js', () => ({
+  logMalformedJsonResponse: vi.fn(),
+  logNetworkRetryAttempt: vi.fn(),
+}));
+vi.mock('../utils/errors.js', () => ({
+  getErrorMessage: vi.fn((e) => (e instanceof Error ? e.message : String(e))),
+}));
+vi.mock('../telemetry/types.js', () => ({
+  LlmRole: { UTILITY_TOOL: 'utility-tool' },
+  MalformedJsonResponseEvent: class {
+    constructor(public model: string) {}
+  },
+  NetworkRetryAttemptEvent: class {
+    constructor(
+      public attempt: number,
+      public maxAttempts: number,
+      public errorType: string,
+      public delayMs: number,
+      public model: string,
+    ) {}
+  },
+}));
+vi.mock('../utils/events.js', () => ({
+  coreEvents: { emitRetryAttempt: vi.fn() },
+}));
+vi.mock('../config/models.js', () => ({
+  getDisplayString: vi.fn((model: string) => model),
+}));
+vi.mock('../availability/policyHelpers.js', () => ({
+  // Contract-level stand-in for the absent policyHelpers: select the
+  // first available model, consume a sticky attempt when the selection
+  // carries one, and resolve the selected model's config.
+  applyModelSelection: vi.fn((config, modelConfigKey) => {
+    const service = config.getModelAvailabilityService?.();
+    const selection = service?.selectFirstAvailable?.([modelConfigKey.model]);
+    const selectedModel = selection?.selectedModel ?? modelConfigKey.model;
+    let maxAttempts: number | undefined;
+    if (selection?.attempts) {
+      service.consumeStickyAttempt?.(selectedModel);
+      maxAttempts = selection.attempts;
+    }
+    const resolved = config.modelConfigService.getResolvedConfig({
+      ...modelConfigKey,
+      model: selectedModel,
+    });
+    return {
+      model: resolved.model,
+      config: resolved.generateContentConfig,
+      maxAttempts,
+    };
+  }),
+  createAvailabilityContextProvider: vi.fn((config, getCurrentModel) => () => {
+    const service = config.getModelAvailabilityService?.();
+    if (!service) {
+      return undefined;
+    }
+    return {
+      service,
+      policy: { model: getCurrentModel(), maxAttempts: undefined },
+    };
+  }),
+}));
 
-vi.mock('../utils/retry.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../utils/retry.js')>();
-  return {
-    ...actual,
-    retryWithBackoff: vi.fn(async (fn, options) => {
-      // Default implementation - just call the function
-      const result = await fn();
+vi.mock('../utils/retry.js', () => ({
+  getRetryErrorType: vi.fn((e) => (e instanceof Error ? e.name : 'unknown')),
+  retryWithBackoff: vi.fn(async (fn, options) => {
+    // Default implementation - just call the function
+    const result = await fn();
 
-      // If shouldRetryOnContent is provided, test it but don't actually retry
-      // (unless we want to simulate retry exhaustion for testing)
-      if (options?.shouldRetryOnContent) {
-        const shouldRetry = options.shouldRetryOnContent(result);
-        if (shouldRetry) {
-          // Check if we need to simulate retry exhaustion (for error testing)
-          const responseText =
-            result?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (
-            !responseText ||
-            responseText.trim() === '' ||
-            responseText.includes('{"color": "blue"')
-          ) {
-            throw new Error('Retry attempts exhausted for invalid content');
-          }
+    // If shouldRetryOnContent is provided, test it but don't actually retry
+    // (unless we want to simulate retry exhaustion for testing)
+    if (options?.shouldRetryOnContent) {
+      const shouldRetry = options.shouldRetryOnContent(result);
+      if (shouldRetry) {
+        // Check if we need to simulate retry exhaustion (for error testing)
+        const responseText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (
+          !responseText ||
+          responseText.trim() === '' ||
+          responseText.includes('{"color": "blue"')
+        ) {
+          throw new Error('Retry attempts exhausted for invalid content');
         }
       }
+    }
 
-      const context = options?.getAvailabilityContext?.();
-      if (context) {
-        context.service.markHealthy(context.policy.model);
-      }
+    const context = options?.getAvailabilityContext?.();
+    if (context) {
+      context.service.markHealthy(context.policy.model);
+    }
 
-      return result;
-    }),
-  };
+    return result;
+  }),
+}));
+
+// Local stand-ins for the absent test-utils modules (see note above).
+const makeResolvedModelConfig = (
+  model: string,
+  generateContentConfigOverrides: Record<string, unknown> = {},
+) => ({
+  model,
+  generateContentConfig: {
+    temperature: 0,
+    topP: 1,
+    ...generateContentConfigOverrides,
+  },
 });
+
+interface MockAvailabilitySelection {
+  selectedModel?: string;
+  attempts?: number;
+  skipped?: unknown[];
+}
+
+const createAvailabilityServiceMock = (
+  selection: MockAvailabilitySelection = {},
+) => ({
+  selectFirstAvailable: vi.fn((candidates?: string[]) => ({
+    selectedModel: selection.selectedModel ?? candidates?.[0],
+    skipped: selection.skipped ?? [],
+    ...(selection.attempts ? { attempts: selection.attempts } : {}),
+  })),
+  markHealthy: vi.fn(),
+  consumeStickyAttempt: vi.fn(),
+});
+
+type MockAvailabilityService = ReturnType<typeof createAvailabilityServiceMock>;
 
 const mockGenerateContent = vi.fn();
 const mockEmbedContent = vi.fn();
@@ -111,7 +217,7 @@ describe('BaseLlmClient', () => {
       getSessionId: vi.fn().mockReturnValue('test-session-id'),
       getContentGeneratorConfig: vi
         .fn()
-        .mockReturnValue({ authType: AuthType.USE_GEMINI }),
+        .mockReturnValue({ authType: 'imperio-local' }),
       getEmbeddingModel: vi.fn().mockReturnValue('test-embedding-model'),
       isInteractive: vi.fn().mockReturnValue(false),
       modelConfigService: {
@@ -330,7 +436,7 @@ describe('BaseLlmClient', () => {
 
     it('should use the resolved model name when logging malformed JSON telemetry', async () => {
       const aliasModel = 'fast-alias';
-      const resolvedModel = 'gemini-1.5-flash';
+      const resolvedModel = 'imperio-flash-resolved';
 
       // Override the mock for this specific test to simulate resolution
       (
@@ -626,7 +732,7 @@ describe('BaseLlmClient', () => {
   });
 
   describe('Availability Service Integration', () => {
-    let mockAvailabilityService: ModelAvailabilityService;
+    let mockAvailabilityService: MockAvailabilityService;
     let contentOptions: GenerateContentOptions;
     let jsonOptions: GenerateJsonOptions;
 
@@ -666,7 +772,7 @@ describe('BaseLlmClient', () => {
     });
 
     it('should mark model as healthy on success', async () => {
-      const successfulModel = 'gemini-pro';
+      const successfulModel = 'imperio-pro';
       mockConfig.getActiveModel.mockReturnValue(successfulModel);
       vi.mocked(mockAvailabilityService.selectFirstAvailable).mockReturnValue({
         selectedModel: successfulModel,
@@ -688,8 +794,8 @@ describe('BaseLlmClient', () => {
     });
 
     it('marks the final attempted model healthy after a retry with availability enabled', async () => {
-      const firstModel = 'gemini-pro';
-      const fallbackModel = 'gemini-flash';
+      const firstModel = 'imperio-pro';
+      const fallbackModel = 'imperio-flash';
       let activeModel = firstModel;
       mockConfig.getActiveModel.mockImplementation(() => activeModel);
       mockConfig.setActiveModel.mockImplementation((m) => {
@@ -742,7 +848,7 @@ describe('BaseLlmClient', () => {
     });
 
     it('should consume sticky attempt if selection has attempts', async () => {
-      const stickyModel = 'gemini-pro-sticky';
+      const stickyModel = 'imperio-pro-sticky';
       vi.mocked(mockAvailabilityService.selectFirstAvailable).mockReturnValue({
         selectedModel: stickyModel,
         attempts: 1,
@@ -776,7 +882,7 @@ describe('BaseLlmClient', () => {
     });
 
     it('should mark healthy and honor availability selection when using generateJson', async () => {
-      const availableModel = 'gemini-json-pro';
+      const availableModel = 'imperio-json-pro';
       mockConfig.getActiveModel.mockReturnValue(availableModel);
       vi.mocked(mockAvailabilityService.selectFirstAvailable).mockReturnValue({
         selectedModel: availableModel,
@@ -814,8 +920,8 @@ describe('BaseLlmClient', () => {
     });
 
     it('should refresh configuration when model changes mid-retry', async () => {
-      const firstModel = 'gemini-pro';
-      const fallbackModel = 'gemini-flash';
+      const firstModel = 'imperio-pro';
+      const fallbackModel = 'imperio-flash';
 
       // Provide distinct configs per model
       const getResolvedConfigMock = vi.mocked(

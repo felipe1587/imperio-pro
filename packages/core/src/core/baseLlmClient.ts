@@ -4,16 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  Content,
-  Part,
-  EmbedContentParameters,
-  GenerateContentResponse,
-  GenerateContentParameters,
-  GenerateContentConfig,
-} from '@google/genai';
 import type { Config } from '../config/config.js';
 import type { ContentGenerator, AuthType } from './contentGenerator.js';
+import type {
+  ImperioContent,
+  ImperioPartLike,
+} from '../providers/imperio/imperioTypes.js';
 import { handleFallback } from '../fallback/handler.js';
 import { getResponseText } from '../utils/partUtils.js';
 import { reportError } from '../utils/errorReporting.js';
@@ -36,6 +32,40 @@ import {
   createAvailabilityContextProvider,
 } from '../availability/policyHelpers.js';
 
+/**
+ * Heart migration: this file imports no legacy Google SDK type. Contents
+ * and parts use the Império-owned vocabulary (`ImperioContent` /
+ * `ImperioPartLike` from imperioTypes.ts; legacy content objects remain
+ * structurally assignable). The request/response/config shapes have no
+ * Império-owned equivalent yet because the `ContentGenerator` contract
+ * still carries the legacy shapes at its boundary, so they are kept as
+ * compatibility aliases derived from that contract instead of importing
+ * the SDK here or duplicating a second request/response model. When the
+ * contract itself migrates, these aliases follow it automatically.
+ */
+export type GenerateContentParameters = Parameters<
+  ContentGenerator['generateContent']
+>[0];
+export type GenerateContentResponse = Awaited<
+  ReturnType<ContentGenerator['generateContent']>
+>;
+export type GenerateContentConfig = NonNullable<
+  GenerateContentParameters['config']
+>;
+export type EmbedContentParameters = Parameters<
+  ContentGenerator['embedContent']
+>[0];
+export type CountTokensParameters = Parameters<
+  ContentGenerator['countTokens']
+>[0];
+
+/** System instruction in Império-owned shapes (legacy parts assignable). */
+export type ImperioSystemInstruction =
+  | string
+  | ImperioPartLike
+  | ImperioPartLike[]
+  | ImperioContent;
+
 const DEFAULT_MAX_ATTEMPTS = 5;
 
 /**
@@ -45,14 +75,14 @@ export interface GenerateJsonOptions {
   /** The desired model config. */
   modelConfigKey: ModelConfigKey;
   /** The input prompt or history. */
-  contents: Content[];
+  contents: ImperioContent[];
   /** The required JSON schema for the output. */
   schema: Record<string, unknown>;
   /**
    * Task-specific system instructions.
    * If omitted, no system instruction is sent.
    */
-  systemInstruction?: string | Part | Part[] | Content;
+  systemInstruction?: ImperioSystemInstruction;
   /** Signal for cancellation. */
   abortSignal: AbortSignal;
   /**
@@ -76,12 +106,12 @@ export interface GenerateContentOptions {
   /** The desired model config. */
   modelConfigKey: ModelConfigKey;
   /** The input prompt or history. */
-  contents: Content[];
+  contents: ImperioContent[];
   /**
    * Task-specific system instructions.
    * If omitted, no system instruction is sent.
    */
-  systemInstruction?: string | Part | Part[] | Content;
+  systemInstruction?: ImperioSystemInstruction;
   /** Signal for cancellation. */
   abortSignal: AbortSignal;
   /**
@@ -100,8 +130,8 @@ export interface GenerateContentOptions {
 
 interface _CommonGenerateOptions {
   modelConfigKey: ModelConfigKey;
-  contents: Content[];
-  systemInstruction?: string | Part | Part[] | Content;
+  contents: ImperioContent[];
+  systemInstruction?: ImperioSystemInstruction;
   abortSignal: AbortSignal;
   promptId: string;
   maxAttempts?: number;
@@ -113,7 +143,7 @@ interface _CommonGenerateOptions {
 
 export interface CountTokenOptions {
   modelConfigKey?: ModelConfigKey;
-  contents: Content[];
+  contents: ImperioContent[];
   abortSignal?: AbortSignal;
 }
 
@@ -245,7 +275,10 @@ export class BaseLlmClient {
       : this.config.getActiveModel();
     const result = await this.contentGenerator.countTokens({
       model,
-      contents: options.contents,
+      // Boundary cast: the ContentGenerator contract still expects the
+      // legacy content shape; Império contents are passed through as-is.
+      contents:
+        options.contents as unknown as CountTokensParameters['contents'],
       config: options.abortSignal
         ? { abortSignal: options.abortSignal }
         : undefined,
@@ -337,14 +370,19 @@ export class BaseLlmClient {
         }
         const finalConfig: GenerateContentConfig = {
           ...currentGenerateContentConfig,
-          ...(systemInstruction && { systemInstruction }),
+          ...(systemInstruction && {
+            // Boundary cast, as in countTokens: legacy contract shape.
+            systemInstruction:
+              systemInstruction as unknown as GenerateContentConfig['systemInstruction'],
+          }),
           ...additionalProperties,
           abortSignal,
         };
         const requestParams: GenerateContentParameters = {
           model: currentModel,
           config: finalConfig,
-          contents,
+          contents:
+            contents as unknown as GenerateContentParameters['contents'],
         };
         return this.contentGenerator.generateContent(
           requestParams,
@@ -399,6 +437,11 @@ export class BaseLlmClient {
       }
 
       // Check if the error is from exhausting retries, and report accordingly.
+      // Contents are passed through unchanged; the cast only bridges the
+      // Império content shape to whatever reportError declares.
+      const reportContents = contents as unknown as Parameters<
+        typeof reportError
+      >[2];
       if (
         error instanceof Error &&
         error.message.includes('Retry attempts exhausted')
@@ -406,14 +449,14 @@ export class BaseLlmClient {
         await reportError(
           error,
           `API returned invalid content after all retries.`,
-          contents,
+          reportContents,
           `${errorContext}-invalid-content`,
         );
       } else {
         await reportError(
           error,
           `Error generating content via API.`,
-          contents,
+          reportContents,
           `${errorContext}-api`,
         );
       }

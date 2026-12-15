@@ -15,19 +15,52 @@ import {
 const getCredentialsMock = vi.hoisted(() => vi.fn());
 const setCredentialsMock = vi.hoisted(() => vi.fn());
 const deleteCredentialsMock = vi.hoisted(() => vi.fn());
+const storageServiceNames = vi.hoisted(() => [] as string[]);
 
 vi.mock('../mcp/token-storage/hybrid-token-storage.js', () => ({
-  HybridTokenStorage: vi.fn().mockImplementation(() => ({
-    getCredentials: getCredentialsMock,
-    setCredentials: setCredentialsMock,
-    deleteCredentials: deleteCredentialsMock,
-  })),
+  HybridTokenStorage: vi.fn().mockImplementation((serviceName: string) => {
+    storageServiceNames.push(serviceName);
+    return {
+      getCredentials: getCredentialsMock,
+      setCredentials: setCredentialsMock,
+      deleteCredentials: deleteCredentialsMock,
+    };
+  }),
+}));
+
+// `utils/debugLogger` and `utils/cache` are not migrated into this tree
+// yet; mock them at the module boundary (same pattern as
+// localLiteRtLmClient.test.ts). The cache double keeps only the
+// getOrCreate/delete/clear semantics this module relies on; TTL expiry
+// is utils/cache's own contract, covered when that module migrates.
+vi.mock('../utils/debugLogger.js', () => ({
+  debugLogger: { error: vi.fn(), log: vi.fn(), warn: vi.fn() },
+}));
+
+vi.mock('../utils/cache.js', () => ({
+  createCache: () => {
+    const entries = new Map<string, unknown>();
+    return {
+      getOrCreate: (key: string, factory: () => unknown) => {
+        if (!entries.has(key)) {
+          entries.set(key, factory());
+        }
+        return entries.get(key);
+      },
+      delete: (key: string) => entries.delete(key),
+      clear: () => entries.clear(),
+    };
+  },
 }));
 
 describe('ApiKeyCredentialStorage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetApiKeyCacheForTesting();
+  });
+
+  it('uses the Império keychain service name, with no Gemini/Google product reference', () => {
+    expect(storageServiceNames).toEqual(['imperio-pro-api-key']);
   });
 
   it('should load an API key and cache it', async () => {
@@ -58,6 +91,20 @@ describe('ApiKeyCredentialStorage', () => {
     const apiKey2 = await loadApiKey();
     expect(apiKey2).toBeNull();
     expect(getCredentialsMock).toHaveBeenCalledTimes(1); // Should be cached
+  });
+
+  it('should return null when stored credentials carry no access token', async () => {
+    getCredentialsMock.mockResolvedValue({
+      serverName: 'default-api-key',
+      token: { tokenType: 'ApiKey' },
+      updatedAt: Date.now(),
+    });
+    await expect(loadApiKey()).resolves.toBeNull();
+  });
+
+  it('should fail closed to null when loading from storage throws', async () => {
+    getCredentialsMock.mockRejectedValue(new Error('keychain unavailable'));
+    await expect(loadApiKey()).resolves.toBeNull();
   });
 
   it('should save an API key and clear cache', async () => {
@@ -97,6 +144,11 @@ describe('ApiKeyCredentialStorage', () => {
     expect(getCredentialsMock).toHaveBeenCalledTimes(2); // Should have fetched again
   });
 
+  it('should propagate a storage failure when saving a real key', async () => {
+    setCredentialsMock.mockRejectedValueOnce(new Error('keychain locked'));
+    await expect(saveApiKey('new-key')).rejects.toThrow('keychain locked');
+  });
+
   it('should clear an API key and clear cache', async () => {
     getCredentialsMock.mockResolvedValue({
       serverName: 'default-api-key',
@@ -120,6 +172,12 @@ describe('ApiKeyCredentialStorage', () => {
 
   it('should clear an API key and cache when saving empty key', async () => {
     await saveApiKey('');
+    expect(deleteCredentialsMock).toHaveBeenCalledWith('default-api-key');
+    expect(setCredentialsMock).not.toHaveBeenCalled();
+  });
+
+  it('should clear an API key and cache when saving a whitespace-only key', async () => {
+    await saveApiKey('   ');
     expect(deleteCredentialsMock).toHaveBeenCalledWith('default-api-key');
     expect(setCredentialsMock).not.toHaveBeenCalled();
   });

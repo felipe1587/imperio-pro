@@ -9,6 +9,19 @@ import type { OAuthCredentials } from '../mcp/token-storage/types.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { createCache } from '../utils/cache.js';
 
+/**
+ * Keychain storage for the operator-entered API key.
+ *
+ * Product-neutral by contract: the service/entry names carry no
+ * Gemini/Google product reference, and this module only stores and
+ * returns the key — it never decides who may consume it. That decision
+ * lives in the Império auth contract (`providers/imperio/imperioAuth.ts`):
+ * the Império local provider reads no credential and never touches this
+ * keychain, and the stored key is only ever consumed through the
+ * isolated legacy adapter path. Public names (`loadApiKey` /
+ * `saveApiKey` / `clearApiKey`) are unchanged, so existing callers keep
+ * working without aliases.
+ */
 const KEYCHAIN_SERVICE_NAME = 'imperio-pro-api-key';
 const DEFAULT_API_KEY_ENTRY = 'default-api-key';
 
