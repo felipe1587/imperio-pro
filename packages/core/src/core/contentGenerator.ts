@@ -36,13 +36,15 @@ import { createImperioLocalContentGenerator } from "../providers/imperio/imperio
 import { isImperioLocalSelected } from "../providers/imperio/imperioAuth.js";
 import { createLegacyGoogleContentGenerator } from "../providers/legacy-google/legacyGoogleContentGenerator.js";
 import {
+  buildLegacyGoogleHeaders,
   detectLegacyGoogleAuthKind,
+  legacyApiKeyAuthKindForAuthType,
   legacyApiKeyAuthMechanism,
   legacyApiVersion,
-  legacyVertexRoutingHeaders,
+  legacyBearerAuthorizationHeaders,
+  legacyGoogleAuthOptions,
   resolveLegacyApiKeyConfig,
   resolveLegacyBaseUrl,
-  type LegacyGoogleAuthKind,
   type VertexAiRoutingConfig,
 } from "../providers/legacy-google/legacyGoogleEnv.js";
 
@@ -163,14 +165,7 @@ export async function createContentGeneratorConfig(
     return contentGeneratorConfig;
   }
 
-  const legacyAuthKind: LegacyGoogleAuthKind | undefined =
-    authType === AuthType.USE_GEMINI
-      ? "gemini-api-key"
-      : authType === AuthType.USE_VERTEX_AI
-        ? "vertex-ai"
-        : authType === AuthType.GATEWAY
-          ? "gateway"
-          : undefined;
+  const legacyAuthKind = legacyApiKeyAuthKindForAuthType(authType);
   const resolved = await resolveLegacyApiKeyConfig({
     authKind: legacyAuthKind,
     apiKey,
@@ -265,16 +260,13 @@ export async function createContentGenerator(
     const baseHeaders: Record<string, string> = {
       "User-Agent": userAgent,
       ...customHeadersMap,
+      // Legacy bearer mechanism only; empty for every other auth type.
+      ...legacyBearerAuthorizationHeaders({
+        authKind: legacyApiKeyAuthKindForAuthType(config.authType),
+        apiKey: config.apiKey,
+        authMechanism: apiKeyAuthMechanism,
+      }),
     };
-
-    if (
-      apiKeyAuthMechanism === "bearer" &&
-      (config.authType === AuthType.USE_GEMINI ||
-        config.authType === AuthType.USE_VERTEX_AI) &&
-      config.apiKey
-    ) {
-      baseHeaders["Authorization"] = `Bearer ${config.apiKey}`;
-    }
     if (
       config.authType === AuthType.LOGIN_WITH_GOOGLE ||
       config.authType === AuthType.COMPUTE_ADC
@@ -294,42 +286,23 @@ export async function createContentGenerator(
       );
     }
 
-    if (
-      config.authType === AuthType.USE_GEMINI ||
-      config.authType === AuthType.USE_VERTEX_AI ||
-      config.authType === AuthType.GATEWAY
-    ) {
-      let headers: Record<string, string> = { ...baseHeaders };
-      if (config.customHeaders) {
-        headers = { ...headers, ...config.customHeaders };
-      }
-      if (
-        config.authType === AuthType.USE_VERTEX_AI &&
-        config.vertexAiRouting
-      ) {
-        headers = {
-          ...headers,
-          ...legacyVertexRoutingHeaders(config.vertexAiRouting),
-        };
-      }
-      if (gcConfig?.getUsageStatisticsEnabled()) {
-        const installationManager = new InstallationManager();
-        const installationId = installationManager.getInstallationId();
-        headers = {
-          ...headers,
-          "x-gemini-api-privileged-user-id": `${installationId}`,
-        };
-      }
-      if (config.authType === AuthType.GATEWAY && config.apiKey === "") {
-        headers["x-goog-api-key"] = "";
-      }
+    const legacyAuthKind = legacyApiKeyAuthKindForAuthType(config.authType);
+    if (legacyAuthKind) {
+      // Header spelling/precedence lives in the legacy adapter; the
+      // installation id is only read when usage statistics are enabled,
+      // exactly as before.
+      const headers = buildLegacyGoogleHeaders({
+        baseHeaders,
+        customHeaders: config.customHeaders,
+        authKind: legacyAuthKind,
+        vertexAiRouting: config.vertexAiRouting,
+        privilegedUserId: gcConfig?.getUsageStatisticsEnabled()
+          ? `${new InstallationManager().getInstallationId()}`
+          : undefined,
+        apiKey: config.apiKey,
+      });
       const baseUrl = resolveLegacyBaseUrl({
-        authKind:
-          config.authType === AuthType.GATEWAY
-            ? "gateway"
-            : config.authType === AuthType.USE_VERTEX_AI
-              ? "vertex-ai"
-              : "gemini-api-key",
+        authKind: legacyAuthKind,
         baseUrl: config.baseUrl,
       });
 
@@ -354,29 +327,12 @@ export async function createContentGenerator(
       // adapter (providers/legacy-google/); see that file for the
       // fail-closed credential rules. Arguments are unchanged.
       const legacyGenerator = createLegacyGoogleContentGenerator({
-        authKind:
-          config.authType === AuthType.GATEWAY
-            ? "gateway"
-            : config.authType === AuthType.USE_VERTEX_AI
-              ? "vertex-ai"
-              : "gemini-api-key",
+        authKind: legacyAuthKind,
         apiKey: config.apiKey,
         vertexai: config.vertexai,
         httpOptions,
         apiVersion: apiVersionEnv,
-        ...((proxyAgent || (useVertex && baseUrl)) && {
-          googleAuthOptions: {
-            clientOptions: {
-              ...(proxyAgent && {
-                transporterOptions: { agent: proxyAgent },
-              }),
-              ...(useVertex &&
-                baseUrl && {
-                  apiEndpoint: baseUrl,
-                }),
-            },
-          },
-        }),
+        ...legacyGoogleAuthOptions({ proxyAgent, useVertex, baseUrl }),
       });
       return new LoggingContentGenerator(
         new ModelMappingContentGenerator(legacyGenerator, () =>

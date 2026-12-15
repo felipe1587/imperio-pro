@@ -6,8 +6,12 @@
 
 import { describe, it, expect, vi } from "vitest";
 import {
+  buildLegacyGoogleHeaders,
   detectLegacyGoogleAuthKind,
+  legacyApiKeyAuthKindForAuthType,
   legacyApiKeyAuthMechanism,
+  legacyBearerAuthorizationHeaders,
+  legacyGoogleAuthOptions,
   legacyVertexRoutingHeaders,
   resolveLegacyApiKeyConfig,
   resolveLegacyBaseUrl,
@@ -121,6 +125,156 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
         env: { GOOGLE_GEMINI_BASE_URL: "not a url" },
       }),
     ).toThrow(/Invalid custom base URL/);
+  });
+
+  it("maps heart AuthType values to the key-based kind, nothing else", () => {
+    expect(legacyApiKeyAuthKindForAuthType("gemini-api-key")).toBe(
+      "gemini-api-key",
+    );
+    expect(legacyApiKeyAuthKindForAuthType("vertex-ai")).toBe("vertex-ai");
+    expect(legacyApiKeyAuthKindForAuthType("gateway")).toBe("gateway");
+    expect(legacyApiKeyAuthKindForAuthType("oauth-personal")).toBeUndefined();
+    expect(legacyApiKeyAuthKindForAuthType("imperio-local")).toBeUndefined();
+    expect(legacyApiKeyAuthKindForAuthType(undefined)).toBeUndefined();
+  });
+
+  it("builds bearer Authorization only for bearer mechanism + key kinds", () => {
+    expect(
+      legacyBearerAuthorizationHeaders({
+        authKind: "gemini-api-key",
+        apiKey: "k",
+        authMechanism: "bearer",
+      }),
+    ).toEqual({ Authorization: "Bearer k" });
+    expect(
+      legacyBearerAuthorizationHeaders({
+        authKind: "vertex-ai",
+        apiKey: "k",
+        authMechanism: "bearer",
+      }),
+    ).toEqual({ Authorization: "Bearer k" });
+    expect(
+      legacyBearerAuthorizationHeaders({
+        authKind: "gateway",
+        apiKey: "k",
+        authMechanism: "bearer",
+      }),
+    ).toEqual({});
+    expect(
+      legacyBearerAuthorizationHeaders({
+        authKind: "gemini-api-key",
+        apiKey: "k",
+        authMechanism: "x-goog-api-key",
+      }),
+    ).toEqual({});
+    expect(
+      legacyBearerAuthorizationHeaders({
+        authKind: "gemini-api-key",
+        apiKey: undefined,
+        authMechanism: "bearer",
+      }),
+    ).toEqual({});
+    expect(
+      legacyBearerAuthorizationHeaders({
+        authKind: undefined,
+        apiKey: "k",
+        authMechanism: "bearer",
+      }),
+    ).toEqual({});
+  });
+
+  it("builds legacy headers in the original precedence order", () => {
+    // Custom headers override base; routing overrides custom;
+    // privileged id overrides custom; gateway empty key comes last.
+    expect(
+      buildLegacyGoogleHeaders({
+        baseHeaders: { "User-Agent": "ua", "X-Custom": "base" },
+        customHeaders: {
+          "X-Custom": "custom",
+          "X-Vertex-AI-LLM-Request-Type": "custom",
+          "x-gemini-api-privileged-user-id": "custom",
+        },
+        authKind: "vertex-ai",
+        vertexAiRouting: { requestType: "dedicated" },
+        privilegedUserId: "install-1",
+        apiKey: "k",
+      }),
+    ).toEqual({
+      "User-Agent": "ua",
+      "X-Custom": "custom",
+      "X-Vertex-AI-LLM-Request-Type": "dedicated",
+      "x-gemini-api-privileged-user-id": "install-1",
+    });
+    // Routing headers are Vertex-only; no privileged id, no header.
+    expect(
+      buildLegacyGoogleHeaders({
+        baseHeaders: { "User-Agent": "ua" },
+        authKind: "gemini-api-key",
+        vertexAiRouting: { requestType: "dedicated" },
+        apiKey: "k",
+      }),
+    ).toEqual({ "User-Agent": "ua" });
+    // Explicit gateway with empty key: empty api-key header wins last.
+    expect(
+      buildLegacyGoogleHeaders({
+        baseHeaders: {},
+        customHeaders: { "x-goog-api-key": "custom" },
+        authKind: "gateway",
+        apiKey: "",
+      }),
+    ).toEqual({ "x-goog-api-key": "" });
+    // Gateway with a real key gets no empty header.
+    expect(
+      buildLegacyGoogleHeaders({
+        baseHeaders: {},
+        authKind: "gateway",
+        apiKey: "k",
+      }),
+    ).toEqual({});
+  });
+
+  it("builds googleAuthOptions only for proxy or Vertex base URL", () => {
+    const agent = { fake: "agent" };
+    expect(
+      legacyGoogleAuthOptions({ useVertex: false, baseUrl: undefined }),
+    ).toBeUndefined();
+    expect(
+      legacyGoogleAuthOptions({
+        useVertex: false,
+        baseUrl: "https://gw.example.com",
+      }),
+    ).toBeUndefined();
+    expect(
+      legacyGoogleAuthOptions({ proxyAgent: agent, useVertex: false }),
+    ).toEqual({
+      googleAuthOptions: {
+        clientOptions: { transporterOptions: { agent } },
+      },
+    });
+    expect(
+      legacyGoogleAuthOptions({
+        useVertex: true,
+        baseUrl: "https://vertex.example.com",
+      }),
+    ).toEqual({
+      googleAuthOptions: {
+        clientOptions: { apiEndpoint: "https://vertex.example.com" },
+      },
+    });
+    expect(
+      legacyGoogleAuthOptions({
+        proxyAgent: agent,
+        useVertex: true,
+        baseUrl: "https://vertex.example.com",
+      }),
+    ).toEqual({
+      googleAuthOptions: {
+        clientOptions: {
+          transporterOptions: { agent },
+          apiEndpoint: "https://vertex.example.com",
+        },
+      },
+    });
   });
 
   it("keeps the original auth-mechanism default", () => {

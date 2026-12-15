@@ -23,8 +23,14 @@
  */
 import { GoogleGenAI } from '@google/genai';
 import type { ContentGenerator } from '../../core/contentGenerator.js';
+import type { LegacyGoogleApiKeyAuthKind } from './legacyGoogleEnv.js';
 
-export type LegacyGoogleAuthKind = 'gemini-api-key' | 'vertex-ai' | 'gateway';
+/**
+ * Historical export name, kept for existing importers. The union itself
+ * is defined once in `legacyGoogleEnv.ts` (key-based subset); do not
+ * re-declare it here.
+ */
+export type LegacyGoogleAuthKind = LegacyGoogleApiKeyAuthKind;
 
 export interface LegacyGoogleConfig {
   authKind: LegacyGoogleAuthKind;

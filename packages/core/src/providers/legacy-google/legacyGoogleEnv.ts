@@ -21,6 +21,37 @@ export type LegacyGoogleAuthKind =
   | "vertex-ai"
   | "gateway";
 
+/**
+ * The key-based subset handled by the legacy adapter itself (OAuth
+ * personal goes through Code Assist, not this adapter). Single
+ * definition: `legacyGoogleContentGenerator.ts` re-exports it under its
+ * historical name instead of re-declaring the union.
+ */
+export type LegacyGoogleApiKeyAuthKind = Exclude<
+  LegacyGoogleAuthKind,
+  "oauth-personal"
+>;
+
+const LEGACY_API_KEY_AUTH_KINDS: ReadonlySet<string> = new Set([
+  "gemini-api-key",
+  "vertex-ai",
+  "gateway",
+]);
+
+/**
+ * Map a heart `AuthType` value to the legacy key-based kind, or
+ * `undefined` for non-legacy auth types. The enum values are exactly
+ * these strings (persisted settings contract), so this is the one
+ * mapping the heart uses instead of repeating the ternary per call site.
+ */
+export function legacyApiKeyAuthKindForAuthType(
+  authType: string | undefined,
+): LegacyGoogleApiKeyAuthKind | undefined {
+  return authType !== undefined && LEGACY_API_KEY_AUTH_KINDS.has(authType)
+    ? (authType as LegacyGoogleApiKeyAuthKind)
+    : undefined;
+}
+
 export type VertexAiRequestType = "dedicated" | "shared";
 export type VertexAiSharedRequestType = "priority" | "flex";
 
@@ -178,4 +209,95 @@ export function legacyApiVersion(
   env: EnvLike = process.env,
 ): string | undefined {
   return env["GOOGLE_GENAI_API_VERSION"];
+}
+
+/**
+ * Bearer `Authorization` header for the legacy key-based kinds, only
+ * when the operator selected the bearer mechanism and a key exists.
+ * Spread after the base headers: it wins over a custom `Authorization`,
+ * exactly as the heart's previous in-place assignment did.
+ */
+export function legacyBearerAuthorizationHeaders(options: {
+  authKind: LegacyGoogleApiKeyAuthKind | undefined;
+  apiKey?: string;
+  authMechanism: string;
+}): Record<string, string> {
+  const { authKind, apiKey, authMechanism } = options;
+  if (
+    authMechanism === "bearer" &&
+    (authKind === "gemini-api-key" || authKind === "vertex-ai") &&
+    apiKey
+  ) {
+    return { Authorization: `Bearer ${apiKey}` };
+  }
+  return {};
+}
+
+/**
+ * Headers for a legacy key-based request, in the original precedence
+ * order: base headers, then operator custom headers, then Vertex
+ * routing headers (Vertex only), then the privileged-user-id header
+ * (only when the caller passes an id, i.e. usage statistics enabled),
+ * then the empty gateway API-key header (explicit gateway + empty key:
+ * the gateway injects auth). Later entries win, as before extraction.
+ */
+export function buildLegacyGoogleHeaders(options: {
+  baseHeaders: Record<string, string>;
+  customHeaders?: Record<string, string>;
+  authKind: LegacyGoogleApiKeyAuthKind;
+  vertexAiRouting?: VertexAiRoutingConfig;
+  privilegedUserId?: string;
+  apiKey?: string;
+}): Record<string, string> {
+  const {
+    baseHeaders,
+    customHeaders,
+    authKind,
+    vertexAiRouting,
+    privilegedUserId,
+    apiKey,
+  } = options;
+  let headers: Record<string, string> = { ...baseHeaders };
+  if (customHeaders) {
+    headers = { ...headers, ...customHeaders };
+  }
+  if (authKind === "vertex-ai" && vertexAiRouting) {
+    headers = { ...headers, ...legacyVertexRoutingHeaders(vertexAiRouting) };
+  }
+  if (privilegedUserId !== undefined) {
+    headers = {
+      ...headers,
+      "x-gemini-api-privileged-user-id": privilegedUserId,
+    };
+  }
+  if (authKind === "gateway" && apiKey === "") {
+    headers["x-goog-api-key"] = "";
+  }
+  return headers;
+}
+
+/**
+ * `googleAuthOptions` plumbing for the legacy SDK client, as an object
+ * to spread into the legacy config. Present only when a proxy agent
+ * exists or Vertex has an explicit base URL (GDCH endpoint), exactly
+ * the pre-extraction condition; otherwise `undefined` so the property
+ * is absent, not empty.
+ */
+export function legacyGoogleAuthOptions(options: {
+  proxyAgent?: unknown;
+  useVertex: boolean;
+  baseUrl?: string;
+}): { googleAuthOptions: Record<string, unknown> } | undefined {
+  const { proxyAgent, useVertex, baseUrl } = options;
+  if (!(proxyAgent || (useVertex && baseUrl))) {
+    return undefined;
+  }
+  return {
+    googleAuthOptions: {
+      clientOptions: {
+        ...(proxyAgent ? { transporterOptions: { agent: proxyAgent } } : {}),
+        ...(useVertex && baseUrl ? { apiEndpoint: baseUrl } : {}),
+      },
+    },
+  };
 }
