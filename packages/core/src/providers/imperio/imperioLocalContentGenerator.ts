@@ -36,11 +36,15 @@ import type {
   GenerateContentParameters,
   GenerateContentResponse,
   Part,
-} from '@google/genai';
-import type { ContentGenerator } from '../../core/contentGenerator.js';
-import type { LlmRole } from '../../telemetry/llmRole.js';
+} from "@google/genai";
+import type { ContentGenerator } from "../../core/contentGenerator.js";
+import {
+  imperioMessagesFromContent,
+  imperioTextFromParts,
+} from "./imperioTypes.js";
+import type { LlmRole } from "../../telemetry/llmRole.js";
 
-export const IMPERIO_LOCAL_DEFAULT_BASE_URL = 'http://127.0.0.1:11434';
+export const IMPERIO_LOCAL_DEFAULT_BASE_URL = "http://127.0.0.1:11434";
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_TIMEOUT_MS = 600_000;
 const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
@@ -56,15 +60,16 @@ export interface ImperioLocalConfig {
   env?: Record<string, string | undefined>;
 }
 
-interface OllamaMessage {
-  role: 'system' | 'user' | 'assistant' | 'tool';
+/** Wire shape of the local server protocol; internal messages use imperioTypes. */
+interface LocalWireMessage {
+  role: "system" | "user" | "assistant" | "tool";
   content: string;
   tool_calls?: Array<{
     function: { name: string; arguments: Record<string, unknown> };
   }>;
 }
 
-interface OllamaChatResponse {
+interface LocalWireChatResponse {
   model?: string;
   message?: {
     role?: string;
@@ -81,143 +86,119 @@ interface OllamaChatResponse {
 }
 
 function isLoopbackHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  // Strict dotted-quad check: a prefix match would accept a public DNS
+  // name such as `127.evil.example` as loopback.
   return (
-    host === 'localhost' ||
-    host === '::1' ||
-    host === '127.0.0.1' ||
-    host.startsWith('127.')
+    host === "localhost" ||
+    host === "::1" ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)
   );
 }
 
 export function validateImperioLocalBaseUrl(
   baseUrl: string,
   allowRemote: boolean,
+  label = "IMPERIO_LOCAL_BASE_URL",
 ): URL {
   let url: URL;
   try {
     url = new URL(baseUrl);
   } catch {
-    throw new Error(`Invalid IMPERIO_LOCAL_BASE_URL: ${baseUrl}`);
+    throw new Error(`Invalid ${label}: ${baseUrl}`);
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+  if (url.username || url.password) {
     throw new Error(
-      `IMPERIO_LOCAL_BASE_URL must be http(s), got ${url.protocol} (fail-closed).`,
+      `${label} must not embed credentials; the local ` +
+        "provider uses no credential (fail-closed).",
+    );
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error(
+      `${label} must be http(s), got ${url.protocol} (fail-closed).`,
     );
   }
   if (!allowRemote && !isLoopbackHost(url.hostname)) {
     throw new Error(
-      `IMPERIO_LOCAL_BASE_URL host "${url.hostname}" is not loopback. ` +
-        'The Império local provider refuses non-local endpoints unless ' +
-        'IMPERIO_LOCAL_ALLOW_REMOTE=true is set explicitly (fail-closed).',
+      `${label} host "${url.hostname}" is not loopback. ` +
+        "The Império local provider refuses non-local endpoints unless " +
+        "IMPERIO_LOCAL_ALLOW_REMOTE=true is set explicitly (fail-closed).",
     );
   }
   return url;
 }
 
 function partsToText(parts: Part[] | undefined, role: string): string {
-  const texts: string[] = [];
-  for (const part of parts ?? []) {
-    if (typeof part.text === 'string') {
-      texts.push(part.text);
-    } else if (part.functionCall || part.functionResponse) {
-      // Handled by the caller as tool messages/calls, not as text.
-      continue;
-    } else if (part.inlineData || part.fileData) {
-      throw new Error(
-        `Império local provider does not support inline/file data parts ` +
-          `(role=${role}); refusing to silently drop content (fail-closed).`,
-      );
-    }
-    // Other part kinds (e.g. thought signatures) carry no prompt text.
-  }
-  return texts.join('');
+  return imperioTextFromParts(parts, role);
 }
 
-function contentToMessages(content: Content): OllamaMessage[] {
-  const role = content.role === 'model' ? 'assistant' : 'user';
-  const messages: OllamaMessage[] = [];
-  const toolCalls: NonNullable<OllamaMessage['tool_calls']> = [];
-  for (const part of content.parts ?? []) {
-    if (part.functionCall?.name) {
-      toolCalls.push({
-        function: {
-          name: part.functionCall.name,
-          arguments: part.functionCall.args ?? {},
-        },
-      });
-    }
-    if (part.functionResponse) {
-      const response = part.functionResponse.response;
-      messages.push({
-        role: 'tool',
-        content:
-          typeof response === 'string'
-            ? response
-            : JSON.stringify(response ?? {}),
-      });
-    }
-  }
-  const text = partsToText(content.parts, role);
-  if (text || toolCalls.length > 0 || messages.length === 0) {
-    messages.unshift({
-      role,
-      content: text,
-      ...(toolCalls.length > 0 ? { tool_calls: toolCalls } : {}),
-    });
-  }
-  return messages;
+function contentToMessages(content: Content): LocalWireMessage[] {
+  // Single conversion in imperioTypes (role mapping, tool calls/results,
+  // fail-closed parts); here we only spell the local wire shape.
+  return imperioMessagesFromContent(content.role, content.parts).map(
+    (message) => ({
+      role: message.role,
+      content: message.content,
+      ...(message.toolCalls?.length
+        ? {
+            tool_calls: message.toolCalls.map((call) => ({
+              function: { name: call.name, arguments: call.args },
+            })),
+          }
+        : {}),
+    }),
+  );
 }
 
-function toMessages(request: GenerateContentParameters): OllamaMessage[] {
-  const messages: OllamaMessage[] = [];
+function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
+  const messages: LocalWireMessage[] = [];
   const system = request.config?.systemInstruction;
   if (system) {
     const text =
-      typeof system === 'string'
+      typeof system === "string"
         ? system
         : Array.isArray(system)
           ? system
               .map((c) =>
-                typeof c === 'string'
+                typeof c === "string"
                   ? c
-                  : partsToText((c as Content).parts, 'system'),
+                  : partsToText((c as Content).parts, "system"),
               )
-              .join('')
-          : partsToText((system as Content).parts, 'system');
+              .join("")
+          : partsToText((system as Content).parts, "system");
     if (text) {
-      messages.push({ role: 'system', content: text });
+      messages.push({ role: "system", content: text });
     }
   }
   const contents = request.contents;
-  if (typeof contents === 'string') {
-    messages.push({ role: 'user', content: contents });
+  if (typeof contents === "string") {
+    messages.push({ role: "user", content: contents });
   } else if (Array.isArray(contents)) {
     for (const item of contents) {
-      if (typeof item === 'string') {
-        messages.push({ role: 'user', content: item });
-      } else if ('parts' in item || 'role' in item) {
+      if (typeof item === "string") {
+        messages.push({ role: "user", content: item });
+      } else if ("parts" in item || "role" in item) {
         messages.push(...contentToMessages(item as Content));
       } else {
         // A bare Part.
         messages.push({
-          role: 'user',
-          content: partsToText([item as Part], 'user'),
+          role: "user",
+          content: partsToText([item as Part], "user"),
         });
       }
     }
-  } else if (contents && typeof contents === 'object') {
+  } else if (contents && typeof contents === "object") {
     messages.push(...contentToMessages(contents as Content));
   }
   if (messages.length === 0) {
     throw new Error(
-      'Império local provider received an empty request (fail-closed).',
+      "Império local provider received an empty request (fail-closed).",
     );
   }
   return messages;
 }
 
-function toOllamaTools(
+function toLocalWireTools(
   request: GenerateContentParameters,
 ): Array<Record<string, unknown>> | undefined {
   const tools = request.config?.tools;
@@ -231,12 +212,12 @@ function toOllamaTools(
         .functionDeclarations ?? [];
     for (const decl of declarations) {
       out.push({
-        type: 'function',
+        type: "function",
         function: {
-          name: decl['name'],
-          description: decl['description'] ?? '',
-          parameters: decl['parametersJsonSchema'] ??
-            decl['parameters'] ?? { type: 'object', properties: {} },
+          name: decl["name"],
+          description: decl["description"] ?? "",
+          parameters: decl["parametersJsonSchema"] ??
+            decl["parameters"] ?? { type: "object", properties: {} },
         },
       });
     }
@@ -245,11 +226,11 @@ function toOllamaTools(
 }
 
 function toGenerateContentResponse(
-  data: OllamaChatResponse,
+  data: LocalWireChatResponse,
   fallbackModel: string,
 ): GenerateContentResponse {
   const parts: Part[] = [];
-  const text = data.message?.content ?? '';
+  const text = data.message?.content ?? "";
   if (text) {
     parts.push({ text });
   }
@@ -268,8 +249,8 @@ function toGenerateContentResponse(
   return {
     candidates: [
       {
-        content: { role: 'model', parts },
-        finishReason: data.done_reason === 'length' ? 'MAX_TOKENS' : 'STOP',
+        content: { role: "model", parts },
+        finishReason: data.done_reason === "length" ? "MAX_TOKENS" : "STOP",
         index: 0,
       },
     ],
@@ -302,24 +283,24 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
   constructor(config: ImperioLocalConfig = {}) {
     const env = config.env ?? process.env;
     const allowRemote =
-      config.allowRemote ?? env['IMPERIO_LOCAL_ALLOW_REMOTE'] === 'true';
+      config.allowRemote ?? env["IMPERIO_LOCAL_ALLOW_REMOTE"] === "true";
     this.baseUrl = validateImperioLocalBaseUrl(
       config.baseUrl ??
-        env['IMPERIO_LOCAL_BASE_URL'] ??
+        env["IMPERIO_LOCAL_BASE_URL"] ??
         IMPERIO_LOCAL_DEFAULT_BASE_URL,
       allowRemote,
     );
-    this.model = config.model ?? env['IMPERIO_LOCAL_MODEL'] ?? undefined;
+    this.model = config.model ?? env["IMPERIO_LOCAL_MODEL"] ?? undefined;
     this.embedModel =
-      config.embedModel ?? env['IMPERIO_LOCAL_EMBED_MODEL'] ?? undefined;
+      config.embedModel ?? env["IMPERIO_LOCAL_EMBED_MODEL"] ?? undefined;
     const timeoutRaw =
       config.timeoutMs ??
-      (env['IMPERIO_LOCAL_TIMEOUT_MS']
-        ? Number(env['IMPERIO_LOCAL_TIMEOUT_MS'])
+      (env["IMPERIO_LOCAL_TIMEOUT_MS"]
+        ? Number(env["IMPERIO_LOCAL_TIMEOUT_MS"])
         : DEFAULT_TIMEOUT_MS);
     if (!Number.isFinite(timeoutRaw) || timeoutRaw <= 0) {
       throw new Error(
-        `Invalid IMPERIO_LOCAL_TIMEOUT_MS: ${env['IMPERIO_LOCAL_TIMEOUT_MS']} (fail-closed).`,
+        `Invalid IMPERIO_LOCAL_TIMEOUT_MS: ${env["IMPERIO_LOCAL_TIMEOUT_MS"]} (fail-closed).`,
       );
     }
     this.timeoutMs = Math.min(timeoutRaw, MAX_TIMEOUT_MS);
@@ -330,20 +311,24 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     const model = this.model ?? requestModel;
     if (!model) {
       throw new Error(
-        'Império local provider has no model: set IMPERIO_LOCAL_MODEL or ' +
-          'pass a model in the request (fail-closed, no default invented).',
+        "Império local provider has no model: set IMPERIO_LOCAL_MODEL or " +
+          "pass a model in the request (fail-closed, no default invented).",
       );
     }
     return model;
   }
 
   private async post(path: string, body: unknown): Promise<Response> {
-    const url = new URL(path, this.baseUrl);
+    // Preserve a path prefix in the base URL (e.g. a local reverse proxy
+    // at http://127.0.0.1:11434/ollama): `new URL('/api/chat', base)`
+    // would silently drop it.
+    const prefix = this.baseUrl.pathname.replace(/\/+$/, "");
+    const url = new URL(`${prefix}${path}`, this.baseUrl.origin);
     let response: Response;
     try {
       response = await this.fetchFn(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
@@ -356,10 +341,10 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       );
     }
     if (!response.ok) {
-      const detail = (await response.text().catch(() => '')).slice(0, 500);
+      const detail = (await response.text().catch(() => "")).slice(0, 500);
       throw new Error(
         `Império local provider error: HTTP ${response.status} from ` +
-          `${url.pathname}${detail ? `: ${detail}` : ''} (fail-closed).`,
+          `${url.pathname}${detail ? `: ${detail}` : ""} (fail-closed).`,
       );
     }
     return response;
@@ -369,14 +354,14 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     const text = await response.text();
     if (text.length > MAX_RESPONSE_BYTES) {
       throw new Error(
-        'Império local provider response exceeds size limit (fail-closed).',
+        "Império local provider response exceeds size limit (fail-closed).",
       );
     }
     try {
       return JSON.parse(text) as T;
     } catch {
       throw new Error(
-        'Império local provider returned invalid JSON (fail-closed).',
+        "Império local provider returned invalid JSON (fail-closed).",
       );
     }
   }
@@ -385,13 +370,14 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     const model = this.resolveModel(request.model);
     const cfg = request.config;
     const options: Record<string, unknown> = {};
-    if (cfg?.temperature !== undefined) options['temperature'] = cfg.temperature;
-    if (cfg?.topP !== undefined) options['top_p'] = cfg.topP;
-    if (cfg?.topK !== undefined) options['top_k'] = cfg.topK;
+    if (cfg?.temperature !== undefined)
+      options["temperature"] = cfg.temperature;
+    if (cfg?.topP !== undefined) options["top_p"] = cfg.topP;
+    if (cfg?.topK !== undefined) options["top_k"] = cfg.topK;
     if (cfg?.maxOutputTokens !== undefined) {
-      options['num_predict'] = cfg.maxOutputTokens;
+      options["num_predict"] = cfg.maxOutputTokens;
     }
-    const tools = toOllamaTools(request);
+    const tools = toLocalWireTools(request);
     return {
       model,
       body: {
@@ -400,8 +386,8 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         stream,
         ...(tools ? { tools } : {}),
         ...(Object.keys(options).length > 0 ? { options } : {}),
-        ...(cfg?.responseMimeType === 'application/json'
-          ? { format: 'json' }
+        ...(cfg?.responseMimeType === "application/json"
+          ? { format: "json" }
           : {}),
       },
     };
@@ -413,8 +399,8 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     _role: LlmRole,
   ): Promise<GenerateContentResponse> {
     const { model, body } = this.chatBody(request, false);
-    const data = await this.readJson<OllamaChatResponse>(
-      await this.post('/api/chat', body),
+    const data = await this.readJson<LocalWireChatResponse>(
+      await this.post("/api/chat", body),
     );
     if (data.error) {
       throw new Error(
@@ -430,49 +416,60 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     _role: LlmRole,
   ): Promise<AsyncGenerator<GenerateContentResponse>> {
     const { model, body } = this.chatBody(request, true);
-    const response = await this.post('/api/chat', body);
+    const response = await this.post("/api/chat", body);
     if (!response.body) {
       throw new Error(
-        'Império local provider returned no stream body (fail-closed).',
+        "Império local provider returned no stream body (fail-closed).",
       );
     }
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
-    let buffer = '';
+    let buffer = "";
     let bytes = 0;
-    const generator = async function* (): AsyncGenerator<GenerateContentResponse> {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        bytes += value.byteLength;
-        if (bytes > MAX_RESPONSE_BYTES) {
-          throw new Error(
-            'Império local provider stream exceeds size limit (fail-closed).',
-          );
-        }
-        buffer += decoder.decode(value, { stream: true });
-        let newline: number;
-        while ((newline = buffer.indexOf('\n')) >= 0) {
-          const line = buffer.slice(0, newline).trim();
-          buffer = buffer.slice(newline + 1);
-          if (!line) continue;
-          let chunk: OllamaChatResponse;
-          try {
-            chunk = JSON.parse(line) as OllamaChatResponse;
-          } catch {
-            throw new Error(
-              'Império local provider returned invalid stream JSON (fail-closed).',
-            );
-          }
-          if (chunk.error) {
-            throw new Error(
-              `Império local provider error: ${chunk.error} (fail-closed).`,
-            );
-          }
-          yield toGenerateContentResponse(chunk, model);
-        }
+    const parseLine = (line: string): GenerateContentResponse => {
+      let chunk: LocalWireChatResponse;
+      try {
+        chunk = JSON.parse(line) as LocalWireChatResponse;
+      } catch {
+        throw new Error(
+          "Império local provider returned invalid stream JSON (fail-closed).",
+        );
       }
+      if (chunk.error) {
+        throw new Error(
+          `Império local provider error: ${chunk.error} (fail-closed).`,
+        );
+      }
+      return toGenerateContentResponse(chunk, model);
     };
+    const generator =
+      async function* (): AsyncGenerator<GenerateContentResponse> {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bytes += value.byteLength;
+          if (bytes > MAX_RESPONSE_BYTES) {
+            throw new Error(
+              "Império local provider stream exceeds size limit (fail-closed).",
+            );
+          }
+          buffer += decoder.decode(value, { stream: true });
+          let newline: number;
+          while ((newline = buffer.indexOf("\n")) >= 0) {
+            const line = buffer.slice(0, newline).trim();
+            buffer = buffer.slice(newline + 1);
+            if (!line) continue;
+            yield parseLine(line);
+          }
+        }
+        // Flush the decoder and a final NDJSON line that arrived without a
+        // trailing newline; dropping it would lose the last chunk.
+        buffer += decoder.decode();
+        const tail = buffer.trim();
+        if (tail) {
+          yield parseLine(tail);
+        }
+      };
     return generator();
   }
 
@@ -483,8 +480,8 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     // silently corrupt context accounting, so this fails closed until a
     // real local tokenizer lands (Phase 2).
     throw new Error(
-      'Império local provider does not support exact countTokens yet; ' +
-        'refusing to estimate (fail-closed).',
+      "Império local provider does not support exact countTokens yet; " +
+        "refusing to estimate (fail-closed).",
     );
   }
 
@@ -496,15 +493,15 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       ? request.contents
       : [request.contents];
     const input = contents.map((c) =>
-      typeof c === 'string' ? c : partsToText((c as Content).parts, 'user'),
+      typeof c === "string" ? c : partsToText((c as Content).parts, "user"),
     );
     const data = await this.readJson<{
       embeddings?: number[][];
       error?: string;
-    }>(await this.post('/api/embed', { model, input }));
+    }>(await this.post("/api/embed", { model, input }));
     if (data.error || !data.embeddings) {
       throw new Error(
-        `Império local provider embed error: ${data.error ?? 'no embeddings returned'} (fail-closed).`,
+        `Império local provider embed error: ${data.error ?? "no embeddings returned"} (fail-closed).`,
       );
     }
     return {

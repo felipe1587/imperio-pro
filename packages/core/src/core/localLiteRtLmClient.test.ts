@@ -4,132 +4,104 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { LocalLiteRtLmClient } from './localLiteRtLmClient.js';
-import type { Config } from '../config/config.js';
-import { GoogleGenAI } from '@google/genai';
+import { describe, it, expect, vi } from "vitest";
+import { LocalLiteRtLmClient } from "./localLiteRtLmClient.js";
+import type { Config } from "../config/config.js";
 
-const mockGenerateContent = vi.fn();
+vi.mock("../utils/debugLogger.js", () => ({
+  debugLogger: { error: vi.fn(), log: vi.fn(), warn: vi.fn() },
+}));
 
-vi.mock('@google/genai', () => {
-  const GoogleGenAI = vi.fn().mockImplementation(() => ({
-    models: {
-      generateContent: mockGenerateContent,
-    },
-  }));
-  return { GoogleGenAI };
-});
+function configWith(host: string, model = "gemma-local"): Config {
+  return {
+    getGemmaModelRouterSettings: () => ({
+      classifier: { host, model },
+    }),
+  } as unknown as Config;
+}
 
-describe('LocalLiteRtLmClient', () => {
-  let mockConfig: Config;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockGenerateContent.mockClear();
-
-    mockConfig = {
-      getGemmaModelRouterSettings: vi.fn().mockReturnValue({
-        classifier: {
-          host: 'http://test-host:1234',
-          model: 'gemma:latest',
-        },
-      }),
-    } as unknown as Config;
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
   });
+}
 
-  it('should successfully call generateJson and return parsed JSON', async () => {
-    mockGenerateContent.mockResolvedValue({
-      text: '{"key": "value"}',
-    });
-
-    const client = new LocalLiteRtLmClient(mockConfig);
-    const result = await client.generateJson([], 'test-instruction');
-
-    expect(result).toEqual({ key: 'value' });
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        apiVersion: 'v1beta',
-        httpOptions: expect.objectContaining({
-          baseUrl: 'http://test-host:1234',
-        }),
+describe("LocalLiteRtLmClient (no Google SDK, no credential)", () => {
+  it("posts to the local wire endpoint and parses the JSON object", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        candidates: [{ content: { parts: [{ text: '{"route":"local"}' }] } }],
       }),
     );
-    expect(mockGenerateContent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'gemma:latest',
-        config: expect.objectContaining({
-          responseMimeType: 'application/json',
-          temperature: 0,
-        }),
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: fetchFn as unknown as typeof fetch },
+    );
+    await expect(
+      client.generateJson(
+        [{ role: "user", parts: [{ text: "classifique" }] }],
+        "responda JSON",
+        "lembrete",
+      ),
+    ).resolves.toEqual({ route: "local" });
+
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(url.toString()).toBe(
+      "http://127.0.0.1:9379/v1beta/models/gemma-local:generateContent",
+    );
+    // No credential is read, invented, or sent to the local server.
+    expect(init.headers).toEqual({ "Content-Type": "application/json" });
+    const body = JSON.parse(String(init.body)) as {
+      contents: Array<{ parts: Array<{ text: string }> }>;
+      generationConfig: { responseMimeType: string; temperature: number };
+    };
+    expect(body.contents[0].parts[0].text).toContain("lembrete");
+    expect(body.generationConfig.responseMimeType).toBe("application/json");
+    expect(body.generationConfig.temperature).toBe(0);
+  });
+
+  it("preserves a host path prefix and strips a models/ prefix", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        candidates: [{ content: { parts: [{ text: "{}" }] } }],
       }),
     );
-  });
-
-  it('should throw an error if the API response has no text', async () => {
-    mockGenerateContent.mockResolvedValue({
-      text: null,
-    });
-
-    const client = new LocalLiteRtLmClient(mockConfig);
-    await expect(client.generateJson([], 'test-instruction')).rejects.toThrow(
-      'Invalid response from Local Gemini API: No text found',
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379/litert/", "models/gemma-local"),
+      { fetchFn: fetchFn as unknown as typeof fetch },
+    );
+    await client.generateJson([{ role: "user", parts: [{ text: "oi" }] }], "");
+    const [url] = fetchFn.mock.calls[0] as unknown as [URL];
+    expect(url.pathname).toBe(
+      "/litert/v1beta/models/gemma-local:generateContent",
     );
   });
 
-  it('should throw if the JSON is malformed', async () => {
-    mockGenerateContent.mockResolvedValue({
-      text: `{
-  “key”: ‘value’,
-}`, // Smart quotes, trailing comma
-    });
-
-    const client = new LocalLiteRtLmClient(mockConfig);
-    await expect(client.generateJson([], 'test-instruction')).rejects.toThrow(
-      SyntaxError,
+  it("fails closed on HTTP error and on empty text", async () => {
+    const failing = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      {
+        fetchFn: (async () =>
+          jsonResponse({ error: "down" }, 503)) as typeof fetch,
+      },
     );
+    await expect(
+      failing.generateJson([{ role: "user", parts: [{ text: "oi" }] }], ""),
+    ).rejects.toThrow(/HTTP 503.*fail-closed/);
+
+    const empty = new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379"), {
+      fetchFn: (async () => jsonResponse({ candidates: [] })) as typeof fetch,
+    });
+    await expect(
+      empty.generateJson([{ role: "user", parts: [{ text: "oi" }] }], ""),
+    ).rejects.toThrow(/No text found/);
   });
 
-  it('should add reminder to the last user message', async () => {
-    mockGenerateContent.mockResolvedValue({
-      text: '{"key": "value"}',
-    });
-
-    const client = new LocalLiteRtLmClient(mockConfig);
-    await client.generateJson(
-      [{ role: 'user', parts: [{ text: 'initial prompt' }] }],
-      'test-instruction',
-      'test-reminder',
-    );
-
-    const calledContents =
-      vi.mocked(mockGenerateContent).mock.calls[0][0].contents;
-    expect(calledContents.at(-1)?.parts[0].text).toBe(
-      `initial prompt
-
-test-reminder`,
-    );
-  });
-
-  it('should pass abortSignal to generateContent', async () => {
-    mockGenerateContent.mockResolvedValue({
-      text: '{"key": "value"}',
-    });
-
-    const client = new LocalLiteRtLmClient(mockConfig);
-    const controller = new AbortController();
-    await client.generateJson(
-      [],
-      'test-instruction',
-      undefined,
-      controller.signal,
-    );
-
-    expect(mockGenerateContent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        config: expect.objectContaining({
-          abortSignal: controller.signal,
-        }),
-      }),
-    );
+  it("refuses a host with embedded credentials", () => {
+    expect(
+      () =>
+        new LocalLiteRtLmClient(configWith("http://user:pass@127.0.0.1:9379")),
+    ).toThrow(/must not embed credentials/);
   });
 });

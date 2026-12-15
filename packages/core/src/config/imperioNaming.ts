@@ -1,0 +1,101 @@
+/**
+ * @license
+ * Copyright 2026 Google LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * Império Pro naming contracts (migration Phase 2, PR-A).
+ *
+ * Single source for the new on-disk/external names and their legacy
+ * Gemini-era counterparts. Rule: new names are written, legacy names are
+ * still read (dual-read), and removing a legacy fallback is a separate,
+ * explicit operator decision — never a silent rename. Anchor modules
+ * (`utils/paths.ts`, `config/constants.ts`, `tools/memoryTool.ts`,
+ * extension loading, settings schema) import from here instead of
+ * hardcoding either spelling, so the rename cannot drift or duplicate.
+ *
+ * Canonical names decided by the operator: product "Império CLI",
+ * config dir `.imperio`, context file `IMPERIO.md`.
+ */
+
+export const IMPERIO_PRODUCT_NAME = "Império CLI";
+export const LEGACY_PRODUCT_NAME = "Gemini CLI";
+
+export const IMPERIO_DIR_NAME = ".imperio";
+export const LEGACY_DIR_NAME = ".gemini";
+
+export const IMPERIO_CONTEXT_FILENAME = "IMPERIO.md";
+export const LEGACY_CONTEXT_FILENAME = "GEMINI.md";
+
+export const IMPERIO_IGNORE_FILENAME = ".imperioignore";
+export const LEGACY_IGNORE_FILENAME = ".geminiignore";
+
+export const IMPERIO_EXTENSION_MANIFEST = "imperio-extension.json";
+export const LEGACY_EXTENSION_MANIFEST = "gemini-extension.json";
+
+/** Settings key: new spelling wins, legacy spelling still accepted. */
+export const IMPERIO_IGNORE_SETTING = "respectImperioIgnore";
+export const LEGACY_IGNORE_SETTING = "respectGeminiIgnore";
+
+/**
+ * Candidate names in read-precedence order (new first). Discovery code
+ * checks each in order and uses the first that exists; it must never
+ * merge new+legacy silently.
+ */
+export function contextFilenameCandidates(custom?: string): readonly string[] {
+  if (custom && custom.trim()) {
+    return [custom];
+  }
+  return [IMPERIO_CONTEXT_FILENAME, LEGACY_CONTEXT_FILENAME];
+}
+
+export function ignoreFilenameCandidates(): readonly string[] {
+  // Ignore rules are the one dual-read that unions: both files apply
+  // during the transition so nothing previously ignored becomes visible.
+  return [IMPERIO_IGNORE_FILENAME, LEGACY_IGNORE_FILENAME];
+}
+
+export function extensionManifestCandidates(): readonly string[] {
+  return [IMPERIO_EXTENSION_MANIFEST, LEGACY_EXTENSION_MANIFEST];
+}
+
+export function configDirCandidates(): readonly string[] {
+  return [IMPERIO_DIR_NAME, LEGACY_DIR_NAME];
+}
+
+/**
+ * Env aliases: canonical Império name first, legacy Gemini name as
+ * fallback. The legacy API key is only ever consumed by the legacy
+ * Google adapter; the Império local provider reads no credential.
+ */
+export const IMPERIO_ENV_ALIASES: Readonly<Record<string, string>> = {
+  IMPERIO_API_KEY: "GEMINI_API_KEY",
+};
+
+export function getImperioEnv(
+  name: string,
+  env: Record<string, string | undefined> = process.env,
+): string | undefined {
+  const canonical = env[name];
+  if (canonical !== undefined && canonical !== "") {
+    return canonical;
+  }
+  const legacy = IMPERIO_ENV_ALIASES[name];
+  return legacy ? env[legacy] : undefined;
+}
+
+/** Resolve a settings boolean accepting the legacy key spelling. */
+export function resolveRespectIgnore(
+  settings: Record<string, unknown> | undefined,
+): boolean | undefined {
+  if (!settings) {
+    return undefined;
+  }
+  const current = settings[IMPERIO_IGNORE_SETTING];
+  if (typeof current === "boolean") {
+    return current;
+  }
+  const legacy = settings[LEGACY_IGNORE_SETTING];
+  return typeof legacy === "boolean" ? legacy : undefined;
+}

@@ -11,30 +11,49 @@ import type {
   CountTokensParameters,
   EmbedContentResponse,
   EmbedContentParameters,
-} from '@google/genai';
-import { HttpProxyAgent } from 'http-proxy-agent';
-import { HttpsProxyAgent } from 'https-proxy-agent';
-import * as os from 'node:os';
-import { createCodeAssistContentGenerator } from '../code_assist/codeAssist.js';
-import { isCloudShell } from '../ide/detect-ide.js';
-import type { Config } from '../config/config.js';
-import { loadApiKey } from './apiKeyCredentialStorage.js';
+} from "@google/genai";
+import { HttpProxyAgent } from "http-proxy-agent";
+import { HttpsProxyAgent } from "https-proxy-agent";
+import * as os from "node:os";
+import { createCodeAssistContentGenerator } from "../code_assist/codeAssist.js";
+import { isCloudShell } from "../ide/detect-ide.js";
+import type { Config } from "../config/config.js";
+import { loadApiKey } from "./apiKeyCredentialStorage.js";
 
-import type { UserTierId, GeminiUserTier } from '../code_assist/types.js';
-import { LoggingContentGenerator } from './loggingContentGenerator.js';
-import { InstallationManager } from '../utils/installationManager.js';
-import { FakeContentGenerator } from './fakeContentGenerator.js';
-import { parseCustomHeaders } from '../utils/customHeaderUtils.js';
-import { determineSurface } from '../utils/surface.js';
-import { RecordingContentGenerator } from './recordingContentGenerator.js';
-import { getVersion, resolveModel } from '../../index.js';
-import type { LlmRole } from '../telemetry/llmRole.js';
-import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
-import { getBackendModelMappings } from '../config/models.js';
-import { getImperioProEnv } from '../utils/paths.js';
-import { createImperioLocalContentGenerator } from '../providers/imperio/imperioLocalContentGenerator.js';
-import { resolveImperioProviderKind } from '../providers/imperio/providerSelection.js';
-import { createLegacyGoogleContentGenerator } from '../providers/legacy-google/legacyGoogleContentGenerator.js';
+import type { UserTierId, GeminiUserTier } from "../code_assist/types.js";
+import { LoggingContentGenerator } from "./loggingContentGenerator.js";
+import { InstallationManager } from "../utils/installationManager.js";
+import { FakeContentGenerator } from "./fakeContentGenerator.js";
+import { parseCustomHeaders } from "../utils/customHeaderUtils.js";
+import { determineSurface } from "../utils/surface.js";
+import { RecordingContentGenerator } from "./recordingContentGenerator.js";
+import { getVersion, resolveModel } from "../../index.js";
+import type { LlmRole } from "../telemetry/llmRole.js";
+import { ModelMappingContentGenerator } from "./modelMappingContentGenerator.js";
+import { getBackendModelMappings } from "../config/models.js";
+import { getImperioProEnv } from "../utils/paths.js";
+import { createImperioLocalContentGenerator } from "../providers/imperio/imperioLocalContentGenerator.js";
+import { isImperioLocalSelected } from "../providers/imperio/imperioAuth.js";
+import { createLegacyGoogleContentGenerator } from "../providers/legacy-google/legacyGoogleContentGenerator.js";
+import {
+  detectLegacyGoogleAuthKind,
+  legacyApiKeyAuthMechanism,
+  legacyApiVersion,
+  legacyVertexRoutingHeaders,
+  resolveLegacyApiKeyConfig,
+  resolveLegacyBaseUrl,
+  type LegacyGoogleAuthKind,
+  type VertexAiRoutingConfig,
+} from "../providers/legacy-google/legacyGoogleEnv.js";
+
+// Public API compatibility: Vertex routing types moved into the legacy
+// adapter with the rest of the legacy contract; re-exported here so
+// existing imports keep working unchanged.
+export type {
+  VertexAiRequestType,
+  VertexAiSharedRequestType,
+  VertexAiRoutingConfig,
+} from "../providers/legacy-google/legacyGoogleEnv.js";
 
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
@@ -64,45 +83,35 @@ export interface ContentGenerator {
 }
 
 export enum AuthType {
-  LOGIN_WITH_GOOGLE = 'oauth-personal',
-  USE_GEMINI = 'gemini-api-key',
-  USE_VERTEX_AI = 'vertex-ai',
-  LEGACY_CLOUD_SHELL = 'cloud-shell',
-  COMPUTE_ADC = 'compute-default-credentials',
-  GATEWAY = 'gateway',
+  LOGIN_WITH_GOOGLE = "oauth-personal",
+  USE_GEMINI = "gemini-api-key",
+  USE_VERTEX_AI = "vertex-ai",
+  LEGACY_CLOUD_SHELL = "cloud-shell",
+  COMPUTE_ADC = "compute-default-credentials",
+  GATEWAY = "gateway",
   /** Império local provider: no credential, loopback model server. */
-  USE_IMPERIO_LOCAL = 'imperio-local',
+  USE_IMPERIO_LOCAL = "imperio-local",
 }
 
 /**
  * Detects the best authentication type based on environment variables.
  *
- * Checks in order:
- * 1. GOOGLE_GENAI_USE_GCA=true -> LOGIN_WITH_GOOGLE
- * 2. GOOGLE_GENAI_USE_VERTEXAI=true -> USE_VERTEX_AI
- * 3. GEMINI_API_KEY -> USE_GEMINI
+ * Explicit Império provider selection wins; otherwise the legacy
+ * adapter's detection order applies (see legacyGoogleEnv.ts).
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
   // Explicit provider selection wins over legacy env detection. An invalid
   // IMPERIO_PROVIDER throws (fail-closed) instead of silently using Google.
-  if (resolveImperioProviderKind() === 'imperio-local') {
+  if (isImperioLocalSelected()) {
     return AuthType.USE_IMPERIO_LOCAL;
   }
-  if (process.env['GOOGLE_GENAI_USE_GCA'] === 'true') {
-    return AuthType.LOGIN_WITH_GOOGLE;
-  }
-  if (process.env['GOOGLE_GENAI_USE_VERTEXAI'] === 'true') {
-    return AuthType.USE_VERTEX_AI;
-  }
-  if (process.env['GOOGLE_GEMINI_BASE_URL']) {
-    return AuthType.GATEWAY;
-  }
-  if (process.env['GEMINI_API_KEY']) {
-    return AuthType.USE_GEMINI;
+  const legacyKind = detectLegacyGoogleAuthKind();
+  if (legacyKind) {
+    return legacyKind as AuthType;
   }
   if (
-    process.env['CLOUD_SHELL'] === 'true' ||
-    getImperioProEnv('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true'
+    process.env["CLOUD_SHELL"] === "true" ||
+    getImperioProEnv("IMPERIO_PRO_USE_COMPUTE_ADC") === "true"
   ) {
     return AuthType.COMPUTE_ADC;
   }
@@ -118,35 +127,6 @@ export type ContentGeneratorConfig = {
   customHeaders?: Record<string, string>;
   vertexAiRouting?: VertexAiRoutingConfig;
 };
-
-export type VertexAiRequestType = 'dedicated' | 'shared';
-export type VertexAiSharedRequestType = 'priority' | 'flex';
-
-export interface VertexAiRoutingConfig {
-  requestType?: VertexAiRequestType;
-  sharedRequestType?: VertexAiSharedRequestType;
-}
-
-const VERTEX_AI_REQUEST_TYPE_HEADER = 'X-Vertex-AI-LLM-Request-Type';
-const VERTEX_AI_SHARED_REQUEST_TYPE_HEADER =
-  'X-Vertex-AI-LLM-Shared-Request-Type';
-
-/**
- * Vertex AI Representative Endpoints (REP) for US and EU multi-regions.
- * These are used as a workaround for the client dynamically
- * constructing default legacy hostnames (e.g., 'us-aiplatform.googleapis.com')
- * instead of routing to the official REP endpoints.
- */
-const VERTEX_AI_US_REP_ENDPOINT = 'https://aiplatform.us.rep.googleapis.com';
-const VERTEX_AI_EU_REP_ENDPOINT = 'https://aiplatform.eu.rep.googleapis.com';
-
-function validateBaseUrl(baseUrl: string): void {
-  try {
-    new URL(baseUrl);
-  } catch {
-    throw new Error(`Invalid custom base URL: ${baseUrl}`);
-  }
-}
 
 export async function createContentGeneratorConfig(
   config: Config,
@@ -183,37 +163,23 @@ export async function createContentGeneratorConfig(
     return contentGeneratorConfig;
   }
 
-  const geminiApiKey =
-    apiKey || getEnv('GEMINI_API_KEY') || (await loadApiKey()) || undefined;
-  const googleApiKey = getEnv('GOOGLE_API_KEY') || undefined;
-  const googleCloudProject =
-    getEnv('GOOGLE_CLOUD_PROJECT') ||
-    getEnv('GOOGLE_CLOUD_PROJECT_ID') ||
-    undefined;
-  const googleCloudLocation = getEnv('GOOGLE_CLOUD_LOCATION') || undefined;
-
-  if (authType === AuthType.USE_GEMINI && geminiApiKey) {
-    contentGeneratorConfig.apiKey = geminiApiKey;
-    contentGeneratorConfig.vertexai = false;
-
-    return contentGeneratorConfig;
-  }
-
-  if (
-    authType === AuthType.USE_VERTEX_AI &&
-    (googleApiKey || (googleCloudProject && googleCloudLocation))
-  ) {
-    contentGeneratorConfig.apiKey = googleApiKey;
-    contentGeneratorConfig.vertexai = true;
-
-    return contentGeneratorConfig;
-  }
-
-  if (authType === AuthType.GATEWAY) {
-    contentGeneratorConfig.apiKey = apiKey || getEnv('GEMINI_API_KEY') || '';
-    contentGeneratorConfig.vertexai = false;
-
-    return contentGeneratorConfig;
+  const legacyAuthKind: LegacyGoogleAuthKind | undefined =
+    authType === AuthType.USE_GEMINI
+      ? "gemini-api-key"
+      : authType === AuthType.USE_VERTEX_AI
+        ? "vertex-ai"
+        : authType === AuthType.GATEWAY
+          ? "gateway"
+          : undefined;
+  const resolved = await resolveLegacyApiKeyConfig({
+    authKind: legacyAuthKind,
+    apiKey,
+    getEnv,
+    loadApiKey,
+  });
+  if (resolved) {
+    contentGeneratorConfig.apiKey = resolved.apiKey;
+    contentGeneratorConfig.vertexai = resolved.vertexai;
   }
 
   return contentGeneratorConfig;
@@ -258,7 +224,7 @@ export async function createContentGenerator(
       gcConfig.hasGemini35FlashGAAccess?.() ?? false,
     );
     const customHeadersEnv =
-      getImperioProEnv('IMPERIO_PRO_CUSTOM_HEADERS') || undefined;
+      getImperioProEnv("IMPERIO_PRO_CUSTOM_HEADERS") || undefined;
     const clientName = gcConfig.getClientName();
     const surface = determineSurface();
 
@@ -266,21 +232,21 @@ export async function createContentGenerator(
     // Use unified format for VS Code traffic.
     // Note: We don't automatically assume a2a-server is VS Code,
     // as it could be used by other clients unless the surface explicitly says 'vscode'.
-    if (clientName === 'acp-vscode' || surface === 'vscode') {
+    if (clientName === "acp-vscode" || surface === "vscode") {
       const osTypeMap: Record<string, string> = {
-        darwin: 'macOS',
-        win32: 'Windows',
-        linux: 'Linux',
+        darwin: "macOS",
+        win32: "Windows",
+        linux: "Linux",
       };
       const osType = osTypeMap[process.platform] || process.platform;
       const osVersion = os.release();
       const arch = process.arch;
 
-      const vscodeVersion = process.env['TERM_PROGRAM_VERSION'] || 'unknown';
+      const vscodeVersion = process.env["TERM_PROGRAM_VERSION"] || "unknown";
       let hostPath = `VSCode/${vscodeVersion}`;
       if (isCloudShell()) {
         const cloudShellVersion =
-          process.env['CLOUD_SHELL_VERSION'] || 'unknown';
+          process.env["CLOUD_SHELL_VERSION"] || "unknown";
         hostPath += ` > CloudShell/${cloudShellVersion}`;
       }
 
@@ -288,27 +254,26 @@ export async function createContentGenerator(
     } else {
       const userAgentPrefix = clientName
         ? `ImperioPro-${clientName}`
-        : 'ImperioPro';
+        : "ImperioPro";
       userAgent = `${userAgentPrefix}/${version}/${model} (${process.platform}; ${process.arch}; ${surface})`;
     }
 
     const customHeadersMap = parseCustomHeaders(customHeadersEnv);
-    const apiKeyAuthMechanism =
-      process.env['GEMINI_API_KEY_AUTH_MECHANISM'] || 'x-goog-api-key';
-    const apiVersionEnv = process.env['GOOGLE_GENAI_API_VERSION'];
+    const apiKeyAuthMechanism = legacyApiKeyAuthMechanism();
+    const apiVersionEnv = legacyApiVersion();
 
     const baseHeaders: Record<string, string> = {
-      'User-Agent': userAgent,
+      "User-Agent": userAgent,
       ...customHeadersMap,
     };
 
     if (
-      apiKeyAuthMechanism === 'bearer' &&
+      apiKeyAuthMechanism === "bearer" &&
       (config.authType === AuthType.USE_GEMINI ||
         config.authType === AuthType.USE_VERTEX_AI) &&
       config.apiKey
     ) {
-      baseHeaders['Authorization'] = `Bearer ${config.apiKey}`;
+      baseHeaders["Authorization"] = `Bearer ${config.apiKey}`;
     }
     if (
       config.authType === AuthType.LOGIN_WITH_GOOGLE ||
@@ -342,15 +307,9 @@ export async function createContentGenerator(
         config.authType === AuthType.USE_VERTEX_AI &&
         config.vertexAiRouting
       ) {
-        const { requestType, sharedRequestType } = config.vertexAiRouting;
         headers = {
           ...headers,
-          ...(requestType
-            ? { [VERTEX_AI_REQUEST_TYPE_HEADER]: requestType }
-            : {}),
-          ...(sharedRequestType
-            ? { [VERTEX_AI_SHARED_REQUEST_TYPE_HEADER]: sharedRequestType }
-            : {}),
+          ...legacyVertexRoutingHeaders(config.vertexAiRouting),
         };
       }
       if (gcConfig?.getUsageStatisticsEnabled()) {
@@ -358,32 +317,21 @@ export async function createContentGenerator(
         const installationId = installationManager.getInstallationId();
         headers = {
           ...headers,
-          'x-gemini-api-privileged-user-id': `${installationId}`,
+          "x-gemini-api-privileged-user-id": `${installationId}`,
         };
       }
-      if (config.authType === AuthType.GATEWAY && config.apiKey === '') {
-        headers['x-goog-api-key'] = '';
+      if (config.authType === AuthType.GATEWAY && config.apiKey === "") {
+        headers["x-goog-api-key"] = "";
       }
-      let baseUrl = config.baseUrl;
-      if (!baseUrl) {
-        const envBaseUrl =
-          config.authType === AuthType.USE_VERTEX_AI
-            ? process.env['GOOGLE_VERTEX_BASE_URL']
-            : process.env['GOOGLE_GEMINI_BASE_URL'];
-        if (envBaseUrl) {
-          validateBaseUrl(envBaseUrl);
-          baseUrl = envBaseUrl;
-        } else if (config.authType === AuthType.USE_VERTEX_AI) {
-          const location = process.env['GOOGLE_CLOUD_LOCATION'];
-          if (location === 'us') {
-            baseUrl = VERTEX_AI_US_REP_ENDPOINT;
-          } else if (location === 'eu') {
-            baseUrl = VERTEX_AI_EU_REP_ENDPOINT;
-          }
-        }
-      } else {
-        validateBaseUrl(baseUrl);
-      }
+      const baseUrl = resolveLegacyBaseUrl({
+        authKind:
+          config.authType === AuthType.GATEWAY
+            ? "gateway"
+            : config.authType === AuthType.USE_VERTEX_AI
+              ? "vertex-ai"
+              : "gemini-api-key",
+        baseUrl: config.baseUrl,
+      });
 
       const httpOptions: {
         baseUrl?: string;
@@ -396,7 +344,7 @@ export async function createContentGenerator(
 
       const proxyUrl = config.proxy?.trim();
       const proxyAgent = proxyUrl
-        ? baseUrl?.startsWith('http://')
+        ? baseUrl?.startsWith("http://")
           ? new HttpProxyAgent(proxyUrl)
           : new HttpsProxyAgent(proxyUrl)
         : undefined;
@@ -408,10 +356,10 @@ export async function createContentGenerator(
       const legacyGenerator = createLegacyGoogleContentGenerator({
         authKind:
           config.authType === AuthType.GATEWAY
-            ? 'gateway'
+            ? "gateway"
             : config.authType === AuthType.USE_VERTEX_AI
-              ? 'vertex-ai'
-              : 'gemini-api-key',
+              ? "vertex-ai"
+              : "gemini-api-key",
         apiKey: config.apiKey,
         vertexai: config.vertexai,
         httpOptions,
