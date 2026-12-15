@@ -117,6 +117,7 @@ export class LocalLiteRtLmClient {
             maxOutputTokens: 256,
           },
         }),
+        redirect: "error",
         signal: abortSignal
           ? AbortSignal.any([timeoutSignal, abortSignal])
           : timeoutSignal,

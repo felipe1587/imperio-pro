@@ -254,6 +254,36 @@ describe("ImperioLocalContentGenerator", () => {
     ).toThrow(/must not embed credentials/);
   });
 
+  it("rejects invalid loopback octets and query/fragment in base URL", () => {
+    expect(() =>
+      validateImperioLocalBaseUrl("http://127.999.0.1:11434", false),
+    ).toThrow(/not loopback|Invalid/);
+    expect(() =>
+      validateImperioLocalBaseUrl("http://127.0.0.1:11434/?x=1", false),
+    ).toThrow(/query string or fragment/);
+    expect(() =>
+      validateImperioLocalBaseUrl("http://127.0.0.1:11434/#frag", false),
+    ).toThrow(/query string or fragment/);
+  });
+
+  it("refuses redirects that could leave the validated host", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        model: "m",
+        message: { role: "assistant", content: "ok" },
+        done: true,
+      }),
+    );
+    const gen = new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    await gen.generateContent({ model: "m", contents: "oi" }, "p", role);
+    const [, init] = fetchFn.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(init.redirect).toBe("error");
+  });
+
   it("preserves a base URL path prefix (local reverse proxy)", async () => {
     const fetchFn = vi.fn(async () =>
       jsonResponse({

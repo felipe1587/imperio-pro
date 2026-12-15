@@ -89,10 +89,14 @@ function isLoopbackHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
   // Strict dotted-quad check: a prefix match would accept a public DNS
   // name such as `127.evil.example` as loopback.
+  if (host === "localhost" || host === "::1") {
+    return true;
+  }
+  const octets = host.split(".");
   return (
-    host === "localhost" ||
-    host === "::1" ||
-    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)
+    octets.length === 4 &&
+    octets[0] === "127" &&
+    octets.every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)
   );
 }
 
@@ -111,6 +115,12 @@ export function validateImperioLocalBaseUrl(
     throw new Error(
       `${label} must not embed credentials; the local ` +
         "provider uses no credential (fail-closed).",
+    );
+  }
+  if (url.search || url.hash) {
+    throw new Error(
+      `${label} must not contain a query string or fragment; ` +
+        "they would be silently dropped (fail-closed).",
     );
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
@@ -330,6 +340,8 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        // A redirect could silently leave the validated loopback host.
+        redirect: "error",
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (error) {
