@@ -4,52 +4,57 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Part } from '@google/genai';
-import type { ContentPart } from './types.js';
-import { debugLogger } from '../utils/debugLogger.js';
+import type {
+  ImperioPart,
+  ImperioPartLike,
+} from "../providers/imperio/imperioTypes.js";
+import type { ContentPart } from "./types.js";
+import { debugLogger } from "../utils/debugLogger.js";
 
 /**
- * Converts Gemini API Part objects to framework-agnostic ContentPart objects.
+ * Converts Império part objects to framework-agnostic ContentPart objects.
  * Handles text, thought, inlineData, fileData parts and serializes unknown
  * part types to text to avoid silent data loss.
  */
-export function geminiPartsToContentParts(parts: Part[]): ContentPart[] {
+export function imperioPartsToContentParts(
+  parts: ImperioPartLike[],
+): ContentPart[] {
   const result: ContentPart[] = [];
   for (const part of parts) {
-    if ('text' in part && part.text !== undefined) {
-      if ('thought' in part && part.thought) {
+    if ("text" in part && part.text !== undefined) {
+      if ("thought" in part && part.thought) {
         result.push({
-          type: 'thought',
-          thought: part.text,
-          ...(part.thoughtSignature
+          type: "thought",
+          thought: part.text as string,
+          ...(typeof part.thoughtSignature === "string"
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
       } else {
-        result.push({ type: 'text', text: part.text });
+        result.push({ type: "text", text: part.text as string });
       }
-    } else if ('inlineData' in part && part.inlineData) {
+    } else if ("inlineData" in part && part.inlineData) {
       result.push({
-        type: 'media',
-        data: part.inlineData.data,
-        mimeType: part.inlineData.mimeType,
+        type: "media",
+        data: part.inlineData.data as string,
+        mimeType: part.inlineData.mimeType as string,
       });
-    } else if ('fileData' in part && part.fileData) {
+    } else if ("fileData" in part && part.fileData) {
       result.push({
-        type: 'media',
-        uri: part.fileData.fileUri,
-        mimeType: part.fileData.mimeType,
+        type: "media",
+        uri: part.fileData.fileUri as string,
+        mimeType: part.fileData.mimeType as string,
       });
-    } else if ('functionCall' in part && part.functionCall) {
+    } else if ("functionCall" in part && part.functionCall) {
       continue; // Skip function calls, they are emitted as distinct tool_request events
-    } else if ('functionResponse' in part && part.functionResponse) {
+    } else if ("functionResponse" in part && part.functionResponse) {
       continue; // Skip function responses, they are tied to tool_response events
     } else {
       // Fallback: serialize any unrecognized part type to text
       result.push({
-        type: 'text',
+        type: "text",
         text: JSON.stringify(part),
-        _meta: { partType: 'unknown' },
+        _meta: { partType: "unknown" },
       });
     }
   }
@@ -57,30 +62,32 @@ export function geminiPartsToContentParts(parts: Part[]): ContentPart[] {
 }
 
 /**
- * Converts framework-agnostic ContentPart objects to Gemini API Part objects.
+ * Converts framework-agnostic ContentPart objects to Império part objects.
  */
-export function contentPartsToGeminiParts(content: ContentPart[]): Part[] {
-  const result: Part[] = [];
+export function contentPartsToImperioParts(
+  content: ContentPart[],
+): ImperioPart[] {
+  const result: ImperioPart[] = [];
   for (const part of content) {
     switch (part.type) {
-      case 'text':
+      case "text":
         result.push({ text: part.text });
         break;
-      case 'thought':
+      case "thought":
         result.push({
           text: part.thought,
           thought: true,
-          ...(part.thoughtSignature
+          ...(typeof part.thoughtSignature === "string"
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
         break;
-      case 'media':
+      case "media":
         if (part.data) {
           result.push({
             inlineData: {
               data: part.data,
-              mimeType: part.mimeType ?? 'application/octet-stream',
+              mimeType: part.mimeType ?? "application/octet-stream",
             },
           });
         } else if (part.uri) {
@@ -89,7 +96,7 @@ export function contentPartsToGeminiParts(content: ContentPart[]): Part[] {
           });
         }
         break;
-      case 'reference':
+      case "reference":
         // References are converted to text for the model
         result.push({ text: part.text });
         break;
@@ -120,9 +127,14 @@ export function buildToolResponseData(response: {
 }): Record<string, unknown> | undefined {
   const parts: Record<string, unknown> = {};
   if (response.data) Object.assign(parts, response.data);
-  if (response.errorType) parts['errorType'] = response.errorType;
-  if (response.outputFile) parts['outputFile'] = response.outputFile;
+  if (response.errorType) parts["errorType"] = response.errorType;
+  if (response.outputFile) parts["outputFile"] = response.outputFile;
   if (response.contentLength !== undefined)
-    parts['contentLength'] = response.contentLength;
+    parts["contentLength"] = response.contentLength;
   return Object.keys(parts).length > 0 ? parts : undefined;
 }
+
+/** @deprecated Use `imperioPartsToContentParts` (Império naming). */
+export const geminiPartsToContentParts = imperioPartsToContentParts;
+/** @deprecated Use `contentPartsToImperioParts` (Império naming). */
+export const contentPartsToGeminiParts = contentPartsToImperioParts;

@@ -59,10 +59,21 @@ export interface ImperioChatChunk {
  */
 export interface ImperioPartLike {
   text?: unknown;
+  thought?: unknown;
+  thoughtSignature?: unknown;
   functionCall?: { name?: unknown; args?: unknown } | null;
   functionResponse?: { response?: unknown } | null;
-  inlineData?: unknown;
-  fileData?: unknown;
+  inlineData?: { data?: unknown; mimeType?: unknown } | null;
+  fileData?: { fileUri?: unknown; mimeType?: unknown } | null;
+}
+
+/** Império-owned part shape written by our converters (no legacy SDK type). */
+export interface ImperioPart {
+  text?: string;
+  thought?: boolean;
+  thoughtSignature?: string;
+  inlineData?: { data: string; mimeType: string };
+  fileData?: { fileUri: string; mimeType?: string };
 }
 
 /**
