@@ -7,7 +7,9 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   buildLegacyGoogleHeaders,
+  buildLegacyVsCodeUserAgent,
   detectLegacyGoogleAuthKind,
+  isLegacyCodeAssistAuthType,
   legacyApiKeyAuthKindForAuthType,
   legacyApiKeyAuthMechanism,
   legacyBearerAuthorizationHeaders,
@@ -282,5 +284,55 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
     expect(
       legacyApiKeyAuthMechanism({ GEMINI_API_KEY_AUTH_MECHANISM: "bearer" }),
     ).toBe("bearer");
+  });
+
+  it("never probes the keychain for Vertex or unknown kinds", async () => {
+    const loadApiKey = vi.fn(async () => "from-keychain");
+    await resolveLegacyApiKeyConfig({
+      authKind: "vertex-ai",
+      getEnv: (k) =>
+        k === "GOOGLE_CLOUD_PROJECT"
+          ? "proj"
+          : k === "GOOGLE_CLOUD_LOCATION"
+            ? "us"
+            : undefined,
+      loadApiKey,
+    });
+    await resolveLegacyApiKeyConfig({
+      authKind: undefined,
+      getEnv: () => undefined,
+      loadApiKey,
+    });
+    expect(loadApiKey).not.toHaveBeenCalled();
+  });
+
+  it("classifies Code Assist auth and builds its VS Code user agent", () => {
+    expect(isLegacyCodeAssistAuthType("oauth-personal")).toBe(true);
+    expect(isLegacyCodeAssistAuthType("compute-default-credentials")).toBe(
+      true,
+    );
+    expect(isLegacyCodeAssistAuthType("imperio-local")).toBe(false);
+    expect(isLegacyCodeAssistAuthType(undefined)).toBe(false);
+    expect(
+      buildLegacyVsCodeUserAgent({
+        version: "1.2.3",
+        platform: "linux",
+        arch: "x64",
+        release: "6.0",
+        cloudShell: true,
+        env: { TERM_PROGRAM_VERSION: "1.90", CLOUD_SHELL_VERSION: "2" },
+      }),
+    ).toBe(
+      "CloudCodeVSCode/1.2.3 (aidev_client; os_type=Linux; os_version=6.0; arch=x64; host_path=VSCode/1.90 > CloudShell/2; proxy_client=geminicli)",
+    );
+    expect(
+      buildLegacyVsCodeUserAgent({
+        version: "1.2.3",
+        platform: "freebsd",
+        arch: "arm64",
+        release: "14",
+        env: {},
+      }),
+    ).toContain("os_type=freebsd");
   });
 });

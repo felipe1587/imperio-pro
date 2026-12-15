@@ -37,7 +37,9 @@ import { isImperioLocalSelected } from "../providers/imperio/imperioAuth.js";
 import { createLegacyGoogleContentGenerator } from "../providers/legacy-google/legacyGoogleContentGenerator.js";
 import {
   buildLegacyGoogleHeaders,
+  buildLegacyVsCodeUserAgent,
   detectLegacyGoogleAuthKind,
+  isLegacyCodeAssistAuthType,
   legacyApiKeyAuthKindForAuthType,
   legacyApiKeyAuthMechanism,
   legacyApiVersion,
@@ -157,8 +159,7 @@ export async function createContentGeneratorConfig(
   // Return before touching the API-key keychain: on Linux without a Secret Service
   // (WSL/SSH/Docker/CI) keytar can block indefinitely on its functional probe.
   if (
-    authType === AuthType.LOGIN_WITH_GOOGLE ||
-    authType === AuthType.COMPUTE_ADC ||
+    isLegacyCodeAssistAuthType(authType) ||
     // Local provider needs no credential; never touch the keychain for it.
     authType === AuthType.USE_IMPERIO_LOCAL
   ) {
@@ -228,24 +229,13 @@ export async function createContentGenerator(
     // Note: We don't automatically assume a2a-server is VS Code,
     // as it could be used by other clients unless the surface explicitly says 'vscode'.
     if (clientName === "acp-vscode" || surface === "vscode") {
-      const osTypeMap: Record<string, string> = {
-        darwin: "macOS",
-        win32: "Windows",
-        linux: "Linux",
-      };
-      const osType = osTypeMap[process.platform] || process.platform;
-      const osVersion = os.release();
-      const arch = process.arch;
-
-      const vscodeVersion = process.env["TERM_PROGRAM_VERSION"] || "unknown";
-      let hostPath = `VSCode/${vscodeVersion}`;
-      if (isCloudShell()) {
-        const cloudShellVersion =
-          process.env["CLOUD_SHELL_VERSION"] || "unknown";
-        hostPath += ` > CloudShell/${cloudShellVersion}`;
-      }
-
-      userAgent = `CloudCodeVSCode/${version} (aidev_client; os_type=${osType}; os_version=${osVersion}; arch=${arch}; host_path=${hostPath}; proxy_client=geminicli)`;
+      userAgent = buildLegacyVsCodeUserAgent({
+        version,
+        platform: process.platform,
+        arch: process.arch,
+        release: os.release(),
+        cloudShell: isCloudShell(),
+      });
     } else {
       const userAgentPrefix = clientName
         ? `ImperioPro-${clientName}`
@@ -267,10 +257,7 @@ export async function createContentGenerator(
         authMechanism: apiKeyAuthMechanism,
       }),
     };
-    if (
-      config.authType === AuthType.LOGIN_WITH_GOOGLE ||
-      config.authType === AuthType.COMPUTE_ADC
-    ) {
+    if (isLegacyCodeAssistAuthType(config.authType)) {
       const httpOptions = { headers: baseHeaders };
       return new LoggingContentGenerator(
         new ModelMappingContentGenerator(

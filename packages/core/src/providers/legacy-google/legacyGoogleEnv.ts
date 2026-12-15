@@ -116,8 +116,14 @@ export async function resolveLegacyApiKeyConfig(options: {
   loadApiKey: () => Promise<string | null | undefined>;
 }): Promise<LegacyApiKeyResolution | undefined> {
   const { authKind, apiKey, getEnv, loadApiKey } = options;
-  const geminiApiKey =
-    apiKey || getEnv("GEMINI_API_KEY") || (await loadApiKey()) || undefined;
+  // Keychain is only probed for kinds that can consume the legacy key.
+  // Vertex/undefined must not touch it: on Linux without a Secret
+  // Service the probe can block indefinitely.
+  const needsLegacyKey =
+    authKind === "gemini-api-key" || authKind === "gateway";
+  const geminiApiKey = needsLegacyKey
+    ? apiKey || getEnv("GEMINI_API_KEY") || (await loadApiKey()) || undefined
+    : undefined;
   const googleApiKey = getEnv("GOOGLE_API_KEY") || undefined;
   const googleCloudProject =
     getEnv("GOOGLE_CLOUD_PROJECT") ||
@@ -300,4 +306,37 @@ export function legacyGoogleAuthOptions(options: {
       },
     },
   };
+}
+
+/** Code Assist auth kinds (OAuth personal / compute ADC), by enum value. */
+export function isLegacyCodeAssistAuthType(
+  authType: string | undefined,
+): boolean {
+  return (
+    authType === "oauth-personal" || authType === "compute-default-credentials"
+  );
+}
+
+/**
+ * VS Code surface User-Agent for the legacy Code Assist endpoint. The
+ * `proxy_client` spelling is the legacy server contract, so it lives
+ * in the adapter; the heart only supplies platform facts.
+ */
+export function buildLegacyVsCodeUserAgent(options: {
+  version: string;
+  platform: string;
+  arch: string;
+  release: string;
+  cloudShell?: boolean;
+  env?: EnvLike;
+}): string {
+  const env = options.env ?? process.env;
+  const osType =
+    { darwin: "macOS", win32: "Windows", linux: "Linux" }[options.platform] ||
+    options.platform;
+  let hostPath = `VSCode/${env["TERM_PROGRAM_VERSION"] || "unknown"}`;
+  if (options.cloudShell) {
+    hostPath += ` > CloudShell/${env["CLOUD_SHELL_VERSION"] || "unknown"}`;
+  }
+  return `CloudCodeVSCode/${options.version} (aidev_client; os_type=${osType}; os_version=${options.release}; arch=${options.arch}; host_path=${hostPath}; proxy_client=geminicli)`;
 }
