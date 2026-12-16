@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it, beforeEach } from 'vitest';
-import { FinishReason } from '@google/genai';
+import { ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
 import { ToolErrorType } from '../tools/tool-error.js';
 import {
   translateEvent,
