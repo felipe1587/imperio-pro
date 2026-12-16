@@ -16,7 +16,7 @@ import type {
   ImperioGenerateContentResponseUsageMetadata as GenerateContentResponseUsageMetadata,
   ImperioGenerateContentResponse as GenerateContentResponse,
   ImperioUserTierId as UserTierId,
-  ImperioPaidTier as GeminiUserTier,
+  ImperioPaidTier,
 } from '../providers/imperio/imperioTypes.js';
 import {
   ApiRequestEvent,
@@ -165,7 +165,7 @@ export class LoggingContentGenerator implements ContentGenerator {
     return this.wrapped.userTierName;
   }
 
-  get paidTier(): GeminiUserTier | undefined {
+  get paidTier(): ImperioPaidTier | undefined {
     return this.wrapped.paidTier;
   }
 
