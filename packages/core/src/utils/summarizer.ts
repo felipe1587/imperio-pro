@@ -5,7 +5,7 @@
  */
 
 import type { ToolResult } from '../tools/tools.js';
-import type { Content } from '@google/genai';
+import type { ImperioContent } from '../providers/imperio/imperioTypes.js';
 import type { GeminiClient } from '../core/client.js';
 import { getResponseText, partToString } from './partUtils.js';
 import { debugLogger } from './debugLogger.js';
@@ -89,7 +89,7 @@ export async function summarizeToolOutput(
     String(maxOutputTokens),
   ).replace('{textToSummarize}', textToSummarize);
 
-  const contents: Content[] = [{ role: 'user', parts: [{ text: prompt }] }];
+  const contents: ImperioContent[] = [{ role: 'user', parts: [{ text: prompt }] }];
   try {
     const parsedResponse = await geminiClient.generateContent(
       modelConfigKey,
