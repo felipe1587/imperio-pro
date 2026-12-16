@@ -6,7 +6,6 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ApiError } from '@google/genai';
 import { AuthType } from '../core/contentGenerator.js';
 import { type HttpError, ModelNotFoundError } from './httpErrors.js';
 import { retryWithBackoff } from './retry.js';
@@ -183,9 +182,11 @@ describe('retryWithBackoff', () => {
     expect(mockFn).toHaveBeenCalledTimes(2);
   });
 
-  it('should use default shouldRetry if not provided, retrying on ApiError 429', async () => {
+  it('should use default shouldRetry if not provided, retrying on generic HTTP 429', async () => {
     const mockFn = vi.fn(async () => {
-      throw new ApiError({ message: 'Too Many Requests', status: 429 });
+      const error = new Error('Too Many Requests') as HttpError;
+      error.status = 429;
+      throw error;
     });
 
     const promise = retryWithBackoff(mockFn, {
@@ -201,9 +202,11 @@ describe('retryWithBackoff', () => {
     expect(mockFn).toHaveBeenCalledTimes(2);
   });
 
-  it('should use default shouldRetry if not provided, not retrying on ApiError 400', async () => {
+  it('should use default shouldRetry if not provided, not retrying on generic HTTP 400', async () => {
     const mockFn = vi.fn(async () => {
-      throw new ApiError({ message: 'Bad Request', status: 400 });
+      const error = new Error('Bad Request') as HttpError;
+      error.status = 400;
+      throw error;
     });
 
     const promise = retryWithBackoff(mockFn, {
