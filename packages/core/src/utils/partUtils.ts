@@ -82,10 +82,10 @@ export function partToString(
 }
 
 /**
- * Safely clones a ImperioPart object.
+ * Safely clones an Império part object.
  * We use a local eslint-disable because the linter incorrectly identifies ImperioPart
  * as a class instance and warns about losing the prototype during spread.
- * In reality, Império parts are are plain data objects.
+ * In reality, Império parts are plain data objects.
  */
 export function clonePart(part: ImperioPart): ImperioPart {
   return { ...part };
@@ -144,7 +144,7 @@ export function getResponseText(
  * @param parts The ImperioPartListUnion to process.
  * @param transform A function that takes a string of text and returns a Promise
  *   resolving to an array of new Império part unions.
- * @returns A Promise that resolves to a new array of ImperioPartUnions with the
+ * @returns A Promise that resolves to a new array of Império part unions with the
  *   transformations applied.
  */
 export async function flatMapTextParts(
