@@ -17,7 +17,7 @@ import {
   type TranslationState,
 } from './event-translator.js';
 import { ImperioEventType } from '../core/turn.js';
-import type { ServerGeminiStreamEvent } from '../core/turn.js';
+import type { ServerImperioStreamEvent } from '../core/turn.js';
 import type { AgentEvent } from './types.js';
 
 describe('createTranslationState', () => {
@@ -45,7 +45,7 @@ describe('translateEvent', () => {
 
   describe('Content events', () => {
     it('emits agent_start + message for first content event', () => {
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.Content,
         value: 'Hello world',
       };
@@ -60,7 +60,7 @@ describe('translateEvent', () => {
 
     it('skips agent_start for subsequent content events', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.Content,
         value: 'more text',
       };
@@ -73,7 +73,7 @@ describe('translateEvent', () => {
   describe('Thought events', () => {
     it('emits thought content with metadata', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.Thought,
         value: { subject: 'Planning', description: 'I am thinking...' },
       };
@@ -90,7 +90,7 @@ describe('translateEvent', () => {
   describe('ToolCallRequest events', () => {
     it('emits tool_request and tracks pending tool name', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-1',
@@ -114,7 +114,7 @@ describe('translateEvent', () => {
     it('emits tool_response with content from responseParts', () => {
       state.streamStartEmitted = true;
       state.pendingToolNames.set('call-1', 'read_file');
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallResponse,
         value: {
           callId: 'call-1',
@@ -137,7 +137,7 @@ describe('translateEvent', () => {
     it('uses error.message for content when tool errored', () => {
       state.streamStartEmitted = true;
       state.pendingToolNames.set('call-2', 'write_file');
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallResponse,
         value: {
           callId: 'call-2',
@@ -164,7 +164,7 @@ describe('translateEvent', () => {
 
     it('uses "unknown" name for untracked tool calls', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallResponse,
         value: {
           callId: 'untracked',
@@ -189,7 +189,7 @@ describe('translateEvent', () => {
         originalContent: 'a',
         newContent: 'b',
       };
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallResponse,
         value: {
           callId: 'call-3',
@@ -212,7 +212,7 @@ describe('translateEvent', () => {
     it('passes through string resultDisplay as-is', () => {
       state.streamStartEmitted = true;
       state.pendingToolNames.set('call-4', 'shell');
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallResponse,
         value: {
           callId: 'call-4',
@@ -233,7 +233,7 @@ describe('translateEvent', () => {
     it('preserves outputFile and contentLength in data', () => {
       state.streamStartEmitted = true;
       state.pendingToolNames.set('call-5', 'write_file');
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallResponse,
         value: {
           callId: 'call-5',
@@ -254,7 +254,7 @@ describe('translateEvent', () => {
     it('handles multi-part responses (text + inlineData)', () => {
       state.streamStartEmitted = true;
       state.pendingToolNames.set('call-6', 'screenshot');
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallResponse,
         value: {
           callId: 'call-6',
@@ -280,7 +280,7 @@ describe('translateEvent', () => {
   describe('Error events', () => {
     it('emits error event for structured errors', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.Error,
         value: { error: { message: 'Rate limited', status: 429 } },
       };
@@ -294,7 +294,7 @@ describe('translateEvent', () => {
 
     it('emits error event for Error instances', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.Error,
         value: { error: new Error('Something broke') },
       };
@@ -307,7 +307,7 @@ describe('translateEvent', () => {
 
   describe('ModelInfo events', () => {
     it('emits agent_start and session_update when no stream started yet', () => {
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ModelInfo,
         value: 'gemini-2.5-pro',
       };
@@ -323,7 +323,7 @@ describe('translateEvent', () => {
 
     it('emits session_update when stream already started', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ModelInfo,
         value: 'gemini-2.5-flash',
       };
@@ -336,7 +336,7 @@ describe('translateEvent', () => {
   describe('AgentExecutionStopped events', () => {
     it('emits agent_end with the final stop message in data.message', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.AgentExecutionStopped,
         value: {
           reason: 'before_model',
@@ -354,7 +354,7 @@ describe('translateEvent', () => {
 
     it('uses reason when systemMessage is not set', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.AgentExecutionStopped,
         value: { reason: 'hook' },
       };
@@ -368,7 +368,7 @@ describe('translateEvent', () => {
   describe('AgentExecutionBlocked events', () => {
     it('emits non-fatal error event (non-terminal, stream continues)', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.AgentExecutionBlocked,
         value: { reason: 'Policy violation' },
       };
@@ -383,7 +383,7 @@ describe('translateEvent', () => {
 
     it('uses systemMessage in the final error message when available', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.AgentExecutionBlocked,
         value: {
           reason: 'hook_blocked',
@@ -400,7 +400,7 @@ describe('translateEvent', () => {
   describe('LoopDetected events', () => {
     it('emits a non-fatal warning error event', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.LoopDetected,
       };
       const result = translateEvent(event, state);
@@ -416,7 +416,7 @@ describe('translateEvent', () => {
   describe('MaxSessionTurns events', () => {
     it('emits agent_end with max_turns', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.MaxSessionTurns,
       };
       const result = translateEvent(event, state);
@@ -432,7 +432,7 @@ describe('translateEvent', () => {
     it('emits usage for STOP', () => {
       state.streamStartEmitted = true;
       state.model = 'gemini-2.5-pro';
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.Finished,
         value: {
           reason: FinishReason.STOP,
@@ -455,7 +455,7 @@ describe('translateEvent', () => {
 
     it('emits nothing when no usage metadata is present', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.Finished,
         value: { reason: undefined, usageMetadata: undefined },
       };
@@ -467,7 +467,7 @@ describe('translateEvent', () => {
   describe('Citation events', () => {
     it('emits message with citation meta', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.Citation,
         value: 'Source: example.com',
       };
@@ -484,7 +484,7 @@ describe('translateEvent', () => {
   describe('UserCancelled events', () => {
     it('emits agent_end with reason aborted', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.UserCancelled,
       };
       const result = translateEvent(event, state);
@@ -498,7 +498,7 @@ describe('translateEvent', () => {
   describe('ContextWindowWillOverflow events', () => {
     it('emits fatal error', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.ContextWindowWillOverflow,
         value: {
           estimatedRequestTokenCount: 150000,
@@ -518,7 +518,7 @@ describe('translateEvent', () => {
   describe('InvalidStream events', () => {
     it('emits fatal error with specific message from event', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.InvalidStream,
         value: {
           type: 'NO_RESPONSE_TEXT',
@@ -538,7 +538,7 @@ describe('translateEvent', () => {
 
     it('falls back to default message when message is missing', () => {
       state.streamStartEmitted = true;
-      const event: ServerGeminiStreamEvent = {
+      const event: ServerImperioStreamEvent = {
         type: ImperioEventType.InvalidStream,
         value: {
           type: 'NO_RESPONSE_TEXT',
@@ -583,7 +583,7 @@ describe('translateEvent', () => {
           },
           details: { type: 'info', title: 'Confirm', prompt: 'Confirm?' },
         },
-      } as ServerGeminiStreamEvent;
+      } as ServerImperioStreamEvent;
       const result = translateEvent(event, state);
       expect(result).toEqual([]);
     });

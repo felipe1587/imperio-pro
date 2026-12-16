@@ -12,7 +12,7 @@ import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import {
   ImperioEventType,
   type ServerGeminiContentEvent,
-  type ServerGeminiStreamEvent,
+  type ServerImperioStreamEvent,
   type ServerGeminiToolCallRequestEvent,
 } from '../core/turn.js';
 import * as loggers from '../telemetry/loggers.js';
@@ -129,7 +129,7 @@ describe('LoopDetectionService', () => {
       });
       const otherEvent = {
         type: 'thought',
-      } as unknown as ServerGeminiStreamEvent;
+      } as unknown as ServerImperioStreamEvent;
 
       // Send events just below the threshold
       for (let i = 0; i < TOOL_CALL_LOOP_THRESHOLD - 1; i++) {
@@ -869,7 +869,7 @@ describe('LoopDetectionService', () => {
     it('should return 0 count for unhandled event types', () => {
       const otherEvent = {
         type: 'unhandled_event',
-      } as unknown as ServerGeminiStreamEvent;
+      } as unknown as ServerImperioStreamEvent;
       expect(service.addAndCheck(otherEvent).count).toBe(0);
       expect(service.addAndCheck(otherEvent).count).toBe(0);
     });

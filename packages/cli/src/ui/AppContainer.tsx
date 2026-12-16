@@ -118,7 +118,7 @@ import { basename } from 'node:path';
 import { computeTerminalTitle } from '../utils/windowTitle.js';
 import { useTextBuffer } from './components/shared/text-buffer.js';
 import { useLogger } from './hooks/useLogger.js';
-import { useGeminiStream } from './hooks/useGeminiStream.js';
+import { useImperioStream } from './hooks/useImperioStream.js';
 import { useAgentStream } from './hooks/useAgentStream.js';
 import { type BackgroundTask } from './hooks/useExecutionLifecycle.js';
 import { useVim } from './hooks/vim.js';
@@ -1421,7 +1421,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
         logger,
       })
     : // eslint-disable-next-line react-hooks/rules-of-hooks
-      useGeminiStream(
+      useImperioStream(
         config.getGeminiClient(),
         historyManager.history,
         historyManager.addItem,

@@ -229,7 +229,7 @@ function calculateStreamingState(
  * Manages the Gemini stream, including user input, command processing,
  * API interaction, and tool call lifecycle.
  */
-export const useGeminiStream = (
+export const useImperioStream = (
   geminiClient: ImperioClient,
   history: HistoryItem[],
   addItem: UseHistoryManagerReturn['addItem'],
@@ -1662,7 +1662,7 @@ export const useGeminiStream = (
     ],
   );
 
-  const processGeminiStreamEvents = useCallback(
+  const processImperioStreamEvents = useCallback(
     async (
       stream: AsyncIterable<GeminiEvent>,
       userMessageTimestamp: number,
@@ -1939,7 +1939,7 @@ export const useGeminiStream = (
                 undefined,
                 query,
               );
-              const processingStatus = await processGeminiStreamEvents(
+              const processingStatus = await processImperioStreamEvents(
                 stream,
                 userMessageTimestamp,
                 abortSignal,
@@ -2030,7 +2030,7 @@ export const useGeminiStream = (
       streamingState,
       setModelSwitchedFromQuotaError,
       prepareQueryForGemini,
-      processGeminiStreamEvents,
+      processImperioStreamEvents,
       pendingHistoryItemRef,
       addItem,
       setPendingHistoryItem,

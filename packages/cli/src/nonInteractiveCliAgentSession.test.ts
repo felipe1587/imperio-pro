@@ -7,7 +7,7 @@
 import type {
   Config,
   ToolRegistry,
-  ServerGeminiStreamEvent,
+  ServerImperioStreamEvent,
   SessionMetrics,
   AnyDeclarativeTool,
   AnyToolInvocation,
@@ -237,8 +237,8 @@ describe('runNonInteractive', () => {
   });
 
   async function* createStreamFromEvents(
-    events: ServerGeminiStreamEvent[],
-  ): AsyncGenerator<ServerGeminiStreamEvent> {
+    events: ServerImperioStreamEvent[],
+  ): AsyncGenerator<ServerImperioStreamEvent> {
     for (const event of events) {
       yield event;
     }
@@ -248,7 +248,7 @@ describe('runNonInteractive', () => {
     processStdoutSpy.mock.calls.map((c) => c[0]).join('');
 
   it('should process input and write text output', async () => {
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Hello' },
       { type: ImperioEventType.Content, value: ' World' },
       {
@@ -284,7 +284,7 @@ describe('runNonInteractive', () => {
       '@imperio-pro/imperio-pro-core'
     );
     const streamSpy = vi.spyOn(LegacyAgentSession.prototype, 'stream');
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Hello again' },
       {
         type: ImperioEventType.Finished,
@@ -333,7 +333,7 @@ describe('runNonInteractive', () => {
 
   it('should register activity logger when IMPERIO_PRO_ACTIVITY_LOG_TARGET is set', async () => {
     vi.stubEnv('IMPERIO_PRO_ACTIVITY_LOG_TARGET', '/tmp/test.jsonl');
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       {
         type: ImperioEventType.Finished,
         value: { reason: undefined, usageMetadata: { totalTokenCount: 0 } },
@@ -356,7 +356,7 @@ describe('runNonInteractive', () => {
 
   it('should not register activity logger when IMPERIO_PRO_ACTIVITY_LOG_TARGET is not set', async () => {
     vi.stubEnv('IMPERIO_PRO_ACTIVITY_LOG_TARGET', '');
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       {
         type: ImperioEventType.Finished,
         value: { reason: undefined, usageMetadata: { totalTokenCount: 0 } },
@@ -378,7 +378,7 @@ describe('runNonInteractive', () => {
   });
 
   it('should handle a single tool call and respond', async () => {
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'tool-1',
@@ -411,8 +411,8 @@ describe('runNonInteractive', () => {
       },
     ]);
 
-    const firstCallEvents: ServerGeminiStreamEvent[] = [toolCallEvent];
-    const secondCallEvents: ServerGeminiStreamEvent[] = [
+    const firstCallEvents: ServerImperioStreamEvent[] = [toolCallEvent];
+    const secondCallEvents: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Final answer' },
       {
         type: ImperioEventType.Finished,
@@ -452,7 +452,7 @@ describe('runNonInteractive', () => {
     // is printed between each block of text output from the model.
 
     // 1. Define the tool requests that the model will ask the CLI to run.
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'mock-tool',
@@ -479,17 +479,17 @@ describe('runNonInteractive', () => {
 
     // 3. Define the sequence of events streamed from the mock model.
     // Turn 1: Model outputs text, then requests a tool call.
-    const modelTurn1: ServerGeminiStreamEvent[] = [
+    const modelTurn1: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Use mock tool' },
       toolCallEvent,
     ];
     // Turn 2: Model outputs more text, then requests another tool call.
-    const modelTurn2: ServerGeminiStreamEvent[] = [
+    const modelTurn2: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Use mock tool again' },
       toolCallEvent,
     ];
     // Turn 3: Model outputs a final answer.
-    const modelTurn3: ServerGeminiStreamEvent[] = [
+    const modelTurn3: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Finished.' },
       {
         type: ImperioEventType.Finished,
@@ -520,7 +520,7 @@ describe('runNonInteractive', () => {
   });
 
   it('should handle error during tool execution and should send error back to the model', async () => {
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'tool-1',
@@ -560,7 +560,7 @@ describe('runNonInteractive', () => {
         },
       },
     ]);
-    const finalResponse: ServerGeminiStreamEvent[] = [
+    const finalResponse: ServerImperioStreamEvent[] = [
       {
         type: ImperioEventType.Content,
         value: 'Sorry, let me try again.',
@@ -623,7 +623,7 @@ describe('runNonInteractive', () => {
   });
 
   it('should not exit if a tool is not found, and should send error back to model', async () => {
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'tool-1',
@@ -653,7 +653,7 @@ describe('runNonInteractive', () => {
         },
       },
     ]);
-    const finalResponse: ServerGeminiStreamEvent[] = [
+    const finalResponse: ServerImperioStreamEvent[] = [
       {
         type: ImperioEventType.Content,
         value: "Sorry, I can't find that tool.",
@@ -717,7 +717,7 @@ describe('runNonInteractive', () => {
     });
 
     // Mock a simple stream response from the Gemini client
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Summary complete.' },
       {
         type: ImperioEventType.Finished,
@@ -750,7 +750,7 @@ describe('runNonInteractive', () => {
   });
 
   it('should process input and write JSON output with stats', async () => {
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Hello World' },
       {
         type: ImperioEventType.Finished,
@@ -795,7 +795,7 @@ describe('runNonInteractive', () => {
   it('should write JSON output with stats for tool-only commands (no text response)', async () => {
     // Test the scenario where a command completes successfully with only tool calls
     // but no text response - this would have caught the original bug
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'tool-1',
@@ -829,7 +829,7 @@ describe('runNonInteractive', () => {
     ]);
 
     // First call returns only tool call, no content
-    const firstCallEvents: ServerGeminiStreamEvent[] = [
+    const firstCallEvents: ServerImperioStreamEvent[] = [
       toolCallEvent,
       {
         type: ImperioEventType.Finished,
@@ -838,7 +838,7 @@ describe('runNonInteractive', () => {
     ];
 
     // Second call returns no content (tool-only completion)
-    const secondCallEvents: ServerGeminiStreamEvent[] = [
+    const secondCallEvents: ServerImperioStreamEvent[] = [
       {
         type: ImperioEventType.Finished,
         value: { reason: undefined, usageMetadata: { totalTokenCount: 3 } },
@@ -846,7 +846,7 @@ describe('runNonInteractive', () => {
     ];
 
     // Third call handles the auto-nudge recovery (when no response is received after tools)
-    const thirdCallEvents: ServerGeminiStreamEvent[] = [
+    const thirdCallEvents: ServerImperioStreamEvent[] = [
       {
         type: ImperioEventType.Finished,
         value: { reason: undefined, usageMetadata: { totalTokenCount: 1 } },
@@ -891,7 +891,7 @@ describe('runNonInteractive', () => {
   });
 
   it('should keep only the final post-tool assistant text in JSON output', async () => {
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'tool-1',
@@ -965,7 +965,7 @@ describe('runNonInteractive', () => {
 
   it('should write JSON output with stats for empty response commands', async () => {
     // Test the scenario where a command completes but produces no content at all
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       {
         type: ImperioEventType.Finished,
         value: { reason: undefined, usageMetadata: { totalTokenCount: 1 } },
@@ -1103,7 +1103,7 @@ describe('runNonInteractive', () => {
     };
     mockGetCommands.mockReturnValue([mockCommand]);
 
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Response from command' },
       {
         type: ImperioEventType.Finished,
@@ -1143,7 +1143,7 @@ describe('runNonInteractive', () => {
     );
     handleSlashCommandSpy.mockResolvedValue([{ text: 'Slash command output' }]);
 
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Response to slash command' },
       {
         type: ImperioEventType.Finished,
@@ -1206,7 +1206,7 @@ describe('runNonInteractive', () => {
 
     // Cancellation will throw FatalCancellationError directly
 
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Thinking...' },
     ];
     // Create a stream that responds to abortion
@@ -1486,7 +1486,7 @@ describe('runNonInteractive', () => {
     // No commands are mocked, so any slash command is "unknown"
     mockGetCommands.mockReturnValue([]);
 
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Response to unknown' },
       {
         type: ImperioEventType.Finished,
@@ -1550,7 +1550,7 @@ describe('runNonInteractive', () => {
     };
     mockGetCommands.mockReturnValue([mockCommand]);
 
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Acknowledged' },
       {
         type: ImperioEventType.Finished,
@@ -1583,7 +1583,7 @@ describe('runNonInteractive', () => {
       './services/BuiltinCommandLoader.js'
     );
     mockGetCommands.mockReturnValue([]); // No commands found, so it will fall through
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Acknowledged' },
       {
         type: ImperioEventType.Finished,
@@ -1631,7 +1631,7 @@ describe('runNonInteractive', () => {
       getFunctionDeclarations: vi.fn().mockReturnValue([{ name: 'ShellTool' }]),
     } as unknown as ToolRegistry);
 
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'tool-shell-1',
@@ -1664,8 +1664,8 @@ describe('runNonInteractive', () => {
       },
     ]);
 
-    const firstCallEvents: ServerGeminiStreamEvent[] = [toolCallEvent];
-    const secondCallEvents: ServerGeminiStreamEvent[] = [
+    const firstCallEvents: ServerImperioStreamEvent[] = [toolCallEvent];
+    const secondCallEvents: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'file.txt' },
       {
         type: ImperioEventType.Finished,
@@ -1693,7 +1693,7 @@ describe('runNonInteractive', () => {
 
   describe('CoreEvents Integration', () => {
     it('subscribes to UserFeedback and drains backlog on start', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.Finished,
           value: { reason: undefined, usageMetadata: { totalTokenCount: 0 } },
@@ -1718,7 +1718,7 @@ describe('runNonInteractive', () => {
     });
 
     it('unsubscribes from UserFeedback on finish', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.Finished,
           value: { reason: undefined, usageMetadata: { totalTokenCount: 0 } },
@@ -1742,7 +1742,7 @@ describe('runNonInteractive', () => {
     });
 
     it('logs to process.stderr when UserFeedback event is received', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.Finished,
           value: { reason: undefined, usageMetadata: { totalTokenCount: 0 } },
@@ -1779,7 +1779,7 @@ describe('runNonInteractive', () => {
 
     it('logs optional error object to process.stderr in debug mode', async () => {
       vi.mocked(mockConfig.getDebugMode).mockReturnValue(true);
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.Finished,
           value: { reason: undefined, usageMetadata: { totalTokenCount: 0 } },
@@ -1830,7 +1830,7 @@ describe('runNonInteractive', () => {
       MOCK_SESSION_METRICS,
     );
 
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'tool-1',
@@ -1858,11 +1858,11 @@ describe('runNonInteractive', () => {
       },
     ]);
 
-    const firstCallEvents: ServerGeminiStreamEvent[] = [
+    const firstCallEvents: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Thinking...' },
       toolCallEvent,
     ];
-    const secondCallEvents: ServerGeminiStreamEvent[] = [
+    const secondCallEvents: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Final answer' },
       {
         type: ImperioEventType.Finished,
@@ -1889,7 +1889,7 @@ describe('runNonInteractive', () => {
   });
 
   it('should handle EPIPE error gracefully', async () => {
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Hello' },
       { type: ImperioEventType.Content, value: ' World' },
     ];
@@ -1925,7 +1925,7 @@ describe('runNonInteractive', () => {
   });
 
   it('should resume chat when resumedSessionData is provided', async () => {
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Resumed' },
       {
         type: ImperioEventType.Finished,
@@ -1970,7 +1970,7 @@ describe('runNonInteractive', () => {
       name: 'loop detected',
       events: [
         { type: ImperioEventType.LoopDetected },
-      ] as ServerGeminiStreamEvent[],
+      ] as ServerImperioStreamEvent[],
       input: 'Loop test',
       promptId: 'prompt-id-loop',
     },
@@ -1978,7 +1978,7 @@ describe('runNonInteractive', () => {
       name: 'max session turns',
       events: [
         { type: ImperioEventType.MaxSessionTurns },
-      ] as ServerGeminiStreamEvent[],
+      ] as ServerImperioStreamEvent[],
       input: 'Max turns test',
       promptId: 'prompt-id-max-turns',
     },
@@ -1992,7 +1992,7 @@ describe('runNonInteractive', () => {
         MOCK_SESSION_METRICS,
       );
 
-      const streamEvents: ServerGeminiStreamEvent[] = [
+      const streamEvents: ServerImperioStreamEvent[] = [
         ...events,
         {
           type: ImperioEventType.Finished,
@@ -2027,7 +2027,7 @@ describe('runNonInteractive', () => {
       name: 'loop detected',
       events: [
         { type: ImperioEventType.LoopDetected },
-      ] as ServerGeminiStreamEvent[],
+      ] as ServerImperioStreamEvent[],
       expectedWarning: 'Loop detected, stopping execution',
     },
   ])(
@@ -2038,7 +2038,7 @@ describe('runNonInteractive', () => {
         MOCK_SESSION_METRICS,
       );
 
-      const streamEvents: ServerGeminiStreamEvent[] = [
+      const streamEvents: ServerImperioStreamEvent[] = [
         ...events,
         {
           type: ImperioEventType.Finished,
@@ -2067,7 +2067,7 @@ describe('runNonInteractive', () => {
   );
 
   it('should log error when tool recording fails', async () => {
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'tool-1',
@@ -2093,7 +2093,7 @@ describe('runNonInteractive', () => {
       },
     ]);
 
-    const events: ServerGeminiStreamEvent[] = [
+    const events: ServerImperioStreamEvent[] = [
       toolCallEvent,
       { type: ImperioEventType.Content, value: 'Done' },
       {
@@ -2146,7 +2146,7 @@ describe('runNonInteractive', () => {
   });
 
   it('should stop agent execution immediately when a tool call returns STOP_EXECUTION error', async () => {
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'stop-call',
@@ -2174,7 +2174,7 @@ describe('runNonInteractive', () => {
       },
     ]);
 
-    const firstCallEvents: ServerGeminiStreamEvent[] = [
+    const firstCallEvents: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Executing tool...' },
       toolCallEvent,
     ];
@@ -2209,7 +2209,7 @@ describe('runNonInteractive', () => {
       MOCK_SESSION_METRICS,
     );
 
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'stop-call',
@@ -2236,7 +2236,7 @@ describe('runNonInteractive', () => {
       },
     ]);
 
-    const firstCallEvents: ServerGeminiStreamEvent[] = [
+    const firstCallEvents: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Partial content' },
       toolCallEvent,
     ];
@@ -2273,7 +2273,7 @@ describe('runNonInteractive', () => {
       MOCK_SESSION_METRICS,
     );
 
-    const toolCallEvent: ServerGeminiStreamEvent = {
+    const toolCallEvent: ServerImperioStreamEvent = {
       type: ImperioEventType.ToolCallRequest,
       value: {
         callId: 'stop-call',
@@ -2300,7 +2300,7 @@ describe('runNonInteractive', () => {
       },
     ]);
 
-    const firstCallEvents: ServerGeminiStreamEvent[] = [toolCallEvent];
+    const firstCallEvents: ServerImperioStreamEvent[] = [toolCallEvent];
 
     mockImperioClient.sendMessageStream.mockReturnValue(
       createStreamFromEvents(firstCallEvents),
@@ -2320,7 +2320,7 @@ describe('runNonInteractive', () => {
 
   describe('Agent Execution Events', () => {
     it('should handle AgentExecutionStopped event', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.AgentExecutionStopped,
           value: { reason: 'Stopped by hook' },
@@ -2349,7 +2349,7 @@ describe('runNonInteractive', () => {
         MOCK_SESSION_METRICS,
       );
 
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         { type: ImperioEventType.Content, value: 'Partial content' },
         {
           type: ImperioEventType.AgentExecutionStopped,
@@ -2389,7 +2389,7 @@ describe('runNonInteractive', () => {
         MOCK_SESSION_METRICS,
       );
 
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         { type: ImperioEventType.Content, value: 'Partial content' },
         {
           type: ImperioEventType.AgentExecutionStopped,
@@ -2414,7 +2414,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should handle AgentExecutionBlocked event', async () => {
-      const allEvents: ServerGeminiStreamEvent[] = [
+      const allEvents: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.AgentExecutionBlocked,
           value: { reason: 'Blocked by hook' },
@@ -2446,7 +2446,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should emit ERROR event in STREAM_JSON mode when AgentExecutionBlocked occurs', async () => {
-      const allEvents: ServerGeminiStreamEvent[] = [
+      const allEvents: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.AgentExecutionBlocked,
           value: { reason: 'Blocked by hook' },
@@ -2493,7 +2493,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should include warning in JSON mode when AgentExecutionBlocked occurs', async () => {
-      const allEvents: ServerGeminiStreamEvent[] = [
+      const allEvents: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.AgentExecutionBlocked,
           value: { reason: 'Blocked by hook' },
@@ -2526,7 +2526,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should handle multiple AgentExecutionBlocked events and collect all warnings', async () => {
-      const allEvents: ServerGeminiStreamEvent[] = [
+      const allEvents: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.AgentExecutionBlocked,
           value: { reason: 'Block 1', systemMessage: 'Reason 1' },
@@ -2565,7 +2565,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should not include warnings field in JSON output if no blocks occur', async () => {
-      const allEvents: ServerGeminiStreamEvent[] = [
+      const allEvents: ServerImperioStreamEvent[] = [
         { type: ImperioEventType.Content, value: 'Clean answer' },
         {
           type: ImperioEventType.Finished,
@@ -2594,7 +2594,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should handle InvalidStream event gracefully in TEXT mode', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.InvalidStream,
           value: {
@@ -2627,7 +2627,7 @@ describe('runNonInteractive', () => {
       vi.spyOn(mockConfig, 'getOutputFormat').mockReturnValue(
         OutputFormat.STREAM_JSON,
       );
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.InvalidStream,
           value: {
@@ -2661,7 +2661,7 @@ describe('runNonInteractive', () => {
       vi.spyOn(mockConfig, 'getOutputFormat').mockReturnValue(
         OutputFormat.JSON,
       );
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.InvalidStream,
           value: {
@@ -2689,7 +2689,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should handle non-NO_RESPONSE_TEXT InvalidStream event gracefully and use message from eventValue', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.InvalidStream,
           value: {
@@ -2722,7 +2722,7 @@ describe('runNonInteractive', () => {
     const PLAIN_TEXT_LINK = 'Link';
 
     it('should sanitize ANSI output by default', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         { type: ImperioEventType.Content, value: ANSI_SEQUENCE },
         { type: ImperioEventType.Content, value: ' ' },
         { type: ImperioEventType.Content, value: OSC_HYPERLINK },
@@ -2748,7 +2748,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should allow ANSI output when rawOutput is true', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         { type: ImperioEventType.Content, value: ANSI_SEQUENCE },
         { type: ImperioEventType.Content, value: ' ' },
         { type: ImperioEventType.Content, value: OSC_HYPERLINK },
@@ -2775,7 +2775,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should allow ANSI output when only acceptRawOutputRisk is true', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         { type: ImperioEventType.Content, value: ANSI_SEQUENCE },
         {
           type: ImperioEventType.Finished,
@@ -2800,7 +2800,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should warn when rawOutput is true and acceptRisk is false', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.Finished,
           value: { reason: undefined, usageMetadata: { totalTokenCount: 0 } },
@@ -2826,7 +2826,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should not warn when rawOutput is true and acceptRisk is true', async () => {
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         {
           type: ImperioEventType.Finished,
           value: { reason: undefined, usageMetadata: { totalTokenCount: 0 } },
@@ -2859,8 +2859,8 @@ describe('runNonInteractive', () => {
         MOCK_SESSION_METRICS,
       );
 
-      const streamEvents: ServerGeminiStreamEvent[] = [
-        { type: ImperioEventType.LoopDetected } as ServerGeminiStreamEvent,
+      const streamEvents: ServerImperioStreamEvent[] = [
+        { type: ImperioEventType.LoopDetected } as ServerImperioStreamEvent,
         { type: ImperioEventType.Content, value: 'Continuing after loop' },
         {
           type: ImperioEventType.Finished,
@@ -2886,7 +2886,7 @@ describe('runNonInteractive', () => {
     });
 
     it('should report cancelled tool calls as success in stream-json mode (legacy parity)', async () => {
-      const toolCallEvent: ServerGeminiStreamEvent = {
+      const toolCallEvent: ServerImperioStreamEvent = {
         type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'tool-1',
@@ -2912,7 +2912,7 @@ describe('runNonInteractive', () => {
         },
       ]);
 
-      const events: ServerGeminiStreamEvent[] = [
+      const events: ServerImperioStreamEvent[] = [
         toolCallEvent,
         {
           type: ImperioEventType.Content,

@@ -9,7 +9,7 @@ import { ImperioLegacyFinishReason as FinishReason } from '../providers/contract
 import { LegacyAgentSession } from './legacy-agent-session.js';
 import type { LegacyAgentSessionDeps } from './legacy-agent-session.js';
 import { ImperioEventType } from '../core/turn.js';
-import type { ServerGeminiStreamEvent } from '../core/turn.js';
+import type { ServerImperioStreamEvent } from '../core/turn.js';
 import type { AgentEvent, AgentSend } from './types.js';
 import { ToolErrorType } from '../tools/tool-error.js';
 import type {
@@ -62,8 +62,8 @@ function createMockDeps(
 }
 
 async function* makeStream(
-  events: ServerGeminiStreamEvent[],
-): AsyncGenerator<ServerGeminiStreamEvent> {
+  events: ServerImperioStreamEvent[],
+): AsyncGenerator<ServerImperioStreamEvent> {
   for (const event of events) {
     yield event;
   }
@@ -261,7 +261,7 @@ describe('LegacyAgentSession', () => {
           yield {
             type: ImperioEventType.Finished,
             value: { reason: FinishReason.STOP, usageMetadata: undefined },
-          } as ServerGeminiStreamEvent;
+          } as ServerImperioStreamEvent;
         })(),
       );
 
@@ -942,7 +942,7 @@ describe('LegacyAgentSession', () => {
           yield {
             type: ImperioEventType.Content,
             value: 'start',
-          } as ServerGeminiStreamEvent;
+          } as ServerImperioStreamEvent;
           // Wait until externally resolved (by abort)
           await new Promise<void>((resolve) => {
             resolveHang = resolve;
@@ -950,7 +950,7 @@ describe('LegacyAgentSession', () => {
           yield {
             type: ImperioEventType.Finished,
             value: { reason: FinishReason.STOP, usageMetadata: undefined },
-          } as ServerGeminiStreamEvent;
+          } as ServerImperioStreamEvent;
         })(),
       );
 

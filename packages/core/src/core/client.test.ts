@@ -29,7 +29,7 @@ import {
   ImperioEventType,
   Turn,
   type ChatCompressionInfo,
-  type ServerGeminiStreamEvent,
+  type ServerImperioStreamEvent,
 } from './turn.js';
 import { getCoreSystemPrompt } from './prompts.js';
 import { DEFAULT_GEMINI_MODEL_AUTO } from '../config/models.js';
@@ -1293,7 +1293,7 @@ ${JSON.stringify(
         'prompt-id-1',
       );
 
-      const events: ServerGeminiStreamEvent[] = [];
+      const events: ServerImperioStreamEvent[] = [];
       let finalResult: Turn | undefined;
 
       while (true) {

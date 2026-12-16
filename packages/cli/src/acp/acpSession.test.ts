@@ -25,7 +25,7 @@ import {
   type GitService,
   InvalidStreamError,
   ImperioEventType,
-  type ServerGeminiStreamEvent,
+  type ServerImperioStreamEvent,
   PolicyDecision,
   MessageBusType,
   type ToolConfirmationRequest,
@@ -65,8 +65,8 @@ vi.mock(
 );
 
 async function* createMockStream(
-  items: readonly ServerGeminiStreamEvent[],
-): AsyncGenerator<ServerGeminiStreamEvent> {
+  items: readonly ServerImperioStreamEvent[],
+): AsyncGenerator<ServerImperioStreamEvent> {
   for (const item of items) {
     yield item;
   }
@@ -96,7 +96,7 @@ describe('Session', () => {
       request: Part[],
       signal: AbortSignal,
       promptId: string,
-    ) => AsyncGenerator<ServerGeminiStreamEvent>
+    ) => AsyncGenerator<ServerImperioStreamEvent>
   >;
 
   beforeEach(() => {
@@ -252,7 +252,7 @@ describe('Session', () => {
   });
 
   it('should include standard ACP token usage in PromptResponse.usage and emit usage_update', async () => {
-    async function* mockStreamWithUsage(): AsyncGenerator<ServerGeminiStreamEvent> {
+    async function* mockStreamWithUsage(): AsyncGenerator<ServerImperioStreamEvent> {
       yield {
         type: ImperioEventType.Content,
         value: 'Hello',
@@ -336,7 +336,7 @@ describe('Session', () => {
     const error = new InvalidStreamError('Empty response', 'NO_RESPONSE_TEXT');
     mockSendMessageStream.mockImplementation(() => {
       async function* errorGen(): AsyncGenerator<
-        ServerGeminiStreamEvent,
+        ServerImperioStreamEvent,
         void,
         unknown
       > {
@@ -362,7 +362,7 @@ describe('Session', () => {
     );
     mockSendMessageStream.mockImplementation(() => {
       async function* errorGen(): AsyncGenerator<
-        ServerGeminiStreamEvent,
+        ServerImperioStreamEvent,
         void,
         unknown
       > {
@@ -396,7 +396,7 @@ describe('Session', () => {
       );
       mockSendMessageStream.mockImplementation(() => {
         async function* errorGen(): AsyncGenerator<
-          ServerGeminiStreamEvent,
+          ServerImperioStreamEvent,
           void,
           unknown
         > {
@@ -845,7 +845,7 @@ describe('Session', () => {
 
     mockSendMessageStream.mockImplementation(() => {
       async function* errorGen(): AsyncGenerator<
-        ServerGeminiStreamEvent,
+        ServerImperioStreamEvent,
         void,
         unknown
       > {

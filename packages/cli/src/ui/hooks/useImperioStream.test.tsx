@@ -17,7 +17,7 @@ import {
 import { act } from 'react';
 import { renderHookWithProviders } from '../../test-utils/render.js';
 import { waitFor } from '../../test-utils/async.js';
-import { useGeminiStream } from './useGeminiStream.js';
+import { useImperioStream } from './useImperioStream.js';
 import { useKeypress } from './useKeypress.js';
 import * as atCommandProcessor from './atCommandProcessor.js';
 import {
@@ -291,8 +291,8 @@ vi.mock('./useAlternateBuffer.js', () => ({
 
 // --- END MOCKS ---
 
-// --- Tests for useGeminiStream Hook ---
-describe('useGeminiStream', () => {
+// --- Tests for useImperioStream Hook ---
+describe('useImperioStream', () => {
   let mockAddItem = vi.fn();
   let mockOnDebugMessage = vi.fn();
   let mockHandleSlashCommand = vi.fn().mockResolvedValue(false);
@@ -501,7 +501,7 @@ describe('useGeminiStream', () => {
 
     const { result, rerender } = await renderHookWithProviders(
       (props: typeof initialProps) =>
-        useGeminiStream(
+        useImperioStream(
           props.client,
           props.history,
           props.addItem,
@@ -603,7 +603,7 @@ describe('useGeminiStream', () => {
     } = options;
 
     return renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         new MockedGeminiClientClass(mockConfig),
         [],
         mockAddItem,
@@ -789,7 +789,7 @@ describe('useGeminiStream', () => {
     );
 
     await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         new MockedGeminiClientClass(mockConfig),
         [],
         mockAddItem,
@@ -889,7 +889,7 @@ describe('useGeminiStream', () => {
     });
 
     await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         new MockedGeminiClientClass(mockConfig),
         [],
         mockAddItem,
@@ -1013,7 +1013,7 @@ describe('useGeminiStream', () => {
     });
 
     await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         new MockedGeminiClientClass(mockConfig),
         [],
         mockAddItem,
@@ -1123,7 +1123,7 @@ describe('useGeminiStream', () => {
     });
 
     const { result } = await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         client,
         [],
         mockAddItem,
@@ -1239,7 +1239,7 @@ describe('useGeminiStream', () => {
     });
 
     const { result } = await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         client,
         [],
         mockAddItem,
@@ -1390,7 +1390,7 @@ describe('useGeminiStream', () => {
     });
 
     await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         client,
         [],
         mockAddItem,
@@ -1482,7 +1482,7 @@ describe('useGeminiStream', () => {
     });
 
     await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         client,
         [],
         mockAddItem,
@@ -1743,7 +1743,7 @@ describe('useGeminiStream', () => {
     });
 
     const { result } = await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         client,
         [],
         mockAddItem,
@@ -1866,7 +1866,7 @@ describe('useGeminiStream', () => {
     });
 
     const { result, rerender } = await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         new MockedGeminiClientClass(mockConfig),
         [],
         mockAddItem,
@@ -2003,7 +2003,7 @@ describe('useGeminiStream', () => {
       mockSendMessageStream.mockReturnValue(mockStream);
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           mockConfig.getGeminiClient(),
           [],
           mockAddItem,
@@ -2044,7 +2044,7 @@ describe('useGeminiStream', () => {
       mockSendMessageStream.mockReturnValue(mockStream);
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           mockConfig.getGeminiClient(),
           [],
           mockAddItem,
@@ -2837,7 +2837,7 @@ describe('useGeminiStream', () => {
 
     it('should not call handleSlashCommand is shell mode is active', async () => {
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(mockConfig),
           [],
           mockAddItem,
@@ -3006,7 +3006,7 @@ describe('useGeminiStream', () => {
       } as unknown as Config;
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(testConfig),
           [],
           mockAddItem,
@@ -3375,7 +3375,7 @@ describe('useGeminiStream', () => {
       );
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(mockConfig),
           [],
           mockAddItem,
@@ -3480,7 +3480,7 @@ describe('useGeminiStream', () => {
       );
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(mockConfig),
           [],
           mockAddItem,
@@ -3688,7 +3688,7 @@ describe('useGeminiStream', () => {
     });
 
     const { result } = await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         new MockedGeminiClientClass(mockConfig),
         [],
         mockAddItem,
@@ -3759,7 +3759,7 @@ describe('useGeminiStream', () => {
     });
 
     const { result } = await renderHookWithProviders(() =>
-      useGeminiStream(
+      useImperioStream(
         mockConfig.getGeminiClient(),
         [],
         mockAddItem,
@@ -3924,7 +3924,7 @@ describe('useGeminiStream', () => {
       );
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(mockConfig),
           [],
           mockAddItem,
@@ -4024,7 +4024,7 @@ describe('useGeminiStream', () => {
       );
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(mockConfig),
           [],
           mockAddItem,
@@ -4106,7 +4106,7 @@ describe('useGeminiStream', () => {
       ]);
 
       const { result, rerender } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           mockConfig.getGeminiClient(),
           [],
           mockAddItem,
@@ -4177,7 +4177,7 @@ describe('useGeminiStream', () => {
       );
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(mockConfig),
           [],
           mockAddItem,
@@ -4234,7 +4234,7 @@ describe('useGeminiStream', () => {
       );
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(mockConfig),
           [],
           mockAddItem,
@@ -4302,7 +4302,7 @@ describe('useGeminiStream', () => {
       );
 
       const { result } = await renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           new MockedGeminiClientClass(mockConfig),
           [],
           mockAddItem,
@@ -4925,7 +4925,7 @@ describe('useGeminiStream', () => {
     const renderWithToolCalls = async (toolCalls: TrackedToolCall[]) => {
       setToolCalls(toolCalls);
       return renderHookWithProviders(() =>
-        useGeminiStream(
+        useImperioStream(
           mockConfig.getGeminiClient(),
           [],
           mockAddItem,
