@@ -13,13 +13,11 @@ import {
   type CaGenerateContentResponse,
 } from './converter.js';
 import {
-  GenerateContentResponse,
-  FinishReason,
-  BlockedReason,
-  type ContentListUnion,
-  type GenerateContentParameters,
-  type Part,
-} from '@google/genai';
+  ImperioLegacyFinishReason as FinishReason,
+  type ImperioContentInput as ContentListUnion,
+  type ImperioGenerateContentParameters as GenerateContentParameters,
+  type ImperioPart as Part,
+} from '../providers/imperio/imperioTypes.js';
 
 describe('converter', () => {
   describe('toCodeAssistRequest', () => {
@@ -244,7 +242,7 @@ describe('converter', () => {
         },
       };
       const genaiRes = fromGenerateContentResponse(codeAssistRes);
-      expect(genaiRes).toBeInstanceOf(GenerateContentResponse);
+      expect(genaiRes).toEqual(expect.objectContaining({ responseId: undefined }));
       expect(genaiRes.candidates).toEqual(codeAssistRes.response!.candidates);
     });
 
@@ -253,7 +251,7 @@ describe('converter', () => {
         response: {
           candidates: [],
           promptFeedback: {
-            blockReason: BlockedReason.SAFETY,
+            blockReason: 'SAFETY',
             safetyRatings: [],
           },
           usageMetadata: {
