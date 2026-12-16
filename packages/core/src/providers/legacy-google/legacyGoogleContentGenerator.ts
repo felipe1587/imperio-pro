@@ -31,14 +31,21 @@
  * the Gemini key for ADC. Nothing here reads or invents credentials.
  */
 import type {
-  CountTokensParameters,
-  CountTokensResponse,
-  EmbedContentParameters,
-  EmbedContentResponse,
-  GenerateContentParameters,
-  GenerateContentResponse,
+  ImperioCountTokensParameters,
+  ImperioCountTokensResponse,
+  ImperioEmbedContentParameters,
+  ImperioEmbedContentResponse,
+  ImperioGenerateContentParameters,
+  ImperioGenerateContentResponse,
+  ImperioPaidTier,
+  ImperioUserTierId,
+} from '../imperio/imperioTypes.js';
+import type {
+  Content,
+  Part,
+  PartListUnion,
+  FunctionCall,
 } from '@google/genai';
-import type { GeminiUserTier, UserTierId } from '../../code_assist/types.js';
 import type { ContentGenerator } from '../../core/contentGenerator.js';
 import {
   LegacyAuthValues,
@@ -60,14 +67,14 @@ import {
  * Original legacy names are deliberately not re-exported (the package
  * index already exports them from their owning modules).
  */
-export type ImperioGenerateContentParameters = GenerateContentParameters;
-export type ImperioGenerateContentResponse = GenerateContentResponse;
-export type ImperioCountTokensParameters = CountTokensParameters;
-export type ImperioCountTokensResponse = CountTokensResponse;
-export type ImperioEmbedContentParameters = EmbedContentParameters;
-export type ImperioEmbedContentResponse = EmbedContentResponse;
-export type ImperioUserTierId = UserTierId;
-export type ImperioPaidTier = GeminiUserTier;
+export type { ImperioGenerateContentParameters };
+export type { ImperioGenerateContentResponse };
+export type { ImperioCountTokensParameters };
+export type { ImperioCountTokensResponse };
+export type { ImperioEmbedContentParameters };
+export type { ImperioEmbedContentResponse };
+export type { ImperioUserTierId };
+export type { ImperioPaidTier };
 
 /**
  * Historical public type names, re-exported only from this adapter
