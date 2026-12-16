@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Content } from '@google/genai';
+import type { ImperioContent } from '../providers/imperio/imperioTypes.js';
 
-export function isFunctionResponse(content: Content): boolean {
+export function isFunctionResponse(content: ImperioContent): boolean {
   return (
     content.role === 'user' &&
     !!content.parts &&
@@ -14,7 +14,7 @@ export function isFunctionResponse(content: Content): boolean {
   );
 }
 
-export function isFunctionCall(content: Content): boolean {
+export function isFunctionCall(content: ImperioContent): boolean {
   return (
     content.role === 'model' &&
     !!content.parts &&
