@@ -36,6 +36,10 @@ describe('validateAuthMethod', () => {
     vi.unstubAllEnvs();
   });
 
+  it('does not require cloud credentials for the Império local provider', async () => {
+    expect(await validateAuthMethod(AuthType.USE_IMPERIO_LOCAL)).toBeNull();
+  });
+
   it.each([
     {
       description: 'should return null for LOGIN_WITH_GOOGLE',
