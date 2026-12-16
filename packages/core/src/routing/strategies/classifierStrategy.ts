@@ -13,7 +13,7 @@ import type {
   RoutingStrategy,
 } from '../routingStrategy.js';
 import { resolveClassifierModel, isGemini3Model } from '../../config/models.js';
-import { createUserContent, Type } from '@google/genai';
+import { createImperioUserContent as createUserContent } from '../../providers/contracts/conversation.js';
 import type { Config } from '../../config/config.js';
 import {
   isFunctionCall,
@@ -106,15 +106,15 @@ Respond *only* in JSON format according to the following schema. Do not include 
 `;
 
 const RESPONSE_SCHEMA = {
-  type: Type.OBJECT,
+  type: 'OBJECT',
   properties: {
     reasoning: {
-      type: Type.STRING,
+      type: 'STRING',
       description:
         'A brief, step-by-step explanation for the model choice, referencing the rubric.',
     },
     model_choice: {
-      type: Type.STRING,
+      type: 'STRING',
       enum: [FLASH_MODEL, PRO_MODEL],
     },
   },

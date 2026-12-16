@@ -16,14 +16,14 @@ import {
   getCitations,
   convertToFunctionResponse,
 } from './generateContentResponseUtilities.js';
-import {
-  FinishReason,
-  type GenerateContentResponse,
-  type Part,
-  type SafetyRating,
-  type CitationMetadata,
-  type PartListUnion,
-} from '@google/genai';
+import { ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
+import type {
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioPart as Part,
+  ImperioPartListUnion as PartListUnion,
+} from '../providers/contracts/conversation.js';
+type SafetyRating = Record<string, unknown>;
+type CitationMetadata = { citations?: Array<Record<string, unknown>> };
 import {
   DEFAULT_GEMINI_MODEL,
   PREVIEW_GEMINI_MODEL,

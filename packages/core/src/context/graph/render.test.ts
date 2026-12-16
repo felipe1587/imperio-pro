@@ -13,7 +13,7 @@ import type { ContextEnvironment } from '../pipeline/environment.js';
 import type { ContextTracer } from '../tracer.js';
 import type { ContextProfile } from '../config/profiles.js';
 import type { PipelineOrchestrator } from '../pipeline/orchestrator.js';
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '../../providers/contracts/conversation.js';
 
 import { ContextWorkingBufferImpl } from '../pipeline/contextWorkingBuffer.js';
 

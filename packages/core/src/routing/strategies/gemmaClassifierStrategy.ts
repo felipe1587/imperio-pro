@@ -13,7 +13,8 @@ import type {
   RoutingStrategy,
 } from '../routingStrategy.js';
 import { resolveClassifierModel } from '../../config/models.js';
-import { createUserContent, type Content, type Part } from '@google/genai';
+import { createImperioUserContent as createUserContent } from '../../providers/contracts/conversation.js';
+import type { ImperioContent as Content, ImperioPart as Part } from '../../providers/contracts/conversation.js';
 import type { Config } from '../../config/config.js';
 import {
   isFunctionCall,

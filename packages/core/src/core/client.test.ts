@@ -14,7 +14,7 @@ import {
   type Mock,
 } from 'vitest';
 
-import type { Content, GenerateContentResponse, Part } from '@google/genai';
+import type { ImperioContent as Content, ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part } from '../providers/contracts/conversation.js';
 import { GeminiClient } from './client.js';
 import {
   AuthType,
@@ -203,8 +203,7 @@ describe('Gemini Client (client.ts)', () => {
     const fileService = new FileDiscoveryService('/test/dir');
     const contentGeneratorConfig: ContentGeneratorConfig = {
       apiKey: 'test-key',
-      vertexai: false,
-      authType: AuthType.USE_GEMINI,
+      authType: AuthType.LEGACY_API_KEY,
     };
     mockConfig = {
       getRequestTimeoutMs: vi.fn().mockReturnValue(undefined),

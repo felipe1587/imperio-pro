@@ -51,7 +51,7 @@ import {
 } from './chatRecordingService.js';
 import type { WorkspaceContext } from '../utils/workspaceContext.js';
 import { CoreToolCallStatus } from '../scheduler/types.js';
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '../providers/contracts/conversation.js';
 import type { Config } from '../config/config.js';
 import { getProjectHash } from '../utils/paths.js';
 import type { HistoryTurn } from '../core/agentChatHistory.js';

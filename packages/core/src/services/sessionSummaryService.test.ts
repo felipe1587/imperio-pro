@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SessionSummaryService } from './sessionSummaryService.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import type { MessageRecord } from './chatRecordingService.js';
-import type { GenerateContentResponse } from '@google/genai';
+import type { ImperioGenerateContentResponse as GenerateContentResponse } from '../providers/contracts/conversation.js';
 
 describe('SessionSummaryService', () => {
   let service: SessionSummaryService;

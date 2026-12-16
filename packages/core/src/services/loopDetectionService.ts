@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import { createHash } from 'node:crypto';
 import { ImperioEventType, type ImperioStreamEvent } from '../core/turn.js';
 import {

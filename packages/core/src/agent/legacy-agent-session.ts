@@ -21,8 +21,8 @@ import { debugLogger } from '../utils/debugLogger.js';
 import type { EditorType } from '../utils/editor.js';
 import {
   buildToolResponseData,
-  contentPartsToGeminiParts,
-  geminiPartsToContentParts,
+  contentPartsToImperioParts,
+  imperioPartsToContentParts,
 } from './content-utils.js';
 import { populateToolDisplay } from './tool-display-utils.js';
 import { AgentSession } from './agent-session.js';
@@ -124,7 +124,7 @@ export class LegacyAgentProtocol implements AgentProtocol {
 
     this._beginNewStream();
     const streamId = this._translationState.streamId;
-    const parts = contentPartsToGeminiParts(message.content);
+    const parts = contentPartsToImperioParts(message.content);
     const userMessage = this._makeUserMessageEvent(
       message.content,
       message.displayContent,
@@ -283,7 +283,7 @@ export class LegacyAgentProtocol implements AgentProtocol {
         const request = tc.request;
         const content: ContentPart[] = response.error
           ? [{ type: 'text', text: response.error.message }]
-          : geminiPartsToContentParts(response.responseParts);
+          : imperioPartsToContentParts(response.responseParts);
         const display = populateToolDisplay({
           name: request.name,
           invocation: 'invocation' in tc ? tc.invocation : undefined,

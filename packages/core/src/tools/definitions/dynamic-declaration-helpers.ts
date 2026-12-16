@@ -9,7 +9,7 @@
  * (OS, platforms, or dynamic schema values like available skills).
  */
 
-import { type FunctionDeclaration } from '@google/genai';
+import type { ImperioFunctionDeclaration as FunctionDeclaration } from '../../providers/contracts/conversation.js';
 import * as os from 'node:os';
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';

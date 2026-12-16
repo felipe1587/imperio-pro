@@ -10,7 +10,7 @@ import {
   estimateTokenCountSync,
 } from './tokenCalculation.js';
 import type { ContentGenerator } from '../core/contentGenerator.js';
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '../providers/contracts/conversation.js';
 
 describe('tokenCalculation', () => {
   describe('calculateRequestTokenCount', () => {

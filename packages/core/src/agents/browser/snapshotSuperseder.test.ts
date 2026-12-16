@@ -10,7 +10,7 @@ import {
   SNAPSHOT_SUPERSEDED_PLACEHOLDER,
 } from './snapshotSuperseder.js';
 import type { GeminiChat, HistoryTurn } from '../../core/geminiChat.js';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../../providers/contracts/conversation.js';
 import { randomUUID } from 'node:crypto';
 
 /** Builds a minimal mock GeminiChat around a mutable history array. */

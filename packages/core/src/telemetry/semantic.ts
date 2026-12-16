@@ -17,6 +17,7 @@ import {
   type ImperioContent as Content,
   type ImperioContentInput as ContentUnion,
   type ImperioPartUnion as PartUnion,
+  type ImperioPart as Part,
 } from '../providers/contracts/conversation.js';
 import { truncateString } from '../utils/textUtils.js';
 

@@ -7,7 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import { ContextManager } from '../contextManager.js';
 import { AgentChatHistory } from '../../core/agentChatHistory.js';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../../providers/contracts/conversation.js';
 import type { ContextProfile } from '../config/profiles.js';
 import { ContextEnvironmentImpl } from '../pipeline/environmentImpl.js';
 import { ContextTracer } from '../tracer.js';

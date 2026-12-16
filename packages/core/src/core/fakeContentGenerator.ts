@@ -58,7 +58,6 @@ export class FakeContentGenerator implements ContentGenerator {
   userTier?: ImperioUserTierId;
   userTierName?: string;
   paidTier?: ImperioPaidTier;
-  paidTier?: ImperioPaidTier;
 
   private readonly responses: FakeResponse[];
 

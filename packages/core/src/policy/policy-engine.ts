@@ -5,7 +5,7 @@
  */
 
 import path from 'node:path';
-import { type FunctionCall } from '@google/genai';
+import type { ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
 import {
   SHELL_TOOL_NAMES,
   REDIRECTION_NAMES,

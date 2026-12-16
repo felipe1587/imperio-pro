@@ -24,7 +24,7 @@ import { AuthType } from './contentGenerator.js';
 import { Storage } from '../config/storage.js';
 import { promises as fs, existsSync } from 'node:fs';
 import path from 'node:path';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import os from 'node:os';
 import { GEMINI_DIR } from '../utils/paths.js';
 import { debugLogger } from '../utils/debugLogger.js';
@@ -437,7 +437,7 @@ describe('Logger', () => {
       },
     ])('should save a checkpoint', async ({ tag, encodedTag }) => {
       await logger.saveCheckpoint(
-        { history: conversation, authType: AuthType.LOGIN_WITH_GOOGLE },
+        { history: conversation, authType: AuthType.LEGACY_OAUTH_PERSONAL },
         tag,
       );
       const taggedFilePath = path.join(
@@ -447,7 +447,7 @@ describe('Logger', () => {
       const fileContent = await fs.readFile(taggedFilePath, 'utf-8');
       expect(JSON.parse(fileContent)).toEqual({
         history: conversation,
-        authType: AuthType.LOGIN_WITH_GOOGLE,
+        authType: AuthType.LEGACY_OAUTH_PERSONAL,
       });
     });
 
@@ -507,7 +507,7 @@ describe('Logger', () => {
           ...conversation,
           { role: 'user', parts: [{ text: 'hello' }] },
         ],
-        authType: AuthType.USE_GEMINI,
+        authType: AuthType.LEGACY_API_KEY,
       };
       const taggedFilePath = path.join(
         TEST_GEMINI_DIR,

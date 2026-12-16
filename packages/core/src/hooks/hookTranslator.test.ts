@@ -15,8 +15,10 @@ import {
 import type {
   ImperioGenerateContentParameters as GenerateContentParameters,
   ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioGenerateContentConfig,
   ImperioContentInput as ContentListUnion,
 } from '../providers/contracts/conversation.js';
+type ToolConfig = ImperioGenerateContentConfig['toolConfig'];
 
 describe('HookTranslator', () => {
   let translator: HookTranslatorGenAIv1;
@@ -500,7 +502,7 @@ describe('HookTranslator', () => {
           mode: 'ANY',
           allowedFunctionNames: ['tool1', 'tool2'],
         },
-      } as unknown as ToolConfig;
+      } as ToolConfig;
 
       const hookToolConfig = translator.toHookToolConfig(sdkToolConfig);
 

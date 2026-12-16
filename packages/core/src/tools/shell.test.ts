@@ -90,7 +90,7 @@ import {
   resetModifiedBuildFiles,
 } from '../utils/untrustedContextTracker.js';
 import { wrapUntrusted } from '../utils/textUtils.js';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 
 interface TestableMockMessageBus extends MessageBus {
   defaultToolDecision: 'allow' | 'deny' | 'ask_user';

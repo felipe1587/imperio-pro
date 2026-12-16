@@ -112,11 +112,9 @@ import { FileOperation } from './metrics.js';
 import * as sdk from './sdk.js';
 import { createMockMessageBus } from '../test-utils/mock-message-bus.js';
 import { vi, describe, beforeEach, it, expect, afterEach } from 'vitest';
-import {
-  FinishReason,
-  type CallableTool,
-  type GenerateContentResponseUsageMetadata,
-} from '@google/genai';
+import { ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
+import type { ImperioUsageMetadata as GenerateContentResponseUsageMetadata } from '../providers/contracts/conversation.js';
+import type { ImperioCallableTool as CallableTool } from '../providers/contracts/tooling.js';
 import { DiscoveredMCPTool } from '../tools/mcp-tool.js';
 import * as uiTelemetry from './uiTelemetry.js';
 import { makeFakeConfig } from '../test-utils/config.js';
@@ -212,7 +210,7 @@ describe('loggers', () => {
       getContentGeneratorConfig: () => ({
         model: 'test-model',
         apiKey: 'test-api-key',
-        authType: AuthType.USE_VERTEX_AI,
+        authType: AuthType.LEGACY_CLOUD_AI,
       }),
       getTelemetryEnabled: () => true,
       getUsageStatisticsEnabled: () => true,
@@ -327,7 +325,7 @@ describe('loggers', () => {
       const event = new UserPromptEvent(
         11,
         'prompt-id-8',
-        AuthType.USE_VERTEX_AI,
+        AuthType.LEGACY_CLOUD_AI,
         'test-prompt',
       );
 
@@ -366,7 +364,7 @@ describe('loggers', () => {
       const event = new UserPromptEvent(
         11,
         'prompt-id-9',
-        AuthType.COMPUTE_ADC,
+        AuthType.LEGACY_COMPUTE_ADC,
         'test-prompt',
       );
 
@@ -469,7 +467,7 @@ describe('loggers', () => {
             },
           ],
         },
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         usageData,
         'test-response',
       );
@@ -588,7 +586,7 @@ describe('loggers', () => {
         100,
         { prompt_id: 'prompt-id-1', contents: [] },
         { candidates: [] },
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         undefined,
         'test-response',
       );
@@ -626,7 +624,7 @@ describe('loggers', () => {
         100,
         { prompt_id: 'prompt-id-role', contents: [] },
         { candidates: [] },
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         {},
         'test-response',
         LlmRole.SUBAGENT,
@@ -662,7 +660,7 @@ describe('loggers', () => {
         100,
         { prompt_id: 'prompt-id-noprompts', contents: [] },
         { candidates: [] },
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         {},
         'this response should be hidden',
       );
@@ -679,7 +677,7 @@ describe('loggers', () => {
         100,
         { prompt_id: 'prompt-id-withprompts', contents: [] },
         { candidates: [] },
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         {},
         'this response should be visible',
       );
@@ -756,7 +754,7 @@ describe('loggers', () => {
             port: 8080,
           },
         },
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         'ApiError',
         503,
       );
@@ -848,7 +846,7 @@ describe('loggers', () => {
         'error',
         100,
         { prompt_id: 'prompt-id-1', contents: [] },
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         'ApiError',
         500,
       );
@@ -881,7 +879,7 @@ describe('loggers', () => {
         'error',
         100,
         { prompt_id: 'prompt-id-role', contents: [] },
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         'ApiError',
         503,
         LlmRole.SUBAGENT,
@@ -912,7 +910,7 @@ describe('loggers', () => {
       getExperiments: () => undefined,
       getExperimentsAsync: async () => undefined,
       getContentGeneratorConfig: () => ({
-        authType: AuthType.LOGIN_WITH_GOOGLE,
+        authType: AuthType.LEGACY_OAUTH_PERSONAL,
       }),
     } as Config;
 
@@ -991,7 +989,7 @@ describe('loggers', () => {
         getExperiments: () => undefined,
         getExperimentsAsync: async () => undefined,
         getContentGeneratorConfig: () => ({
-          authType: AuthType.USE_GEMINI,
+          authType: AuthType.LEGACY_API_KEY,
         }),
       } as Config;
 
@@ -1081,7 +1079,7 @@ describe('loggers', () => {
         getExperiments: () => undefined,
         getExperimentsAsync: async () => undefined,
         getContentGeneratorConfig: () => ({
-          authType: AuthType.USE_VERTEX_AI,
+          authType: AuthType.LEGACY_CLOUD_AI,
         }),
       } as Config;
 
@@ -1142,7 +1140,7 @@ describe('loggers', () => {
         getExperimentsAsync: async () => undefined,
         getUsageStatisticsEnabled: () => true,
         getContentGeneratorConfig: () => ({
-          authType: AuthType.USE_GEMINI,
+          authType: AuthType.LEGACY_API_KEY,
         }),
       } as Config;
 
@@ -1202,7 +1200,7 @@ describe('loggers', () => {
     } as unknown as Config;
 
     it('should log flash fallback event', () => {
-      const event = new FlashFallbackEvent(AuthType.USE_VERTEX_AI);
+      const event = new FlashFallbackEvent(AuthType.LEGACY_CLOUD_AI);
 
       logFlashFallback(mockConfig, event);
 

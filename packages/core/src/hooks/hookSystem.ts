@@ -32,7 +32,7 @@ import type {
   ImperioContentInput as ContentListUnion,
   ImperioToolDefinitionLike,
 } from '../providers/contracts/conversation.js';
-type ToolConfig = ImperioGenerateContentConfig['toolConfig'];
+type ToolConfig = GenerateContentConfig['toolConfig'];
 type ToolListUnion = ImperioToolDefinitionLike[];
 import type { ToolCallConfirmationDetails } from '../tools/tools.js';
 
@@ -365,7 +365,9 @@ export class HookSystem {
         const modifiedConfig = toolSelectionOutput.applyToolConfigModifications(
           {
             toolConfig: llmRequest.config?.toolConfig,
-            tools: llmRequest.config?.tools,
+            tools: llmRequest.config?.tools
+              ? [...llmRequest.config.tools]
+              : undefined,
           },
         );
         return {

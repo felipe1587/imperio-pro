@@ -20,6 +20,7 @@ import type {
   ImperioGenerateContentConfig as GenerateContentConfig,
   ImperioGenerateContentParameters as GenerateContentParameters,
   ImperioFunctionCall as FunctionCall,
+  ImperioLegacyFinishReason as FinishReason,
 } from '../providers/contracts/conversation.js';
 export { AgentChatHistory, type HistoryTurn } from './agentChatHistory.js';
 import { AgentChatHistory, type HistoryTurn } from './agentChatHistory.js';

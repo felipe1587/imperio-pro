@@ -17,23 +17,23 @@ export function convertToRestPayload(
   // Extract top-level REST fields from the provider config object.
   // 'pureGenerationConfig' will capture any remaining hyperparameters (e.g., temperature, topP).
   const {
-    systemInstruction: systemInstruction,
-    tools: tools,
-    toolConfig: toolConfig,
-    safetySettings: safetySettings,
-    cachedContent: cachedContent,
+    systemInstruction,
+    tools,
+    toolConfig,
+    safetySettings,
+    cachedContent,
     abortSignal: _abortSignal, // Exclude JS-specific abort controller
     ...pureGenerationConfig
   } = req.config || {};
 
   // Normalize systemInstruction to the expected REST Content format.
   let restSystemInstruction;
-  if (typeof sdkSystemInstruction === 'string') {
+  if (typeof systemInstruction === 'string') {
     restSystemInstruction = {
-      parts: [{ text: sdkSystemInstruction }],
+      parts: [{ text: systemInstruction }],
     };
-  } else if (sdkSystemInstruction !== undefined) {
-    restSystemInstruction = sdkSystemInstruction;
+  } else if (systemInstruction !== undefined) {
+    restSystemInstruction = systemInstruction;
   }
 
   const restPayload: Record<string, unknown> = {
@@ -48,10 +48,10 @@ export function convertToRestPayload(
   // Assign extracted capabilities to the root level.
   if (restSystemInstruction)
     restPayload['systemInstruction'] = restSystemInstruction;
-  if (sdkTools) restPayload['tools'] = sdkTools;
-  if (sdkToolConfig) restPayload['toolConfig'] = sdkToolConfig;
-  if (sdkSafetySettings) restPayload['safetySettings'] = sdkSafetySettings;
-  if (sdkCachedContent) restPayload['cachedContent'] = sdkCachedContent;
+  if (tools) restPayload['tools'] = tools;
+  if (toolConfig) restPayload['toolConfig'] = toolConfig;
+  if (safetySettings) restPayload['safetySettings'] = safetySettings;
+  if (cachedContent) restPayload['cachedContent'] = cachedContent;
 
   return restPayload;
 }

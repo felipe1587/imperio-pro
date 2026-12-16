@@ -39,6 +39,8 @@ import {
   processRestorableToolCalls,
   MessageBusType,
   type ToolCallsUpdateMessage,
+  type ImperioPart as genAiPart,
+  type ImperioPartUnion as PartUnion,
 } from '@imperio-pro/imperio-pro-core';
 import {
   type ExecutionEventBus,
@@ -68,7 +70,6 @@ import {
   type ThoughtSummary,
   type Citation,
 } from '../types.js';
-import type { PartUnion, Part as genAiPart } from '@google/genai';
 
 type UnionKeys<T> = T extends T ? keyof T : never;
 

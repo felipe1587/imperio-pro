@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { PartListUnion } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
 import type { Status } from '../scheduler/types.js';
 import type { ToolResultDisplay } from '../tools/tools.js';
 import { type ThoughtSummary } from '../utils/thoughtUtils.js';

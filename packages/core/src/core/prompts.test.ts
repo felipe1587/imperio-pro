@@ -26,7 +26,7 @@ import {
 import { ApprovalMode } from '../policy/types.js';
 import { DiscoveredMCPTool } from '../tools/mcp-tool.js';
 import type { AnyDeclarativeTool } from '../tools/tools.js';
-import type { CallableTool } from '@google/genai';
+import type { ImperioCallableTool as CallableTool } from '../providers/contracts/tooling.js';
 import type { MessageBus } from '../confirmation-bus/message-bus.js';
 
 // Mock tool names if they are dynamically generated or complex

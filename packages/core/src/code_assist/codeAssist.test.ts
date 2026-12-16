@@ -58,13 +58,13 @@ describe('codeAssist', () => {
 
       const generator = await createCodeAssistContentGenerator(
         httpOptions,
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         mockConfig,
         'session-123',
       );
 
       expect(getOauthClient).toHaveBeenCalledWith(
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         mockConfig,
       );
       expect(setupUser).toHaveBeenCalledWith(
@@ -91,12 +91,12 @@ describe('codeAssist', () => {
 
       const generator = await createCodeAssistContentGenerator(
         httpOptions,
-        AuthType.COMPUTE_ADC,
+        AuthType.LEGACY_COMPUTE_ADC,
         mockConfig,
       );
 
       expect(getOauthClient).toHaveBeenCalledWith(
-        AuthType.COMPUTE_ADC,
+        AuthType.LEGACY_COMPUTE_ADC,
         mockConfig,
       );
       expect(setupUser).toHaveBeenCalledWith(

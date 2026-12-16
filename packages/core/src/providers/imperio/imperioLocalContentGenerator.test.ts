@@ -274,11 +274,14 @@ describe("ImperioLocalContentGenerator", () => {
       env: {},
       model: "m",
       fetchFn: (async () =>
-        jsonResponse({
+        new Response(JSON.stringify({
           model: "m",
           message: { role: "assistant", content: "" },
           done: true,
           eval_count: 0,
+        }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
         })) as typeof fetch,
     });
     await expect(

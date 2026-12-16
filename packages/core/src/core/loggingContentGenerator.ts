@@ -33,6 +33,7 @@ import {
   logApiResponse,
 } from '../telemetry/loggers.js';
 import type { ContentGenerator } from './contentGenerator.js';
+import { AuthType } from './contentGenerator.js';
 import { CodeAssistServer } from '../code_assist/server.js';
 import { toContents } from '../providers/legacy-google/legacyGoogleCodeAssistConverter.js';
 import { isStructuredError } from '../utils/quotaErrorDetection.js';
@@ -213,7 +214,7 @@ export class LoggingContentGenerator implements ContentGenerator {
     const genConfig = this.config.getContentGeneratorConfig();
 
     // Case 2: Using an API key for Vertex AI.
-    if (genConfig?.vertexai) {
+    if (genConfig?.authType === AuthType.LEGACY_CLOUD_AI) {
       const location = process.env['GOOGLE_CLOUD_LOCATION'];
       if (location) {
         return { address: `${location}-aiplatform.googleapis.com`, port: 443 };

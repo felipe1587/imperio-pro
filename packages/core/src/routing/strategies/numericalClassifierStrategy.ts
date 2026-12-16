@@ -13,7 +13,7 @@ import type {
   RoutingStrategy,
 } from '../routingStrategy.js';
 import { resolveClassifierModel, isGemini3Model } from '../../config/models.js';
-import { createUserContent, Type } from '@google/genai';
+import { createImperioUserContent as createUserContent } from '../../providers/contracts/conversation.js';
 import type { Config } from '../../config/config.js';
 import {
   isFunctionCall,
@@ -31,14 +31,14 @@ const FLASH_MODEL = 'flash';
 const PRO_MODEL = 'pro';
 
 const RESPONSE_SCHEMA = {
-  type: Type.OBJECT,
+  type: 'OBJECT',
   properties: {
     complexity_reasoning: {
-      type: Type.STRING,
+      type: 'STRING',
       description: 'Brief explanation for the score.',
     },
     complexity_score: {
-      type: Type.INTEGER,
+      type: 'INTEGER',
       description: 'Complexity score from 1-100.',
     },
   },

@@ -24,8 +24,8 @@ import {
   createContentGeneratorConfig,
   type ContentGenerator,
   type ContentGeneratorConfig,
-  type VertexAiRoutingConfig,
 } from '../core/contentGenerator.js';
+import type { LegacyRoutingConfig as VertexAiRoutingConfig } from '../providers/legacy-google/legacyGoogleEnv.js';
 import type { OverageStrategy } from '../billing/billing.js';
 import { PromptRegistry } from '../prompts/prompt-registry.js';
 import { ResourceRegistry } from '../resources/resource-registry.js';
@@ -168,10 +168,10 @@ import {
 import { HookSystem } from '../hooks/index.js';
 import type {
   UserTierId,
-  GeminiUserTier,
   RetrieveUserQuotaResponse,
   AdminControlsSettings,
 } from '../code_assist/types.js';
+import type { ImperioPaidTier } from '../providers/imperio/imperioTypes.js';
 import type { HierarchicalMemory } from './memory.js';
 import { getCodeAssistServer } from '../code_assist/codeAssist.js';
 import {
@@ -1595,8 +1595,8 @@ export class Config implements McpContext, AgentLoopContext {
     // Vertex and Genai have incompatible encryption and sending history with
     // thoughtSignature from Genai to Vertex will fail, we need to strip them
     if (
-      this.contentGeneratorConfig?.authType === AuthType.USE_GEMINI &&
-      authMethod !== AuthType.USE_GEMINI
+      this.contentGeneratorConfig?.authType === AuthType.LEGACY_API_KEY &&
+      authMethod !== AuthType.LEGACY_API_KEY
     ) {
       // Restore the conversation history to the new client
       this.geminiClient.stripThoughtsFromHistory();
@@ -1659,8 +1659,8 @@ export class Config implements McpContext, AgentLoopContext {
 
     const authType = this.contentGeneratorConfig.authType;
     if (
-      authType === AuthType.USE_GEMINI ||
-      authType === AuthType.USE_VERTEX_AI
+      authType === AuthType.LEGACY_API_KEY ||
+      authType === AuthType.LEGACY_CLOUD_AI
     ) {
       this.setHasAccessToPreviewModel(true);
     }
@@ -1714,7 +1714,7 @@ export class Config implements McpContext, AgentLoopContext {
     return this.contentGenerator?.userTierName;
   }
 
-  getUserPaidTier(): GeminiUserTier | undefined {
+  getUserPaidTier(): ImperioPaidTier | undefined {
     return this.contentGenerator?.paidTier;
   }
 
@@ -3558,8 +3558,8 @@ export class Config implements McpContext, AgentLoopContext {
    */
   getProModelNoAccessSync(): boolean {
     if (
-      this.contentGeneratorConfig?.authType !== AuthType.LOGIN_WITH_GOOGLE &&
-      this.contentGeneratorConfig?.authType !== AuthType.COMPUTE_ADC
+      this.contentGeneratorConfig?.authType !== AuthType.LEGACY_OAUTH_PERSONAL &&
+      this.contentGeneratorConfig?.authType !== AuthType.LEGACY_COMPUTE_ADC
     ) {
       return false;
     }
@@ -3584,7 +3584,7 @@ export class Config implements McpContext, AgentLoopContext {
   async getUseCustomToolModel(): Promise<boolean> {
     const useGemini3_1 = await this.getGemini31Launched();
     const authType = this.contentGeneratorConfig?.authType;
-    return useGemini3_1 && authType === AuthType.USE_GEMINI;
+    return useGemini3_1 && authType === AuthType.LEGACY_API_KEY;
   }
 
   /**
@@ -3595,14 +3595,14 @@ export class Config implements McpContext, AgentLoopContext {
   getUseCustomToolModelSync(): boolean {
     const useGemini3_1 = this.getGemini31LaunchedSync();
     const authType = this.contentGeneratorConfig?.authType;
-    return useGemini3_1 && authType === AuthType.USE_GEMINI;
+    return useGemini3_1 && authType === AuthType.LEGACY_API_KEY;
   }
 
   private isGemini31LaunchedForAuthType(authType?: AuthType): boolean {
     return (
-      authType === AuthType.USE_GEMINI ||
-      authType === AuthType.USE_VERTEX_AI ||
-      authType === AuthType.GATEWAY
+      authType === AuthType.LEGACY_API_KEY ||
+      authType === AuthType.LEGACY_CLOUD_AI ||
+      authType === AuthType.LEGACY_GATEWAY
     );
   }
 
@@ -3622,7 +3622,7 @@ export class Config implements McpContext, AgentLoopContext {
     })();
 
     if (hasAccess) {
-      if (authType === AuthType.USE_GEMINI) {
+      if (authType === AuthType.LEGACY_API_KEY) {
         setFlashModels('gemini-3-flash-preview', LATEST_GEMINI_FLASH_MODEL);
       } else {
         setFlashModels(LATEST_GEMINI_FLASH_MODEL, LATEST_GEMINI_FLASH_MODEL);

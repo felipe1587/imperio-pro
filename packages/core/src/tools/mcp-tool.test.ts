@@ -21,15 +21,15 @@ import {
   formatMcpToolName,
 } from './mcp-tool.js'; // Added getStringifiedResultForDisplay
 import { ToolConfirmationOutcome, type ToolResult } from './tools.js';
-import type { CallableTool, Part } from '@google/genai';
+import type { ImperioCallableTool as CallableTool } from '../providers/contracts/tooling.js';
+import type { ImperioPart as Part } from '../providers/contracts/conversation.js';
 import { ToolErrorType } from './tool-error.js';
 import {
   createMockMessageBus,
   getMockMessageBusInstance,
 } from '../test-utils/mock-message-bus.js';
 
-// Mock @google/genai mcpToTool and CallableTool
-// We only need to mock the parts of CallableTool that DiscoveredMCPTool uses.
+// Mock the provider-neutral callable-tool contract used by DiscoveredMCPTool.
 const mockCallTool = vi.fn();
 const mockToolMethod = vi.fn();
 
@@ -39,7 +39,7 @@ const mockCallableToolInstance: Mocked<CallableTool> = {
   // Add other methods if DiscoveredMCPTool starts using them
 };
 
-const createSdkResponse = (
+const createImperioResponse = (
   toolName: string,
   response: Record<string, any>,
 ): Part[] => [
@@ -501,7 +501,7 @@ describe('DiscoveredMCPTool', () => {
       const successMessage = 'This is a success message.';
 
       mockCallTool.mockResolvedValue(
-        createSdkResponse(serverToolName, {
+        createImperioResponse(serverToolName, {
           content: [{ type: 'text', text: successMessage }],
         }),
       );
@@ -529,7 +529,7 @@ describe('DiscoveredMCPTool', () => {
     it('should handle an AudioBlock response', async () => {
       const params = { param: 'play' };
       mockCallTool.mockResolvedValue(
-        createSdkResponse(serverToolName, {
+        createImperioResponse(serverToolName, {
           content: [
             {
               type: 'audio',
@@ -561,7 +561,7 @@ describe('DiscoveredMCPTool', () => {
     it('should handle a ResourceLinkBlock response', async () => {
       const params = { param: 'get' };
       mockCallTool.mockResolvedValue(
-        createSdkResponse(serverToolName, {
+        createImperioResponse(serverToolName, {
           content: [
             {
               type: 'resource_link',
@@ -590,7 +590,7 @@ describe('DiscoveredMCPTool', () => {
     it('should handle an embedded text ResourceBlock response', async () => {
       const params = { param: 'get' };
       mockCallTool.mockResolvedValue(
-        createSdkResponse(serverToolName, {
+        createImperioResponse(serverToolName, {
           content: [
             {
               type: 'resource',
@@ -619,7 +619,7 @@ describe('DiscoveredMCPTool', () => {
     it('should handle an embedded binary ResourceBlock response', async () => {
       const params = { param: 'get' };
       mockCallTool.mockResolvedValue(
-        createSdkResponse(serverToolName, {
+        createImperioResponse(serverToolName, {
           content: [
             {
               type: 'resource',
@@ -656,7 +656,7 @@ describe('DiscoveredMCPTool', () => {
     it('should handle a mix of content block types', async () => {
       const params = { param: 'complex' };
       mockCallTool.mockResolvedValue(
-        createSdkResponse(serverToolName, {
+        createImperioResponse(serverToolName, {
           content: [
             { type: 'text', text: 'First part.' },
             {
@@ -694,7 +694,7 @@ describe('DiscoveredMCPTool', () => {
     it('should ignore unknown content block types', async () => {
       const params = { param: 'test' };
       mockCallTool.mockResolvedValue(
-        createSdkResponse(serverToolName, {
+        createImperioResponse(serverToolName, {
           content: [
             { type: 'text', text: 'Valid part.' },
             { type: 'future_block', data: 'some-data' },
@@ -717,7 +717,7 @@ describe('DiscoveredMCPTool', () => {
     it('should handle a complex mix of content block types', async () => {
       const params = { param: 'super-complex' };
       mockCallTool.mockResolvedValue(
-        createSdkResponse(serverToolName, {
+        createImperioResponse(serverToolName, {
           content: [
             { type: 'text', text: 'Here is a resource.' },
             {
@@ -828,7 +828,7 @@ describe('DiscoveredMCPTool', () => {
         const controller = new AbortController();
 
         mockCallTool.mockResolvedValue(
-          createSdkResponse(serverToolName, {
+          createImperioResponse(serverToolName, {
             content: [{ type: 'text', text: 'Success' }],
           }),
         );
@@ -852,7 +852,7 @@ describe('DiscoveredMCPTool', () => {
         const controller = new AbortController();
 
         mockCallTool.mockResolvedValue(
-          createSdkResponse(serverToolName, { error: { isError: true } }),
+          createImperioResponse(serverToolName, { error: { isError: true } }),
         );
 
         const invocation = tool.build(params);
@@ -885,7 +885,7 @@ describe('DiscoveredMCPTool', () => {
           name: 'successful completion',
           setup: () => {
             mockCallTool.mockResolvedValue(
-              createSdkResponse(serverToolName, {
+              createImperioResponse(serverToolName, {
                 content: [{ type: 'text', text: 'Success' }],
               }),
             );

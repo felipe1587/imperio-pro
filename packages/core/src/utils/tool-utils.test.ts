@@ -12,7 +12,7 @@ import {
   truncateToolOutput,
   truncateFunctionResponsePart,
 } from './tool-utils.js';
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '../providers/contracts/conversation.js';
 import { MAX_STORED_TOOL_OUTPUT_BYTES } from './constants.js';
 import {
   ReadFileTool,

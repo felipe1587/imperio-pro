@@ -9,7 +9,6 @@ import { createAnalyzeScreenshotTool } from './analyzeScreenshot.js';
 import type { BrowserManager, McpToolCallResult } from './browserManager.js';
 import type { Config } from '../../config/config.js';
 import type { MessageBus } from '../../confirmation-bus/message-bus.js';
-import { Environment } from '@google/genai';
 
 const mockMessageBus = {
   waitForConfirmation: vi.fn().mockResolvedValue({ approved: true }),
@@ -118,7 +117,7 @@ describe('analyzeScreenshot', () => {
             tools: [
               {
                 computerUse: {
-                  environment: Environment.ENVIRONMENT_BROWSER,
+                  environment: 'ENVIRONMENT_BROWSER',
                   excludedPredefinedFunctions: [
                     'open_web_browser',
                     'click_at',

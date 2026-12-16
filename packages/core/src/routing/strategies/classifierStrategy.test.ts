@@ -25,7 +25,7 @@ import {
   resetModelsForTesting,
 } from '../../config/models.js';
 import { promptIdContext } from '../../utils/promptIdContext.js';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../../providers/contracts/conversation.js';
 import type { ResolvedModelConfig } from '../../services/modelConfigService.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 import { AuthType } from '../../core/contentGenerator.js';
@@ -66,10 +66,10 @@ describe('ClassifierStrategy', () => {
       getUseCustomToolModel: vi.fn().mockImplementation(async () => {
         const launched = await mockConfig.getGemini31Launched();
         const authType = mockConfig.getContentGeneratorConfig().authType;
-        return launched && authType === AuthType.USE_GEMINI;
+        return launched && authType === AuthType.LEGACY_API_KEY;
       }),
       getContentGeneratorConfig: vi.fn().mockReturnValue({
-        authType: AuthType.LOGIN_WITH_GOOGLE,
+        authType: AuthType.LEGACY_OAUTH_PERSONAL,
       }),
       getModelAvailabilityService: vi
         .fn()
@@ -508,7 +508,7 @@ describe('ClassifierStrategy', () => {
       vi.mocked(mockConfig.getGemini31Launched).mockResolvedValue(true);
       vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_GEMINI_MODEL_AUTO);
       vi.mocked(mockConfig.getContentGeneratorConfig).mockReturnValue({
-        authType: AuthType.USE_GEMINI,
+        authType: AuthType.LEGACY_API_KEY,
       });
       const mockApiResponse = {
         reasoning: 'Complex task',

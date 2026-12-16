@@ -23,7 +23,7 @@ import {
   LATEST_GEMINI_FLASH_MODEL,
 } from '../../config/models.js';
 import { promptIdContext } from '../../utils/promptIdContext.js';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../../providers/contracts/conversation.js';
 import type { ResolvedModelConfig } from '../../services/modelConfigService.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 import type { LocalLiteRtLmClient } from '../../core/localLiteRtLmClient.js';
@@ -67,10 +67,10 @@ describe('NumericalClassifierStrategy', () => {
       getUseCustomToolModel: vi.fn().mockImplementation(async () => {
         const launched = await mockConfig.getGemini31Launched();
         const authType = mockConfig.getContentGeneratorConfig().authType;
-        return launched && authType === AuthType.USE_GEMINI;
+        return launched && authType === AuthType.LEGACY_API_KEY;
       }),
       getContentGeneratorConfig: vi.fn().mockReturnValue({
-        authType: AuthType.LOGIN_WITH_GOOGLE,
+        authType: AuthType.LEGACY_OAUTH_PERSONAL,
       }),
       getModelAvailabilityService: vi
         .fn()
@@ -853,7 +853,7 @@ describe('NumericalClassifierStrategy', () => {
     it('should route to PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL when Gemini 3.1 is launched and auth is USE_GEMINI', async () => {
       vi.mocked(mockConfig.getGemini31Launched).mockResolvedValue(true);
       vi.mocked(mockConfig.getContentGeneratorConfig).mockReturnValue({
-        authType: AuthType.USE_GEMINI,
+        authType: AuthType.LEGACY_API_KEY,
       });
       const mockApiResponse = {
         complexity_reasoning: 'Complex task',
@@ -876,7 +876,7 @@ describe('NumericalClassifierStrategy', () => {
     it('should NOT route to custom tools model when auth is USE_VERTEX_AI', async () => {
       vi.mocked(mockConfig.getGemini31Launched).mockResolvedValue(true);
       vi.mocked(mockConfig.getContentGeneratorConfig).mockReturnValue({
-        authType: AuthType.USE_VERTEX_AI,
+        authType: AuthType.LEGACY_CLOUD_AI,
       });
       const mockApiResponse = {
         complexity_reasoning: 'Complex task',

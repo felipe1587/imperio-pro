@@ -5,14 +5,20 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  ApiError,
-  ThinkingLevel,
-  type Content,
-  type GenerateContentResponse,
-  type Part,
-  Language,
-} from '@google/genai';
+import type {
+  ImperioContent as Content,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
+const ThinkingLevel = { HIGH: 'HIGH' } as const;
+const Language = { PYTHON: 'PYTHON' } as const;
+class ApiError extends Error {
+  readonly status: number;
+  constructor({ message, status }: { message: string; status: number }) {
+    super(message);
+    this.status = status;
+  }
+}
 import type { ContentGenerator } from '../core/contentGenerator.js';
 import {
   GeminiChat,
@@ -3473,7 +3479,7 @@ describe('GeminiChat', () => {
     });
 
     it('should call handleFallback with the specific failed model and retry if handler returns true', async () => {
-      const authType = AuthType.LOGIN_WITH_GOOGLE;
+      const authType = AuthType.LEGACY_OAUTH_PERSONAL;
       vi.mocked(mockConfig.getContentGeneratorConfig).mockReturnValue({
         authType,
       });
@@ -4215,7 +4221,7 @@ describe('GeminiChat', () => {
           await apiCall();
         } catch (e) {
           if (options?.onPersistent429) {
-            await options.onPersistent429(AuthType.LOGIN_WITH_GOOGLE, e);
+            await options.onPersistent429(AuthType.LEGACY_OAUTH_PERSONAL, e);
           }
           throw e; // throw anyway to end test
         }

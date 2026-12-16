@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { toInputMessages } from './semantic.js';
-import { type Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 
 // 160KB limit for the total size of string content in a log entry.
 const GLOBAL_TEXT_LIMIT = 160 * 1024;

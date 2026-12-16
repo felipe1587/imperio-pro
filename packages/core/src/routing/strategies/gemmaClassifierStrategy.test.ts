@@ -16,7 +16,7 @@ import {
   LATEST_GEMINI_FLASH_MODEL,
   resetModelsForTesting,
 } from '../../config/models.js';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../../providers/contracts/conversation.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 import type { LocalLiteRtLmClient } from '../../core/localLiteRtLmClient.js';
 

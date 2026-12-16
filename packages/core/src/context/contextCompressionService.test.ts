@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ContextCompressionService } from './contextCompressionService.js';
 import type { Config } from '../config/config.js';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import * as fsSync from 'node:fs';
 
 vi.mock('node:fs/promises', () => ({

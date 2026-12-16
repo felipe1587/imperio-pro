@@ -9,7 +9,7 @@ import { enforcePolicy } from './policy-enforcer.js';
 import type { Config } from '../../config/config.js';
 import type { ContentGenerator } from '../../core/contentGenerator.js';
 import { SafetyCheckDecision } from '../protocol.js';
-import type { FunctionCall } from '@google/genai';
+import type { ImperioFunctionCall as FunctionCall } from '../../providers/contracts/conversation.js';
 import { LlmRole } from '../../telemetry/index.js';
 
 describe('policy_enforcer', () => {

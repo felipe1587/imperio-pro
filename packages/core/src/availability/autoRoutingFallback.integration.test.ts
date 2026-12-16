@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import { AuthType } from '../core/contentGenerator.js';
 import type { FallbackIntent } from '../fallback/types.js';
 import { LlmRole } from '../telemetry/types.js';
-import type { GenerateContentResponse } from '@google/genai';
+import type { ImperioGenerateContentResponse as GenerateContentResponse } from '../providers/contracts/conversation.js';
 import { normalizeModelId } from '../utils/modelUtils.js';
 import { ExperimentFlags } from '../code_assist/experiments/flagNames.js';
 
@@ -91,7 +91,7 @@ describe('Auto Routing Fallback Integration', () => {
     client = new BaseLlmClient(
       fakeGenerator,
       config,
-      AuthType.LOGIN_WITH_GOOGLE,
+      AuthType.LEGACY_OAUTH_PERSONAL,
     );
 
     let attemptsPro = 0;
@@ -171,7 +171,7 @@ describe('Auto Routing Fallback Integration', () => {
     const clientNonAuto = new BaseLlmClient(
       fakeGenerator,
       configNonAuto,
-      AuthType.LOGIN_WITH_GOOGLE,
+      AuthType.LEGACY_OAUTH_PERSONAL,
     );
 
     let attemptsPro = 0;
@@ -253,7 +253,7 @@ describe('Auto Routing Fallback Integration', () => {
     client = new BaseLlmClient(
       fakeGenerator,
       config,
-      AuthType.LOGIN_WITH_GOOGLE,
+      AuthType.LEGACY_OAUTH_PERSONAL,
     );
 
     let attemptsPro = 0;
@@ -337,7 +337,7 @@ describe('Auto Routing Fallback Integration', () => {
     const clientDynamic = new BaseLlmClient(
       fakeGenerator,
       configDynamic,
-      AuthType.LOGIN_WITH_GOOGLE,
+      AuthType.LEGACY_OAUTH_PERSONAL,
     );
 
     let attemptsPro = 0;
@@ -416,7 +416,7 @@ describe('Auto Routing Fallback Integration', () => {
     client = new BaseLlmClient(
       fakeGenerator,
       config,
-      AuthType.LOGIN_WITH_GOOGLE,
+      AuthType.LEGACY_OAUTH_PERSONAL,
     );
 
     let attemptsPro = 0;
@@ -524,7 +524,7 @@ describe('Auto Routing Fallback Integration', () => {
     client = new BaseLlmClient(
       fakeGenerator,
       config,
-      AuthType.LOGIN_WITH_GOOGLE,
+      AuthType.LEGACY_OAUTH_PERSONAL,
     );
 
     let attemptsPro = 0;

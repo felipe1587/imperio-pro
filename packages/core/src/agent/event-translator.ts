@@ -28,7 +28,7 @@ import type {
   ToolDisplay,
 } from './types.js';
 import {
-  geminiPartsToContentParts,
+  imperioPartsToContentParts,
   buildToolResponseData,
 } from './content-utils.js';
 import { toolResultDisplayToDisplayContent } from './tool-display-utils.js';
@@ -266,7 +266,7 @@ export function translateEvent(
           name: state.pendingToolNames.get(event.value.callId) ?? 'unknown',
           content: event.value.error
             ? [{ type: 'text', text: event.value.error.message }]
-            : geminiPartsToContentParts(event.value.responseParts),
+            : imperioPartsToContentParts(event.value.responseParts),
           isError: event.value.error !== undefined,
           ...(display ? { display } : {}),
           ...(data ? { data } : {}),

@@ -67,16 +67,16 @@ import {
   StreamEventType,
   type StreamEvent,
 } from '../core/geminiChat.js';
-import {
-  type FunctionCall,
-  type Part,
-  type GenerateContentResponse,
-  type Content,
-  type PartListUnion,
-  type Tool,
-  type CallableTool,
-  type FunctionDeclaration,
-} from '@google/genai';
+import type {
+  ImperioFunctionCall as FunctionCall,
+  ImperioPart as Part,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioContent as Content,
+  ImperioPartListUnion as PartListUnion,
+  ImperioToolDefinitionLike as Tool,
+  ImperioFunctionDeclaration as FunctionDeclaration,
+} from '../providers/contracts/conversation.js';
+import type { ImperioCallableTool as CallableTool } from '../providers/contracts/tooling.js';
 import type { Config } from '../config/config.js';
 import type { AgentLoopContext } from '../config/agent-loop-context.js';
 import type { GeminiClient } from '../core/client.js';

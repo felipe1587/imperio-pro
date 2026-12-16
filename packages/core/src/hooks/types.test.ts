@@ -22,10 +22,11 @@ import {
   type LLMResponse,
 } from './hookTranslator.js';
 import type {
-  GenerateContentParameters,
-  GenerateContentResponse,
-  ToolConfig,
-} from '@google/genai';
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioGenerateContentConfig,
+} from '../providers/contracts/conversation.js';
+type ToolConfig = ImperioGenerateContentConfig['toolConfig'];
 
 vi.mock('./hookTranslator.js', () => ({
   defaultHookTranslator: {

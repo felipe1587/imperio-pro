@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { GenerateContentConfig } from '@google/genai';
+import type { ImperioGenerateContentConfig as GenerateContentConfig } from '../providers/contracts/conversation.js';
 import type { ModelPolicy } from '../availability/modelPolicy.js';
 import {
   getDisplayString,

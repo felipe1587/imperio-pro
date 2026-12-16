@@ -234,10 +234,10 @@ export async function createBrowserAgentDefinition(
         };
       }
       const authType = config.getContentGeneratorConfig()?.authType;
-      const blockedAuthTypes = new Set([
-        AuthType.LOGIN_WITH_GOOGLE,
+      const blockedAuthTypes = new Set<string>([
+        AuthType.LEGACY_OAUTH_PERSONAL,
         AuthType.LEGACY_CLOUD_SHELL,
-        AuthType.COMPUTE_ADC,
+        AuthType.LEGACY_COMPUTE_ADC,
       ]);
       if (authType && blockedAuthTypes.has(authType)) {
         return {

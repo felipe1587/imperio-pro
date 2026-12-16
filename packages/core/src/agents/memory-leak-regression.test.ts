@@ -16,7 +16,7 @@ import {
   COLLAPSED_FUNCTION_RESPONSE_MAX_BYTES,
   ChatCompressionService,
 } from '../context/chatCompressionService.js';
-import type { Content, Part } from '@google/genai';
+import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
 import type { GeminiChat } from '../core/geminiChat.js';
 import { CompressionStatus } from '../core/turn.js';
 import { makeFakeConfig } from '../test-utils/config.js';

@@ -17,7 +17,7 @@ import {
   ALWAYS_ALLOW_PRIORITY_FRACTION,
   PRIORITY_YOLO_ALLOW_ALL,
 } from './types.js';
-import type { FunctionCall } from '@google/genai';
+import type { ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
 import { SafetyCheckDecision } from '../safety/protocol.js';
 import type { CheckerRunner } from '../safety/checker-runner.js';
 import {

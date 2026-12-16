@@ -132,8 +132,8 @@ export interface ImperioPart {
     id?: string;
     [key: string]: unknown;
   };
-  inlineData?: { data?: string; mimeType?: string };
-  fileData?: { fileUri?: string; mimeType?: string };
+  inlineData?: { data?: string; mimeType?: string; [key: string]: unknown };
+  fileData?: { fileUri?: string; mimeType?: string; [key: string]: unknown };
   executableCode?: { language?: string; code?: string; [key: string]: unknown };
   codeExecutionResult?: { outcome?: string; output?: string; [key: string]: unknown };
   videoMetadata?: Record<string, unknown>;
@@ -148,6 +148,7 @@ export interface ImperioPart {
 export interface ImperioContent {
   role?: string;
   parts?: ImperioPart[];
+  [key: string]: unknown;
 }
 
 
@@ -162,13 +163,14 @@ export interface ImperioContent {
 export type ImperioContentInput =
   | string
   | ImperioContent
-  | ImperioPartLike
-  | (ImperioContent | ImperioPartLike | string)[];
+  | ImperioPart
+  | (ImperioPart | string)[];
 
 export interface ImperioFunctionDeclaration {
   name?: string;
   description?: string;
   parameters?: unknown;
+  parametersJsonSchema?: Record<string, unknown>;
   [key: string]: unknown;
 }
 
@@ -221,6 +223,7 @@ export interface ImperioGenerateContentConfig {
     ignoreCallHistory?: boolean;
     [key: string]: unknown;
   };
+  automaticFunctionCallingHistory?: ImperioContent[];
   thinkingConfig?: {
     includeThoughts?: boolean;
     thinkingBudget?: number;
@@ -266,6 +269,22 @@ export interface ImperioCandidate {
   finishReason?: string;
   index?: number;
   safetyRatings?: readonly Record<string, unknown>[];
+  citationMetadata?: {
+    citations?: Array<{ uri?: string; title?: string; [key: string]: unknown }>;
+  };
+  metadata?: Record<string, unknown>;
+  groundingMetadata?: {
+    groundingChunks?: Array<{
+      web?: { uri?: string; title?: string; [key: string]: unknown };
+      [key: string]: unknown;
+    }>;
+    groundingSupports?: Array<{
+      segment?: { endIndex?: number; [key: string]: unknown };
+      groundingChunkIndices?: number[];
+      [key: string]: unknown;
+    }>;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 }
 
@@ -275,6 +294,7 @@ export interface ImperioUsageMetadata {
   totalTokenCount?: number;
   cachedContentTokenCount?: number;
   thoughtsTokenCount?: number;
+  toolUsePromptTokenCount?: number;
   [key: string]: unknown;
 }
 
@@ -294,6 +314,10 @@ export type ImperioContentType = ImperioContent;
 export type ImperioCandidateLike = ImperioCandidate;
 export type ImperioUsageMetadataLike = ImperioUsageMetadata;
 export type ImperioGenerateContentResponseUsageMetadata = ImperioUsageMetadata;
+export interface ImperioContentEmbedding {
+  values?: number[];
+  [key: string]: unknown;
+}
 
 export interface ImperioCountTokensResponse {
   totalTokens: number;

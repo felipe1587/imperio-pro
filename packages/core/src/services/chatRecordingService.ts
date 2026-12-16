@@ -17,9 +17,9 @@ import {
 import readline from 'node:readline';
 import { randomUUID } from 'node:crypto';
 import type {
-  PartListUnion,
-  GenerateContentResponseUsageMetadata,
-} from '@google/genai';
+  ImperioPartListUnion as PartListUnion,
+  ImperioUsageMetadata as GenerateContentResponseUsageMetadata,
+} from '../providers/contracts/conversation.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import type { AgentLoopContext } from '../config/agent-loop-context.js';
 import type { HistoryTurn } from '../core/agentChatHistory.js';

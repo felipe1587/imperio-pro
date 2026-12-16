@@ -204,17 +204,17 @@ describe('partUtils', () => {
       text.split('').map((char) => ({ text: char }));
 
     it('should return an empty array for empty input', async () => {
-      const result = await flatMapTextImperioParts([], splitCharsTransform);
+      const result = await flatMapTextParts([], splitCharsTransform);
       expect(result).toEqual([]);
     });
 
     it('should transform a simple string input', async () => {
-      const result = await flatMapTextImperioParts('hi', splitCharsTransform);
+      const result = await flatMapTextParts('hi', splitCharsTransform);
       expect(result).toEqual([{ text: 'h' }, { text: 'i' }]);
     });
 
     it('should transform a single text part object', async () => {
-      const result = await flatMapTextImperioParts(
+      const result = await flatMapTextParts(
         { text: 'cat' },
         splitCharsTransform,
       );
@@ -228,7 +228,7 @@ describe('partUtils', () => {
         { text: `${text}` },
       ];
       const parts = [{ text: 'a' }, { text: 'b' }];
-      const result = await flatMapTextImperioParts(parts, duplicateTransform);
+      const result = await flatMapTextParts(parts, duplicateTransform);
       expect(result).toEqual([
         { text: 'a' },
         { text: 'a' },
@@ -239,7 +239,7 @@ describe('partUtils', () => {
 
     it('should pass through non-text parts unmodified', async () => {
       const nonTextPart: ImperioPart = { functionCall: { name: 'do_stuff' } };
-      const result = await flatMapTextImperioParts(nonTextPart, splitCharsTransform);
+      const result = await flatMapTextParts(nonTextPart, splitCharsTransform);
       expect(result).toEqual([nonTextPart]);
     });
 
@@ -248,7 +248,7 @@ describe('partUtils', () => {
         inlineData: { mimeType: 'image/jpeg', data: '' },
       };
       const parts: ImperioPartUnion[] = [{ text: 'go' }, nonTextPart, ' stop'];
-      const result = await flatMapTextImperioParts(parts, splitCharsTransform);
+      const result = await flatMapTextParts(parts, splitCharsTransform);
       expect(result).toEqual([
         { text: 'g' },
         { text: 'o' },
@@ -267,7 +267,7 @@ describe('partUtils', () => {
         { text: 'remove' },
         { functionCall: { name: 'keep' } },
       ];
-      const result = await flatMapTextImperioParts(parts, removeTransform);
+      const result = await flatMapTextParts(parts, removeTransform);
       expect(result).toEqual([{ functionCall: { name: 'keep' } }]);
     });
   });
@@ -275,38 +275,38 @@ describe('partUtils', () => {
   describe('appendToLastTextImperioPart', () => {
     it('should append to an empty prompt', () => {
       const prompt: ImperioPartUnion[] = [];
-      const result = appendToLastTextImperioPart(prompt, 'new text');
+      const result = appendToLastTextPart(prompt, 'new text');
       expect(result).toEqual([{ text: 'new text' }]);
     });
 
     it('should append to a prompt with a string as the last part', () => {
       const prompt: ImperioPartUnion[] = ['first part'];
-      const result = appendToLastTextImperioPart(prompt, 'new text');
+      const result = appendToLastTextPart(prompt, 'new text');
       expect(result).toEqual(['first part\n\nnew text']);
     });
 
     it('should append to a prompt with a text part object as the last part', () => {
       const prompt: ImperioPartUnion[] = [{ text: 'first part' }];
-      const result = appendToLastTextImperioPart(prompt, 'new text');
+      const result = appendToLastTextPart(prompt, 'new text');
       expect(result).toEqual([{ text: 'first part\n\nnew text' }]);
     });
 
     it('should append a new text part if the last part is not a text part', () => {
       const nonTextPart: ImperioPart = { functionCall: { name: 'do_stuff' } };
       const prompt: ImperioPartUnion[] = [nonTextPart];
-      const result = appendToLastTextImperioPart(prompt, 'new text');
+      const result = appendToLastTextPart(prompt, 'new text');
       expect(result).toEqual([nonTextPart, { text: '\n\nnew text' }]);
     });
 
     it('should not append anything if the text to append is empty', () => {
       const prompt: ImperioPartUnion[] = ['first part'];
-      const result = appendToLastTextImperioPart(prompt, '');
+      const result = appendToLastTextPart(prompt, '');
       expect(result).toEqual(['first part']);
     });
 
     it('should use a custom separator', () => {
       const prompt: ImperioPartUnion[] = ['first part'];
-      const result = appendToLastTextImperioPart(prompt, 'new text', '---');
+      const result = appendToLastTextPart(prompt, 'new text', '---');
       expect(result).toEqual(['first part---new text']);
     });
   });

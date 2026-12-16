@@ -14,7 +14,7 @@ vi.mock('../utils/tokenCalculation.js', () => ({
   NON_ASCII_TOKENS_PER_CHAR: 1.3,
 }));
 
-import type { Content, GenerateContentResponse, Part } from '@google/genai';
+import type { ImperioContent as Content, ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part } from '../providers/contracts/conversation.js';
 import type { Config } from '../config/config.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import type {

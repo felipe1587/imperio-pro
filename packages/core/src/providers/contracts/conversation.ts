@@ -14,7 +14,6 @@ export type {
   ImperioGenerateContentConfig,
   ImperioGenerateContentParameters,
   ImperioGenerateContentResponse,
-  ImperioLegacyFinishReason,
   ImperioPart,
   ImperioPartListUnion,
   ImperioPartUnion,

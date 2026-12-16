@@ -1280,11 +1280,11 @@ export function getConventionAttributes(event: {
  */
 function getGenAiProvider(authType?: string): GenAiProviderName {
   switch (authType) {
-    case AuthType.USE_VERTEX_AI:
-    case AuthType.COMPUTE_ADC:
-    case AuthType.LOGIN_WITH_GOOGLE:
+    case AuthType.LEGACY_CLOUD_AI:
+    case AuthType.LEGACY_COMPUTE_ADC:
+    case AuthType.LEGACY_OAUTH_PERSONAL:
       return GenAiProviderName.GCP_VERTEX_AI;
-    case AuthType.USE_GEMINI:
+    case AuthType.LEGACY_API_KEY:
     default:
       return GenAiProviderName.GCP_GEN_AI;
   }

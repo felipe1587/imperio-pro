@@ -23,9 +23,9 @@ function getRateLimitMessage(
   fallbackModel?: string,
 ): string {
   switch (authType) {
-    case AuthType.USE_GEMINI:
+    case AuthType.LEGACY_API_KEY:
       return RATE_LIMIT_ERROR_MESSAGE_USE_GEMINI;
-    case AuthType.USE_VERTEX_AI:
+    case AuthType.LEGACY_CLOUD_AI:
       return RATE_LIMIT_ERROR_MESSAGE_VERTEX;
     default:
       return getRateLimitErrorMessageDefault(fallbackModel);
