@@ -5,14 +5,20 @@
  */
 
 import type {
-  Content,
-  GenerateContentResponse,
-  GenerateContentParameters,
-  Part,
-  ToolConfig,
-  FinishReason,
-  FunctionCallingConfig,
-} from '@google/genai';
+  ImperioContent as Content,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioPart as Part,
+  ImperioLegacyFinishReason as FinishReason,
+} from '../providers/contracts/conversation.js';
+
+type ToolConfig = {
+  functionCallingConfig?: {
+    mode?: string;
+    allowedFunctionNames?: string[];
+  };
+};
+type FunctionCallingConfig = NonNullable<ToolConfig['functionCallingConfig']>;
 import { DEFAULT_GEMINI_FLASH_MODEL } from '../config/models.js';
 import { getResponseText } from '../utils/partUtils.js';
 
