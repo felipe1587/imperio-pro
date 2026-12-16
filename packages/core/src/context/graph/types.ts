@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Part } from '@google/genai';
+import type { ImperioPart } from '../../providers/imperio/imperioTypes.js';
 
 /**
  * Basic Node Interface
@@ -31,7 +31,7 @@ export interface Node {
  * Concrete Nodes: The atomic, renderable pieces of data.
  * These are the actual "planks" of the Nodes of Theseus.
  *
- * Each ConcreteNode is now a 1:1 wrapper around a Gemini Part,
+ * Each ConcreteNode is now a 1:1 wrapper around a Gemini ImperioPart,
  * ensuring 100% fidelity during reconstruction.
  */
 export interface BaseConcreteNode extends Node {
@@ -39,8 +39,8 @@ export interface BaseConcreteNode extends Node {
   readonly timestamp: number;
   /** The role of the turn this part belongs to */
   readonly role: 'user' | 'model';
-  /** The original, high-fidelity Part object from the API */
-  readonly payload: Part;
+  /** The original, high-fidelity ImperioPart object from the API */
+  readonly payload: ImperioPart;
 
   /** The ID of the specific turn in history this node belongs to. Unique per turn. */
   readonly turnId: string;
@@ -64,7 +64,7 @@ export interface UserPrompt extends BaseConcreteNode {
 export interface SystemEvent extends BaseConcreteNode {
   readonly type: NodeType.SYSTEM_EVENT;
   readonly name: string;
-  readonly payload: Part; // System events are usually injected as user text parts
+  readonly payload: ImperioPart; // System events are usually injected as user text parts
 }
 
 export type EpisodeTrigger = UserPrompt | SystemEvent;
