@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  createUserContent,
-  type Content,
-  type PartListUnion,
-  type GenerateContentResponse,
-  type FunctionCall,
-  type FunctionDeclaration,
-  type FinishReason,
-  type GenerateContentResponseUsageMetadata,
-} from '@google/genai';
+import { createImperioUserContent } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioPartListUnion as PartListUnion,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioFunctionCall as FunctionCall,
+  ImperioFunctionDeclaration as FunctionDeclaration,
+  ImperioLegacyFinishReason as FinishReason,
+  ImperioUsageMetadata as GenerateContentResponseUsageMetadata,
+} from '../providers/contracts/conversation.js';
 import type {
   ToolCallConfirmationDetails,
   ToolResult,
@@ -438,7 +438,7 @@ export class Turn {
 
       const contextForReport = [
         ...this.chat.getHistory(/*curated*/ true),
-        createUserContent(req),
+        createImperioUserContent(req),
       ];
       await reportError(
         error,

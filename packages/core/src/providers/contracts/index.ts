@@ -5,3 +5,4 @@
  */
 
 export type { ContentGenerator } from "./contentGenerator.js";
+export * from "./conversation.js";

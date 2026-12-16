@@ -142,7 +142,7 @@ import {
 import { DEFAULT_MODEL_CONFIGS } from './defaultModelConfigs.js';
 import { MemoryContextManager } from '../context/memoryContextManager.js';
 import { TrackerService } from '../services/trackerService.js';
-import type { GenerateContentParameters } from '@google/genai';
+import type { ImperioGenerateContentParameters as GenerateContentParameters } from '../providers/contracts/conversation.js';
 
 // Re-export OAuth config type
 export type { MCPOAuthConfig, AnyToolInvocation, AnyDeclarativeTool };
