@@ -22,8 +22,36 @@
  * must be selected explicitly. Nothing here reads or invents credentials.
  */
 import { GoogleGenAI } from '@google/genai';
+import type {
+  CountTokensParameters,
+  CountTokensResponse,
+  EmbedContentParameters,
+  EmbedContentResponse,
+  GenerateContentParameters,
+  GenerateContentResponse,
+} from '@google/genai';
+import type { GeminiUserTier, UserTierId } from '../../code_assist/types.js';
 import type { ContentGenerator } from '../../core/contentGenerator.js';
 import type { LegacyGoogleApiKeyAuthKind } from './legacyGoogleEnv.js';
+
+/**
+ * Império-named aliases for the request/response contract the heart
+ * (`core/contentGenerator.ts`) still carries. They are exact aliases of
+ * the legacy SDK shapes — no second request/response model — defined
+ * here so the heart imports no `@google/genai` or Code Assist type
+ * directly. When Phase 2 gives the contract Império-owned structural
+ * shapes, only these aliases change; callers keep the Império names.
+ * Original legacy names are deliberately not re-exported (the package
+ * index already exports them from their owning modules).
+ */
+export type ImperioGenerateContentParameters = GenerateContentParameters;
+export type ImperioGenerateContentResponse = GenerateContentResponse;
+export type ImperioCountTokensParameters = CountTokensParameters;
+export type ImperioCountTokensResponse = CountTokensResponse;
+export type ImperioEmbedContentParameters = EmbedContentParameters;
+export type ImperioEmbedContentResponse = EmbedContentResponse;
+export type ImperioUserTierId = UserTierId;
+export type ImperioPaidTier = GeminiUserTier;
 
 /**
  * Historical export name, kept for existing importers. The union itself
@@ -75,3 +103,4 @@ export function createLegacyGoogleContentGenerator(
   // pre-Phase-1 code used inline in contentGenerator.ts.
   return googleGenAI.models as unknown as ContentGenerator;
 }
+

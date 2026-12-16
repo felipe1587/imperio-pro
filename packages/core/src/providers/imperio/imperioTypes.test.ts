@@ -35,18 +35,62 @@ describe("imperioTypes (own heart vocabulary, no Google import)", () => {
     ).toThrow(/fail-closed/);
   });
 
-  it("converts tool calls, defaulting non-object args to {}", () => {
+  it("converts tool calls, refusing non-object args and nameless calls", () => {
     expect(
       imperioToolCallsFromParts([
         { functionCall: { name: "ler", args: { path: "a" } } },
-        { functionCall: { name: "quebrado", args: "não-objeto" } },
-        { functionCall: { args: {} } },
+        { functionCall: { name: "sem-args" } },
         { text: "sem ferramenta" },
       ]),
     ).toEqual([
       { name: "ler", args: { path: "a" } },
-      { name: "quebrado", args: {} },
+      { name: "sem-args", args: {} },
     ]);
+    // Regression: non-object args used to be rewritten to {} and
+    // nameless calls silently dropped.
+    expect(() =>
+      imperioToolCallsFromParts([
+        { functionCall: { name: "quebrado", args: "não-objeto" } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolCallsFromParts([{ functionCall: { args: {} } }]),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("excludes thought text and refuses inline data hidden in a tool part", () => {
+    expect(
+      imperioTextFromParts(
+        [{ text: "raciocínio interno", thought: true }, { text: "resposta" }],
+        "model",
+      ),
+    ).toBe("resposta");
+    expect(() =>
+      imperioTextFromParts(
+        [
+          {
+            functionCall: { name: "ler", args: {} },
+            inlineData: { data: "x" },
+          },
+        ],
+        "model",
+      ),
+    ).toThrow(/fail-closed/);
+    expect(() => imperioTextFromParts([{ text: 42 }], "user")).toThrow(
+      /fail-closed/,
+    );
+  });
+
+  it("keeps system role and refuses unknown roles and payload-less tool results", () => {
+    expect(
+      imperioMessagesFromContent("system", [{ text: "instrução" }]),
+    ).toEqual([{ role: "system", content: "instrução" }]);
+    expect(() => imperioMessagesFromContent("admin", [{ text: "oi" }])).toThrow(
+      /fail-closed/,
+    );
+    expect(() =>
+      imperioToolResultsFromParts([{ functionResponse: {} }]),
+    ).toThrow(/fail-closed/);
   });
 
   it("converts tool results to tool messages", () => {

@@ -9,6 +9,7 @@ import {
   buildLegacyGoogleHeaders,
   buildLegacyVsCodeUserAgent,
   detectLegacyGoogleAuthKind,
+  hasLegacyCloudShellEnvSignal,
   isLegacyCodeAssistAuthType,
   legacyApiKeyAuthKindForAuthType,
   legacyApiKeyAuthMechanism,
@@ -325,6 +326,9 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
     ).toBe(
       "CloudCodeVSCode/1.2.3 (aidev_client; os_type=Linux; os_version=6.0; arch=x64; host_path=VSCode/1.90 > CloudShell/2; proxy_client=geminicli)",
     );
+    expect(hasLegacyCloudShellEnvSignal({ CLOUD_SHELL: "true" })).toBe(true);
+    expect(hasLegacyCloudShellEnvSignal({ CLOUD_SHELL: "1" })).toBe(false);
+    expect(hasLegacyCloudShellEnvSignal({})).toBe(false);
     expect(
       buildLegacyVsCodeUserAgent({
         version: "1.2.3",

@@ -5,8 +5,14 @@
  */
 
 import type { Config } from "../config/config.js";
-import { validateImperioLocalBaseUrl } from "../providers/imperio/imperioLocalContentGenerator.js";
-import type { ImperioPartLike } from "../providers/imperio/imperioTypes.js";
+import {
+  readBoundedResponseText,
+  validateImperioLocalBaseUrl,
+} from "../providers/imperio/imperioLocalContentGenerator.js";
+import {
+  imperioTextFromParts,
+  type ImperioPartLike,
+} from "../providers/imperio/imperioTypes.js";
 import { debugLogger } from "../utils/debugLogger.js";
 
 /**
@@ -27,7 +33,9 @@ export interface LocalLiteRtLmClientDeps {
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+const MAX_TIMEOUT_MS = 600_000;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
+const ALLOWED_ROLES = new Set(["user", "model", "system", "function"]);
 
 /**
  * A client for making single, non-streaming calls to the local
@@ -48,16 +56,43 @@ export class LocalLiteRtLmClient {
   private readonly timeoutMs: number;
 
   constructor(config: Config, deps: LocalLiteRtLmClientDeps = {}) {
-    const gemmaModelRouterSettings = config.getGemmaModelRouterSettings();
-    const host = gemmaModelRouterSettings.classifier!.host!;
-    this.model = gemmaModelRouterSettings.classifier!.model!;
+    const classifier = config.getGemmaModelRouterSettings()?.classifier;
+    const host = classifier?.host;
+    const model = classifier?.model;
+    // Non-null assertions here turned missing settings into a crash
+    // deep inside URL parsing / generateJson; refuse at construction.
+    if (typeof host !== "string" || !host.trim()) {
+      throw new Error(
+        "Local LiteRT-LM classifier host is not configured " + "(fail-closed).",
+      );
+    }
+    if (typeof model !== "string" || !model.trim()) {
+      throw new Error(
+        "Local LiteRT-LM classifier model is not configured " +
+          "(fail-closed).",
+      );
+    }
+    this.model = model.trim().replace(/^models\//, "");
+    if (!this.model) {
+      throw new Error(
+        "Local LiteRT-LM classifier model is not configured " +
+          "(fail-closed).",
+      );
+    }
     this.baseUrl = validateImperioLocalBaseUrl(
-      host,
+      host.trim(),
       true,
       "local LiteRT-LM host",
     );
     this.fetchFn = deps.fetchFn ?? fetch;
-    this.timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+      throw new Error(
+        `Invalid Local LiteRT-LM timeout: ${String(timeoutMs)} ` +
+          "(fail-closed).",
+      );
+    }
+    this.timeoutMs = Math.min(timeoutMs, MAX_TIMEOUT_MS);
   }
 
   /**
@@ -72,20 +107,51 @@ export class LocalLiteRtLmClient {
     reminder?: string,
     abortSignal?: AbortSignal,
   ): Promise<object> {
-    const wireContents = contents.map((c) => ({
-      role: c.role,
-      parts: c.parts
-        ? c.parts.map((p) => ({
-            text: typeof p.text === "string" ? p.text : undefined,
-          }))
-        : [],
-    }));
+    if (!Array.isArray(contents) || contents.length === 0) {
+      throw new Error("Local LiteRT-LM received empty contents (fail-closed).");
+    }
+    const wireContents = contents.map((c) => {
+      const role = c.role ?? "user";
+      if (!ALLOWED_ROLES.has(role)) {
+        throw new Error(
+          `Local LiteRT-LM received unknown content role "${role}"; ` +
+            "refusing to forward it as-is (fail-closed).",
+        );
+      }
+      // Previously every non-text part became `{}` on the wire:
+      // inline/file data and tool calls were silently dropped while
+      // the classifier answered about content it never saw. The
+      // shared extractor refuses inline/file data and excludes
+      // thought text; tool parts are refused explicitly here.
+      for (const part of c.parts ?? []) {
+        if (part?.functionCall || part?.functionResponse) {
+          throw new Error(
+            "Local LiteRT-LM classifier does not support tool " +
+              "call/result parts; refusing to drop them silently " +
+              "(fail-closed).",
+          );
+        }
+      }
+      const text = imperioTextFromParts(c.parts, role);
+      if (!text) {
+        throw new Error(
+          "Local LiteRT-LM received a content with no text " + "(fail-closed).",
+        );
+      }
+      return { role, parts: [{ text }] };
+    });
 
     if (reminder) {
       const lastContent = wireContents.at(-1);
-      if (lastContent?.role === "user" && lastContent.parts?.[0]?.text) {
-        lastContent.parts[0].text += `\n\n${reminder}`;
+      if (lastContent?.role !== "user") {
+        // Dropping the reminder silently changes the classification
+        // contract the caller asked for.
+        throw new Error(
+          "Local LiteRT-LM reminder requires a trailing user " +
+            "content; refusing to drop it silently (fail-closed).",
+        );
       }
+      lastContent.parts[0].text += `\n\n${reminder}`;
     }
 
     try {
@@ -93,7 +159,7 @@ export class LocalLiteRtLmClient {
       // Império local provider: `new URL('/v1beta/...', base)` would
       // silently drop it.
       const prefix = this.baseUrl.pathname.replace(/\/+$/, "");
-      const model = this.model.replace(/^models\//, "");
+      const model = this.model;
       const url = new URL(
         `${prefix}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         this.baseUrl.origin,
@@ -123,18 +189,20 @@ export class LocalLiteRtLmClient {
           : timeoutSignal,
       });
       if (!response.ok) {
-        const detail = (await response.text().catch(() => "")).slice(0, 500);
+        const detail = (
+          await readBoundedResponseText(response, 4096, {
+            truncate: true,
+            label: "Local LiteRT-LM",
+          }).catch(() => "")
+        ).slice(0, 500);
         throw new Error(
           `Local LiteRT-LM error: HTTP ${response.status}` +
             `${detail ? `: ${detail}` : ""} (fail-closed).`,
         );
       }
-      const raw = await response.text();
-      if (raw.length > MAX_RESPONSE_BYTES) {
-        throw new Error(
-          "Local LiteRT-LM response exceeds size limit (fail-closed).",
-        );
-      }
+      const raw = await readBoundedResponseText(response, MAX_RESPONSE_BYTES, {
+        label: "Local LiteRT-LM",
+      });
       let data: {
         candidates?: Array<{
           content?: { parts?: Array<{ text?: unknown }> };
@@ -145,14 +213,31 @@ export class LocalLiteRtLmClient {
       } catch {
         throw new Error("Local LiteRT-LM returned invalid JSON (fail-closed).");
       }
-      const text = (data.candidates?.[0]?.content?.parts ?? [])
+      const responseParts = data.candidates?.[0]?.content?.parts ?? [];
+      for (const part of responseParts) {
+        if (part.text !== undefined && typeof part.text !== "string") {
+          throw new Error(
+            "Local LiteRT-LM returned a non-string text part " +
+              "(fail-closed).",
+          );
+        }
+      }
+      const text = responseParts
         .map((part) => (typeof part.text === "string" ? part.text : ""))
         .join("");
       if (!text) {
         throw new Error("Invalid response from Local LLM API: No text found");
       }
 
-      const parsed: unknown = JSON.parse(text);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error(
+          "Local LiteRT-LM returned non-JSON text where a JSON " +
+            "object was required (fail-closed).",
+        );
+      }
       const isRecord = (val: unknown): val is Record<string, unknown> =>
         typeof val === "object" && val !== null && !Array.isArray(val);
       if (isRecord(parsed)) {

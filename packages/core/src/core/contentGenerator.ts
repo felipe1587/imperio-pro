@@ -4,23 +4,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  CountTokensResponse,
-  GenerateContentResponse,
-  GenerateContentParameters,
-  CountTokensParameters,
-  EmbedContentResponse,
-  EmbedContentParameters,
-} from "@google/genai";
 import { HttpProxyAgent } from "http-proxy-agent";
 import { HttpsProxyAgent } from "https-proxy-agent";
 import * as os from "node:os";
-import { createCodeAssistContentGenerator } from "../code_assist/codeAssist.js";
 import { isCloudShell } from "../ide/detect-ide.js";
 import type { Config } from "../config/config.js";
 import { loadApiKey } from "./apiKeyCredentialStorage.js";
 
-import type { UserTierId, GeminiUserTier } from "../code_assist/types.js";
 import { LoggingContentGenerator } from "./loggingContentGenerator.js";
 import { InstallationManager } from "../utils/installationManager.js";
 import { FakeContentGenerator } from "./fakeContentGenerator.js";
@@ -34,11 +24,23 @@ import { getBackendModelMappings } from "../config/models.js";
 import { getImperioProEnv } from "../utils/paths.js";
 import { createImperioLocalContentGenerator } from "../providers/imperio/imperioLocalContentGenerator.js";
 import { isImperioLocalSelected } from "../providers/imperio/imperioAuth.js";
-import { createLegacyGoogleContentGenerator } from "../providers/legacy-google/legacyGoogleContentGenerator.js";
+import { createLegacyCodeAssistContentGenerator } from "../providers/legacy-google/legacyGoogleCodeAssist.js";
+import {
+  createLegacyGoogleContentGenerator,
+  type ImperioCountTokensParameters,
+  type ImperioCountTokensResponse,
+  type ImperioEmbedContentParameters,
+  type ImperioEmbedContentResponse,
+  type ImperioGenerateContentParameters,
+  type ImperioGenerateContentResponse,
+  type ImperioPaidTier,
+  type ImperioUserTierId,
+} from "../providers/legacy-google/legacyGoogleContentGenerator.js";
 import {
   buildLegacyGoogleHeaders,
   buildLegacyVsCodeUserAgent,
   detectLegacyGoogleAuthKind,
+  hasLegacyCloudShellEnvSignal,
   isLegacyCodeAssistAuthType,
   legacyApiKeyAuthKindForAuthType,
   legacyApiKeyAuthMechanism,
@@ -64,26 +66,30 @@ export type {
  */
 export interface ContentGenerator {
   generateContent(
-    request: GenerateContentParameters,
+    request: ImperioGenerateContentParameters,
     userPromptId: string,
     role: LlmRole,
-  ): Promise<GenerateContentResponse>;
+  ): Promise<ImperioGenerateContentResponse>;
 
   generateContentStream(
-    request: GenerateContentParameters,
+    request: ImperioGenerateContentParameters,
     userPromptId: string,
     role: LlmRole,
-  ): Promise<AsyncGenerator<GenerateContentResponse>>;
+  ): Promise<AsyncGenerator<ImperioGenerateContentResponse>>;
 
-  countTokens(request: CountTokensParameters): Promise<CountTokensResponse>;
+  countTokens(
+    request: ImperioCountTokensParameters,
+  ): Promise<ImperioCountTokensResponse>;
 
-  embedContent(request: EmbedContentParameters): Promise<EmbedContentResponse>;
+  embedContent(
+    request: ImperioEmbedContentParameters,
+  ): Promise<ImperioEmbedContentResponse>;
 
-  userTier?: UserTierId;
+  userTier?: ImperioUserTierId;
 
   userTierName?: string;
 
-  paidTier?: GeminiUserTier;
+  paidTier?: ImperioPaidTier;
 }
 
 export enum AuthType {
@@ -114,7 +120,7 @@ export function getAuthTypeFromEnv(): AuthType | undefined {
     return legacyKind as AuthType;
   }
   if (
-    process.env["CLOUD_SHELL"] === "true" ||
+    hasLegacyCloudShellEnvSignal() ||
     getImperioProEnv("IMPERIO_PRO_USE_COMPUTE_ADC") === "true"
   ) {
     return AuthType.COMPUTE_ADC;
@@ -155,7 +161,7 @@ export async function createContentGeneratorConfig(
     return process.env[key];
   };
 
-  // If we are using Google auth or we are in Cloud Shell, there is nothing else to validate for now.
+  // If we are using legacy Code Assist auth, there is nothing else to validate for now.
   // Return before touching the API-key keychain: on Linux without a Secret Service
   // (WSL/SSH/Docker/CI) keytar can block indefinitely on its functional probe.
   if (
@@ -261,7 +267,7 @@ export async function createContentGenerator(
       const httpOptions = { headers: baseHeaders };
       return new LoggingContentGenerator(
         new ModelMappingContentGenerator(
-          await createCodeAssistContentGenerator(
+          await createLegacyCodeAssistContentGenerator(
             httpOptions,
             config.authType,
             gcConfig,

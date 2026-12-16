@@ -10,7 +10,10 @@ import {
   contentPartsToImperioParts,
   buildToolResponseData,
 } from "./content-utils.js";
-import type { ImperioPart } from "../providers/imperio/imperioTypes.js";
+import type {
+  ImperioPart,
+  ImperioPartLike,
+} from "../providers/imperio/imperioTypes.js";
 import type { ContentPart } from "./types.js";
 import { debugLogger } from "../utils/debugLogger.js";
 
@@ -55,7 +58,7 @@ describe("imperioPartsToContentParts", () => {
     const parts: ImperioPart[] = [
       {
         fileData: {
-          fileUri: "gs://bucket/file.pdf",
+          fileUri: "imperio://bucket/file.pdf",
           mimeType: "application/pdf",
         },
       },
@@ -63,14 +66,14 @@ describe("imperioPartsToContentParts", () => {
     expect(imperioPartsToContentParts(parts)).toEqual([
       {
         type: "media",
-        uri: "gs://bucket/file.pdf",
+        uri: "imperio://bucket/file.pdf",
         mimeType: "application/pdf",
       },
     ]);
   });
 
   it("skips functionCall parts", () => {
-    const parts: ImperioPart[] = [
+    const parts: ImperioPartLike[] = [
       { functionCall: { name: "myFunc", args: { key: "value" } } },
     ];
     const result = imperioPartsToContentParts(parts);
@@ -78,20 +81,22 @@ describe("imperioPartsToContentParts", () => {
   });
 
   it("skips functionResponse parts", () => {
-    const parts: ImperioPart[] = [
+    const parts: ImperioPartLike[] = [
       {
         functionResponse: {
           name: "myFunc",
           response: { output: "result" },
         },
-      },
+      } as ImperioPartLike,
     ];
     const result = imperioPartsToContentParts(parts);
     expect(result).toEqual([]);
   });
 
   it("serializes unknown part types to text with _meta", () => {
-    const parts: ImperioPart[] = [{ unknownField: "data" } as Part];
+    const parts: ImperioPartLike[] = [
+      { unknownField: "data" } as ImperioPartLike,
+    ];
     const result = imperioPartsToContentParts(parts);
     expect(result).toHaveLength(1);
     expect(result[0]?.type).toBe("text");
@@ -118,12 +123,12 @@ describe("imperioPartsToContentParts", () => {
 
 describe("contentPartsToImperioParts", () => {
   it("converts text ContentParts", () => {
-    const content: ContentImperioPart[] = [{ type: "text", text: "hello" }];
+    const content: ContentPart[] = [{ type: "text", text: "hello" }];
     expect(contentPartsToImperioParts(content)).toEqual([{ text: "hello" }]);
   });
 
   it("converts thought ContentParts", () => {
-    const content: ContentImperioPart[] = [
+    const content: ContentPart[] = [
       { type: "thought", thought: "thinking...", thoughtSignature: "sig" },
     ];
     expect(contentPartsToImperioParts(content)).toEqual([
@@ -132,7 +137,7 @@ describe("contentPartsToImperioParts", () => {
   });
 
   it("converts thought ContentParts without signature", () => {
-    const content: ContentImperioPart[] = [
+    const content: ContentPart[] = [
       { type: "thought", thought: "thinking..." },
     ];
     expect(contentPartsToImperioParts(content)).toEqual([
@@ -141,7 +146,7 @@ describe("contentPartsToImperioParts", () => {
   });
 
   it("converts media ContentParts with data to inlineData", () => {
-    const content: ContentImperioPart[] = [
+    const content: ContentPart[] = [
       { type: "media", data: "base64", mimeType: "image/png" },
     ];
     expect(contentPartsToImperioParts(content)).toEqual([
@@ -150,18 +155,18 @@ describe("contentPartsToImperioParts", () => {
   });
 
   it("converts media ContentParts with uri to fileData", () => {
-    const content: ContentImperioPart[] = [
-      { type: "media", uri: "gs://bucket/file", mimeType: "application/pdf" },
+    const content: ContentPart[] = [
+      { type: "media", uri: "imperio://bucket/file", mimeType: "application/pdf" },
     ];
     expect(contentPartsToImperioParts(content)).toEqual([
       {
-        fileData: { fileUri: "gs://bucket/file", mimeType: "application/pdf" },
+        fileData: { fileUri: "imperio://bucket/file", mimeType: "application/pdf" },
       },
     ]);
   });
 
   it("converts reference ContentParts to text", () => {
-    const content: ContentImperioPart[] = [
+    const content: ContentPart[] = [
       { type: "reference", text: "@file.ts" },
     ];
     expect(contentPartsToImperioParts(content)).toEqual([{ text: "@file.ts" }]);
@@ -172,14 +177,14 @@ describe("contentPartsToImperioParts", () => {
   });
 
   it("skips media parts with no data or uri", () => {
-    const content: ContentImperioPart[] = [
+    const content: ContentPart[] = [
       { type: "media", mimeType: "image/png" },
     ];
     expect(contentPartsToImperioParts(content)).toEqual([]);
   });
 
   it("defaults mimeType for media with data but no mimeType", () => {
-    const content: ContentImperioPart[] = [
+    const content: ContentPart[] = [
       { type: "media", data: "base64data" },
     ];
     const result = contentPartsToImperioParts(content);
@@ -197,7 +202,7 @@ describe("contentPartsToImperioParts", () => {
     // Force an unknown variant past the type system
     const content = [
       { type: "custom_widget", payload: 123 },
-    ] as unknown as ContentImperioPart[];
+    ] as unknown as ContentPart[];
 
     const warnSpy = vi.spyOn(debugLogger, "warn");
     const result = contentPartsToImperioParts(content);

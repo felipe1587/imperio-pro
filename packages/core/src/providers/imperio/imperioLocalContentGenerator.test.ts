@@ -336,3 +336,215 @@ describe("ImperioLocalContentGenerator", () => {
     expect(texts).toEqual(["a", "b"]);
   });
 });
+
+describe("ImperioLocalContentGenerator fail-closed regressions", () => {
+  function genWith(fetchFn: unknown, extra: Record<string, unknown> = {}) {
+    return new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as typeof fetch,
+      ...extra,
+    });
+  }
+
+  it("rejects empty/malformed/incomplete non-streaming responses", async () => {
+    for (const body of [
+      {},
+      null,
+      { message: { content: "" }, done: true },
+      { message: { content: "parcial" }, done: false },
+      { message: { content: 42 }, done: true },
+      {
+        message: { content: "", tool_calls: [{ function: { arguments: {} } }] },
+        done: true,
+      },
+      {
+        message: {
+          content: "",
+          tool_calls: [{ function: { name: "ler", arguments: "não-json" } }],
+        },
+        done: true,
+      },
+    ]) {
+      const gen = genWith(async () => jsonResponse(body));
+      await expect(
+        gen.generateContent({ model: "m", contents: "oi" }, "p", role),
+      ).rejects.toThrow(/fail-closed/);
+    }
+  });
+
+  it("accepts JSON-string tool arguments only when they parse to an object", async () => {
+    const gen = genWith(async () =>
+      jsonResponse({
+        message: {
+          content: "",
+          tool_calls: [
+            { function: { name: "ler", arguments: '{"path":"a.ts"}' } },
+          ],
+        },
+        done: true,
+      }),
+    );
+    const res = await gen.generateContent(
+      { model: "m", contents: "oi" },
+      "p",
+      role,
+    );
+    expect(res.functionCalls).toEqual([
+      { name: "ler", args: { path: "a.ts" } },
+    ]);
+  });
+
+  it("rejects empty and truncated streams instead of empty success", async () => {
+    for (const ndjson of ["", '{"message":{"content":"a"},"done":false}\n']) {
+      const gen = genWith(async () => new Response(ndjson));
+      const texts: string[] = [];
+      await expect(async () => {
+        for await (const chunk of await gen.generateContentStream(
+          { model: "m", contents: "oi" },
+          "p",
+          role,
+        )) {
+          texts.push(chunk.text ?? "");
+        }
+      }).rejects.toThrow(/fail-closed/);
+    }
+  });
+
+  it("forwards the JSON schema and refuses silently-droppable config", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({ message: { content: "{}" }, done: true }),
+    );
+    const gen = genWith(fetchFn);
+    const schema = { type: "object", properties: { ok: { type: "boolean" } } };
+    await gen.generateContent(
+      {
+        model: "m",
+        contents: "oi",
+        config: {
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+        },
+      },
+      "p",
+      role,
+    );
+    const body = JSON.parse(
+      (fetchFn.mock.calls[0] as unknown as [URL, RequestInit])[1]
+        .body as string,
+    );
+    expect(body.format).toEqual(schema);
+
+    await expect(
+      gen.generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { tools: [{ googleSearch: {} } as never] },
+        },
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      gen.generateContent(
+        { model: "m", contents: "oi", config: { temperature: Number.NaN } },
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      gen.generateContent(
+        { model: "m", contents: "oi", config: { candidateCount: 2 } },
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("honors a bare-Part system instruction and rejects system-only requests", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({ message: { content: "ok" }, done: true }),
+    );
+    const gen = genWith(fetchFn);
+    await gen.generateContent(
+      {
+        model: "m",
+        contents: "oi",
+        config: { systemInstruction: { text: "seja breve" } },
+      },
+      "p",
+      role,
+    );
+    const body = JSON.parse(
+      (fetchFn.mock.calls[0] as unknown as [URL, RequestInit])[1]
+        .body as string,
+    );
+    expect(body.messages[0]).toEqual({
+      role: "system",
+      content: "seja breve",
+    });
+    await expect(
+      gen.generateContent(
+        { model: "m", contents: [], config: { systemInstruction: "x" } },
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/empty request/);
+  });
+
+  it("forwards the caller abortSignal and preserves cancellation", async () => {
+    const controller = new AbortController();
+    const fetchFn = vi.fn(
+      async (_url: URL, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+        }),
+    );
+    const gen = genWith(fetchFn);
+    const pending = gen.generateContent(
+      {
+        model: "m",
+        contents: "oi",
+        config: { abortSignal: controller.signal },
+      },
+      "p",
+      role,
+    );
+    controller.abort();
+    await expect(pending).rejects.toThrow(/aborted/);
+    await expect(pending).rejects.not.toThrow(/unreachable/);
+  });
+
+  it("validates embed model, input, count, and values", async () => {
+    const emptyEmbedModel = genWith(
+      async () => jsonResponse({ embeddings: [[0.1]] }),
+      { embedModel: "   " },
+    );
+    await expect(
+      emptyEmbedModel.embedContent({ model: "m", contents: "oi" }),
+    ).rejects.toThrow(/fail-closed/);
+
+    const mismatch = genWith(async () => jsonResponse({ embeddings: [[0.1]] }));
+    await expect(
+      mismatch.embedContent({ model: "m", contents: ["a", "b"] }),
+    ).rejects.toThrow(/expected 2 embeddings, got 1/);
+
+    const nonNumeric = genWith(async () =>
+      jsonResponse({ embeddings: [["x"]] }),
+    );
+    await expect(
+      nonNumeric.embedContent({ model: "m", contents: "oi" }),
+    ).rejects.toThrow(/fail-closed/);
+
+    const ok = genWith(async () => jsonResponse({ embeddings: [[0.1]] }));
+    await expect(ok.embedContent({ model: "m", contents: [] })).rejects.toThrow(
+      /fail-closed/,
+    );
+    await expect(
+      ok.embedContent({ model: "m", contents: "   " }),
+    ).rejects.toThrow(/fail-closed/);
+  });
+});

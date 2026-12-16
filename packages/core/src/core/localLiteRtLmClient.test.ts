@@ -105,3 +105,79 @@ describe("LocalLiteRtLmClient (no Google SDK, no credential)", () => {
     ).toThrow(/must not embed credentials/);
   });
 });
+
+describe("LocalLiteRtLmClient fail-closed regressions", () => {
+  it("refuses missing host/model and invalid timeout at construction", () => {
+    expect(() => new LocalLiteRtLmClient(configWith(""))).toThrow(
+      /fail-closed/,
+    );
+    expect(
+      () => new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379", "  ")),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379"), {
+          timeoutMs: 0,
+        }),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new LocalLiteRtLmClient({
+          getGemmaModelRouterSettings: () => ({}),
+        } as unknown as Config),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses inline/tool parts, empty contents, and a droppable reminder", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        candidates: [{ content: { parts: [{ text: "{}" }] } }],
+      }),
+    );
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: fetchFn as unknown as typeof fetch },
+    );
+    await expect(client.generateJson([], "")).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateJson(
+        [{ role: "user", parts: [{ inlineData: { data: "x" } }] }],
+        "",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateJson(
+        [
+          {
+            role: "model",
+            parts: [{ functionCall: { name: "ler", args: {} } }],
+          },
+        ],
+        "",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateJson(
+        [{ role: "model", parts: [{ text: "oi" }] }],
+        "",
+        "lembrete",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("wraps non-JSON classifier text as fail-closed", async () => {
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      {
+        fetchFn: (async () =>
+          jsonResponse({
+            candidates: [{ content: { parts: [{ text: "não é json" }] } }],
+          })) as typeof fetch,
+      },
+    );
+    await expect(
+      client.generateJson([{ role: "user", parts: [{ text: "oi" }] }], ""),
+    ).rejects.toThrow(/fail-closed/);
+  });
+});

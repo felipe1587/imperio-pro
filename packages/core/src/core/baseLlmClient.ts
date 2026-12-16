@@ -4,33 +4,33 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Config } from '../config/config.js';
-import type { ContentGenerator, AuthType } from './contentGenerator.js';
+import type { Config } from "../config/config.js";
+import type { ContentGenerator, AuthType } from "./contentGenerator.js";
 import type {
   ImperioContent,
   ImperioPartLike,
-} from '../providers/imperio/imperioTypes.js';
-import { handleFallback } from '../fallback/handler.js';
-import { getResponseText } from '../utils/partUtils.js';
-import { reportError } from '../utils/errorReporting.js';
-import { getErrorMessage } from '../utils/errors.js';
+} from "../providers/imperio/imperioTypes.js";
+import { handleFallback } from "../fallback/handler.js";
+import { getResponseText } from "../utils/partUtils.js";
+import { reportError } from "../utils/errorReporting.js";
+import { getErrorMessage } from "../utils/errors.js";
 import {
   logMalformedJsonResponse,
   logNetworkRetryAttempt,
-} from '../telemetry/loggers.js';
+} from "../telemetry/loggers.js";
 import {
   MalformedJsonResponseEvent,
   LlmRole,
   NetworkRetryAttemptEvent,
-} from '../telemetry/types.js';
-import { retryWithBackoff, getRetryErrorType } from '../utils/retry.js';
-import { coreEvents } from '../utils/events.js';
-import { getDisplayString } from '../config/models.js';
-import type { ModelConfigKey } from '../services/modelConfigService.js';
+} from "../telemetry/types.js";
+import { retryWithBackoff, getRetryErrorType } from "../utils/retry.js";
+import { coreEvents } from "../utils/events.js";
+import { getDisplayString } from "../config/models.js";
+import type { ModelConfigKey } from "../services/modelConfigService.js";
 import {
   applyModelSelection,
   createAvailabilityContextProvider,
-} from '../availability/policyHelpers.js';
+} from "../availability/policyHelpers.js";
 
 /**
  * Heart migration: this file imports no legacy Google SDK type. Contents
@@ -44,19 +44,19 @@ import {
  * contract itself migrates, these aliases follow it automatically.
  */
 export type GenerateContentParameters = Parameters<
-  ContentGenerator['generateContent']
+  ContentGenerator["generateContent"]
 >[0];
 export type GenerateContentResponse = Awaited<
-  ReturnType<ContentGenerator['generateContent']>
+  ReturnType<ContentGenerator["generateContent"]>
 >;
 export type GenerateContentConfig = NonNullable<
-  GenerateContentParameters['config']
+  GenerateContentParameters["config"]
 >;
 export type EmbedContentParameters = Parameters<
-  ContentGenerator['embedContent']
+  ContentGenerator["embedContent"]
 >[0];
 export type CountTokensParameters = Parameters<
-  ContentGenerator['countTokens']
+  ContentGenerator["countTokens"]
 >[0];
 
 /** System instruction in Império-owned shapes (legacy parts assignable). */
@@ -174,15 +174,24 @@ export class BaseLlmClient {
     const { model } =
       this.config.modelConfigService.getResolvedConfig(modelConfigKey);
 
+    if (!contents?.length) {
+      throw new Error("generateJson received empty contents (fail-closed).");
+    }
     const shouldRetryOnContent = (response: GenerateContentResponse) => {
       const text = getResponseText(response)?.trim();
       if (!text) {
         return true; // Retry on empty response
       }
       try {
-        // We don't use the result, just check if it's valid JSON
-        JSON.parse(this.cleanJsonResponse(text, model));
-        return false; // It's valid, don't retry
+        const parsed: unknown = JSON.parse(this.cleanJsonResponse(text, model));
+        // Parseable JSON that is not an object (array, string,
+        // number) can never satisfy the return contract; retry it
+        // like invalid JSON instead of failing after one attempt.
+        return !(
+          typeof parsed === "object" &&
+          parsed !== null &&
+          !Array.isArray(parsed)
+        );
       } catch {
         return true; // It's not valid, retry
       }
@@ -198,29 +207,39 @@ export class BaseLlmClient {
         systemInstruction,
         additionalProperties: {
           responseJsonSchema: schema,
-          responseMimeType: 'application/json',
+          responseMimeType: "application/json",
         },
       },
       shouldRetryOnContent,
-      'generateJson',
+      "generateJson",
       role,
     );
 
     // If we are here, the content is valid (not empty and parsable).
+    const resultText = getResponseText(result)?.trim();
+    if (!resultText) {
+      throw new Error("Invalid JSON response format from LLM: empty text");
+    }
     const parsed: unknown = JSON.parse(
-      this.cleanJsonResponse(getResponseText(result)!.trim(), model),
+      this.cleanJsonResponse(resultText, model),
     );
     const isRecord = (val: unknown): val is Record<string, unknown> =>
-      typeof val === 'object' && val !== null && !Array.isArray(val);
+      typeof val === "object" && val !== null && !Array.isArray(val);
     if (isRecord(parsed)) {
       return parsed;
     }
-    throw new Error('Invalid JSON response format from LLM');
+    throw new Error("Invalid JSON response format from LLM");
   }
 
   async generateEmbedding(texts: string[]): Promise<number[][]> {
     if (!texts || texts.length === 0) {
       return [];
+    }
+    if (texts.some((text) => typeof text !== "string" || !text.trim())) {
+      throw new Error(
+        "generateEmbedding received an empty or non-string input " +
+          "(fail-closed).",
+      );
     }
     const embedModelParams: EmbedContentParameters = {
       model: this.config.getEmbeddingModel(),
@@ -233,7 +252,7 @@ export class BaseLlmClient {
       !embedContentResponse.embeddings ||
       embedContentResponse.embeddings.length === 0
     ) {
-      throw new Error('No embeddings found in API response.');
+      throw new Error("No embeddings found in API response.");
     }
 
     if (embedContentResponse.embeddings.length !== texts.length) {
@@ -244,9 +263,20 @@ export class BaseLlmClient {
 
     return embedContentResponse.embeddings.map((embedding, index) => {
       const values = embedding.values;
+      // Do not echo the input text into the error: errors get
+      // logged/reported, and the input may be private content.
       if (!values || values.length === 0) {
         throw new Error(
-          `API returned an empty embedding for input text at index ${index}: "${texts[index]}"`,
+          `API returned an empty embedding for input text at index ${index}`,
+        );
+      }
+      if (
+        values.some(
+          (value) => typeof value !== "number" || !Number.isFinite(value),
+        )
+      ) {
+        throw new Error(
+          `API returned a non-numeric embedding for input text at index ${index}`,
         );
       }
       return values;
@@ -254,9 +284,13 @@ export class BaseLlmClient {
   }
 
   private cleanJsonResponse(text: string, model: string): string {
-    const prefix = '```json';
-    const suffix = '```';
-    if (text.startsWith(prefix) && text.endsWith(suffix)) {
+    const prefix = "```json";
+    const suffix = "```";
+    if (
+      text.toLowerCase().startsWith(prefix) &&
+      text.endsWith(suffix) &&
+      text.length >= prefix.length + suffix.length
+    ) {
       logMalformedJsonResponse(
         this.config,
         new MalformedJsonResponseEvent(model),
@@ -278,12 +312,26 @@ export class BaseLlmClient {
       // Boundary cast: the ContentGenerator contract still expects the
       // legacy content shape; Império contents are passed through as-is.
       contents:
-        options.contents as unknown as CountTokensParameters['contents'],
+        options.contents as unknown as CountTokensParameters["contents"],
       config: options.abortSignal
         ? { abortSignal: options.abortSignal }
         : undefined,
     });
-    return { totalTokens: result.totalTokens || 0 };
+    // `|| 0` masked a missing/invalid count as a real zero and
+    // silently corrupted context accounting (the local provider
+    // refuses to estimate for the same reason).
+    const totalTokens = result?.totalTokens;
+    if (
+      typeof totalTokens !== "number" ||
+      !Number.isFinite(totalTokens) ||
+      totalTokens < 0
+    ) {
+      throw new Error(
+        "countTokens response carries no valid totalTokens; " +
+          "refusing to report 0 (fail-closed).",
+      );
+    }
+    return { totalTokens };
   }
 
   async generateContent(
@@ -299,6 +347,9 @@ export class BaseLlmClient {
       maxAttempts,
     } = options;
 
+    if (!contents?.length) {
+      throw new Error("generateContent received empty contents (fail-closed).");
+    }
     const shouldRetryOnContent = (response: GenerateContentResponse) => {
       const text = getResponseText(response)?.trim();
       return !text; // Retry on empty response
@@ -314,7 +365,7 @@ export class BaseLlmClient {
         maxAttempts,
       },
       shouldRetryOnContent,
-      'generateContent',
+      "generateContent",
       role,
     );
   }
@@ -322,7 +373,7 @@ export class BaseLlmClient {
   private async _generateWithRetry(
     options: _CommonGenerateOptions,
     shouldRetryOnContent: (response: GenerateContentResponse) => boolean,
-    errorContext: 'generateJson' | 'generateContent',
+    errorContext: "generateJson" | "generateContent",
     role: LlmRole = LlmRole.UTILITY_TOOL,
   ): Promise<GenerateContentResponse> {
     const {
@@ -352,6 +403,15 @@ export class BaseLlmClient {
 
     let initialActiveModel = this.config.getActiveModel();
 
+    const effectiveMaxAttempts =
+      availabilityMaxAttempts ?? maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+    if (!Number.isInteger(effectiveMaxAttempts) || effectiveMaxAttempts < 1) {
+      throw new Error(
+        `Invalid maxAttempts: ${String(effectiveMaxAttempts)} ` +
+          "(fail-closed).",
+      );
+    }
+
     try {
       const apiCall = () => {
         // Ensure we use the current active model
@@ -373,7 +433,7 @@ export class BaseLlmClient {
           ...(systemInstruction && {
             // Boundary cast, as in countTokens: legacy contract shape.
             systemInstruction:
-              systemInstruction as unknown as GenerateContentConfig['systemInstruction'],
+              systemInstruction as unknown as GenerateContentConfig["systemInstruction"],
           }),
           ...additionalProperties,
           abortSignal,
@@ -382,7 +442,7 @@ export class BaseLlmClient {
           model: currentModel,
           config: finalConfig,
           contents:
-            contents as unknown as GenerateContentParameters['contents'],
+            contents as unknown as GenerateContentParameters["contents"],
         };
         return this.contentGenerator.generateContent(
           requestParams,
@@ -393,8 +453,7 @@ export class BaseLlmClient {
 
       return await retryWithBackoff(apiCall, {
         shouldRetryOnContent,
-        maxAttempts:
-          availabilityMaxAttempts ?? maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+        maxAttempts: effectiveMaxAttempts,
         getAvailabilityContext,
         onPersistent429: this.config.isInteractive()
           ? (authType, error) =>
@@ -442,23 +501,30 @@ export class BaseLlmClient {
       const reportContents = contents as unknown as Parameters<
         typeof reportError
       >[2];
-      if (
-        error instanceof Error &&
-        error.message.includes('Retry attempts exhausted')
-      ) {
-        await reportError(
-          error,
-          `API returned invalid content after all retries.`,
-          reportContents,
-          `${errorContext}-invalid-content`,
-        );
-      } else {
-        await reportError(
-          error,
-          `Error generating content via API.`,
-          reportContents,
-          `${errorContext}-api`,
-        );
+      // Reporting must never mask the original failure: if
+      // reportError itself throws, the caller still gets the
+      // generation error below, not the reporting error.
+      try {
+        if (
+          error instanceof Error &&
+          error.message.includes("Retry attempts exhausted")
+        ) {
+          await reportError(
+            error,
+            `API returned invalid content after all retries.`,
+            reportContents,
+            `${errorContext}-invalid-content`,
+          );
+        } else {
+          await reportError(
+            error,
+            `Error generating content via API.`,
+            reportContents,
+            `${errorContext}-api`,
+          );
+        }
+      } catch {
+        // Original error is rethrown below.
       }
 
       throw new Error(`Failed to generate content: ${getErrorMessage(error)}`);

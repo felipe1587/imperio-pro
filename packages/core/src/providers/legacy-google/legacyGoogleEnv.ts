@@ -308,6 +308,18 @@ export function legacyGoogleAuthOptions(options: {
   };
 }
 
+/**
+ * Legacy Cloud Shell env signal, exactly as the heart read it before
+ * extraction (`CLOUD_SHELL=true` selects compute ADC when no other
+ * legacy signal matched). IDE-surface detection (`isCloudShell`) is a
+ * different, broader check and stays with its owner.
+ */
+export function hasLegacyCloudShellEnvSignal(
+  env: EnvLike = process.env,
+): boolean {
+  return env["CLOUD_SHELL"] === "true";
+}
+
 /** Code Assist auth kinds (OAuth personal / compute ADC), by enum value. */
 export function isLegacyCodeAssistAuthType(
   authType: string | undefined,

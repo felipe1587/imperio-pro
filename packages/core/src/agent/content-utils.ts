@@ -133,8 +133,3 @@ export function buildToolResponseData(response: {
     parts["contentLength"] = response.contentLength;
   return Object.keys(parts).length > 0 ? parts : undefined;
 }
-
-/** @deprecated Use `imperioPartsToContentParts` (Império naming). */
-export const geminiPartsToContentParts = imperioPartsToContentParts;
-/** @deprecated Use `contentPartsToImperioParts` (Império naming). */
-export const contentPartsToGeminiParts = contentPartsToImperioParts;
