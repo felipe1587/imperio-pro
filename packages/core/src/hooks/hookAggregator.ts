@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { FunctionCallingConfigMode } from '@google/genai';
+type FunctionCallingConfigMode = 'NONE' | 'ANY' | 'AUTO';
 import {
   DefaultHookOutput,
   BeforeToolHookOutput,
@@ -286,16 +286,16 @@ export class HookAggregator {
 
     if (hasNoneMode) {
       // NONE mode wins - most restrictive
-      finalMode = FunctionCallingConfigMode.NONE;
+      finalMode = 'NONE';
       finalFunctionNames = [];
     } else if (hasAnyMode) {
       // ANY mode if present (and no NONE)
-      finalMode = FunctionCallingConfigMode.ANY;
+      finalMode = 'ANY';
       // Sort for deterministic output to ensure consistent caching
       finalFunctionNames = Array.from(allFunctionNames).sort();
     } else {
       // Default to AUTO mode
-      finalMode = FunctionCallingConfigMode.AUTO;
+      finalMode = 'AUTO';
       // Sort for deterministic output to ensure consistent caching
       finalFunctionNames = Array.from(allFunctionNames).sort();
     }
