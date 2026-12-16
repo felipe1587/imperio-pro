@@ -235,11 +235,73 @@ describe("ImperioLocalContentGenerator", () => {
     ).rejects.toThrow(/does not support inline\/file data/);
   });
 
-  it("countTokens fails closed instead of estimating", async () => {
-    const gen = new ImperioLocalContentGenerator({ env: {}, model: "m" });
+  it("counts prompt tokens using the local server tokenizer", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        model: "m",
+        message: { role: "assistant", content: "x" },
+        done: true,
+        prompt_eval_count: 37,
+        eval_count: 1,
+      }),
+    );
+    const gen = new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+
+    await expect(
+      gen.countTokens({ model: "m", contents: "conteúdo a contar" }),
+    ).resolves.toEqual({ totalTokens: 37 });
+
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(url.pathname).toBe("/api/chat");
+    const body = JSON.parse(String(init.body)) as {
+      stream: boolean;
+      options: { temperature: number; num_predict: number };
+      messages: Array<{ content: string }>;
+    };
+    expect(body.stream).toBe(false);
+    expect(body.options).toMatchObject({ temperature: 0, num_predict: 1 });
+    expect(body.messages).toEqual([
+      { role: "user", content: "conteúdo a contar" },
+    ]);
+  });
+
+  it("refuses to estimate when the local server omits prompt_eval_count", async () => {
+    const gen = new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: (async () =>
+        jsonResponse({
+          model: "m",
+          message: { role: "assistant", content: "" },
+          done: true,
+          eval_count: 0,
+        })) as typeof fetch,
+    });
     await expect(
       gen.countTokens({ model: "m", contents: "oi" }),
-    ).rejects.toThrow(/fail-closed/);
+    ).rejects.toThrow(/prompt_eval_count.*refusing to estimate/);
+  });
+
+  it("refuses a count probe that generates more than one token", async () => {
+    const gen = new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: (async () =>
+        jsonResponse({
+          model: "m",
+          message: { role: "assistant", content: "too much" },
+          done: true,
+          prompt_eval_count: 4,
+          eval_count: 2,
+        })) as typeof fetch,
+    });
+    await expect(
+      gen.countTokens({ model: "m", contents: "oi" }),
+    ).rejects.toThrow(/one-token probe budget/);
   });
 
   it("embeds via local /api/embed", async () => {
