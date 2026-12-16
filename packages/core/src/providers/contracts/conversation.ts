@@ -8,6 +8,7 @@
 export type {
   ImperioContent,
   ImperioContentInput,
+  ImperioCandidate,
   ImperioFunctionCall,
   ImperioFunctionDeclaration,
   ImperioGenerateContentConfig,
