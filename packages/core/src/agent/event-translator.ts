@@ -6,18 +6,18 @@
 
 /**
  * @fileoverview Pure, stateless-per-call translation functions that convert
- * ServerGeminiStreamEvent objects into AgentEvent objects.
+ * ImperioStreamEvent objects into AgentEvent objects.
  *
  * No side effects, no generators. Each call to `translateEvent` takes an event
  * and mutable TranslationState, returning zero or more AgentEvents.
  */
 
 import type { ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
-import { GeminiEventType } from '../core/turn.js';
+import { ImperioEventType } from '../core/turn.js';
 import type {
-  ServerGeminiStreamEvent,
+  ImperioStreamEvent,
   StructuredError,
-  GeminiFinishedEventValue,
+  ImperioFinishedEventValue,
 } from '../core/turn.js';
 import type {
   AgentEvent,
@@ -91,23 +91,23 @@ function ensureStreamStart(state: TranslationState, out: AgentEvent[]): void {
 // ---------------------------------------------------------------------------
 
 /**
- * Translates a single ServerGeminiStreamEvent into zero or more AgentEvents.
+ * Translates a single ImperioStreamEvent into zero or more AgentEvents.
  * Mutates `state` (counter, flags) as a side effect.
  */
 export function translateEvent(
-  event: ServerGeminiStreamEvent,
+  event: ImperioStreamEvent,
   state: TranslationState,
 ): AgentEvent[] {
   const out: AgentEvent[] = [];
 
   switch (event.type) {
-    case GeminiEventType.ModelInfo:
+    case ImperioEventType.ModelInfo:
       state.model = event.value;
       ensureStreamStart(state, out);
       out.push(makeEvent('session_update', state, { model: event.value }));
       break;
 
-    case GeminiEventType.Content:
+    case ImperioEventType.Content:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('message', state, {
@@ -117,7 +117,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.Thought:
+    case ImperioEventType.Thought:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('message', state, {
@@ -130,7 +130,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.Citation:
+    case ImperioEventType.Citation:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('message', state, {
@@ -141,15 +141,15 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.Finished:
+    case ImperioEventType.Finished:
       handleFinished(event.value, state, out);
       break;
 
-    case GeminiEventType.Error:
+    case ImperioEventType.Error:
       handleError(event.value.error, state, out);
       break;
 
-    case GeminiEventType.UserCancelled:
+    case ImperioEventType.UserCancelled:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('agent_end', state, {
@@ -158,7 +158,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.MaxSessionTurns:
+    case ImperioEventType.MaxSessionTurns:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('agent_end', state, {
@@ -170,7 +170,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.LoopDetected:
+    case ImperioEventType.LoopDetected:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('error', state, {
@@ -182,7 +182,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.ContextWindowWillOverflow:
+    case ImperioEventType.ContextWindowWillOverflow:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('error', state, {
@@ -193,7 +193,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.AgentExecutionStopped:
+    case ImperioEventType.AgentExecutionStopped:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('agent_end', state, {
@@ -205,7 +205,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.AgentExecutionBlocked:
+    case ImperioEventType.AgentExecutionBlocked:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('error', state, {
@@ -217,7 +217,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.InvalidStream:
+    case ImperioEventType.InvalidStream:
       ensureStreamStart(state, out);
       out.push(
         makeEvent('error', state, {
@@ -235,7 +235,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.ToolCallRequest:
+    case ImperioEventType.ToolCallRequest:
       ensureStreamStart(state, out);
       state.pendingToolNames.set(event.value.callId, event.value.name);
       out.push(
@@ -248,7 +248,7 @@ export function translateEvent(
       );
       break;
 
-    case GeminiEventType.ToolCallResponse: {
+    case ImperioEventType.ToolCallResponse: {
       ensureStreamStart(state, out);
       const data = buildToolResponseData(event.value);
       const display: ToolDisplay | undefined =
@@ -276,13 +276,13 @@ export function translateEvent(
       break;
     }
 
-    case GeminiEventType.ToolCallConfirmation:
+    case ImperioEventType.ToolCallConfirmation:
       // Elicitations are handled separately by the session layer
       break;
 
     // Internal concerns — no AgentEvent emitted
-    case GeminiEventType.ChatCompressed:
-    case GeminiEventType.Retry:
+    case ImperioEventType.ChatCompressed:
+    case ImperioEventType.Retry:
       break;
 
     default:
@@ -299,7 +299,7 @@ export function translateEvent(
 // ---------------------------------------------------------------------------
 
 function handleFinished(
-  value: GeminiFinishedEventValue,
+  value: ImperioFinishedEventValue,
   state: TranslationState,
   out: AgentEvent[],
 ): void {
