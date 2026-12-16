@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ApiError, type GenerateContentResponse } from '@google/genai';
+import type { ImperioGenerateContentResponse as GenerateContentResponse } from '../providers/contracts/conversation.js';
 import type { ContentGenerator } from '../core/contentGenerator.js';
 import { GeminiChat, StreamEventType, type StreamEvent } from './geminiChat.js';
 import type { Config } from '../config/config.js';
@@ -145,10 +145,7 @@ describe('GeminiChat Network Retries', () => {
 
   it('should retry when a 503 ApiError occurs during stream iteration', async () => {
     // 1. Mock the API to yield one chunk, then throw a 503 error.
-    const error503 = new ApiError({
-      message: 'Service Unavailable',
-      status: 503,
-    });
+    const error503 = Object.assign(new Error('Service Unavailable'), { status: 503 });
 
     vi.mocked(mockContentGenerator.generateContentStream)
       .mockImplementationOnce(async () =>
@@ -268,10 +265,7 @@ describe('GeminiChat Network Retries', () => {
   });
 
   it('should NOT retry on 400 ApiError', async () => {
-    const error400 = new ApiError({
-      message: 'Bad Request',
-      status: 400,
-    });
+    const error400 = Object.assign(new Error('Bad Request'), { status: 400 });
 
     vi.mocked(
       mockContentGenerator.generateContentStream,
