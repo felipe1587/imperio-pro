@@ -21,6 +21,8 @@ export type {
   ImperioUsageMetadata,
 } from "../imperio/imperioTypes.js";
 
+export { ImperioLegacyFinishReason } from "../imperio/imperioTypes.js";
+
 import type {
   ImperioContent,
   ImperioPart,
