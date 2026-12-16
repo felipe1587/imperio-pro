@@ -17,7 +17,7 @@ import type {
 import type { HistoryItemWithoutId } from '../types.js';
 import type { UseHistoryManagerReturn } from './useHistoryManager.js';
 import { convertSessionToHistoryFormats } from './useSessionBrowser.js';
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 
 interface UseSessionResumeParams {
   config: Config;

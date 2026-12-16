@@ -25,7 +25,7 @@ import {
 
 export { convertSessionToHistoryFormats };
 
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 
 export const useSessionBrowser = (
   config: Config,

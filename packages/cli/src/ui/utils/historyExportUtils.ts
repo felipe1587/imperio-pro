@@ -6,7 +6,7 @@
 
 import * as fsPromises from 'node:fs/promises';
 import path from 'node:path';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '@imperio-pro/imperio-pro-core';
 
 /**
  * Serializes chat history to a Markdown string.

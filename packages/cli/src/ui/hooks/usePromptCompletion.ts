@@ -11,7 +11,7 @@ import {
   LlmRole,
   type Config,
 } from '@imperio-pro/imperio-pro-core';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '@imperio-pro/imperio-pro-core';
 import type { TextBuffer } from '../components/shared/text-buffer.js';
 import { isSlashCommand } from '../utils/commandUtils.js';
 

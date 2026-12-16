@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { PartListUnion } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
 import { parseSlashCommand } from './utils/commands.js';
 import {
   FatalInputError,

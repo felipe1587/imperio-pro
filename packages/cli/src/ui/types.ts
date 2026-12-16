@@ -22,7 +22,7 @@ import {
   checkExhaustive,
   type SubagentActivityItem,
 } from '@imperio-pro/imperio-pro-core';
-import type { PartListUnion } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
 import { type ReactNode } from 'react';
 
 export { CoreToolCallStatus };
