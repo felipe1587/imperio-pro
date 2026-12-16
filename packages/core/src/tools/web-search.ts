@@ -6,7 +6,7 @@
 
 import type { MessageBus } from '../confirmation-bus/message-bus.js';
 import { WEB_SEARCH_TOOL_NAME, WEB_SEARCH_DISPLAY_NAME } from './tool-names.js';
-import type { GroundingMetadata } from '@google/genai';
+
 import {
   BaseDeclarativeTool,
   BaseToolInvocation,
@@ -63,9 +63,7 @@ export interface WebSearchToolParams {
  * Extends ToolResult to include sources for web search.
  */
 export interface WebSearchToolResult extends ToolResult {
-  sources?: GroundingMetadata extends { groundingChunks: GroundingChunkItem[] }
-    ? GroundingMetadata['groundingChunks']
-    : GroundingChunkItem[];
+  sources?: GroundingChunkItem[];
 }
 
 class WebSearchToolInvocation extends BaseToolInvocation<
