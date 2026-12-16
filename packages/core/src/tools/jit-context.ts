@@ -66,17 +66,17 @@ export function appendJitContext(
 
 /**
  * Appends JIT context to non-string tool content (e.g., images, PDFs) by
- * wrapping both the original content and the JIT context into a Part array.
+ * wrapping both the original content and the JIT context into an Império part array.
  *
  * @param llmContent - The original non-string tool output content.
  * @param jitContext - The discovered JIT context string.
- * @returns A Part array containing the original content and JIT context.
+ * @returns An Império part array containing the original content and JIT context.
  */
 export function appendJitContextToParts(
   llmContent: ImperioPartListUnion,
   jitContext: string,
 ): ImperioPartUnion[] {
-  const jitPart: Part = {
+  const jitPart: ImperioPart = {
     text: `${JIT_CONTEXT_PREFIX}${jitContext}${JIT_CONTEXT_SUFFIX}`,
   };
   const existingParts: ImperioPartUnion[] = Array.isArray(llmContent)
