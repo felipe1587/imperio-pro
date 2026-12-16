@@ -12,7 +12,7 @@
  * and mutable TranslationState, returning zero or more AgentEvents.
  */
 
-import type { FinishReason } from '@google/genai';
+import type { ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
 import { GeminiEventType } from '../core/turn.js';
 import type {
   ServerGeminiStreamEvent,
