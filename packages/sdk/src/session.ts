@@ -13,7 +13,7 @@ import {
   GeminiEventType,
   type ToolCallRequestInfo,
   type ServerGeminiStreamEvent,
-  type GeminiClient,
+  type ImperioClient,
   type Content,
   scheduleAgentTools,
   getAuthTypeFromEnv,
@@ -50,7 +50,7 @@ export class ImperioProSession {
   private readonly tools: Array<Tool<any>>;
   private readonly skillRefs: SkillReference[];
   private readonly instructions: SystemInstructions | undefined;
-  private client: GeminiClient | undefined;
+  private client: ImperioClient | undefined;
   private initialized = false;
 
   constructor(
@@ -222,7 +222,7 @@ export class ImperioProSession {
     const fs = new SdkAgentFilesystem(this.config);
     const shell = new SdkAgentShell(this.config);
 
-    let request: Parameters<GeminiClient['sendMessageStream']>[0] = [
+    let request: Parameters<ImperioClient['sendMessageStream']>[0] = [
       { text: prompt },
     ];
 
@@ -309,7 +309,7 @@ export class ImperioProSession {
 
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
       request = functionResponses as unknown as Parameters<
-        GeminiClient['sendMessageStream']
+        ImperioClient['sendMessageStream']
       >[0];
     }
   }
