@@ -6,7 +6,7 @@
 
 import type { SafetyCheckInput, ConversationTurn } from './protocol.js';
 import { debugLogger } from '../utils/debugLogger.js';
-import type { Content, FunctionCall } from '@google/genai';
+import type { ImperioContent as Content, ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
 import type { AgentLoopContext } from '../config/agent-loop-context.js';
 
 /**
