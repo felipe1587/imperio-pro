@@ -5,17 +5,19 @@
  */
 
 import type {
-  Candidate,
-  Content,
-  CountTokensParameters,
-  CountTokensResponse,
-  EmbedContentParameters,
-  EmbedContentResponse,
-  GenerateContentConfig,
-  GenerateContentParameters,
-  GenerateContentResponseUsageMetadata,
-  GenerateContentResponse,
-} from '@google/genai';
+  ImperioCandidate as Candidate,
+  ImperioContent as Content,
+  ImperioCountTokensParameters as CountTokensParameters,
+  ImperioCountTokensResponse as CountTokensResponse,
+  ImperioEmbedContentParameters as EmbedContentParameters,
+  ImperioEmbedContentResponse as EmbedContentResponse,
+  ImperioGenerateContentConfig as GenerateContentConfig,
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponseUsageMetadata as GenerateContentResponseUsageMetadata,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioUserTierId as UserTierId,
+  ImperioPaidTier as GeminiUserTier,
+} from '../providers/imperio/imperioTypes.js';
 import {
   ApiRequestEvent,
   ApiResponseEvent,
@@ -25,7 +27,6 @@ import {
 } from '../telemetry/types.js';
 import type { LlmRole } from '../telemetry/llmRole.js';
 import type { Config } from '../config/config.js';
-import type { UserTierId, GeminiUserTier } from '../code_assist/types.js';
 import {
   logApiError,
   logApiRequest,
