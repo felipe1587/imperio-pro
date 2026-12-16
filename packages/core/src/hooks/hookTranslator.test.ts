@@ -11,7 +11,7 @@ import {
   type LLMRequest,
   type LLMResponse,
   type HookToolConfig,
-} from './hookTranslator.js';
+} from '../providers/legacy-google/legacyGoogleHookTranslator.js';
 import type {
   ImperioGenerateContentParameters as GenerateContentParameters,
   ImperioGenerateContentResponse as GenerateContentResponse,
