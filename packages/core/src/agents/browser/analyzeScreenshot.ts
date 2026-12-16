@@ -25,7 +25,7 @@ import {
   type ToolInvocation,
   type ExecuteOptions,
 } from '../../tools/tools.js';
-import { Environment } from '@google/genai';
+
 import type { MessageBus } from '../../confirmation-bus/message-bus.js';
 import type { BrowserManager } from './browserManager.js';
 import type { Config } from '../../config/config.js';
@@ -130,7 +130,7 @@ class AnalyzeScreenshotInvocation extends BaseToolInvocation<
         ? [
             {
               computerUse: {
-                environment: Environment.ENVIRONMENT_BROWSER,
+                environment: 'BROWSER',
                 excludedPredefinedFunctions: [
                   'open_web_browser',
                   'click_at',
