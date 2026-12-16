@@ -51,7 +51,7 @@ import { ServiceAccountImpersonationProvider } from '../mcp/sa-impersonation-pro
 import { DiscoveredMCPTool } from './mcp-tool.js';
 import { McpComplianceTransport } from './mcp-compliance-transport.js';
 
-import type { CallableTool, FunctionCall, Part, Tool } from '@google/genai';
+import type { ImperioCallableTool as CallableTool, ImperioFunctionCall as FunctionCall, ImperioPart as Part, ImperioToolDefinitionLike as Tool } from '../providers/contracts/tooling.js';
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';

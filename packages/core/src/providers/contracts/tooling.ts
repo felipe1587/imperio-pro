@@ -14,6 +14,7 @@ export type {
   ImperioFunctionCall,
   ImperioFunctionDeclaration,
   ImperioPart,
+  ImperioToolDefinitionLike,
 } from "../imperio/imperioTypes.js";
 
 import type {
@@ -23,5 +24,6 @@ import type {
 
 /** Minimal callable-tool surface required by the MCP invocation layer. */
 export interface ImperioCallableTool {
+  tool(): Promise<ImperioToolDefinitionLike>;
   callTool(functionCalls: ImperioFunctionCall[]): Promise<ImperioPart[]>;
 }
