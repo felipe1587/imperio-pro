@@ -15,7 +15,7 @@
  */
 
 import type { GeminiChat, HistoryTurn } from '../../core/geminiChat.js';
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '../../providers/contracts/conversation.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 
 const TAKE_SNAPSHOT_TOOL_NAME = 'take_snapshot';
