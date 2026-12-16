@@ -8,8 +8,8 @@ import { describe, it, expect } from 'vitest';
 import {
   partToString,
   getResponseText,
-  flatMapTextImperioParts,
-  appendToLastTextImperioPart,
+  flatMapTextParts,
+  appendToLastTextPart,
 } from './partUtils.js';
 import type { ImperioGenerateContentResponse, ImperioPart, ImperioPartUnion } from '../providers/imperio/imperioTypes.js';
 
@@ -238,21 +238,21 @@ describe('partUtils', () => {
     });
 
     it('should pass through non-text parts unmodified', async () => {
-      const nonTextImperioPart: ImperioPart = { functionCall: { name: 'do_stuff' } };
-      const result = await flatMapTextImperioParts(nonTextImperioPart, splitCharsTransform);
-      expect(result).toEqual([nonTextImperioPart]);
+      const nonTextPart: ImperioPart = { functionCall: { name: 'do_stuff' } };
+      const result = await flatMapTextImperioParts(nonTextPart, splitCharsTransform);
+      expect(result).toEqual([nonTextPart]);
     });
 
     it('should handle a mix of text and non-text parts in an array', async () => {
-      const nonTextImperioPart: ImperioPart = {
+      const nonTextPart: ImperioPart = {
         inlineData: { mimeType: 'image/jpeg', data: '' },
       };
-      const parts: ImperioPartUnion[] = [{ text: 'go' }, nonTextImperioPart, ' stop'];
+      const parts: ImperioPartUnion[] = [{ text: 'go' }, nonTextPart, ' stop'];
       const result = await flatMapTextImperioParts(parts, splitCharsTransform);
       expect(result).toEqual([
         { text: 'g' },
         { text: 'o' },
-        nonTextImperioPart, // Should be passed through
+        nonTextPart, // Should be passed through
         { text: ' ' },
         { text: 's' },
         { text: 't' },
@@ -292,10 +292,10 @@ describe('partUtils', () => {
     });
 
     it('should append a new text part if the last part is not a text part', () => {
-      const nonTextImperioPart: ImperioPart = { functionCall: { name: 'do_stuff' } };
-      const prompt: ImperioPartUnion[] = [nonTextImperioPart];
+      const nonTextPart: ImperioPart = { functionCall: { name: 'do_stuff' } };
+      const prompt: ImperioPartUnion[] = [nonTextPart];
       const result = appendToLastTextImperioPart(prompt, 'new text');
-      expect(result).toEqual([nonTextImperioPart, { text: '\n\nnew text' }]);
+      expect(result).toEqual([nonTextPart, { text: '\n\nnew text' }]);
     });
 
     it('should not append anything if the text to append is empty', () => {
