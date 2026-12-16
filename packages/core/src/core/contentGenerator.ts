@@ -26,6 +26,8 @@ import type {
   ImperioCountTokensResponse,
   ImperioEmbedContentParameters,
   ImperioEmbedContentResponse,
+  ImperioUserTierId,
+  ImperioPaidTier,
 } from "../providers/imperio/imperioTypes.js";
 import { ModelMappingContentGenerator } from "./modelMappingContentGenerator.js";
 import { getBackendModelMappings } from "../config/models.js";
@@ -51,8 +53,6 @@ import {
   resolveLegacyBaseUrl,
   resolveLegacyCustomHeadersEnv,
   resolveLegacyModelFlags,
-  type ImperioPaidTier,
-  type ImperioUserTierId,
   type LegacyRoutingConfig,
 } from "../providers/legacy-google/index.js";
 
