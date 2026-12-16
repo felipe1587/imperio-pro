@@ -30,11 +30,11 @@ import {
   type HookExecutionResult,
   type McpToolContext,
 } from './types.js';
-import { defaultHookTranslator } from './hookTranslator.js';
+import { defaultHookTranslator } from '../providers/legacy-google/legacyGoogleHookTranslator.js';
 import type {
-  GenerateContentParameters,
-  GenerateContentResponse,
-} from '@google/genai';
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+} from '../providers/contracts/conversation.js';
 import { logHookCall } from '../telemetry/loggers.js';
 import { HookCallEvent } from '../telemetry/types.js';
 import { debugLogger } from '../utils/debugLogger.js';
