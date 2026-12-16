@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '../../providers/contracts/conversation.js';
 import { type ConcreteNode, NodeType } from './types.js';
 import { createHash } from 'node:crypto';
 import { debugLogger } from '../../utils/debugLogger.js';
