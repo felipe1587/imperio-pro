@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Part, PartListUnion, PartUnion } from '@google/genai';
+import type { ImperioPart, ImperioPartListUnion, ImperioPartUnion } from '../providers/imperio/imperioTypes.js';
 import type { Config } from '../config/config.js';
 
 /**
@@ -73,13 +73,13 @@ export function appendJitContext(
  * @returns A Part array containing the original content and JIT context.
  */
 export function appendJitContextToParts(
-  llmContent: PartListUnion,
+  llmContent: ImperioPartListUnion,
   jitContext: string,
-): PartUnion[] {
+): ImperioPartUnion[] {
   const jitPart: Part = {
     text: `${JIT_CONTEXT_PREFIX}${jitContext}${JIT_CONTEXT_SUFFIX}`,
   };
-  const existingParts: PartUnion[] = Array.isArray(llmContent)
+  const existingParts: ImperioPartUnion[] = Array.isArray(llmContent)
     ? llmContent
     : [llmContent];
   return [...existingParts, jitPart];
