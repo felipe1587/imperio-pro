@@ -5,7 +5,7 @@
  */
 
 import * as path from 'node:path';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import { parse as shellParse } from 'shell-quote';
 import { getCommandRoots, normalizeCommand } from './shell-utils.js';
 import { SHELL_TOOL_NAME } from '../tools/definitions/base-declarations.js';
