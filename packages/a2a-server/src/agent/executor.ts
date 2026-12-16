@@ -13,7 +13,7 @@ import type {
   ExecutionEventBus,
 } from '@a2a-js/sdk/server';
 import {
-  GeminiEventType,
+  ImperioEventType,
   SimpleExtensionLoader,
   type ToolCallRequestInfo,
   type Config,
@@ -777,7 +777,7 @@ export class CoderAgentExecutor implements AgentExecutor {
                 );
                 throw new Error('Execution aborted');
               }
-              if (event.type === GeminiEventType.ToolCallRequest) {
+              if (event.type === ImperioEventType.ToolCallRequest) {
                 toolCallRequests.push(event.value);
                 continue;
               }
