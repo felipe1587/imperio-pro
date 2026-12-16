@@ -30,13 +30,13 @@ import type {
   ListExperimentsResponse,
 } from './experiments/types.js';
 import type {
-  CountTokensParameters,
-  CountTokensResponse,
-  EmbedContentParameters,
-  EmbedContentResponse,
-  GenerateContentParameters,
-  GenerateContentResponse,
-} from '@google/genai';
+  ImperioCountTokensParameters as CountTokensParameters,
+  ImperioCountTokensResponse as CountTokensResponse,
+  ImperioEmbedContentParameters as EmbedContentParameters,
+  ImperioEmbedContentResponse as EmbedContentResponse,
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+} from '../providers/legacy-google/legacyGoogleContentGenerator.js';
 import * as readline from 'node:readline';
 import { Readable } from 'node:stream';
 import type { ContentGenerator } from '../core/contentGenerator.js';
