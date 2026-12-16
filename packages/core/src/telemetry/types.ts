@@ -5,11 +5,11 @@
  */
 
 import type {
-  Candidate,
-  Content,
-  GenerateContentConfig,
-  GenerateContentResponseUsageMetadata,
-} from '@google/genai';
+  ImperioCandidate as Candidate,
+  ImperioContent as Content,
+  ImperioGenerateContentConfig as GenerateContentConfig,
+  ImperioUsageMetadata as GenerateContentResponseUsageMetadata,
+} from '../providers/contracts/conversation.js';
 import type { Config } from '../config/config.js';
 import type { ApprovalMode } from '../policy/types.js';
 
