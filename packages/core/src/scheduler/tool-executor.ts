@@ -38,7 +38,7 @@ import {
   type SuccessfulToolCall,
   type CancelledToolCall,
 } from './types.js';
-import type { PartListUnion, Part } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion, ImperioPart as Part } from '../providers/contracts/conversation.js';
 import {
   ImperioProOperation,
   GEN_AI_TOOL_CALL_ID,
