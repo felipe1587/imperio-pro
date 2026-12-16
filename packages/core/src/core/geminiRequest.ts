@@ -14,6 +14,9 @@ import { partToString } from '../utils/partUtils.js';
  */
 export type ImperioCodeRequest = ImperioPartListUnion;
 
+/** @deprecated Use ImperioCodeRequest. Kept for existing package consumers. */
+export type GeminiCodeRequest = ImperioCodeRequest;
+
 export function partListUnionToString(value: ImperioPartListUnion): string {
   return partToString(value, { verbose: true });
 }
