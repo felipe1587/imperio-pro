@@ -6,12 +6,6 @@
 
 import { describe, it, expect } from 'vitest';
 import { convertToRestPayload } from './apiConversionUtils.js';
-import {
-  FunctionCallingConfigMode,
-  HarmCategory,
-  HarmBlockThreshold,
-
-} from '@google/genai';
 import type { ImperioGenerateContentParameters } from '../providers/imperio/imperioTypes.js';
 
 describe('apiConversionUtils', () => {
@@ -142,8 +136,8 @@ describe('apiConversionUtils', () => {
           abortSignal: new AbortController().signal,
           safetySettings: [
             {
-              category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-              threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
+              category: 'HARM_CATEGORY_HATE_SPEECH',
+              threshold: 'BLOCK_LOW_AND_ABOVE',
             },
           ],
           topK: 40,
@@ -162,8 +156,8 @@ describe('apiConversionUtils', () => {
       ]);
       expect(result['safetySettings']).toStrictEqual([
         {
-          category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-          threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
+          category: 'HARM_CATEGORY_HATE_SPEECH',
+          threshold: 'BLOCK_LOW_AND_ABOVE',
         },
       ]);
       expect(result['abortSignal']).toBeUndefined();
