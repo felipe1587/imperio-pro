@@ -3,7 +3,7 @@
  * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
-import type { Content } from '@google/genai';
+import type { ImperioContent } from '../../providers/imperio/imperioTypes.js';
 import type { ContextEnvironment } from '../pipeline/environment.js';
 import type { ConcreteNode } from '../graph/types.js';
 import { debugLogger } from '../../utils/debugLogger.js';
@@ -11,7 +11,7 @@ import { debugLogger } from '../../utils/debugLogger.js';
 export function performCalibration(
   env: ContextEnvironment,
   finalNodes: readonly ConcreteNode[],
-  finalContents: Content[],
+  finalContents: ImperioContent[],
 ) {
   if (!env.renderOptions?.calibrateTokenCalculation) {
     return;
