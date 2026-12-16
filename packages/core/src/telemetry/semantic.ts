@@ -12,13 +12,12 @@
  */
 
 import {
-  FinishReason,
-  type Candidate,
-  type Content,
-  type ContentUnion,
-  type Part,
-  type PartUnion,
-} from '@google/genai';
+  ImperioLegacyFinishReason as FinishReason,
+  type ImperioCandidate as Candidate,
+  type ImperioContent as Content,
+  type ImperioContentInput as ContentUnion,
+  type ImperioPartUnion as PartUnion,
+} from '../providers/contracts/conversation.js';
 import { truncateString } from '../utils/textUtils.js';
 
 // 160KB limit for the total size of string content in a log entry.
