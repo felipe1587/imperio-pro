@@ -15,7 +15,7 @@
  * at runtime, not hardcoded.
  */
 
-import type { FunctionDeclaration } from '@google/genai';
+import type { ImperioFunctionDeclaration as FunctionDeclaration } from '../../providers/contracts/conversation.js';
 import type { Tool as McpTool } from '@modelcontextprotocol/sdk/types.js';
 import {
   type ToolConfirmationOutcome,
