@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Content, PartListUnion } from '@google/genai';
+import type { ImperioContent, ImperioPartListUnion } from '../providers/imperio/imperioTypes.js';
 /**
  * The return type for a command action that results in scheduling a tool call.
  */
@@ -13,10 +13,10 @@ export interface ToolActionReturn {
   toolName: string;
   toolArgs: Record<string, unknown>;
   /**
-   * Optional content to be submitted as a prompt to the Gemini model
+   * Optional content to be submitted as a prompt to the model provider
    * after the tool call completes.
    */
-  postSubmitPrompt?: PartListUnion;
+  postSubmitPrompt?: ImperioPartListUnion;
 }
 
 /**
@@ -36,16 +36,16 @@ export interface MessageActionReturn {
 export interface LoadHistoryActionReturn<HistoryType = unknown> {
   type: 'load_history';
   history: HistoryType;
-  clientHistory: readonly Content[]; // The history for the generative client
+  clientHistory: readonly ImperioContent[]; // The history for the generative client
 }
 
 /**
  * The return type for a command action that should immediately submit
- * content as a prompt to the Gemini model.
+ * content as a prompt to the model provider.
  */
 export interface SubmitPromptActionReturn {
   type: 'submit_prompt';
-  content: PartListUnion;
+  content: ImperioPartListUnion;
 }
 
 export type CommandActionReturn<HistoryType = unknown> =
