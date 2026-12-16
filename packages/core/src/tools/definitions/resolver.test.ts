@@ -5,7 +5,6 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { Type } from '@google/genai';
 import { resolveToolDeclaration } from './resolver.js';
 import type { ToolDefinition } from './types.js';
 
@@ -15,9 +14,9 @@ describe('resolveToolDeclaration', () => {
       name: 'test_tool',
       description: 'A test tool description',
       parameters: {
-        type: Type.OBJECT,
+        type: 'OBJECT',
         properties: {
-          param1: { type: Type.STRING },
+          param1: { type: 'STRING' },
         },
       },
     },
