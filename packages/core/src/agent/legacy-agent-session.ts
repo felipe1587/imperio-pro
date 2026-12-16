@@ -10,7 +10,7 @@
  */
 
 import { GeminiEventType } from '../core/turn.js';
-import type { Part, FinishReason } from '@google/genai';
+import type { ImperioPart as Part, ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
 import type { GeminiClient } from '../core/client.js';
 import type { Config } from '../config/config.js';
 import type { ToolCallRequestInfo } from '../scheduler/types.js';
