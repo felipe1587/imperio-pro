@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { FunctionCall } from '@google/genai';
+import type { ImperioFunctionCall } from '../providers/imperio/imperioTypes.js';
 
 /**
  * Represents a single turn in the conversation between the user and the model.
@@ -16,7 +16,7 @@ export interface ConversationTurn {
   };
   model: {
     text?: string;
-    toolCalls?: FunctionCall[];
+    toolCalls?: ImperioFunctionCall[];
   };
 }
 
@@ -34,7 +34,7 @@ export interface SafetyCheckInput {
   /**
    * The specific tool call that is being validated.
    */
-  toolCall: FunctionCall;
+  toolCall: ImperioFunctionCall;
 
   /**
    * A container for all contextual information from the CLI's internal state.
