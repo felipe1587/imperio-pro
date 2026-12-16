@@ -24,7 +24,7 @@ import type {
   BaseLlmClient,
   GenerateContentOptions,
 } from '../../core/baseLlmClient.js';
-import type { Content, GenerateContentResponse } from '@google/genai';
+import type { ImperioContent as Content, ImperioGenerateContentResponse as GenerateContentResponse } from '../../providers/contracts/conversation.js';
 import { InboxSnapshotImpl } from '../pipeline/inbox.js';
 import type { InboxMessage, ProcessArgs } from '../pipeline.js';
 import type { ContextProfile } from '../config/profiles.js';
