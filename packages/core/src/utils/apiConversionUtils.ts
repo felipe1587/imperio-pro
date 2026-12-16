@@ -7,7 +7,7 @@
 import type { ImperioGenerateContentParameters } from '../providers/imperio/imperioTypes.js';
 
 /**
- * Transforms a standard SDK ImperioGenerateContentParameters object into the
+ * Transforms an Império generation request into the
  * equivalent REST API payload format. This is primarily used for debugging
  * and exporting requests.
  */
@@ -17,12 +17,12 @@ export function convertToRestPayload(
   // Extract top-level REST fields from the provider config object.
   // 'pureGenerationConfig' will capture any remaining hyperparameters (e.g., temperature, topP).
   const {
-    systemInstruction: sdkSystemInstruction,
-    tools: sdkTools,
-    toolConfig: sdkToolConfig,
-    safetySettings: sdkSafetySettings,
-    cachedContent: sdkCachedContent,
-    abortSignal: _sdkAbortSignal, // Exclude JS-specific abort controller
+    systemInstruction: systemInstruction,
+    tools: tools,
+    toolConfig: toolConfig,
+    safetySettings: safetySettings,
+    cachedContent: cachedContent,
+    abortSignal: _abortSignal, // Exclude JS-specific abort controller
     ...pureGenerationConfig
   } = req.config || {};
 
