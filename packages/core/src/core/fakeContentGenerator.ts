@@ -5,13 +5,13 @@
  */
 
 import type {
-  ImperioImperioGenerateContentParameters,
-  ImperioImperioGenerateContentResponse,
-  ImperioImperioCountTokensParameters,
-  ImperioImperioCountTokensResponse,
-  ImperioImperioEmbedContentParameters,
-  ImperioImperioEmbedContentResponse,
-  ImperioImperioUserTierId,
+  ImperioGenerateContentParameters,
+  ImperioGenerateContentResponse,
+  ImperioCountTokensParameters,
+  ImperioCountTokensResponse,
+  ImperioEmbedContentParameters,
+  ImperioEmbedContentResponse,
+  ImperioUserTierId,
   ImperioPaidTier,
 } from '../providers/imperio/imperioTypes.js';
 import { promises } from 'node:fs';
