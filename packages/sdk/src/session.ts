@@ -10,9 +10,9 @@ import {
   type ConfigParameters,
   AuthType,
   PREVIEW_GEMINI_MODEL_AUTO,
-  GeminiEventType,
+  ImperioEventType,
   type ToolCallRequestInfo,
-  type ServerGeminiStreamEvent,
+  type ImperioStreamEvent,
   type ImperioClient,
   type Content,
   scheduleAgentTools,
@@ -196,13 +196,13 @@ export class ImperioProSession {
    *
    * @param prompt - The user message to send.
    * @param signal - Optional {@link AbortSignal} to cancel the stream.
-   * @yields {@link ServerGeminiStreamEvent} events as they are received from
+   * @yields {@link ImperioStreamEvent} events as they are received from
    *   the model.
    *
    * @example
    * ```typescript
    * for await (const event of session.sendStream('Explain this code')) {
-   *   if (event.type === GeminiEventType.ModelResponse) {
+   *   if (event.type === ImperioEventType.ModelResponse) {
    *     process.stdout.write(event.value);
    *   }
    * }
@@ -211,7 +211,7 @@ export class ImperioProSession {
   async *sendStream(
     prompt: string,
     signal?: AbortSignal,
-  ): AsyncGenerator<ServerGeminiStreamEvent> {
+  ): AsyncGenerator<ImperioStreamEvent> {
     if (!this.initialized || !this.client) {
       await this.initialize();
     }
@@ -249,7 +249,7 @@ export class ImperioProSession {
 
       for await (const event of stream) {
         yield event;
-        if (event.type === GeminiEventType.ToolCallRequest) {
+        if (event.type === ImperioEventType.ToolCallRequest) {
           const toolCall = event.value;
           let args = toolCall.args;
           if (typeof args === 'string') {
