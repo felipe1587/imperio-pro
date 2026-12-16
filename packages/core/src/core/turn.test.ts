@@ -11,7 +11,7 @@ import {
   type ServerGeminiToolCallRequestEvent,
   type ServerGeminiErrorEvent,
 } from './turn.js';
-import type { GenerateContentResponse, Part, Content } from '@google/genai';
+import type { ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part, ImperioContent as Content } from '../providers/contracts/conversation.js';
 import { reportError } from '../utils/errorReporting.js';
 import {
   InvalidStreamError,
