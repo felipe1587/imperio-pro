@@ -86,6 +86,7 @@ describe('AuthDialog', () => {
     vi.stubEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE', undefined as unknown as string);
     vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', undefined as unknown as string);
     vi.stubEnv('GEMINI_API_KEY', undefined as unknown as string);
+    vi.stubEnv('IMPERIO_PROVIDER', undefined as unknown as string);
 
     props = {
       config: {
@@ -184,6 +185,13 @@ describe('AuthDialog', () => {
     it.each([
       {
         setup: () => {
+          vi.stubEnv('IMPERIO_PROVIDER', 'imperio-local');
+        },
+        expected: AuthType.USE_IMPERIO_LOCAL,
+        desc: 'from IMPERIO_PROVIDER env var',
+      },
+      {
+        setup: () => {
           props.settings.merged.security.auth.selectedType =
             AuthType.USE_VERTEX_AI;
         },
@@ -239,6 +247,30 @@ describe('AuthDialog', () => {
       );
       expect(props.onAuthError).toHaveBeenCalledWith('Invalid method');
       expect(props.settings.setValue).not.toHaveBeenCalled();
+      unmount();
+    });
+
+    it('selects the local provider without requiring a restart or cloud credentials', async () => {
+      mockedValidateAuthMethod.mockResolvedValue(null);
+      const { unmount } = await renderWithProviders(<AuthDialog {...props} />);
+      const { onSelect: handleAuthSelect } =
+        mockedRadioButtonSelect.mock.calls[0][0];
+
+      await handleAuthSelect(AuthType.USE_IMPERIO_LOCAL);
+
+      expect(mockedValidateAuthMethod).toHaveBeenCalledWith(
+        AuthType.USE_IMPERIO_LOCAL,
+        props.settings,
+      );
+      expect(props.settings.setValue).toHaveBeenCalledWith(
+        SettingScope.User,
+        'security.auth.selectedType',
+        AuthType.USE_IMPERIO_LOCAL,
+      );
+      expect(props.setAuthContext).toHaveBeenCalledWith({});
+      expect(props.setAuthState).toHaveBeenCalledWith(
+        AuthState.Unauthenticated,
+      );
       unmount();
     });
 
