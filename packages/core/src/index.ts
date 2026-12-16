@@ -58,6 +58,7 @@ export {
   // owner) — this index never imports the legacy SDK directly.
   type Content,
   type Part,
+  type PartListUnion,
   type FunctionCall,
 } from "./providers/legacy-google/legacyGoogleContentGenerator.js";
 export * from "./config/imperioNaming.js";

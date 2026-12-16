@@ -13,7 +13,11 @@
  * (`../imperio/imperioLocalContentGenerator.js`) becomes the own provider.
  * New code must not import `@google/genai` runtime values outside this
  * adapter; removing this folder is the final migration phase and is the
- * operator's explicit decision.
+ * operator's explicit decision. The SDK runtime is loaded lazily, only
+ * when a legacy generator is actually constructed, so selecting the
+ * Império local provider never loads (or requires) the legacy SDK —
+ * the step that lets `@google/genai` leave the core dependencies once
+ * the remaining full-tree runtime importers migrate.
  *
  * Fail-closed: the Gemini API-key path requires an explicit non-empty key;
  * Vertex requires an explicit key or explicit ADC/project configuration
@@ -26,7 +30,6 @@
  * environment combination where the SDK would silently substitute
  * the Gemini key for ADC. Nothing here reads or invents credentials.
  */
-import { GoogleGenAI } from '@google/genai';
 import type {
   CountTokensParameters,
   CountTokensResponse,
@@ -70,7 +73,12 @@ export type ImperioPaidTier = GeminiUserTier;
  * Historical public type names, re-exported only from this adapter
  * so the package index never imports the legacy SDK directly.
  */
-export type { Content, Part, FunctionCall } from '@google/genai';
+export type {
+  Content,
+  Part,
+  PartListUnion,
+  FunctionCall,
+} from '@google/genai';
 
 /**
  * Historical export name, kept for existing importers. The union itself
@@ -130,7 +138,7 @@ const KNOWN_HTTP_OPTION_KEYS: ReadonlySet<string> = new Set([
 
 export function createLegacyContentGenerator(
   config: LegacyGoogleConfig,
-): ContentGenerator {
+): Promise<ContentGenerator> {
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new Error(
       'Legacy content generator requires a config object (fail-closed).',
@@ -304,31 +312,49 @@ export function createLegacyContentGenerator(
     headers: mergeLegacyHeaders(config.httpOptions.headers),
     ...(validatedBaseUrl ? { baseUrl: validatedBaseUrl } : {}),
   };
-  const googleGenAI = new GoogleGenAI({
-    apiKey:
-      config.authKind === LegacyAuthValues.LEGACY_GATEWAY
-        ? (trimmedKey ?? '')
-        : trimmedKey === ''
-          ? undefined
-          : trimmedKey,
-    vertexai: useVertex,
-    httpOptions,
-    // `!== undefined`, not truthiness: an empty apiVersion was
-    // silently dropped instead of refused by the shape check.
-    ...(config.apiVersion !== undefined && {
-      apiVersion: assertLegacyApiVersion(config.apiVersion),
-    }),
-    ...(config.googleAuthOptions && {
-      // Copy: the SDK/auth library mutates this object in place
-      // (it writes `scopes` onto it), which must not rewrite the
-      // caller's config.
-      googleAuthOptions: { ...config.googleAuthOptions },
-    }),
-  } as ConstructorParameters<typeof GoogleGenAI>[0]);
-  // `models` already satisfies the ContentGenerator surface (generateContent,
-  // generateContentStream, countTokens, embedContent) — same object the
-  // pre-Phase-1 code used inline in contentGenerator.ts.
-  return googleGenAI.models as unknown as ContentGenerator;
+  // `!== undefined`, not truthiness: an empty apiVersion was
+  // silently dropped instead of refused by the shape check. Checked
+  // here so every validation failure stays synchronous.
+  const apiVersion =
+    config.apiVersion !== undefined
+      ? assertLegacyApiVersion(config.apiVersion)
+      : undefined;
+  // Lazy SDK load (see header): validation above stays synchronous
+  // and fail-closed; only construction is async. A missing optional
+  // SDK is a clear refusal, never a fallback to another provider.
+  return import('@google/genai').then(
+    ({ GoogleGenAI }) => {
+      const googleGenAI = new GoogleGenAI({
+        apiKey:
+          config.authKind === LegacyAuthValues.LEGACY_GATEWAY
+            ? (trimmedKey ?? '')
+            : trimmedKey === ''
+              ? undefined
+              : trimmedKey,
+        vertexai: useVertex,
+        httpOptions,
+        ...(apiVersion !== undefined && { apiVersion }),
+        ...(config.googleAuthOptions && {
+          // Copy: the SDK/auth library mutates this object in place
+          // (it writes `scopes` onto it), which must not rewrite the
+          // caller's config.
+          googleAuthOptions: { ...config.googleAuthOptions },
+        }),
+      } as ConstructorParameters<typeof GoogleGenAI>[0]);
+      // `models` already satisfies the ContentGenerator surface (generateContent,
+      // generateContentStream, countTokens, embedContent) — same object the
+      // pre-Phase-1 code used inline in contentGenerator.ts.
+      return googleGenAI.models as unknown as ContentGenerator;
+    },
+    (error: unknown) => {
+      throw new Error(
+        'Legacy Google provider is selected but its SDK ' +
+          '(@google/genai) could not be loaded; refusing to fall ' +
+          'back to another provider (fail-closed).',
+        { cause: error },
+      );
+    },
+  );
 }
 
 /** Historical name — adapter-only alias. */

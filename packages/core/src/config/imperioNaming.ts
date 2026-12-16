@@ -66,7 +66,11 @@ export function contextFilenameCandidates(custom?: string): readonly string[] {
       trimmed === "." ||
       trimmed === ".." ||
       trimmed.endsWith("/") ||
-      trimmed.endsWith("\\")
+      trimmed.endsWith("\\") ||
+      // "docs/." is the same directory spelling with a prefix:
+      // only the bare "." was refused, so discovery tried to
+      // read the directory itself as the context file.
+      trimmed.split(/[/\\]/).at(-1) === "."
     ) {
       // A directory spelling is not a context filename: discovery
       // would try to read a directory as the context file.

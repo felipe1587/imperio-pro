@@ -232,3 +232,16 @@ describe("imperioNaming frente A cycle-5 regressions", () => {
     expect(getImperioEnv("MONKEY", { MONKEY: "a b" })).toBe("a b");
   });
 });
+
+describe("imperioNaming audit cycle-6 regressions", () => {
+  it("refuses a prefixed directory spelling as context filename", () => {
+    // Regression: only the bare "." was refused, so "docs/."
+    // passed and discovery tried to read the directory itself.
+    expect(() => contextFilenameCandidates("docs/.")).toThrow(/fail-closed/);
+    expect(() => contextFilenameCandidates("./.")).toThrow(/fail-closed/);
+    expect(() => contextFilenameCandidates("docs\\.")).toThrow(/fail-closed/);
+    expect(contextFilenameCandidates("docs/CONTEXTO.md")).toEqual([
+      "docs/CONTEXTO.md",
+    ]);
+  });
+});

@@ -428,7 +428,7 @@ export async function createContentGenerator(
         : undefined;
       // Legacy provider construction is isolated in the legacy
       // adapter; see that file for the fail-closed credential rules.
-      const legacyGenerator = createLegacyContentGenerator({
+      const legacyGenerator = await createLegacyContentGenerator({
         authKind: legacyAuthKind,
         apiKey: config.apiKey,
         useCloudMode,

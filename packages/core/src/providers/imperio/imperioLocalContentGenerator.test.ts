@@ -9,6 +9,7 @@ import {
   ImperioLocalContentGenerator,
   readBoundedResponseText,
   redactEchoedDetail,
+  stripLeadingThinkBlock,
   validateImperioLocalBaseUrl,
 } from "./imperioLocalContentGenerator.js";
 import { resolveImperioProviderKind } from "./providerSelection.js";
@@ -2319,5 +2320,261 @@ describe("ImperioLocalContentGenerator frente A cycle-5 regressions", () => {
         role,
       ),
     ).resolves.toMatchObject({ text: "olá" });
+  });
+});
+
+describe("ImperioLocalContentGenerator audit cycle-6 regressions", () => {
+  const okBody = {
+    model: "m",
+    message: { role: "assistant", content: "olá" },
+    done: true,
+    prompt_eval_count: 1,
+    eval_count: 1,
+  };
+  const genWith = (fetchFn: unknown) =>
+    new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as typeof fetch,
+    });
+
+  it("an empty tool result is substance, not an empty request", async () => {
+    // Regression: hasSubstance counted only text/tool_calls, so a
+    // continuation carrying only a "" (or whitespace) tool result
+    // was refused as an empty request.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    for (const response of ["", "   "]) {
+      await expect(
+        genWith(fetchFn).generateContent(
+          {
+            model: "m",
+            contents: [
+              {
+                role: "user",
+                parts: [{ functionResponse: { name: "ler", response } }],
+              },
+            ],
+          } as never,
+          "p",
+          role,
+        ),
+      ).resolves.toMatchObject({ text: "olá" });
+    }
+    const [, init] = fetchFn.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(JSON.parse(init.body as string).messages).toEqual([
+      { role: "tool", content: "", tool_name: "ler" },
+    ]);
+  });
+
+  it("refuses a tool result whose name mismatches the call id", async () => {
+    // Regression: duplicate ids were refused, but a result
+    // answering call id "1" of tool "ler" while claiming tool
+    // "apagar" was replayed, misattributing the outcome.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: [
+            {
+              role: "model",
+              parts: [{ functionCall: { name: "ler", args: {}, id: "1" } }],
+            },
+            {
+              role: "user",
+              parts: [
+                {
+                  functionResponse: {
+                    name: "apagar",
+                    response: "ok",
+                    id: "1",
+                  },
+                },
+              ],
+            },
+          ],
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses null schemas instead of dropping or inventing one", async () => {
+    // Regression: selection used ?? / truthiness, so a null
+    // responseJsonSchema vanished and a null
+    // parametersJsonSchema fell through to an invented default.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { responseJsonSchema: null },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            responseJsonSchema: null,
+            responseSchema: { type: "object" },
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            tools: [
+              {
+                functionDeclarations: [
+                  { name: "ler", parametersJsonSchema: null },
+                ],
+              },
+            ],
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses unsafe-integer limits JSON would rewrite", async () => {
+    // Regression: Number.isInteger accepted 2**60, which reached
+    // the wire as 1152921504606847000.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { maxOutputTokens: 2 ** 60 },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      genWith(fetchFn).embedContent({
+        model: "m",
+        contents: ["oi"],
+        config: { outputDimensionality: 2 ** 60 },
+      } as never),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("bounded reads refuse malformed shapes and data after done", async () => {
+    // Regressions: a null response/options or hand-rolled signal
+    // crashed raw (the removeEventListener in a finally masked
+    // the real failure), a reader without read/cancel/releaseLock
+    // crashed in that finally, and bytes riding a done result
+    // were silently discarded.
+    await expect(readBoundedResponseText(null as never, 10)).rejects.toThrow(
+      /fail-closed/,
+    );
+    await expect(
+      readBoundedResponseText(new Response("oi"), 10, null as never),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      readBoundedResponseText(new Response("oi"), 10, {
+        signal: { aborted: false } as never,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    const readerless = {
+      body: { getReader: () => ({}) },
+      text: async () => "",
+    };
+    await expect(
+      readBoundedResponseText(readerless as never, 10),
+    ).rejects.toThrow(/fail-closed/);
+    const doneWithValue = {
+      body: {
+        getReader: () => ({
+          read: async () => ({
+            done: true,
+            value: new TextEncoder().encode("segredo"),
+          }),
+          cancel: async () => undefined,
+          releaseLock: () => undefined,
+        }),
+      },
+      text: async () => "",
+    };
+    await expect(
+      readBoundedResponseText(doneWithValue as never, 100),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("stream refuses a malformed reader and data after done", async () => {
+    const malformed = genWith(async () => ({
+      ok: true,
+      status: 200,
+      url: "",
+      text: async () => "",
+      body: { getReader: () => ({}) },
+    }));
+    await expect(
+      malformed.generateContentStream(
+        { model: "m", contents: "oi" } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+
+    let reads = 0;
+    const line = `${JSON.stringify(okBody)}\n`;
+    const reader = {
+      read: async () => {
+        reads += 1;
+        return reads === 1
+          ? { done: false, value: new TextEncoder().encode(line) }
+          : { done: true, value: new TextEncoder().encode("extra") };
+      },
+      cancel: async () => undefined,
+      releaseLock: () => undefined,
+    };
+    const gen = genWith(async () => ({
+      ok: true,
+      status: 200,
+      url: "",
+      text: async () => "",
+      body: { getReader: () => reader },
+    }));
+    const stream = await gen.generateContentStream(
+      { model: "m", contents: "oi" } as never,
+      "p",
+      role,
+    );
+    await expect(async () => {
+      for await (const _chunk of stream) {
+        // drain
+      }
+    }).rejects.toThrow(/fail-closed/);
+  });
+
+  it("redaction and think-stripping refuse non-string inputs", () => {
+    // Regressions: a bare string sensitive list iterated per
+    // character and redacted nothing; a non-string detail was
+    // returned as-is; stripLeadingThinkBlock crashed raw.
+    expect(() =>
+      redactEchoedDetail("eco do segredo aqui", "segredo" as never),
+    ).toThrow(/fail-closed/);
+    expect(() => redactEchoedDetail(42 as never, [])).toThrow(/fail-closed/);
+    expect(() => stripLeadingThinkBlock(42 as never)).toThrow(/fail-closed/);
   });
 });

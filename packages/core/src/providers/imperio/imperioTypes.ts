@@ -49,7 +49,9 @@ export type ImperioFinishReason = "stop" | "length" | "tool-calls" | "error";
  * just to compare a reason; values are preserved exactly, renaming the
  * persisted/wire values is a separate migration.
  */
-export const ImperioLegacyFinishReason = {
+// Frozen: consumers compare against these values, so a stray
+// mutation would silently change what counts as STOP.
+export const ImperioLegacyFinishReason = Object.freeze({
   FINISH_REASON_UNSPECIFIED: "FINISH_REASON_UNSPECIFIED",
   STOP: "STOP",
   MAX_TOKENS: "MAX_TOKENS",
@@ -65,7 +67,7 @@ export const ImperioLegacyFinishReason = {
   UNEXPECTED_TOOL_CALL: "UNEXPECTED_TOOL_CALL",
   IMAGE_PROHIBITED_CONTENT: "IMAGE_PROHIBITED_CONTENT",
   NO_IMAGE: "NO_IMAGE",
-} as const;
+} as const);
 export type ImperioLegacyFinishReason =
   (typeof ImperioLegacyFinishReason)[keyof typeof ImperioLegacyFinishReason];
 
@@ -142,6 +144,15 @@ export function assertImperioDenseArray(
   value: readonly unknown[],
   label: string,
 ): void {
+  if (!Array.isArray(value) || typeof label !== "string") {
+    // An array-like object ({0: …, length: 1}) passed this gate
+    // and then serialized as an object, not the array the
+    // caller validated; a string/null crashed raw on `in`.
+    throw new Error(
+      "Império provider received a non-array value where a dense " +
+        "array was required (fail-closed).",
+    );
+  }
   if (
     Object.getOwnPropertySymbols(value).some(
       (symbol) =>
@@ -489,6 +500,25 @@ function checkedParts(
         "Império provider received a part carrying both a " +
           "function call and a function response; refusing to " +
           "guess (fail-closed).",
+      );
+    }
+    if (
+      (part["functionCall"] || part["functionResponse"]) &&
+      ((part["inlineData"] !== undefined && part["inlineData"] !== null) ||
+        (part["fileData"] !== undefined && part["fileData"] !== null) ||
+        (part["executableCode"] !== undefined &&
+          part["executableCode"] !== null) ||
+        (part["codeExecutionResult"] !== undefined &&
+          part["codeExecutionResult"] !== null))
+    ) {
+      // A call/result part also carrying media or code: the
+      // combined conversion refused it via the text extractor,
+      // but the call/result extractors alone dropped the
+      // media/code half silently. One part, one kind.
+      throw new Error(
+        "Império provider received a function call/result part " +
+          "also carrying inline/file data or code; refusing to " +
+          "drop one half silently (fail-closed).",
       );
     }
     // Fields inside a call/result that this conversion cannot

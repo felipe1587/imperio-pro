@@ -10,10 +10,12 @@
  * (`core/contentGenerator.ts`) never imports Code Assist directly.
  * Kept in its own module so importing the key-based legacy adapter
  * (`legacyGoogleContentGenerator.ts`) does not pull Code Assist in.
+ * The Code Assist module (and its Google auth dependency) is loaded
+ * lazily, only when an OAuth/ADC legacy generator is constructed, so
+ * the Império local path never loads it.
  * Arguments and result are passed through unchanged from the
  * pre-extraction call in the heart.
  */
-import { createCodeAssistContentGenerator } from '../../code_assist/codeAssist.js';
 import type { Config } from '../../config/config.js';
 import type {
   AuthType,
@@ -81,8 +83,26 @@ export async function createLegacyCodeAssistContentGenerator(
   // Same last-boundary header validation as the key-based adapter:
   // a direct caller must not smuggle CR/LF custom headers into the
   // OAuth/ADC request by bypassing the heart's merge.
+  const headers = mergeLegacyHeaders(httpOptions.headers);
+  let createCodeAssistContentGenerator: (
+    httpOptions: { headers: Record<string, string> },
+    authType: AuthType | undefined,
+    gcConfig: Config,
+    sessionId?: string,
+  ) => Promise<ContentGenerator>;
+  try {
+    ({ createCodeAssistContentGenerator } =
+      await import('../../code_assist/codeAssist.js'));
+  } catch (error) {
+    throw new Error(
+      'Legacy Code Assist is selected but its module could not be ' +
+        'loaded; refusing to fall back to another provider ' +
+        '(fail-closed).',
+      { cause: error },
+    );
+  }
   return createCodeAssistContentGenerator(
-    { headers: mergeLegacyHeaders(httpOptions.headers) },
+    { headers },
     authType,
     gcConfig,
     sessionId,

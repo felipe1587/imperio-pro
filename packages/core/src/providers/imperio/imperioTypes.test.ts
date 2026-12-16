@@ -6,6 +6,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
+  assertImperioDenseArray,
   assertImperioJsonValue,
   imperioMessagesFromContent,
   imperioTextFromParts,
@@ -596,5 +597,54 @@ describe("imperioTypes frente A cycle-5 regressions", () => {
     expect(ImperioLegacyFinishReason.STOP).toBe("STOP");
     expect(ImperioLegacyFinishReason.MAX_TOKENS).toBe("MAX_TOKENS");
     expect(Object.values(ImperioLegacyFinishReason)).toHaveLength(15);
+  });
+});
+
+describe("imperioTypes audit cycle-6 regressions", () => {
+  it("dense-array gate refuses array-likes instead of passing them", () => {
+    // Regression: {0: …, length: 1} passed the gate and then
+    // serialized as an object; a string/null crashed raw on `in`.
+    expect(() =>
+      assertImperioDenseArray({ 0: "a", length: 1 } as never, "x"),
+    ).toThrow(/fail-closed/);
+    expect(() => assertImperioDenseArray("abc" as never, "x")).toThrow(
+      /fail-closed/,
+    );
+    expect(() => assertImperioDenseArray(null as never, "x")).toThrow(
+      /fail-closed/,
+    );
+    expect(() => assertImperioDenseArray(["a"], "x")).not.toThrow();
+  });
+
+  it("refuses a call/result part also carrying media or code", () => {
+    // Regression: the combined conversion refused this via the
+    // text extractor, but the call/result extractors alone
+    // dropped the media/code half silently.
+    expect(() =>
+      imperioToolCallsFromParts([
+        {
+          functionCall: { name: "ler", args: {} },
+          inlineData: { data: "x", mimeType: "image/png" },
+        },
+      ] as never),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolResultsFromParts([
+        {
+          functionResponse: { name: "ler", response: {} },
+          executableCode: { code: "print(1)" },
+        },
+      ] as never),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("legacy finish-reason values are frozen", () => {
+    // Regression: the exported object was mutable, so a stray
+    // assignment changed what consumers compare STOP against.
+    expect(Object.isFrozen(ImperioLegacyFinishReason)).toBe(true);
+    expect(() => {
+      (ImperioLegacyFinishReason as Record<string, string>)["STOP"] = "X";
+    }).toThrow();
+    expect(ImperioLegacyFinishReason.STOP).toBe("STOP");
   });
 });

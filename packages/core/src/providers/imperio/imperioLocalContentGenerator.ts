@@ -22,28 +22,34 @@
  * `IMPERIO_LOCAL_MODEL`, `IMPERIO_LOCAL_EMBED_MODEL`,
  * `IMPERIO_LOCAL_TIMEOUT_MS`, `IMPERIO_LOCAL_ALLOW_REMOTE`.
  *
- * The request/response types are still the `@google/genai` shapes because
- * that is the current `ContentGenerator` contract; replacing them with
- * Império-owned types outside the legacy adapter is Phase 2. This file
- * imports those types only — no Google SDK runtime, no Google endpoint.
+ * The request/response shapes are derived from the `ContentGenerator`
+ * contract (the same derivation `baseLlmClient.ts` uses), and contents/
+ * parts use the Império-owned vocabulary — this file imports no legacy
+ * provider SDK type, runtime, or endpoint. When the contract itself
+ * migrates to Império-owned shapes, these aliases follow it.
  */
-import type {
-  Content,
-  CountTokensParameters,
-  CountTokensResponse,
-  EmbedContentParameters,
-  EmbedContentResponse,
-  GenerateContentParameters,
-  GenerateContentResponse,
-  Part,
-} from "@google/genai";
 import type { ContentGenerator } from "../../core/contentGenerator.js";
+
+type GenerateContentParameters = Parameters<
+  ContentGenerator["generateContent"]
+>[0];
+type GenerateContentResponse = Awaited<
+  ReturnType<ContentGenerator["generateContent"]>
+>;
+type CountTokensParameters = Parameters<ContentGenerator["countTokens"]>[0];
+type CountTokensResponse = Awaited<ReturnType<ContentGenerator["countTokens"]>>;
+type EmbedContentParameters = Parameters<ContentGenerator["embedContent"]>[0];
+type EmbedContentResponse = Awaited<
+  ReturnType<ContentGenerator["embedContent"]>
+>;
 import {
   assertImperioDenseArray,
   assertImperioJsonValue,
   imperioMessagesFromContent,
   imperioTextFromParts,
   isImperioExactName,
+  type ImperioContent,
+  type ImperioPartLike,
 } from "./imperioTypes.js";
 import type { LlmRole } from "../../telemetry/llmRole.js";
 
@@ -135,6 +141,20 @@ export function redactEchoedDetail(
   detail: string,
   sensitive: readonly string[],
 ): string {
+  if (
+    typeof detail !== "string" ||
+    !Array.isArray(sensitive) ||
+    sensitive.some((value) => typeof value !== "string")
+  ) {
+    // A bare string in place of the sensitive list iterated
+    // character by character, each too short to match, so the
+    // echo this function exists to redact passed through; a
+    // non-string detail was returned as-is despite the type.
+    throw new Error(
+      "Império local provider cannot redact a non-string detail " +
+        "or sensitive list (fail-closed).",
+    );
+  }
   let out = detail;
   for (const value of sensitive) {
     if (value.length >= 8 && out.includes(value)) {
@@ -162,6 +182,34 @@ export function redactEchoedDetail(
 }
 
 /**
+ * Shape gate for a body reader handed back by a custom fetch:
+ * `validateLocalFetchResponse` only proves `getReader` exists,
+ * so a reader without read/cancel/releaseLock crashed raw —
+ * in the `finally` below, masking the real failure. Shared by
+ * the bounded read and the streaming path.
+ */
+function assertBodyReader(
+  reader: unknown,
+  label: string,
+): asserts reader is ReadableStreamDefaultReader<Uint8Array> {
+  const candidate = reader as
+    | Partial<ReadableStreamDefaultReader<Uint8Array>>
+    | null
+    | undefined;
+  if (
+    !candidate ||
+    typeof candidate !== "object" ||
+    typeof candidate.read !== "function" ||
+    typeof candidate.cancel !== "function" ||
+    typeof candidate.releaseLock !== "function"
+  ) {
+    throw new Error(
+      `${label} response body yielded a malformed reader ` + "(fail-closed).",
+    );
+  }
+}
+
+/**
  * Read a response body with a hard byte cap enforced *while* reading.
  * `response.text()` first and measuring afterwards would let a broken
  * or hostile local server exhaust memory before the cap is checked,
@@ -185,8 +233,36 @@ export async function readBoundedResponseText(
     signal?: AbortSignal;
   } = {},
 ): Promise<string> {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw new Error(
+      "Império local provider response read options are malformed " +
+        "(fail-closed).",
+    );
+  }
   const label = options.label ?? "Império local provider";
+  if (
+    typeof label !== "string" ||
+    (options.truncate !== undefined && typeof options.truncate !== "boolean")
+  ) {
+    throw new Error(
+      "Império local provider response read options are malformed " +
+        "(fail-closed).",
+    );
+  }
   const signal = options.signal;
+  // A hand-rolled signal crashed raw on add/removeEventListener
+  // (the remove in a finally masked the real failure); the same
+  // brand check the request paths apply, once here.
+  assertImperioAbortSignal(signal, label);
+  if (
+    !response ||
+    typeof response !== "object" ||
+    (!response.body && typeof response.text !== "function")
+  ) {
+    throw new Error(
+      `${label} fetch returned a malformed response (fail-closed).`,
+    );
+  }
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
     // A NaN cap compared false against every byte count and
     // silently removed the bound this function exists to enforce.
@@ -236,7 +312,8 @@ export async function readBoundedResponseText(
     }
     return text;
   }
-  const reader = response.body.getReader();
+  const reader: unknown = response.body.getReader();
+  assertBodyReader(reader, label);
   // Fatal decoding: invalid UTF-8 used to be silently replaced
   // with U+FFFD, corrupting answer text inside otherwise-valid
   // JSON instead of failing closed.
@@ -278,7 +355,18 @@ export async function readBoundedResponseText(
         done: boolean;
         value?: Uint8Array;
       };
-      if (done) break;
+      if (done) {
+        if (value !== undefined) {
+          // Bytes riding a done result were silently discarded:
+          // the answer was truncated with no signal.
+          await reader.cancel().catch(() => undefined);
+          throw new Error(
+            `${label} response body yielded data after done ` +
+              "(fail-closed).",
+          );
+        }
+        break;
+      }
       if (!(value instanceof Uint8Array)) {
         // A custom fetch/proxy stream can enqueue strings: their
         // byteLength is undefined, bytes became NaN, and the cap
@@ -551,7 +639,10 @@ export function validateImperioLocalBaseUrl(
   return url;
 }
 
-function partsToText(parts: Part[] | undefined, role: string): string {
+function partsToText(
+  parts: ImperioPartLike[] | undefined,
+  role: string,
+): string {
   return imperioTextFromParts(parts, role);
 }
 
@@ -570,10 +661,10 @@ const PART_FIELDS = [
 ] as const;
 
 /**
- * An object carrying both Content fields (`role`/`parts`) and Part
+ * An object carrying both content fields (`role`/`parts`) and part
  * fields (`text`, `functionCall`, ...) is ambiguous: the previous
- * shape test treated it as Content and silently discarded the
- * Part half — e.g. `{role:"user", text:"oi"}` became an empty
+ * shape test treated it as content and silently discarded the
+ * part half — e.g. `{role:"user", text:"oi"}` became an empty
  * user message and the prompt never reached the server.
  */
 function assertNotHybridContent(item: Record<string, unknown>): void {
@@ -592,7 +683,7 @@ function assertNotHybridContent(item: Record<string, unknown>): void {
 
 const CONTENT_KEYS = new Set(["role", "parts"]);
 
-function contentToMessages(content: Content): LocalWireMessage[] {
+function contentToMessages(content: ImperioContent): LocalWireMessage[] {
   assertNotHybridContent(content as Record<string, unknown>);
   assertOnlyKeys(
     content as Record<string, unknown>,
@@ -626,7 +717,10 @@ function contentToMessages(content: Content): LocalWireMessage[] {
  * inside a system instruction or an embed input, where no such
  * conversion exists.
  */
-function assertNoToolParts(parts: Part[] | undefined, where: string): void {
+function assertNoToolParts(
+  parts: ImperioPartLike[] | undefined,
+  where: string,
+): void {
   if (!Array.isArray(parts)) {
     return; // shape is refused by the text extractor
   }
@@ -665,13 +759,13 @@ function systemInstructionText(system: unknown, depth = 0): string {
   }
   if (isRecord(system)) {
     assertNotHybridContent(system);
-    // A Content carries `parts`; a bare Part is itself one part. The
-    // previous code cast both to Content, so a bare Part (or an array
+    // A content carries `parts`; a bare part is itself one part. The
+    // previous code cast both to content, so a bare part (or an array
     // of Parts) silently produced an empty system instruction.
     if ("parts" in system) {
       assertOnlyKeys(system, CONTENT_KEYS, "the system instruction");
       if (!Array.isArray(system["parts"])) {
-        // `{parts: "…"}` used to fall through to the bare-Part
+        // `{parts: "…"}` used to fall through to the bare-part
         // branch and silently drop the whole instruction.
         throw new Error(
           "Império local provider received a system instruction " +
@@ -686,12 +780,15 @@ function systemInstructionText(system: unknown, depth = 0): string {
             "with a non-system role (fail-closed).",
         );
       }
-      const text = partsToText(system["parts"] as Part[], "system");
-      assertNoToolParts(system["parts"] as Part[], "the system instruction");
+      const text = partsToText(system["parts"] as ImperioPartLike[], "system");
+      assertNoToolParts(
+        system["parts"] as ImperioPartLike[],
+        "the system instruction",
+      );
       return text;
     }
-    const text = partsToText([system as Part], "system");
-    assertNoToolParts([system as Part], "the system instruction");
+    const text = partsToText([system as ImperioPartLike], "system");
+    assertNoToolParts([system as ImperioPartLike], "the system instruction");
     return text;
   }
   throw new Error(
@@ -726,16 +823,16 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
           contentMessages.push({ role: "user", content: item });
         }
       } else if (isRecord(item) && ("parts" in item || "role" in item)) {
-        contentMessages.push(...contentToMessages(item as Content));
+        contentMessages.push(...contentToMessages(item as ImperioContent));
       } else if (isRecord(item)) {
-        // A bare Part. Tool call/result parts carry no prompt
+        // A bare part. Tool call/result parts carry no prompt
         // text, so the text extractor alone silently dropped
         // them beside any substantive message (the system
         // instruction and embed paths already refused this).
-        assertNoToolParts([item as Part], "a bare request part");
+        assertNoToolParts([item as ImperioPartLike], "a bare request part");
         contentMessages.push({
           role: "user",
-          content: partsToText([item as Part], "user"),
+          content: partsToText([item as ImperioPartLike], "user"),
         });
       } else {
         throw new Error(
@@ -748,15 +845,15 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
     isRecord(contents) &&
     ("parts" in contents || "role" in contents)
   ) {
-    contentMessages.push(...contentToMessages(contents as Content));
+    contentMessages.push(...contentToMessages(contents as ImperioContent));
   } else if (isRecord(contents)) {
-    // A single bare Part (`{text: "oi"}`) used to be cast to
-    // Content and became an empty user message: the prompt was
+    // A single bare part (`{text: "oi"}`) used to be cast to
+    // content and became an empty user message: the prompt was
     // silently discarded and the server answered nothing.
-    assertNoToolParts([contents as Part], "a bare request part");
+    assertNoToolParts([contents as ImperioPartLike], "a bare request part");
     contentMessages.push({
       role: "user",
-      content: partsToText([contents as Part], "user"),
+      content: partsToText([contents as ImperioPartLike], "user"),
     });
   } else if (contents !== undefined && contents !== null) {
     throw new Error(
@@ -771,6 +868,7 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
   // is the matching itself and stays legal.
   const seenCallIds = new Set<string>();
   const seenResultIds = new Set<string>();
+  const callNameById = new Map<string, string>();
   for (const message of contentMessages) {
     for (const call of message.tool_calls ?? []) {
       if (call.id === undefined) continue;
@@ -782,7 +880,10 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
         );
       }
       seenCallIds.add(call.id);
+      callNameById.set(call.id, call.function.name);
     }
+  }
+  for (const message of contentMessages) {
     if (message.role === "tool" && message.tool_call_id !== undefined) {
       if (seenResultIds.has(message.tool_call_id)) {
         throw new Error(
@@ -792,6 +893,22 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
         );
       }
       seenResultIds.add(message.tool_call_id);
+      const callName = callNameById.get(message.tool_call_id);
+      if (
+        callName !== undefined &&
+        message.tool_name !== undefined &&
+        message.tool_name !== callName
+      ) {
+        // The id matches one call, the name claims another tool:
+        // replaying it attributes the result to a tool that
+        // never produced it.
+        throw new Error(
+          `Império local provider received a tool result for ` +
+            `"${message.tool_name}" answering call id ` +
+            `"${message.tool_call_id}" of tool "${callName}"; ` +
+            "refusing mismatched result matching (fail-closed).",
+        );
+      }
     }
   }
   // A system instruction alone is not a request: previously it masked
@@ -801,7 +918,13 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
   // let an empty prompt reach the server. Tool calls/results count
   // as substance; an empty assistant turn beside them stays legal.
   const hasSubstance = contentMessages.some(
-    (message) => message.content.trim() !== "" || message.tool_calls?.length,
+    (message) =>
+      message.content.trim() !== "" ||
+      message.tool_calls?.length ||
+      // A tool result is substance even when the tool returned
+      // "" or whitespace: counting only its text refused a
+      // legitimate continuation as an "empty request".
+      message.role === "tool",
   );
   if (!hasSubstance) {
     throw new Error(
@@ -942,7 +1065,13 @@ function toLocalWireTools(
             "(fail-closed).",
         );
       }
-      const parameters = decl["parametersJsonSchema"] ?? decl["parameters"];
+      // Selected by presence, not nullishness: a null
+      // parametersJsonSchema fell through to the invented
+      // default schema below instead of failing as malformed.
+      const parameters =
+        decl["parametersJsonSchema"] !== undefined
+          ? decl["parametersJsonSchema"]
+          : decl["parameters"];
       if (parameters !== undefined && !isRecord(parameters)) {
         throw new Error(
           `Império local provider received non-object parameters ` +
@@ -1046,6 +1175,12 @@ const THINK_TAGS = [
  * leading block is all reasoning, i.e. no answer at all.
  */
 export function stripLeadingThinkBlock(text: string): string {
+  if (typeof text !== "string") {
+    throw new Error(
+      "Império local provider cannot strip a think block from " +
+        "non-string text (fail-closed).",
+    );
+  }
   const leadingWhitespace = text.length - text.trimStart().length;
   const rest = text.slice(leadingWhitespace);
   const lower = rest.toLowerCase();
@@ -1311,7 +1446,7 @@ function toGenerateContentResponse(
   // (the streaming path filters incrementally before conversion).
   const rawText = (message["content"] as string | undefined) ?? "";
   const text = options.streamChunk ? rawText : stripLeadingThinkBlock(rawText);
-  const parts: Part[] = [];
+  const parts: ImperioPartLike[] = [];
   if (text) {
     parts.push({ text });
   }
@@ -2038,7 +2173,12 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       );
     }
     if (cfg?.maxOutputTokens !== undefined) {
-      if (!Number.isInteger(cfg.maxOutputTokens) || cfg.maxOutputTokens <= 0) {
+      // Safe-integer, not just integer: 2**60 serialized as
+      // 1152921504606847000, a different limit than configured.
+      if (
+        !Number.isSafeInteger(cfg.maxOutputTokens) ||
+        cfg.maxOutputTokens <= 0
+      ) {
         throw new Error(
           `Império local provider received invalid maxOutputTokens: ` +
             `${String(cfg.maxOutputTokens)} (fail-closed).`,
@@ -2181,8 +2321,17 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     // A JSON schema must reach the server as the structured-output
     // format; previously only the mime type was forwarded and the
     // schema BaseLlmClient.generateJson relies on was dropped.
-    const schema = cfg?.responseJsonSchema ?? cfg?.responseSchema;
-    if (cfg?.responseJsonSchema && cfg?.responseSchema) {
+    // Selected by presence, not nullishness/truthiness: a null
+    // responseJsonSchema was silently dropped (or the other
+    // schema silently picked) instead of failing as malformed.
+    const schema =
+      cfg?.responseJsonSchema !== undefined
+        ? cfg.responseJsonSchema
+        : cfg?.responseSchema;
+    if (
+      cfg?.responseJsonSchema !== undefined &&
+      cfg?.responseSchema !== undefined
+    ) {
       throw new Error(
         "Império local provider received both responseJsonSchema " +
           "and responseSchema; refusing to pick one silently " +
@@ -2291,7 +2440,8 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         "Império local provider returned no stream body (fail-closed).",
       );
     }
-    const reader = response.body.getReader();
+    const reader: unknown = response.body.getReader();
+    assertBodyReader(reader, "Império local provider");
     // Fatal, same rule as readBoundedResponseText: invalid UTF-8
     // must not be silently replaced inside answer text.
     const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -2444,7 +2594,18 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
               );
             }
             const { done, value } = result;
-            if (done) break;
+            if (done) {
+              if (value !== undefined) {
+                // Same rule as readBoundedResponseText: bytes
+                // riding a done result are truncated answer
+                // data, not a clean end of stream.
+                throw new Error(
+                  "Império local provider stream yielded data " +
+                    "after done (fail-closed).",
+                );
+              }
+              break;
+            }
             if (!(value instanceof Uint8Array)) {
               // Same cap bypass as readBoundedResponseText: a
               // string chunk made bytes NaN and the limit vanish.
@@ -2676,13 +2837,13 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
               "with an unknown role (fail-closed).",
           );
         }
-        const text = partsToText((c as Content).parts, "user");
-        assertNoToolParts((c as Content).parts, "an embed input");
+        const text = partsToText((c as ImperioContent).parts, "user");
+        assertNoToolParts((c as ImperioContent).parts, "an embed input");
         return text;
       }
       if (isRecord(c)) {
-        const text = partsToText([c as Part], "user");
-        assertNoToolParts([c as Part], "an embed input");
+        const text = partsToText([c as ImperioPartLike], "user");
+        assertNoToolParts([c as ImperioPartLike], "an embed input");
         return text;
       }
       throw new Error(
@@ -2722,7 +2883,9 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     const outputDimensionality = request.config?.outputDimensionality;
     if (
       outputDimensionality !== undefined &&
-      (!Number.isInteger(outputDimensionality) || outputDimensionality <= 0)
+      // Safe-integer, same rule as maxOutputTokens: 2**60
+      // reached the wire rewritten as 1152921504606847000.
+      (!Number.isSafeInteger(outputDimensionality) || outputDimensionality <= 0)
     ) {
       throw new Error(
         "Império local provider received invalid " +

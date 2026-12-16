@@ -64,6 +64,15 @@ function assertNoBlockedSafetyRatings(value: unknown, label: string): void {
           "(fail-closed).",
       );
     }
+    for (const field of ["category", "probability"]) {
+      const value = (rating as Record<string, unknown>)[field];
+      if (value !== undefined && typeof value !== "string") {
+        throw new Error(
+          `Local LiteRT-LM returned malformed ${label} safetyRatings ` +
+            "(fail-closed).",
+        );
+      }
+    }
     const blocked = (rating as Record<string, unknown>)["blocked"];
     if (blocked !== undefined && typeof blocked !== "boolean") {
       throw new Error(
@@ -477,6 +486,29 @@ export class LocalLiteRtLmClient {
           );
         }
       }
+      // Allowlisted envelope metadata was never type-checked,
+      // unlike the chat/embed envelopes: a numeric modelVersion
+      // or a string usageMetadata beside the candidate was
+      // dropped silently instead of failing as malformed.
+      for (const field of ["modelVersion", "responseId", "createTime"]) {
+        const value = (data as Record<string, unknown>)[field];
+        if (value !== undefined && typeof value !== "string") {
+          throw new Error(
+            `Local LiteRT-LM returned non-string ${field} ` + "(fail-closed).",
+          );
+        }
+      }
+      for (const field of ["usageMetadata", "sdkHttpResponse"]) {
+        const value = (data as Record<string, unknown>)[field];
+        if (
+          value !== undefined &&
+          (!value || typeof value !== "object" || Array.isArray(value))
+        ) {
+          throw new Error(
+            `Local LiteRT-LM returned malformed ${field} ` + "(fail-closed).",
+          );
+        }
+      }
       if (data.promptFeedback !== undefined) {
         if (
           !data.promptFeedback ||
@@ -505,7 +537,27 @@ export class LocalLiteRtLmClient {
         const blockReason = (data.promptFeedback as Record<string, unknown>)[
           "blockReason"
         ];
-        if (blockReason !== undefined && blockReason !== null) {
+        const blockReasonMessage = (
+          data.promptFeedback as Record<string, unknown>
+        )["blockReasonMessage"];
+        if (
+          blockReasonMessage !== undefined &&
+          blockReasonMessage !== null &&
+          typeof blockReasonMessage !== "string"
+        ) {
+          throw new Error(
+            "Local LiteRT-LM returned malformed promptFeedback " +
+              "(fail-closed).",
+          );
+        }
+        if (
+          (blockReason !== undefined && blockReason !== null) ||
+          // The message alone is the same blocked signal with
+          // the reason spelling omitted; it was dropped while
+          // the surviving text was presented as the answer.
+          (typeof blockReasonMessage === "string" &&
+            blockReasonMessage.trim() !== "")
+        ) {
           // A blocked prompt beside a candidate was ignored and
           // the surviving text presented as the classification.
           throw new Error(
@@ -589,6 +641,54 @@ export class LocalLiteRtLmClient {
             "Local LiteRT-LM returned a candidate with a non-zero " +
               "index where one JSON object was required (fail-closed).",
           );
+        }
+        // Same metadata rule as the envelope: allowlisted
+        // candidate fields with malformed types were dropped
+        // silently beside an otherwise complete answer.
+        if (
+          candidateRecord["finishMessage"] !== undefined &&
+          typeof candidateRecord["finishMessage"] !== "string"
+        ) {
+          throw new Error(
+            "Local LiteRT-LM returned non-string finishMessage " +
+              "(fail-closed).",
+          );
+        }
+        if (
+          candidateRecord["avgLogprobs"] !== undefined &&
+          (typeof candidateRecord["avgLogprobs"] !== "number" ||
+            !Number.isFinite(candidateRecord["avgLogprobs"]))
+        ) {
+          throw new Error(
+            "Local LiteRT-LM returned malformed avgLogprobs " +
+              "(fail-closed).",
+          );
+        }
+        if (
+          candidateRecord["tokenCount"] !== undefined &&
+          (typeof candidateRecord["tokenCount"] !== "number" ||
+            !Number.isSafeInteger(candidateRecord["tokenCount"]) ||
+            candidateRecord["tokenCount"] < 0)
+        ) {
+          throw new Error(
+            "Local LiteRT-LM returned malformed tokenCount " + "(fail-closed).",
+          );
+        }
+        for (const field of [
+          "citationMetadata",
+          "groundingMetadata",
+          "urlContextMetadata",
+          "logprobsResult",
+        ]) {
+          const value = candidateRecord[field];
+          if (
+            value !== undefined &&
+            (!value || typeof value !== "object" || Array.isArray(value))
+          ) {
+            throw new Error(
+              `Local LiteRT-LM returned malformed ${field} ` + "(fail-closed).",
+            );
+          }
         }
         assertNoBlockedSafetyRatings(
           candidateRecord["safetyRatings"],

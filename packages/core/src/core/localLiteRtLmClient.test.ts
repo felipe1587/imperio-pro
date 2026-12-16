@@ -712,3 +712,84 @@ describe("LocalLiteRtLmClient frente A cycle-5 regressions", () => {
     ).resolves.toEqual({});
   });
 });
+
+describe("LocalLiteRtLmClient audit cycle-6 regressions", () => {
+  const clientWith = (fetchFn: unknown) =>
+    new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379"), {
+      fetchFn: fetchFn as typeof fetch,
+    });
+  const user = [{ role: "user", parts: [{ text: "classifique" }] }];
+  const candidate = {
+    finishReason: "STOP",
+    content: { role: "model", parts: [{ text: "{}" }] },
+  };
+
+  it("refuses a block message without a block reason", async () => {
+    // Regression: blockReason beside a candidate was refused,
+    // but blockReasonMessage alone — the same blocked signal —
+    // was dropped and the text presented as the classification.
+    await expect(
+      clientWith(async () =>
+        jsonResponse({
+          candidates: [candidate],
+          promptFeedback: { blockReasonMessage: "bloqueado" },
+        }),
+      ).generateJson(user, ""),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      clientWith(async () =>
+        jsonResponse({
+          candidates: [candidate],
+          promptFeedback: { blockReasonMessage: 42 },
+        }),
+      ).generateJson(user, ""),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("validates envelope and candidate metadata types", async () => {
+    // Regression: allowlisted metadata was never type-checked,
+    // unlike the chat/embed envelopes, so a numeric
+    // modelVersion or string usageMetadata was dropped silently.
+    for (const body of [
+      { candidates: [candidate], modelVersion: 42 },
+      { candidates: [candidate], usageMetadata: "x" },
+      { candidates: [candidate], responseId: 42 },
+      { candidates: [{ ...candidate, finishMessage: 42 }] },
+      { candidates: [{ ...candidate, avgLogprobs: "alto" }] },
+      { candidates: [{ ...candidate, tokenCount: -1 }] },
+      { candidates: [{ ...candidate, groundingMetadata: "x" }] },
+      {
+        candidates: [
+          {
+            ...candidate,
+            safetyRatings: [{ category: 42, blocked: false }],
+          },
+        ],
+      },
+    ]) {
+      await expect(
+        clientWith(async () => jsonResponse(body)).generateJson(user, ""),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    // Well-typed metadata stays accepted.
+    await expect(
+      clientWith(async () =>
+        jsonResponse({
+          candidates: [
+            {
+              ...candidate,
+              finishMessage: "ok",
+              avgLogprobs: -0.5,
+              tokenCount: 3,
+              safetyRatings: [
+                { category: "X", probability: "LOW", blocked: false },
+              ],
+            },
+          ],
+          modelVersion: "gemma-local",
+          usageMetadata: { totalTokenCount: 3 },
+        }),
+      ).generateJson(user, ""),
+    ).resolves.toEqual({});
+  });
+});

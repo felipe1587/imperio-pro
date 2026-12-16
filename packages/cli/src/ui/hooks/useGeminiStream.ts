@@ -68,8 +68,9 @@ import type {
   ToolCallResponseInfo,
   GeminiErrorEventValue,
   RetryAttemptPayload,
+  Part,
+  PartListUnion,
 } from '@imperio-pro/imperio-pro-core';
-import type { Part, PartListUnion } from '@google/genai';
 import type {
   HistoryItem,
   HistoryItemThinking,
