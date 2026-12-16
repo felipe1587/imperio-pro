@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Content, PartListUnion } from '@google/genai';
+import type { ImperioContent, ImperioPartListUnion } from '../providers/imperio/imperioTypes.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import type { Config } from '../config/config.js';
 import type { LocalLiteRtLmClient } from '../core/localLiteRtLmClient.js';
@@ -31,9 +31,9 @@ export interface RoutingDecision {
  */
 export interface RoutingContext {
   /** The full history of the conversation. */
-  history: readonly Content[];
+  history: readonly ImperioContent[];
   /** The immediate request parts to be processed. */
-  request: PartListUnion;
+  request: ImperioPartListUnion;
   /** An abort signal to cancel an LLM call during routing. */
   signal: AbortSignal;
   /** The model string requested for this turn, if any. */
