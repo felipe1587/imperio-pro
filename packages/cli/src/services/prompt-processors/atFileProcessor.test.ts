@@ -10,7 +10,7 @@ import { type CommandContext } from '../../ui/commands/types.js';
 import { AtFileProcessor } from './atFileProcessor.js';
 import { MessageType } from '../../ui/types.js';
 import type { Config } from '@imperio-pro/imperio-pro-core';
-import type { PartUnion } from '@google/genai';
+import type { ImperioPartUnion as PartUnion } from '@imperio-pro/imperio-pro-core';
 
 // Mock the core dependency
 const mockReadPathFromWorkspace = vi.hoisted(() => vi.fn());

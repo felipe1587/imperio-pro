@@ -25,7 +25,7 @@ import {
   JsonStreamEventType,
   TRUE_EMPTY_RESPONSE_MESSAGE,
 } from '@imperio-pro/imperio-pro-core';
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 import { runNonInteractive } from './nonInteractiveCli.js';
 import {
   describe,

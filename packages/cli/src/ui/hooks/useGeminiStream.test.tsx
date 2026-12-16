@@ -58,7 +58,7 @@ import {
   DEFAULT_GEMINI_FLASH_MODEL,
   Kind,
 } from '@imperio-pro/imperio-pro-core';
-import type { Part, PartListUnion } from '@google/genai';
+import type { ImperioPart as Part, ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
 import type { UseHistoryManagerReturn } from './useHistoryManager.js';
 import type {
   SlashCommandProcessorResult,

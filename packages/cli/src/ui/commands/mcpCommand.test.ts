@@ -15,8 +15,6 @@ import {
   DiscoveredMCPTool,
   type MessageBus,
 } from '@imperio-pro/imperio-pro-core';
-
-import type { CallableTool } from '@google/genai';
 import { MessageType, type HistoryItemMcpStatus } from '../types.js';
 
 vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
@@ -53,7 +51,7 @@ const createMockMCPTool = (
     {
       callTool: vi.fn(),
       tool: vi.fn(),
-    } as unknown as CallableTool,
+    } as never,
     serverName,
     name,
     description || 'Mock tool description',

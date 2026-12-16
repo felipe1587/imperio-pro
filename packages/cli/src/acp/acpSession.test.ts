@@ -32,7 +32,7 @@ import {
   DiscoveredMCPTool,
 } from '@imperio-pro/imperio-pro-core';
 import type { LoadedSettings } from '../config/settings.js';
-import { type Part, FinishReason } from '@google/genai';
+import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { CommandHandler } from './acpCommandHandler.js';
@@ -74,7 +74,7 @@ async function* createMockStream(
   yield {
     type: GeminiEventType.Finished,
     value: {
-      reason: FinishReason.STOP,
+      reason: 'STOP',
       usageMetadata: {
         promptTokenCount: 5,
         candidatesTokenCount: 10,
