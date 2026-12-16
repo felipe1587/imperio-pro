@@ -28,20 +28,17 @@
  * provider SDK type, runtime, or endpoint. When the contract itself
  * migrates to Império-owned shapes, these aliases follow it.
  */
-import type { ContentGenerator } from "../../core/contentGenerator.js";
-
-type GenerateContentParameters = Parameters<
-  ContentGenerator["generateContent"]
->[0];
-type GenerateContentResponse = Awaited<
-  ReturnType<ContentGenerator["generateContent"]>
->;
-type CountTokensParameters = Parameters<ContentGenerator["countTokens"]>[0];
-type CountTokensResponse = Awaited<ReturnType<ContentGenerator["countTokens"]>>;
-type EmbedContentParameters = Parameters<ContentGenerator["embedContent"]>[0];
-type EmbedContentResponse = Awaited<
-  ReturnType<ContentGenerator["embedContent"]>
->;
+import type {
+  ContentGenerator,
+} from "../../core/contentGenerator.js";
+import type {
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioCountTokensParameters as CountTokensParameters,
+  ImperioCountTokensResponse as CountTokensResponse,
+  ImperioEmbedContentParameters as EmbedContentParameters,
+  ImperioEmbedContentResponse as EmbedContentResponse,
+} from "./imperioTypes.js";
 import {
   assertImperioDenseArray,
   assertImperioJsonValue,
