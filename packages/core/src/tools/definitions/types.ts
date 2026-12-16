@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type FunctionDeclaration } from '@google/genai';
+import type { ImperioFunctionDeclaration } from '../../providers/imperio/imperioTypes.js';
 
 /**
  * Supported model families for tool definitions.
@@ -16,40 +16,40 @@ export type ToolFamily = 'default-legacy' | 'gemini-3';
  */
 export interface ToolDefinition {
   /** The base declaration for the tool. */
-  base: FunctionDeclaration;
+  base: ImperioFunctionDeclaration;
 
   /**
    * Optional overrides for specific model families or versions.
    */
-  overrides?: (modelId: string) => Partial<FunctionDeclaration> | undefined;
+  overrides?: (modelId: string) => Partial<ImperioFunctionDeclaration> | undefined;
 }
 
 /**
  * Explicit mapping of all core tools for a specific model family.
  */
 export interface CoreToolSet {
-  read_file: FunctionDeclaration;
-  write_file: FunctionDeclaration;
-  grep_search: FunctionDeclaration;
-  grep_search_ripgrep: FunctionDeclaration;
-  glob: FunctionDeclaration;
-  list_directory: FunctionDeclaration;
+  read_file: ImperioFunctionDeclaration;
+  write_file: ImperioFunctionDeclaration;
+  grep_search: ImperioFunctionDeclaration;
+  grep_search_ripgrep: ImperioFunctionDeclaration;
+  glob: ImperioFunctionDeclaration;
+  list_directory: ImperioFunctionDeclaration;
   run_shell_command: (
     enableInteractiveShell: boolean,
     enableEfficiency: boolean,
     enableToolSandboxing: boolean,
-  ) => FunctionDeclaration;
-  replace: FunctionDeclaration;
-  google_web_search: FunctionDeclaration;
-  web_fetch: FunctionDeclaration;
-  read_many_files: FunctionDeclaration;
-  write_todos: FunctionDeclaration;
-  get_internal_docs: FunctionDeclaration;
-  ask_user: FunctionDeclaration;
-  enter_plan_mode: FunctionDeclaration;
-  exit_plan_mode: () => FunctionDeclaration;
-  activate_skill: (skillNames: string[]) => FunctionDeclaration;
-  read_mcp_resource: FunctionDeclaration;
-  list_mcp_resources: FunctionDeclaration;
-  update_topic?: FunctionDeclaration;
+  ) => ImperioFunctionDeclaration;
+  replace: ImperioFunctionDeclaration;
+  google_web_search: ImperioFunctionDeclaration;
+  web_fetch: ImperioFunctionDeclaration;
+  read_many_files: ImperioFunctionDeclaration;
+  write_todos: ImperioFunctionDeclaration;
+  get_internal_docs: ImperioFunctionDeclaration;
+  ask_user: ImperioFunctionDeclaration;
+  enter_plan_mode: ImperioFunctionDeclaration;
+  exit_plan_mode: () => ImperioFunctionDeclaration;
+  activate_skill: (skillNames: string[]) => ImperioFunctionDeclaration;
+  read_mcp_resource: ImperioFunctionDeclaration;
+  list_mcp_resources: ImperioFunctionDeclaration;
+  update_topic?: ImperioFunctionDeclaration;
 }
