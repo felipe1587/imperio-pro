@@ -5,7 +5,7 @@
  */
 
 import type { Config } from '../../config/config.js';
-import type { FunctionCall } from '@google/genai';
+import type { ImperioFunctionCall as FunctionCall } from '../../providers/contracts/conversation.js';
 import { SafetyCheckDecision, type SafetyCheckResult } from '../protocol.js';
 import type { SecurityPolicy } from './types.js';
 import { getResponseText } from '../../utils/partUtils.js';
