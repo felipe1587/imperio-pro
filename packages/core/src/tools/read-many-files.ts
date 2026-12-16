@@ -28,7 +28,7 @@ import {
   getSpecificMimeType,
   type ProcessedFileReadResult,
 } from '../utils/fileUtils.js';
-import type { PartListUnion } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
 import {
   type Config,
   DEFAULT_FILE_FILTERING_OPTIONS,
