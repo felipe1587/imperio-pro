@@ -18,7 +18,7 @@ import {
   type PolicyUpdateOptions,
   type ExecuteOptions,
 } from './tools.js';
-import type { CallableTool, FunctionCall, Part } from '@google/genai';
+import type { ImperioCallableTool as CallableTool, ImperioFunctionCall as FunctionCall, ImperioPart as Part } from '../providers/contracts/tooling.js';
 import { ToolErrorType } from './tool-error.js';
 import type { MessageBus } from '../confirmation-bus/message-bus.js';
 import type { McpContext } from './mcp-client.js';

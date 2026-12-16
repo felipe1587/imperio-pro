@@ -1,0 +1,27 @@
+/**
+ * @license
+ * Copyright 2026 Imperio Pro
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * Provider-neutral content and tool-call contracts used by orchestration,
+ * agents, and MCP integration. No provider SDK or transport is imported here.
+ * Provider adapters are responsible for translating these structures.
+ */
+export type {
+  ImperioContent,
+  ImperioFunctionCall,
+  ImperioFunctionDeclaration,
+  ImperioPart,
+} from "../imperio/imperioTypes.js";
+
+import type {
+  ImperioFunctionCall,
+  ImperioPart,
+} from "../imperio/imperioTypes.js";
+
+/** Minimal callable-tool surface required by the MCP invocation layer. */
+export interface ImperioCallableTool {
+  callTool(functionCalls: ImperioFunctionCall[]): Promise<ImperioPart[]>;
+}

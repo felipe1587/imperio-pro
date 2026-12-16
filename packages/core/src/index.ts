@@ -39,6 +39,7 @@ export * from "./core/contentGenerator.js";
 export * from "./providers/imperio/imperioLocalContentGenerator.js";
 export * from "./providers/imperio/providerSelection.js";
 export * from "./providers/imperio/imperioTypes.js";
+export * from "./providers/contracts/tooling.js";
 export * from "./providers/imperio/imperioAuth.js";
 // Legacy adapter: only the neutral contract is public. Historical
 // alias names (createLegacyGoogleContentGenerator, LegacyGoogleAuthKind,
