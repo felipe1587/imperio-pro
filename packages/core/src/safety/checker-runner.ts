@@ -5,7 +5,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import type { FunctionCall } from '@google/genai';
+import type { ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
 import type {
   SafetyCheckerConfig,
   InProcessCheckerConfig,
