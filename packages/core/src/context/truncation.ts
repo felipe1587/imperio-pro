@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '../providers/contracts/conversation.js';
 import {
   estimateTokenCountSync,
   ASCII_TOKENS_PER_CHAR,
