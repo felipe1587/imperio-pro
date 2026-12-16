@@ -1,109 +1,62 @@
 # Imperio Pro core
 
-Imperio Pro's core package (`packages/core`) handles communication with the
-Gemini API, manages tools, and processes requests sent from `packages/cli`. For
-a general overview of Imperio Pro, see the
-[main documentation page](../index.md).
+Imperio Pro's core package (`packages/core`) coordinates model requests,
+conversation state, tools, policies, and local workspace operations for
+`packages/cli`. Model access is provider-backed rather than defined by the
+product name.
 
-## Navigating this section
+## Provider architecture
 
-- **[Sub-agents](./subagents.md):** Learn how to create and use specialized
-  sub-agents for complex tasks.
-- **[Core tools reference](../reference/tools.md):** Information on how tools
-  are defined, registered, and used by the core.
-- **[Memory Import Processor](../reference/memport.md):** Documentation for the
-  modular GEMINI.md import feature using @file.md syntax.
-- **[Policy Engine](../reference/policy-engine.md):** Use the Policy Engine for
-  fine-grained control over tool execution.
-- **[Local Model Routing (experimental)](./gemma-setup.md):** Learn how to
-  enable use of a local Gemma model for model routing decisions using the
-  automated setup command.
+The Império local provider connects to an Ollama-compatible local model server.
+It is selected explicitly with `IMPERIO_PROVIDER=imperio-local` and uses the
+`IMPERIO_LOCAL_*` settings documented in the
+[authentication guide](../get-started/authentication.mdx) and
+[configuration reference](../reference/configuration.md).
 
-## Role of the core
+Google OAuth, Gemini API keys, and Vertex AI remain in the isolated
+`providers/legacy-google` compatibility adapter while existing consumers are
+migrated. They are not required by the local provider. An unavailable local
+server does not trigger a silent cloud fallback.
 
-While the `packages/cli` portion of Imperio Pro provides the user interface,
-`packages/core` is responsible for:
+## Responsibilities
 
-- **Gemini API interaction:** Securely communicating with the Google Gemini API,
-  sending user prompts, and receiving model responses.
-- **Prompt engineering:** Constructing effective prompts for the Gemini model,
-  potentially incorporating conversation history, tool definitions, and
-  instructional context from `GEMINI.md` files.
-- **Tool management & orchestration:**
-  - Registering available tools (for example, file system tools, shell command
-    execution).
-  - Interpreting tool use requests from the Gemini model.
-  - Executing the requested tools with the provided arguments.
-  - Returning tool execution results to the Gemini model for further processing.
-- **Session and state management:** Keeping track of the conversation state,
-  including history and any relevant context required for coherent interactions.
-- **Configuration:** Managing core-specific configurations, such as API key
-  access, model selection, and tool settings.
+The core is responsible for:
+
+- **Provider orchestration:** selecting the configured provider and translating
+  requests at the provider boundary.
+- **Prompt and conversation management:** assembling instructions, history,
+  tool definitions, and project context.
+- **Tool management:** registering tools, validating calls, executing approved
+  operations, and returning results to the model.
+- **Session and state management:** preserving conversation state and durable
+  history.
+- **Configuration and policy:** applying model, workspace, safety, and tool
+  execution settings.
 
 ## Security considerations
 
-The core plays a vital role in security:
+- The local provider does not read Google/Gemini credentials.
+- Legacy Google credentials are consumed only by the legacy compatibility
+  path.
+- Provider selection fails closed for unknown explicit values; an invalid
+  provider must not silently route a request to a cloud service.
+- Tool execution can affect the local machine and must remain subject to the
+  configured approval and policy controls.
 
-- **API key management:** It handles the `GEMINI_API_KEY` and ensures it's used
-  securely when communicating with the Gemini API.
-- **Tool execution:** When tools interact with the local system (for example,
-  `run_shell_command`), the core (and its underlying tool implementations) must
-  do so with appropriate caution, often involving sandboxing mechanisms to
-  prevent unintended modifications.
+## Model capabilities and limits
 
-## Chat history compression
+Capabilities depend on the selected provider and configured model. The local
+provider currently rejects unsupported request content rather than silently
+dropping it. Exact token counting is not yet implemented by that provider, so
+it refuses the operation instead of returning an estimate.
 
-To ensure that long conversations don't exceed the token limits of the Gemini
-model, the core includes a chat history compression feature.
+Legacy model fallback and quota behavior apply only to the corresponding legacy
+Google path; they must not be assumed for the local provider.
 
-When a conversation approaches the token limit for the configured model, the
-core automatically compresses the conversation history before sending it to the
-model. This compression is designed to be lossless in terms of the information
-conveyed, but it reduces the overall number of tokens used.
+## Related documentation
 
-You can find the token limits for each model in the
-[Google AI documentation](https://ai.google.dev/gemini-api/docs/models).
-
-## Model fallback
-
-Imperio Pro includes a model fallback mechanism to ensure that you can continue
-to use the CLI even if the default "pro" model is rate-limited.
-
-If you are using the default "pro" model and the CLI detects that you are being
-rate-limited, it automatically switches to the "flash" model for the current
-session. This lets you continue working without interruption.
-
-Internal utility calls that use `gemini-2.5-flash-lite` (for example, prompt
-completion and classification) silently fall back to `gemini-2.5-flash` and
-`gemini-2.5-pro` when quota is exhausted, without changing the configured model.
-
-## File discovery service
-
-The file discovery service is responsible for finding files in the project that
-are relevant to the current context. It is used by the `@` command and other
-tools that need to access files.
-
-## Memory discovery service
-
-The memory discovery service is responsible for finding and loading the
-`GEMINI.md` files that provide context to the model. It searches for these files
-in a hierarchical manner, starting from the current working directory and moving
-up to the project root and the user's home directory. It also searches in
-subdirectories.
-
-This lets you have global, project-level, and component-level context files,
-which are all combined to provide the model with the most relevant information.
-
-You can use the [`/memory` command](../reference/commands.md) to `show`, `add`,
-and `refresh` the content of loaded `GEMINI.md` files.
-
-## Citations
-
-When Gemini finds it is reciting text from a source it appends the citation to
-the output. It is enabled by default but can be disabled with the
-ui.showCitations setting.
-
-- When proposing an edit the citations display before giving the user the option
-  to accept.
-- Citations are always shown at the end of the model’s turn.
-- We deduplicate citations and display them in alphabetical order.
+- [Authentication and provider selection](../get-started/authentication.mdx)
+- [Configuration reference](../reference/configuration.md)
+- [Core tools reference](../reference/tools.md)
+- [Policy Engine](../reference/policy-engine.md)
+- [Sub-agents](./subagents.md)
