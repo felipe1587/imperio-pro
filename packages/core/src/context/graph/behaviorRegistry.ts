@@ -3,7 +3,7 @@
  * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
-import type { Part } from '@google/genai';
+import type { ImperioPart } from '../../providers/imperio/imperioTypes.js';
 import type { ConcreteNode, NodeType } from './types.js';
 
 export interface NodeBehavior<T extends ConcreteNode = ConcreteNode> {
@@ -13,7 +13,7 @@ export interface NodeBehavior<T extends ConcreteNode = ConcreteNode> {
    * Generates a structural representation of the node for the purpose
    * of estimating its token cost.
    */
-  getEstimatableParts(node: T): Part[];
+  getEstimatableParts(node: T): ImperioPart[];
 }
 
 export class NodeBehaviorRegistry {
