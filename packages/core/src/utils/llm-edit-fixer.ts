@@ -5,7 +5,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { type Content, Type } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import { type BaseLlmClient } from '../core/baseLlmClient.js';
 import { LRUCache } from 'mnemonist';
 import { getPromptIdWithFallback } from './promptIdContext.js';
@@ -75,12 +75,12 @@ export interface SearchReplaceEdit {
 }
 
 const SearchReplaceEditSchema = {
-  type: Type.OBJECT,
+  type: 'OBJECT',
   properties: {
-    explanation: { type: Type.STRING },
-    search: { type: Type.STRING },
-    replace: { type: Type.STRING },
-    noChangesRequired: { type: Type.BOOLEAN },
+    explanation: { type: 'STRING' },
+    search: { type: 'STRING' },
+    replace: { type: 'STRING' },
+    noChangesRequired: { type: 'BOOLEAN' },
   },
   required: ['search', 'replace', 'explanation'],
 };
