@@ -28,6 +28,13 @@ vi.mock('./CloudPaidPrivacyNotice.js', async () => {
   };
 });
 
+vi.mock('./LocalProviderPrivacyNotice.js', async () => {
+  const { Text } = await import('ink');
+  return {
+    LocalProviderPrivacyNotice: () => <Text>LocalProviderPrivacyNotice</Text>,
+  };
+});
+
 vi.mock('./CloudFreePrivacyNotice.js', async () => {
   const { Text } = await import('ink');
   return {
@@ -46,6 +53,10 @@ describe('PrivacyNotice', () => {
   });
 
   it.each([
+    {
+      authType: 'imperio-local' as AuthType,
+      expectedComponent: 'LocalProviderPrivacyNotice',
+    },
     {
       authType: 'gemini-api-key' as AuthType,
       expectedComponent: 'GeminiPrivacyNotice',
