@@ -29,7 +29,7 @@ import { type AgentLoopContext } from '../config/agent-loop-context.js';
 import { getCoreSystemPrompt } from './prompts.js';
 import { checkNextSpeaker } from '../utils/nextSpeakerChecker.js';
 import { reportError } from '../utils/errorReporting.js';
-import { GeminiChat } from './geminiChat.js';
+import { ImperioChat } from './geminiChat.js';
 import {
   retryWithBackoff,
   type RetryAvailabilityContext,
@@ -90,8 +90,8 @@ type BeforeAgentHookReturn =
   | { additionalContext: string | undefined }
   | undefined;
 
-export class GeminiClient {
-  private chat?: GeminiChat;
+export class ImperioClient {
+  private chat?: ImperioChat;
   private sessionTurnCount = 0;
 
   private readonly loopDetector: LoopDetectionService;
@@ -276,7 +276,7 @@ export class GeminiClient {
     this.getChat().addHistory(content);
   }
 
-  getChat(): GeminiChat {
+  getChat(): ImperioChat {
     if (!this.chat) {
       throw new Error('Chat not initialized');
     }
@@ -303,7 +303,7 @@ export class GeminiClient {
 
   /**
    * Removes the trailing model turn when it only holds unanswered function
-   * calls. See {@link GeminiChat.discardTrailingUnansweredToolCallTurn}.
+   * calls. See {@link ImperioChat.discardTrailingUnansweredToolCallTurn}.
    * Returns false without side effects when the chat is not initialized.
    */
   discardTrailingUnansweredToolCallTurn(): boolean {
@@ -410,7 +410,7 @@ export class GeminiClient {
   async startChat(
     extraHistory?: ReadonlyArray<Content | HistoryTurn>,
     resumedSessionData?: ResumedSessionData,
-  ): Promise<GeminiChat> {
+  ): Promise<ImperioChat> {
     this.forceFullIdeContext = true;
     this.hasFailedCompressionAttempt = false;
     this.lastUsedModelId = undefined;
@@ -424,7 +424,7 @@ export class GeminiClient {
     try {
       const systemMemory = this.config.getSystemInstructionMemory();
       const systemInstruction = getCoreSystemPrompt(this.config, systemMemory);
-      const chat = new GeminiChat(
+      const chat = new ImperioChat(
         this.config,
         systemInstruction,
         tools,
@@ -1327,3 +1327,7 @@ export class GeminiClient {
     );
   }
 }
+
+
+/** @deprecated Use ImperioClient. Kept for existing package consumers. */
+export { ImperioClient as GeminiClient };
