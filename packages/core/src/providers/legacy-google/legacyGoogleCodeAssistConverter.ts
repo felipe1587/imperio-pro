@@ -4,29 +4,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  GenerateContentResponse,
-  type Content,
-  type ContentListUnion,
-  type ContentUnion,
-  type GenerateContentConfig,
-  type GenerateContentParameters,
-  type CountTokensParameters,
-  type CountTokensResponse,
-  type GenerationConfigRoutingConfig,
-  type MediaResolution,
-  type Candidate,
-  type ModelSelectionConfig,
-  type GenerateContentResponsePromptFeedback,
-  type GenerateContentResponseUsageMetadata,
-  type Part,
-  type SafetySetting,
-  type PartUnion,
-  type SpeechConfigUnion,
-  type ThinkingConfig,
-  type ToolListUnion,
-  type ToolConfig,
-} from '@google/genai';
+import type {
+  ImperioContent,
+  ImperioContentInput,
+  ImperioPart,
+  ImperioPartUnion,
+  ImperioGenerateContentConfig,
+  ImperioGenerateContentParameters,
+  ImperioGenerateContentResponse,
+  ImperioCountTokensParameters,
+  ImperioCountTokensResponse,
+  ImperioCandidate,
+  ImperioUsageMetadata,
+  ImperioToolDefinitionLike,
+} from '../imperio/imperioTypes.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 import type { Credits } from '../../code_assist/types.js';
 
@@ -39,13 +30,13 @@ export interface CAGenerateContentRequest {
 }
 
 interface VertexGenerateContentRequest {
-  contents: Content[];
-  systemInstruction?: Content;
+  contents: ImperioContent[];
+  systemInstruction?: ImperioContent;
   cachedContent?: string;
-  tools?: ToolListUnion;
-  toolConfig?: ToolConfig;
+  tools?: ImperioToolDefinitionLike[];
+  toolConfig?: ImperioGenerateContentConfig['toolConfig'];
   labels?: Record<string, string>;
-  safetySettings?: SafetySetting[];
+  safetySettings?: readonly Record<string, unknown>[];
   generationConfig?: VertexGenerationConfig;
   session_id?: string;
 }
@@ -65,13 +56,13 @@ interface VertexGenerationConfig {
   responseMimeType?: string;
   responseJsonSchema?: unknown;
   responseSchema?: unknown;
-  routingConfig?: GenerationConfigRoutingConfig;
-  modelSelectionConfig?: ModelSelectionConfig;
+  routingConfig?: Record<string, unknown>;
+  modelSelectionConfig?: Record<string, unknown>;
   responseModalities?: string[];
-  mediaResolution?: MediaResolution;
-  speechConfig?: SpeechConfigUnion;
+  mediaResolution?: string;
+  speechConfig?: Record<string, unknown>;
   audioTimestamp?: boolean;
-  thinkingConfig?: ThinkingConfig;
+  thinkingConfig?: ImperioGenerateContentConfig['thinkingConfig'];
 }
 
 export interface CaGenerateContentResponse {
@@ -82,10 +73,10 @@ export interface CaGenerateContentResponse {
 }
 
 interface VertexGenerateContentResponse {
-  candidates?: Candidate[];
-  automaticFunctionCallingHistory?: Content[];
-  promptFeedback?: GenerateContentResponsePromptFeedback;
-  usageMetadata?: GenerateContentResponseUsageMetadata;
+  candidates?: ImperioCandidate[];
+  automaticFunctionCallingHistory?: ImperioContent[];
+  promptFeedback?: Record<string, unknown>;
+  usageMetadata?: ImperioUsageMetadata;
   modelVersion?: string;
 }
 
@@ -95,7 +86,7 @@ export interface CaCountTokenRequest {
 
 interface VertexCountTokenRequest {
   model: string;
-  contents: Content[];
+  contents: ImperioContent[];
 }
 
 export interface CaCountTokenResponse {
@@ -103,7 +94,7 @@ export interface CaCountTokenResponse {
 }
 
 export function toCountTokenRequest(
-  req: CountTokensParameters,
+  req: ImperioCountTokensParameters,
 ): CaCountTokenRequest {
   return {
     request: {
@@ -115,7 +106,7 @@ export function toCountTokenRequest(
 
 export function fromCountTokenResponse(
   res: CaCountTokenResponse,
-): CountTokensResponse {
+): ImperioCountTokensResponse {
   if (res.totalTokens === undefined) {
     debugLogger.warn(
       'Warning: Code Assist API did not return totalTokens. Defaulting to 0.',
@@ -127,7 +118,7 @@ export function fromCountTokenResponse(
 }
 
 export function toGenerateContentRequest(
-  req: GenerateContentParameters,
+  req: ImperioGenerateContentParameters,
   userPromptId: string,
   project?: string,
   sessionId?: string,
@@ -144,24 +135,23 @@ export function toGenerateContentRequest(
 
 export function fromGenerateContentResponse(
   res: CaGenerateContentResponse,
-): GenerateContentResponse {
-  const out = new GenerateContentResponse();
-  out.responseId = res.traceId;
+): ImperioGenerateContentResponse {
   const inres = res.response;
   if (!inres) {
-    out.candidates = [];
-    return out;
+    return { responseId: res.traceId, candidates: [] };
   }
-  out.candidates = inres.candidates ?? [];
-  out.automaticFunctionCallingHistory = inres.automaticFunctionCallingHistory;
-  out.promptFeedback = inres.promptFeedback;
-  out.usageMetadata = inres.usageMetadata;
-  out.modelVersion = inres.modelVersion;
-  return out;
+  return {
+    responseId: res.traceId,
+    candidates: inres.candidates ?? [],
+    automaticFunctionCallingHistory: inres.automaticFunctionCallingHistory,
+    promptFeedback: inres.promptFeedback,
+    usageMetadata: inres.usageMetadata,
+    modelVersion: inres.modelVersion,
+  };
 }
 
 function toVertexGenerateContentRequest(
-  req: GenerateContentParameters,
+  req: ImperioGenerateContentParameters,
   sessionId?: string,
 ): VertexGenerateContentRequest {
   return {
@@ -177,104 +167,96 @@ function toVertexGenerateContentRequest(
   };
 }
 
-export function toContents(contents: ContentListUnion): Content[] {
+export function toContents(contents: ImperioContentInput): ImperioContent[] {
   if (Array.isArray(contents)) {
-    // it's a Content[] or a PartsUnion[]
-    return contents.map(toContent);
+    return contents.map((content) => toContent(content));
   }
-  // it's a Content or a PartsUnion
   return [toContent(contents)];
 }
 
-function maybeToContent(content?: ContentUnion): Content | undefined {
+function maybeToContent(
+  content?: ImperioGenerateContentConfig['systemInstruction'],
+): ImperioContent | undefined {
   if (!content) {
     return undefined;
   }
   return toContent(content);
 }
 
-function isPart(c: ContentUnion): c is PartUnion {
+type ContentInput =
+  | string
+  | ImperioContent
+  | ImperioPart
+  | ImperioPart[];
+
+function isPart(content: ContentInput): content is ImperioPart {
   return (
-    typeof c === 'object' &&
-    c !== null &&
-    !Array.isArray(c) &&
-    !('parts' in c) &&
-    !('role' in c)
+    typeof content === 'object' &&
+    content !== null &&
+    !Array.isArray(content) &&
+    !('parts' in content) &&
+    !('role' in content)
   );
 }
 
-function toContent(content: ContentUnion): Content {
+function toContent(content: ContentInput): ImperioContent {
   if (Array.isArray(content)) {
-    // it's a PartsUnion[]
     return {
       role: 'user',
       parts: toParts(content),
     };
   }
   if (typeof content === 'string') {
-    // it's a string
     return {
       role: 'user',
       parts: [{ text: content }],
     };
   }
   if (!isPart(content)) {
-    // it's a Content - process parts to handle thought filtering
     return {
       ...content,
       parts: content.parts
-        ? toParts(content.parts.filter((p) => p != null))
+        ? toParts(content.parts.filter((part): part is ImperioPart => part != null))
         : [],
     };
   }
-  // it's a Part
   return {
     role: 'user',
     parts: [toPart(content)],
   };
 }
 
-export function toParts(parts: PartUnion[]): Part[] {
+export function toParts(parts: ImperioPartUnion[]): ImperioPart[] {
   return parts.map(toPart);
 }
 
-function toPart(part: PartUnion): Part {
+function toPart(part: ImperioPartUnion): ImperioPart {
   if (typeof part === 'string') {
-    // it's a string
     return { text: part };
   }
 
-  // Handle thought parts for CountToken API compatibility
-  // The CountToken API expects parts to have certain required "oneof" fields initialized,
-  // but thought parts don't conform to this schema and cause API failures
-  if ('thought' in part && part.thought) {
-    const thoughtText = `[Thought: ${part.thought}]`;
-
-    const newPart = { ...part };
-    delete (newPart as Record<string, unknown>)['thought'];
-
+  // Code Assist CountToken expects API oneof fields. Thought-only fields
+  // are folded into text while preserving any real API payload.
+  if (part.thought) {
+    const thoughtText = `[Thought: ${String(part.thought)}]`;
+    const { thought: _thought, ...withoutThought } = part;
     const hasApiContent =
-      'functionCall' in newPart ||
-      'functionResponse' in newPart ||
-      'inlineData' in newPart ||
-      'fileData' in newPart;
+      'functionCall' in withoutThought ||
+      'functionResponse' in withoutThought ||
+      'inlineData' in withoutThought ||
+      'fileData' in withoutThought;
 
     if (hasApiContent) {
-      // It's a functionCall or other non-text part. Just strip the thought.
-      return newPart;
+      return withoutThought;
     }
 
-    // If no other valid API content, this must be a text part.
-    // Combine existing text (if any) with the thought, preserving other properties.
-    const text = (newPart as { text?: unknown }).text;
-    const existingText = text ? String(text) : '';
-    const combinedText = existingText
-      ? `${existingText}\n${thoughtText}`
-      : thoughtText;
-
+    const existingText =
+      typeof withoutThought.text === 'string' ? withoutThought.text : '';
     return {
-      ...newPart,
-      text: combinedText,
+      ...withoutThought,
+      text: existingText
+        ? `${existingText}\n${thoughtText}`
+        : thoughtText,
     };
   }
 
@@ -282,7 +264,7 @@ function toPart(part: PartUnion): Part {
 }
 
 function toVertexGenerationConfig(
-  config?: GenerateContentConfig,
+  config?: ImperioGenerateContentConfig,
 ): VertexGenerationConfig | undefined {
   if (!config) {
     return undefined;
@@ -313,8 +295,8 @@ function toVertexGenerationConfig(
 }
 
 export function fromGenerateContentResponseUsage(
-  metadata?: GenerateContentResponseUsageMetadata,
-): GenerateContentResponseUsageMetadata | undefined {
+  metadata?: ImperioUsageMetadata,
+): ImperioUsageMetadata | undefined {
   if (!metadata) {
     return undefined;
   }
