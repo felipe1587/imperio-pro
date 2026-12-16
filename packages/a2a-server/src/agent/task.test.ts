@@ -7,7 +7,7 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { Task } from './task.js';
 import {
-  GeminiEventType,
+  ImperioEventType,
   type Config,
   type ToolCallRequestInfo,
   type GitService,
@@ -271,7 +271,7 @@ describe('Task', () => {
 
       const citationText = 'Source: example.com';
       const citationEvent = {
-        type: GeminiEventType.Citation,
+        type: ImperioEventType.Citation,
         value: citationText,
       };
 
@@ -314,7 +314,7 @@ describe('Task', () => {
       );
 
       const finishedEvent = {
-        type: GeminiEventType.Finished,
+        type: ImperioEventType.Finished,
         value: {
           reason: 'STOP',
           usageMetadata: {
@@ -374,7 +374,7 @@ describe('Task', () => {
       );
 
       await task.acceptAgentMessage({
-        type: GeminiEventType.Finished,
+        type: ImperioEventType.Finished,
         value: {
           reason: 'STOP',
           usageMetadata: {
@@ -463,11 +463,11 @@ describe('Task', () => {
 
       // Sub-turn 1 (e.g. model calls auto-executed tool)
       await task.acceptAgentMessage({
-        type: GeminiEventType.ModelInfo,
+        type: ImperioEventType.ModelInfo,
         value: 'gemini-2.5-pro',
       });
       await task.acceptAgentMessage({
-        type: GeminiEventType.Finished,
+        type: ImperioEventType.Finished,
         value: {
           reason: 'STOP',
           usageMetadata: {
@@ -483,11 +483,11 @@ describe('Task', () => {
 
       // Sub-turn 2 (sendCompletedToolsToLlm resends context + tool output before final: true)
       await task.acceptAgentMessage({
-        type: GeminiEventType.ModelInfo,
+        type: ImperioEventType.ModelInfo,
         value: 'gemini-2.5-pro',
       });
       await task.acceptAgentMessage({
-        type: GeminiEventType.Finished,
+        type: ImperioEventType.Finished,
         value: {
           reason: 'STOP',
           usageMetadata: {
@@ -533,7 +533,7 @@ describe('Task', () => {
       );
 
       const modelInfoEvent = {
-        type: GeminiEventType.ModelInfo,
+        type: ImperioEventType.ModelInfo,
         value: 'new-model-name',
       };
 
@@ -562,8 +562,8 @@ describe('Task', () => {
     });
 
     it.each([
-      { eventType: GeminiEventType.Retry, eventName: 'Retry' },
-      { eventType: GeminiEventType.InvalidStream, eventName: 'InvalidStream' },
+      { eventType: ImperioEventType.Retry, eventName: 'Retry' },
+      { eventType: ImperioEventType.InvalidStream, eventName: 'InvalidStream' },
     ])(
       'should handle $eventName event without triggering error handling',
       async ({ eventType }) => {
@@ -603,7 +603,7 @@ describe('Task', () => {
   describe('currentPromptId and promptCount', () => {
     it('should correctly initialize and update promptId and promptCount', async () => {
       const mockConfig = createMockConfig();
-      mockConfig.getGeminiClient = vi.fn().mockReturnValue({
+      mockConfig.getImperioClient = vi.fn().mockReturnValue({
         sendMessageStream: vi.fn().mockReturnValue((async function* () {})()),
       });
       mockConfig.getSessionId = () => 'test-session-id';
@@ -1018,7 +1018,7 @@ describe('Task', () => {
   describe('Stale Cancellation Error Cleanup', () => {
     it('should clear any previous execution cancellation error on acceptUserMessage', async () => {
       const mockConfig = createMockConfig();
-      mockConfig.getGeminiClient = vi.fn().mockReturnValue({
+      mockConfig.getImperioClient = vi.fn().mockReturnValue({
         sendMessageStream: vi.fn().mockReturnValue((async function* () {})()),
       });
       mockConfig.getSessionId = () => 'test-session-id';

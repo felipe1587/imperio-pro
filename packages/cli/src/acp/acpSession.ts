@@ -25,9 +25,9 @@ import {
   getErrorMessage,
   type FilterFilesOptions,
   isTextPart,
-  GeminiEventType,
+  ImperioEventType,
   type ToolCallRequestInfo,
-  type GeminiChat,
+  type ImperioChat,
   type ToolResult,
   isWithinRoot,
   processSingleFileContent,
@@ -75,7 +75,7 @@ export class Session {
 
   constructor(
     private readonly id: string,
-    private readonly chat: GeminiChat,
+    private readonly chat: ImperioChat,
     private readonly context: AgentLoopContext,
     private readonly connection: acp.AgentSideConnection,
     private readonly settings: LoadedSettings,
@@ -443,7 +443,7 @@ export class Session {
           }
 
           switch (event.type) {
-            case GeminiEventType.Content: {
+            case ImperioEventType.Content: {
               const content: acp.ContentBlock = {
                 type: 'text',
                 text: event.value,
@@ -456,7 +456,7 @@ export class Session {
               break;
             }
 
-            case GeminiEventType.Thought: {
+            case ImperioEventType.Thought: {
               const thoughtText = `**${event.value.subject}**\n${event.value.description}`;
               await this.sendUpdate({
                 sessionUpdate: 'agent_thought_chunk',
@@ -465,11 +465,11 @@ export class Session {
               break;
             }
 
-            case GeminiEventType.ToolCallRequest:
+            case ImperioEventType.ToolCallRequest:
               toolCallRequests.push(event.value);
               break;
 
-            case GeminiEventType.Finished: {
+            case ImperioEventType.Finished: {
               const usage = event.value.usageMetadata;
               if (usage) {
                 turnInputTokens = usage.promptTokenCount ?? turnInputTokens;
@@ -491,23 +491,23 @@ export class Session {
               break;
             }
 
-            case GeminiEventType.ModelInfo:
+            case ImperioEventType.ModelInfo:
               turnModelId = event.value;
               break;
 
-            case GeminiEventType.MaxSessionTurns:
+            case ImperioEventType.MaxSessionTurns:
               stopReason = 'max_turn_requests';
               break;
 
-            case GeminiEventType.LoopDetected:
+            case ImperioEventType.LoopDetected:
               stopReason = 'max_turn_requests';
               break;
 
-            case GeminiEventType.ContextWindowWillOverflow:
+            case ImperioEventType.ContextWindowWillOverflow:
               stopReason = 'max_tokens';
               break;
 
-            case GeminiEventType.Error: {
+            case ImperioEventType.Error: {
               const parseResult = StructuredErrorSchema.safeParse(
                 event.value.error,
               );

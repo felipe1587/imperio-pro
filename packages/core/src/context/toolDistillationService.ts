@@ -12,7 +12,7 @@ import {
   type Config,
 } from '../index.js';
 import type { ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
-import { type GeminiClient } from '../core/client.js';
+import { type ImperioClient } from '../core/client.js';
 import { saveTruncatedToolOutput } from '../utils/fileUtils.js';
 import {
   READ_FILE_TOOL_NAME,
@@ -39,7 +39,7 @@ export interface DistilledToolOutput {
 export class ToolOutputDistillationService {
   constructor(
     private readonly config: Config,
-    private readonly geminiClient: GeminiClient,
+    private readonly geminiClient: ImperioClient,
     private readonly promptId: string,
   ) {}
 

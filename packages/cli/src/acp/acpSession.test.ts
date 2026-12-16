@@ -19,12 +19,12 @@ import { Session } from './acpSession.js';
 import type * as acp from '@agentclientprotocol/sdk';
 import {
   ReadManyFilesTool,
-  type GeminiChat,
+  type ImperioChat,
   type Config,
   type MessageBus,
   type GitService,
   InvalidStreamError,
-  GeminiEventType,
+  ImperioEventType,
   type ServerGeminiStreamEvent,
   PolicyDecision,
   MessageBusType,
@@ -72,7 +72,7 @@ async function* createMockStream(
   }
 
   yield {
-    type: GeminiEventType.Finished,
+    type: ImperioEventType.Finished,
     value: {
       reason: 'STOP',
       usageMetadata: {
@@ -84,7 +84,7 @@ async function* createMockStream(
 }
 
 describe('Session', () => {
-  let mockChat: Mocked<GeminiChat>;
+  let mockChat: Mocked<ImperioChat>;
   let mockConfig: Mocked<Config>;
   let mockConnection: Mocked<acp.AgentSideConnection>;
   let session: Session;
@@ -105,7 +105,7 @@ describe('Session', () => {
       addHistory: vi.fn(),
       recordCompletedToolCalls: vi.fn(),
       getHistory: vi.fn().mockReturnValue([]),
-    } as unknown as Mocked<GeminiChat>;
+    } as unknown as Mocked<ImperioChat>;
     mockTool = {
       kind: 'read',
       build: vi.fn().mockReturnValue({
@@ -212,7 +212,7 @@ describe('Session', () => {
   it('should await MCP initialization before processing a prompt', async () => {
     const stream = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: 'Hi',
       },
     ]);
@@ -229,7 +229,7 @@ describe('Session', () => {
   it('should handle prompt with text response', async () => {
     const stream = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: 'Hello',
       },
     ]);
@@ -254,11 +254,11 @@ describe('Session', () => {
   it('should include standard ACP token usage in PromptResponse.usage and emit usage_update', async () => {
     async function* mockStreamWithUsage(): AsyncGenerator<ServerGeminiStreamEvent> {
       yield {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: 'Hello',
       };
       yield {
-        type: GeminiEventType.Finished,
+        type: ImperioEventType.Finished,
         value: {
           reason: FinishReason.STOP,
           usageMetadata: {
@@ -314,7 +314,7 @@ describe('Session', () => {
   it('should pass current session information directly onto geminiClient.sendMessageStream', async () => {
     const stream = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: 'Hello',
       },
     ]);
@@ -453,7 +453,7 @@ describe('Session', () => {
   it('should handle tool calls', async () => {
     const stream1 = createMockStream([
       {
-        type: GeminiEventType.ToolCallRequest,
+        type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-1',
           name: 'test_tool',
@@ -465,7 +465,7 @@ describe('Session', () => {
     ]);
     const stream2 = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: 'Result',
       },
     ]);
@@ -519,7 +519,7 @@ describe('Session', () => {
 
     const stream1 = createMockStream([
       {
-        type: GeminiEventType.ToolCallRequest,
+        type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-1',
           name: 'test_tool',
@@ -531,7 +531,7 @@ describe('Session', () => {
     ]);
     const stream2 = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: '',
       },
     ]);
@@ -570,7 +570,7 @@ describe('Session', () => {
 
     const stream1 = createMockStream([
       {
-        type: GeminiEventType.ToolCallRequest,
+        type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-1',
           name: 'test_tool',
@@ -582,7 +582,7 @@ describe('Session', () => {
     ]);
     const stream2 = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: '',
       },
     ]);
@@ -629,7 +629,7 @@ describe('Session', () => {
 
     const stream1 = createMockStream([
       {
-        type: GeminiEventType.ToolCallRequest,
+        type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-1',
           name: 'test_tool',
@@ -641,7 +641,7 @@ describe('Session', () => {
     ]);
     const stream2 = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: '',
       },
     ]);
@@ -694,7 +694,7 @@ describe('Session', () => {
 
     const stream = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: '',
       },
     ]);
@@ -744,7 +744,7 @@ describe('Session', () => {
 
     const stream = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: 'Listed files',
       },
     ]);
@@ -797,7 +797,7 @@ describe('Session', () => {
 
     const stream = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: 'Compared files',
       },
     ]);
@@ -872,7 +872,7 @@ describe('Session', () => {
 
     const stream1 = createMockStream([
       {
-        type: GeminiEventType.ToolCallRequest,
+        type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-1',
           name: 'unknown_tool',
@@ -884,7 +884,7 @@ describe('Session', () => {
     ]);
     const stream2 = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: '',
       },
     ]);
@@ -901,10 +901,10 @@ describe('Session', () => {
     expect(mockSendMessageStream).toHaveBeenCalledTimes(2);
   });
 
-  it('should handle GeminiEventType.LoopDetected', async () => {
+  it('should handle ImperioEventType.LoopDetected', async () => {
     const stream = createMockStream([
       {
-        type: GeminiEventType.LoopDetected,
+        type: ImperioEventType.LoopDetected,
       },
     ]);
     mockSendMessageStream.mockReturnValue(stream);
@@ -917,10 +917,10 @@ describe('Session', () => {
     expect(result.stopReason).toBe('max_turn_requests');
   });
 
-  it('should handle GeminiEventType.ContextWindowWillOverflow', async () => {
+  it('should handle ImperioEventType.ContextWindowWillOverflow', async () => {
     const stream = createMockStream([
       {
-        type: GeminiEventType.ContextWindowWillOverflow,
+        type: ImperioEventType.ContextWindowWillOverflow,
         value: { estimatedRequestTokenCount: 1000, remainingTokenCount: 200 },
       },
     ]);
@@ -934,10 +934,10 @@ describe('Session', () => {
     expect(result.stopReason).toBe('max_tokens');
   });
 
-  it('should handle GeminiEventType.MaxSessionTurns', async () => {
+  it('should handle ImperioEventType.MaxSessionTurns', async () => {
     const stream = createMockStream([
       {
-        type: GeminiEventType.MaxSessionTurns,
+        type: ImperioEventType.MaxSessionTurns,
       },
     ]);
     mockSendMessageStream.mockReturnValue(stream);
@@ -992,7 +992,7 @@ describe('Session', () => {
 
     const stream1 = createMockStream([
       {
-        type: GeminiEventType.ToolCallRequest,
+        type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-1',
           name: 'test_tool',
@@ -1004,7 +1004,7 @@ describe('Session', () => {
     ]);
     const stream2 = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: '',
       },
     ]);
@@ -1066,7 +1066,7 @@ describe('Session', () => {
 
     const stream1 = createMockStream([
       {
-        type: GeminiEventType.ToolCallRequest,
+        type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-edit-1',
           name: 'test_tool',
@@ -1078,7 +1078,7 @@ describe('Session', () => {
     ]);
     const stream2 = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: '',
       },
     ]);
@@ -1122,7 +1122,7 @@ describe('Session', () => {
 
     const stream1 = createMockStream([
       {
-        type: GeminiEventType.ToolCallRequest,
+        type: ImperioEventType.ToolCallRequest,
         value: {
           callId: 'call-1',
           name: 'test_tool',
@@ -1134,7 +1134,7 @@ describe('Session', () => {
     ]);
     const stream2 = createMockStream([
       {
-        type: GeminiEventType.Content,
+        type: ImperioEventType.Content,
         value: '',
       },
     ]);

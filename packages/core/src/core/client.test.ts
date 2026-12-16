@@ -15,18 +15,18 @@ import {
 } from 'vitest';
 
 import type { ImperioContent as Content, ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part } from '../providers/contracts/conversation.js';
-import { GeminiClient } from './client.js';
+import { ImperioClient } from './client.js';
 import {
   AuthType,
   type ContentGenerator,
   type ContentGeneratorConfig,
 } from './contentGenerator.js';
-import { GeminiChat } from './geminiChat.js';
+import { ImperioChat } from './geminiChat.js';
 import type { Config } from '../config/config.js';
 import type { AgentLoopContext } from '../config/agent-loop-context.js';
 import {
   CompressionStatus,
-  GeminiEventType,
+  ImperioEventType,
   Turn,
   type ChatCompressionInfo,
   type ServerGeminiStreamEvent,
@@ -165,7 +165,7 @@ async function fromAsync<T>(promise: AsyncGenerator<T>): Promise<readonly T[]> {
 describe('Gemini Client (client.ts)', () => {
   let mockContentGenerator: ContentGenerator;
   let mockConfig: Config;
-  let client: GeminiClient;
+  let client: ImperioClient;
   let mockGenerateContentFn: Mock;
   let mockRouterService: { route: Mock };
   beforeEach(async () => {
@@ -193,7 +193,7 @@ describe('Gemini Client (client.ts)', () => {
       countTokens: vi.fn().mockResolvedValue({ totalTokens: 100 }),
     } as unknown as ContentGenerator;
 
-    // Because the GeminiClient constructor kicks off an async process (startChat)
+    // Because the ImperioClient constructor kicks off an async process (startChat)
     // that depends on a fully-formed Config object, we need to mock the
     // entire implementation of Config for these tests.
     const mockToolRegistry = {
@@ -245,7 +245,7 @@ describe('Gemini Client (client.ts)', () => {
       getWorkspaceContext: vi.fn().mockReturnValue({
         getDirectories: vi.fn().mockReturnValue(['/test/dir']),
       }),
-      getGeminiClient: vi.fn(),
+      getImperioClient: vi.fn(),
       getRetryFetchErrors: vi.fn().mockReturnValue(true),
       getMaxAttempts: vi.fn().mockReturnValue(3),
       getModelRouterService: vi
@@ -307,10 +307,10 @@ describe('Gemini Client (client.ts)', () => {
     (mockConfig as unknown as { config: Config; promptId: string }).promptId =
       'test-prompt-id';
 
-    client = new GeminiClient(mockConfig as unknown as AgentLoopContext);
+    client = new ImperioClient(mockConfig as unknown as AgentLoopContext);
     await client.initialize();
-    vi.mocked(mockConfig.getGeminiClient).mockReturnValue(client);
-    (mockConfig as unknown as { geminiClient: GeminiClient }).geminiClient =
+    vi.mocked(mockConfig.getImperioClient).mockReturnValue(client);
+    (mockConfig as unknown as { geminiClient: ImperioClient }).geminiClient =
       client;
 
     vi.mocked(uiTelemetryService.setLastPromptTokenCount).mockClear();
@@ -326,7 +326,7 @@ describe('Gemini Client (client.ts)', () => {
       const mockChat = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
-      } as unknown as GeminiChat;
+      } as unknown as ImperioChat;
       client['chat'] = mockChat;
 
       const newContent = {
@@ -352,7 +352,7 @@ describe('Gemini Client (client.ts)', () => {
 
   describe('discardTrailingUnansweredToolCallTurn', () => {
     it('should return false without throwing when the chat is not initialized', () => {
-      const uninitializedClient = new GeminiClient(
+      const uninitializedClient = new ImperioClient(
         mockConfig as unknown as AgentLoopContext,
       );
 
@@ -370,7 +370,7 @@ describe('Gemini Client (client.ts)', () => {
         discardTrailingUnansweredToolCallTurn: vi.fn().mockReturnValue(true),
         getLastPromptTokenCount: vi.fn().mockReturnValue(0),
         setTools: vi.fn(),
-      } as unknown as GeminiChat;
+      } as unknown as ImperioChat;
       client['chat'] = mockChat;
       vi.mocked(uiTelemetryService.setLastPromptTokenCount).mockClear();
 
@@ -386,7 +386,7 @@ describe('Gemini Client (client.ts)', () => {
         discardTrailingUnansweredToolCallTurn: vi.fn().mockReturnValue(false),
         getLastPromptTokenCount: vi.fn().mockReturnValue(0),
         setTools: vi.fn(),
-      } as unknown as GeminiChat;
+      } as unknown as ImperioChat;
       client['chat'] = mockChat;
       vi.mocked(uiTelemetryService.setLastPromptTokenCount).mockClear();
 
@@ -488,7 +488,7 @@ describe('Gemini Client (client.ts)', () => {
         setHistory: vi.fn(),
         setTools: vi.fn(),
         getLastPromptTokenCount: vi.fn(),
-      } as unknown as GeminiChat;
+      } as unknown as ImperioChat;
     });
 
     function setup({
@@ -500,7 +500,7 @@ describe('Gemini Client (client.ts)', () => {
       newTokenCount = 500,
       compressionStatus = CompressionStatus.COMPRESSED,
     } = {}) {
-      const mockOriginalChat: Partial<GeminiChat> = {
+      const mockOriginalChat: Partial<ImperioChat> = {
         getHistory: vi.fn((_curated?: boolean) => chatHistory),
         setHistory: vi.fn(),
         getLastPromptTokenCount: vi.fn().mockReturnValue(originalTokenCount),
@@ -509,7 +509,7 @@ describe('Gemini Client (client.ts)', () => {
           getConversationFilePath: vi.fn().mockReturnValue(null),
         }),
       };
-      client['chat'] = mockOriginalChat as GeminiChat;
+      client['chat'] = mockOriginalChat as ImperioChat;
 
       vi.mocked(uiTelemetryService.getLastPromptTokenCount).mockReturnValue(
         originalTokenCount,
@@ -532,7 +532,7 @@ describe('Gemini Client (client.ts)', () => {
         },
       });
 
-      const mockNewChat: Partial<GeminiChat> = {
+      const mockNewChat: Partial<ImperioChat> = {
         getHistory: vi.fn().mockReturnValue(newHistory),
         setHistory: vi.fn(),
         getLastPromptTokenCount: vi.fn().mockReturnValue(newTokenCount),
@@ -540,7 +540,7 @@ describe('Gemini Client (client.ts)', () => {
 
       client['startChat'] = vi
         .fn()
-        .mockResolvedValue(mockNewChat as GeminiChat);
+        .mockResolvedValue(mockNewChat as ImperioChat);
 
       return {
         client,
@@ -825,7 +825,7 @@ describe('Gemini Client (client.ts)', () => {
 
       // Assert
       expect(events).toContainEqual({
-        type: GeminiEventType.ChatCompressed,
+        type: ImperioEventType.ChatCompressed,
         value: compressionInfo,
       });
     });
@@ -853,7 +853,7 @@ describe('Gemini Client (client.ts)', () => {
       // Assert
       expect(events).not.toContainEqual(
         expect.objectContaining({
-          type: GeminiEventType.ModelInfo,
+          type: ImperioEventType.ModelInfo,
         }),
       );
     });
@@ -872,7 +872,7 @@ describe('Gemini Client (client.ts)', () => {
       );
       const events = await fromAsync(stream);
 
-      expect(events).toEqual([{ type: GeminiEventType.UserCancelled }]);
+      expect(events).toEqual([{ type: ImperioEventType.UserCancelled }]);
     });
 
     it.each([
@@ -911,7 +911,7 @@ describe('Gemini Client (client.ts)', () => {
 
         // Assert
         expect(events).not.toContainEqual({
-          type: GeminiEventType.ChatCompressed,
+          type: ImperioEventType.ChatCompressed,
           value: expect.anything(),
         });
       },
@@ -960,7 +960,7 @@ describe('Gemini Client (client.ts)', () => {
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
-      } as unknown as GeminiChat;
+      } as unknown as ImperioChat;
       client['chat'] = mockChat;
 
       const initialRequest: Part[] = [{ text: 'Hi' }];
@@ -1019,13 +1019,13 @@ ${JSON.stringify(
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       const initialRequest = [{ text: 'Hi' }];
 
@@ -1078,13 +1078,13 @@ ${JSON.stringify(
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       const initialRequest = [{ text: 'Hi' }];
 
@@ -1156,13 +1156,13 @@ ${JSON.stringify(
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       const initialRequest = [{ text: 'Hi' }];
 
@@ -1274,13 +1274,13 @@ ${JSON.stringify(
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Mock loop detector to return count > 1 on the first event (loop detected)
       vi.spyOn(client['loopDetector'], 'addAndCheck').mockReturnValue({
@@ -1306,7 +1306,7 @@ ${JSON.stringify(
       }
 
       // Assert
-      expect(events).toContainEqual({ type: GeminiEventType.LoopDetected });
+      expect(events).toContainEqual({ type: ImperioEventType.LoopDetected });
       expect(finalResult).toBeInstanceOf(Turn);
     });
 
@@ -1317,13 +1317,13 @@ ${JSON.stringify(
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Act
       const stream = client.sendMessageStream(
@@ -1363,13 +1363,13 @@ ${JSON.stringify(
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Use a signal that never gets aborted
       const abortController = new AbortController();
@@ -1429,13 +1429,13 @@ ${JSON.stringify(
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Act & Assert
       // Run up to the limit
@@ -1463,7 +1463,7 @@ ${JSON.stringify(
         events.push(event);
       }
 
-      expect(events).toEqual([{ type: GeminiEventType.MaxSessionTurns }]);
+      expect(events).toEqual([{ type: ImperioEventType.MaxSessionTurns }]);
       expect(mockTurnRunFn).toHaveBeenCalledTimes(MAX_SESSION_TURNS);
     });
 
@@ -1487,13 +1487,13 @@ ${JSON.stringify(
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Use a signal that never gets aborted
       const abortController = new AbortController();
@@ -1548,12 +1548,12 @@ ${JSON.stringify(
 
       // Set last prompt token count
       const lastPromptTokenCount = 900;
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         getLastPromptTokenCount: vi.fn().mockReturnValue(lastPromptTokenCount),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Remaining = 100.
       // We need a request > 100 tokens.
@@ -1582,7 +1582,7 @@ ${JSON.stringify(
 
       // Assert
       expect(events).toContainEqual({
-        type: GeminiEventType.ContextWindowWillOverflow,
+        type: ImperioEventType.ContextWindowWillOverflow,
         value: {
           estimatedRequestTokenCount,
           remainingTokenCount,
@@ -1609,12 +1609,12 @@ ${JSON.stringify(
 
       // Set token count
       const lastPromptTokenCount = 900;
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         getLastPromptTokenCount: vi.fn().mockReturnValue(lastPromptTokenCount),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Remaining (sticky) = 100.
       // We need a request > 100 tokens.
@@ -1642,7 +1642,7 @@ ${JSON.stringify(
       // Assert
       // Should overflow based on the sticky model's limit
       expect(events).toContainEqual({
-        type: GeminiEventType.ContextWindowWillOverflow,
+        type: ImperioEventType.ContextWindowWillOverflow,
         value: {
           estimatedRequestTokenCount,
           remainingTokenCount,
@@ -1663,7 +1663,7 @@ ${JSON.stringify(
       const longText = 'a'.repeat(240); // 240 / 4 = 60 tokens
       const request: Part[] = [{ text: longText }];
 
-      // Use the real GeminiChat to manage state and token counts more realistically
+      // Use the real ImperioChat to manage state and token counts more realistically
       const mockChatCompressed = {
         getLastPromptTokenCount: vi.fn().mockReturnValue(400),
         getHistory: vi
@@ -1675,7 +1675,7 @@ ${JSON.stringify(
           getConversation: vi.fn(),
           getConversationFilePath: vi.fn(),
         }),
-      } as unknown as GeminiChat;
+      } as unknown as ImperioChat;
 
       const mockChatInitial = {
         getLastPromptTokenCount: vi.fn().mockReturnValue(initialTokenCount),
@@ -1688,7 +1688,7 @@ ${JSON.stringify(
           getConversation: vi.fn(),
           getConversationFilePath: vi.fn(),
         }),
-      } as unknown as GeminiChat;
+      } as unknown as ImperioChat;
 
       client['chat'] = mockChatInitial;
 
@@ -1724,14 +1724,14 @@ ${JSON.stringify(
       // 1. Should NOT contain overflow warning
       expect(events).not.toContainEqual(
         expect.objectContaining({
-          type: GeminiEventType.ContextWindowWillOverflow,
+          type: ImperioEventType.ContextWindowWillOverflow,
         }),
       );
 
       // 2. Should contain compression event
       expect(events).toContainEqual(
         expect.objectContaining({
-          type: GeminiEventType.ChatCompressed,
+          type: ImperioEventType.ChatCompressed,
         }),
       );
 
@@ -1769,7 +1769,7 @@ ${JSON.stringify(
         },
       ];
 
-      const realChat = new GeminiChat(mockConfig, '', [], history);
+      const realChat = new ImperioChat(mockConfig, '', [], history);
       client['chat'] = realChat;
 
       // Use a realistic mock for compression that simulates the 40k truncation effect.
@@ -1804,7 +1804,7 @@ ${JSON.stringify(
       // 2. Should yield overflow warning because 10000 > 1000 limit.
       expect(events).toContainEqual(
         expect.objectContaining({
-          type: GeminiEventType.ContextWindowWillOverflow,
+          type: ImperioEventType.ContextWindowWillOverflow,
           value: expect.objectContaining({
             estimatedRequestTokenCount: expect.any(Number),
             remainingTokenCount: expect.any(Number),
@@ -1819,12 +1819,12 @@ ${JSON.stringify(
       vi.mocked(tokenLimit).mockReturnValue(MOCKED_TOKEN_LIMIT);
 
       const lastPromptTokenCount = 10000;
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         getLastPromptTokenCount: vi.fn().mockReturnValue(lastPromptTokenCount),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Simulate a PDF file with large base64 data (11MB when encoded)
       // In the old implementation, this would incorrectly estimate ~2.7M tokens
@@ -1866,7 +1866,7 @@ ${JSON.stringify(
       // Should NOT contain overflow warning
       expect(events).not.toContainEqual(
         expect.objectContaining({
-          type: GeminiEventType.ContextWindowWillOverflow,
+          type: ImperioEventType.ContextWindowWillOverflow,
         }),
       );
 
@@ -1893,13 +1893,13 @@ ${JSON.stringify(
           })(),
         );
 
-        const mockChat: Partial<GeminiChat> = {
+        const mockChat: Partial<ImperioChat> = {
           addHistory: vi.fn(),
           setTools: vi.fn(),
           getHistory: vi.fn().mockReturnValue([]),
           getLastPromptTokenCount: vi.fn(),
         };
-        client['chat'] = mockChat as GeminiChat;
+        client['chat'] = mockChat as ImperioChat;
       });
 
       it('should use the model router service to select a model on the first turn', async () => {
@@ -2107,18 +2107,18 @@ ${JSON.stringify(
     it('should propagate InvalidStream events without injecting "Please continue." or recursing', async () => {
       // Arrange: a single turn that yields an InvalidStream event.
       const mockStream = (async function* () {
-        yield { type: GeminiEventType.InvalidStream };
+        yield { type: ImperioEventType.InvalidStream };
       })();
 
       mockTurnRunFn.mockReturnValueOnce(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       const initialRequest = [{ text: 'Hi' }];
       const promptId = 'prompt-id-invalid-stream';
@@ -2132,8 +2132,8 @@ ${JSON.stringify(
       // turn ends. No "System: Please continue." is injected and turn.run is
       // not called a second time.
       expect(events).toEqual([
-        { type: GeminiEventType.ModelInfo, value: 'default-routed-model' },
-        { type: GeminiEventType.InvalidStream },
+        { type: ImperioEventType.ModelInfo, value: 'default-routed-model' },
+        { type: ImperioEventType.InvalidStream },
       ]);
       expect(mockTurnRunFn).toHaveBeenCalledTimes(1);
     });
@@ -2153,7 +2153,7 @@ ${JSON.stringify(
         vi.spyOn(client['config'], 'getIdeMode').mockReturnValue(true);
         mockTurnRunFn.mockReturnValue(mockStream);
 
-        const mockChat: Partial<GeminiChat> = {
+        const mockChat: Partial<ImperioChat> = {
           addHistory: vi.fn(),
           setHistory: vi.fn(),
           setTools: vi.fn(),
@@ -2165,7 +2165,7 @@ ${JSON.stringify(
             ]),
           getLastPromptTokenCount: vi.fn(),
         };
-        client['chat'] = mockChat as GeminiChat;
+        client['chat'] = mockChat as ImperioChat;
       });
 
       const testCases = [
@@ -2518,7 +2518,7 @@ ${JSON.stringify(
     });
 
     describe('IDE context with pending tool calls', () => {
-      let mockChat: Partial<GeminiChat>;
+      let mockChat: Partial<ImperioChat>;
 
       beforeEach(() => {
         vi.spyOn(client, 'tryCompressChat').mockResolvedValue({
@@ -2539,7 +2539,7 @@ ${JSON.stringify(
           setTools: vi.fn(),
           getLastPromptTokenCount: vi.fn(),
         };
-        client['chat'] = mockChat as GeminiChat;
+        client['chat'] = mockChat as ImperioChat;
 
         vi.spyOn(client['config'], 'getIdeMode').mockReturnValue(true);
         vi.mocked(ideContextStore.get).mockReturnValue({
@@ -2869,19 +2869,19 @@ ${JSON.stringify(
 
       const mockStream = (async function* () {
         yield {
-          type: GeminiEventType.Error,
+          type: ImperioEventType.Error,
           value: { error: { message: 'test error' } },
         };
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Act
       const stream = client.sendMessageStream(
@@ -2905,21 +2905,21 @@ ${JSON.stringify(
       const mockCheckNextSpeaker = vi.mocked(checkNextSpeaker);
 
       const mockStream = (async function* () {
-        yield { type: GeminiEventType.Content, value: 'some content' };
+        yield { type: ImperioEventType.Content, value: 'some content' };
         yield {
-          type: GeminiEventType.Error,
+          type: ImperioEventType.Error,
           value: { error: { message: 'test error' } },
         };
       })();
       mockTurnRunFn.mockReturnValue(mockStream);
 
-      const mockChat: Partial<GeminiChat> = {
+      const mockChat: Partial<ImperioChat> = {
         addHistory: vi.fn(),
         setTools: vi.fn(),
         getHistory: vi.fn().mockReturnValue([]),
         getLastPromptTokenCount: vi.fn(),
       };
-      client['chat'] = mockChat as GeminiChat;
+      client['chat'] = mockChat as ImperioChat;
 
       // Act
       const stream = client.sendMessageStream(
@@ -2937,13 +2937,13 @@ ${JSON.stringify(
 
     describe('Loop Recovery (Two-Strike)', () => {
       beforeEach(() => {
-        const mockChat: Partial<GeminiChat> = {
+        const mockChat: Partial<ImperioChat> = {
           addHistory: vi.fn(),
           setTools: vi.fn(),
           getHistory: vi.fn().mockReturnValue([]),
           getLastPromptTokenCount: vi.fn(),
         };
-        client['chat'] = mockChat as GeminiChat;
+        client['chat'] = mockChat as ImperioChat;
         vi.spyOn(client['loopDetector'], 'clearDetection');
         vi.spyOn(client['loopDetector'], 'reset');
       });
@@ -2961,8 +2961,8 @@ ${JSON.stringify(
 
         mockTurnRunFn.mockImplementation(() =>
           (async function* () {
-            yield { type: GeminiEventType.Content, value: 'First event' };
-            yield { type: GeminiEventType.Content, value: 'Second event' };
+            yield { type: ImperioEventType.Content, value: 'First event' };
+            yield { type: ImperioEventType.Content, value: 'Second event' };
           })(),
         );
 
@@ -3011,8 +3011,8 @@ ${JSON.stringify(
 
         mockTurnRunFn.mockImplementation(() =>
           (async function* () {
-            yield { type: GeminiEventType.Content, value: 'Event' };
-            yield { type: GeminiEventType.Content, value: 'Event' };
+            yield { type: ImperioEventType.Content, value: 'Event' };
+            yield { type: ImperioEventType.Content, value: 'Event' };
           })(),
         );
 
@@ -3029,7 +3029,7 @@ ${JSON.stringify(
         }
 
         // Assert
-        expect(events).toContainEqual({ type: GeminiEventType.LoopDetected });
+        expect(events).toContainEqual({ type: ImperioEventType.LoopDetected });
         expect(sendMessageStreamSpy).toHaveBeenCalledTimes(2); // One original, one recovery
       });
 
@@ -3047,7 +3047,7 @@ ${JSON.stringify(
 
         mockTurnRunFn.mockImplementation(() =>
           (async function* () {
-            yield { type: GeminiEventType.Content, value: 'Event' };
+            yield { type: ImperioEventType.Content, value: 'Event' };
           })(),
         );
 
@@ -3067,7 +3067,7 @@ ${JSON.stringify(
         // Assert
         // Should NOT trigger recovery because boundedTurns would reach 0
         expect(events).toContainEqual({
-          type: GeminiEventType.MaxSessionTurns,
+          type: ImperioEventType.MaxSessionTurns,
         });
         expect(sendMessageStreamSpy).toHaveBeenCalledTimes(1);
       });
@@ -3085,8 +3085,8 @@ ${JSON.stringify(
 
         mockTurnRunFn.mockImplementation(() =>
           (async function* () {
-            yield { type: GeminiEventType.Content, value: 'Event' };
-            yield { type: GeminiEventType.Content, value: 'Event 2' };
+            yield { type: ImperioEventType.Content, value: 'Event' };
+            yield { type: ImperioEventType.Content, value: 'Event 2' };
           })(),
         );
 
@@ -3105,7 +3105,7 @@ ${JSON.stringify(
         // Assert
         // Strike 1 should trigger recovery call but NOT emit LoopDetected event
         expect(events).not.toContainEqual({
-          type: GeminiEventType.LoopDetected,
+          type: ImperioEventType.LoopDetected,
         });
         expect(sendMessageStreamSpy).toHaveBeenCalledTimes(2);
       });
@@ -3134,8 +3134,8 @@ ${JSON.stringify(
 
         mockTurnRunFn.mockImplementation(() =>
           (async function* () {
-            yield { type: GeminiEventType.Content, value: 'Event' };
-            yield { type: GeminiEventType.Content, value: 'Event 2' };
+            yield { type: ImperioEventType.Content, value: 'Event' };
+            yield { type: ImperioEventType.Content, value: 'Event 2' };
           })(),
         );
 
@@ -3152,7 +3152,7 @@ ${JSON.stringify(
         }
 
         // Assert
-        expect(events).toContainEqual({ type: GeminiEventType.LoopDetected });
+        expect(events).toContainEqual({ type: ImperioEventType.LoopDetected });
         expect(sendMessageStreamSpy).toHaveBeenCalledTimes(2);
       });
 
@@ -3166,7 +3166,7 @@ ${JSON.stringify(
         });
         mockTurnRunFn.mockImplementation(() =>
           (async function* () {
-            yield { type: GeminiEventType.Content, value: 'Event' };
+            yield { type: ImperioEventType.Content, value: 'Event' };
           })(),
         );
 
@@ -3260,7 +3260,7 @@ ${JSON.stringify(
           this: MockTurnContext,
         ) {
           this.getResponseText.mockReturnValue('Hook Response');
-          yield { type: GeminiEventType.Content, value: 'Hook Response' };
+          yield { type: ImperioEventType.Content, value: 'Hook Response' };
         });
 
         const stream = client.sendMessageStream(request, signal, promptId);
@@ -3297,7 +3297,7 @@ ${JSON.stringify(
           callCount++;
           const response = `Response ${callCount}`;
           this.getResponseText.mockReturnValue(response);
-          yield { type: GeminiEventType.Content, value: response };
+          yield { type: ImperioEventType.Content, value: response };
         });
 
         const stream = client.sendMessageStream(request, signal, promptId);
@@ -3335,7 +3335,7 @@ ${JSON.stringify(
           this: MockTurnContext,
         ) {
           this.getResponseText.mockReturnValue('Ok');
-          yield { type: GeminiEventType.Content, value: 'Ok' };
+          yield { type: ImperioEventType.Content, value: 'Ok' };
         });
 
         const stream = client.sendMessageStream(request, signal, promptId);
@@ -3354,7 +3354,7 @@ ${JSON.stringify(
           this: MockTurnContext,
         ) {
           this.getResponseText.mockReturnValue('Ok');
-          yield { type: GeminiEventType.Content, value: 'Ok' };
+          yield { type: ImperioEventType.Content, value: 'Ok' };
         });
 
         client['hookStateMap'].set('old-id', {
@@ -3383,13 +3383,13 @@ ${JSON.stringify(
           systemMessage: undefined,
         });
 
-        const mockChat: Partial<GeminiChat> = {
+        const mockChat: Partial<ImperioChat> = {
           addHistory: vi.fn(),
           setTools: vi.fn(),
           getHistory: vi.fn().mockReturnValue([]),
           getLastPromptTokenCount: vi.fn(),
         };
-        client['chat'] = mockChat as GeminiChat;
+        client['chat'] = mockChat as ImperioChat;
 
         const request = [{ text: 'Hello' }];
         const stream = client.sendMessageStream(
@@ -3400,7 +3400,7 @@ ${JSON.stringify(
         const events = await fromAsync(stream);
 
         expect(events).toContainEqual({
-          type: GeminiEventType.AgentExecutionStopped,
+          type: ImperioEventType.AgentExecutionStopped,
           value: { reason: 'Stopped by hook' },
         });
         expect(mockChat.addHistory).toHaveBeenCalledWith({
@@ -3418,13 +3418,13 @@ ${JSON.stringify(
           systemMessage: undefined,
         });
 
-        const mockChat: Partial<GeminiChat> = {
+        const mockChat: Partial<ImperioChat> = {
           addHistory: vi.fn(),
           setTools: vi.fn(),
           getHistory: vi.fn().mockReturnValue([]),
           getLastPromptTokenCount: vi.fn(),
         };
-        client['chat'] = mockChat as GeminiChat;
+        client['chat'] = mockChat as ImperioChat;
 
         const request = [{ text: 'Hello' }];
         const stream = client.sendMessageStream(
@@ -3435,7 +3435,7 @@ ${JSON.stringify(
         const events = await fromAsync(stream);
 
         expect(events).toContainEqual({
-          type: GeminiEventType.AgentExecutionBlocked,
+          type: ImperioEventType.AgentExecutionBlocked,
           value: {
             reason: 'Blocked by hook',
           },
@@ -3453,7 +3453,7 @@ ${JSON.stringify(
         });
 
         mockTurnRunFn.mockImplementation(async function* () {
-          yield { type: GeminiEventType.Content, value: 'Hello' };
+          yield { type: ImperioEventType.Content, value: 'Hello' };
         });
 
         const stream = client.sendMessageStream(
@@ -3465,7 +3465,7 @@ ${JSON.stringify(
 
         expect(events).toContainEqual(
           expect.objectContaining({
-            type: GeminiEventType.AgentExecutionStopped,
+            type: ImperioEventType.AgentExecutionStopped,
             value: expect.objectContaining({ reason: 'Stopped after agent' }),
           }),
         );
@@ -3490,7 +3490,7 @@ ${JSON.stringify(
           });
 
         mockTurnRunFn.mockImplementation(async function* () {
-          yield { type: GeminiEventType.Content, value: 'Response' };
+          yield { type: ImperioEventType.Content, value: 'Response' };
         });
 
         const stream = client.sendMessageStream(
@@ -3502,7 +3502,7 @@ ${JSON.stringify(
 
         expect(events).toContainEqual(
           expect.objectContaining({
-            type: GeminiEventType.AgentExecutionBlocked,
+            type: ImperioEventType.AgentExecutionBlocked,
             value: expect.objectContaining({ reason: 'Please explain' }),
           }),
         );
@@ -3553,7 +3553,7 @@ ${JSON.stringify(
           });
 
         mockTurnRunFn.mockImplementation(async function* () {
-          yield { type: GeminiEventType.Content, value: 'Response' };
+          yield { type: ImperioEventType.Content, value: 'Response' };
         });
 
         const stream = client.sendMessageStream(
@@ -3564,7 +3564,7 @@ ${JSON.stringify(
         const events = await fromAsync(stream);
 
         expect(events).toContainEqual({
-          type: GeminiEventType.AgentExecutionBlocked,
+          type: ImperioEventType.AgentExecutionBlocked,
           value: {
             reason: 'Blocked and clearing context',
             systemMessage: undefined,

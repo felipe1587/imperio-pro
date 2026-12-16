@@ -18,13 +18,13 @@ export async function validateAuthMethod(
   }
 
   if (
-    authMethod === AuthType.LOGIN_WITH_GOOGLE ||
-    authMethod === AuthType.COMPUTE_ADC
+    authMethod === AuthType.LEGACY_OAUTH_PERSONAL ||
+    authMethod === AuthType.LEGACY_COMPUTE_ADC
   ) {
     return null;
   }
 
-  if (authMethod === AuthType.USE_GEMINI) {
+  if (authMethod === AuthType.LEGACY_API_KEY) {
     const key = process.env['GEMINI_API_KEY'] || (await loadApiKey());
     if (!key) {
       return (
@@ -35,7 +35,7 @@ export async function validateAuthMethod(
     return null;
   }
 
-  if (authMethod === AuthType.USE_VERTEX_AI) {
+  if (authMethod === AuthType.LEGACY_CLOUD_AI) {
     const hasVertexProjectLocationConfig =
       !!process.env['GOOGLE_CLOUD_PROJECT'] &&
       !!process.env['GOOGLE_CLOUD_LOCATION'];

@@ -9,9 +9,9 @@
  * scheduler loop, adapted to the merged AgentProtocol / AgentSession surface.
  */
 
-import { GeminiEventType } from '../core/turn.js';
+import { ImperioEventType } from '../core/turn.js';
 import type { ImperioPart as Part, ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
-import type { GeminiClient } from '../core/client.js';
+import type { ImperioClient } from '../core/client.js';
 import type { Config } from '../config/config.js';
 import type { ToolCallRequestInfo } from '../scheduler/types.js';
 import { Scheduler } from '../scheduler/scheduler.js';
@@ -47,7 +47,7 @@ function isAbortLikeError(err: unknown): boolean {
 
 export interface LegacyAgentSessionDeps {
   config: Config;
-  client?: GeminiClient;
+  client?: ImperioClient;
   scheduler?: Scheduler;
   promptId?: string;
   streamId?: string;
@@ -65,7 +65,7 @@ export class LegacyAgentProtocol implements AgentProtocol {
   private _abortController = new AbortController();
   private _nextStreamIdOverride?: string;
 
-  private readonly _client: GeminiClient;
+  private readonly _client: ImperioClient;
   private readonly _scheduler: Scheduler;
   private readonly _config: Config;
   private readonly _promptId: string;
@@ -74,7 +74,7 @@ export class LegacyAgentProtocol implements AgentProtocol {
     this._translationState = createTranslationState(deps.streamId);
     this._nextStreamIdOverride = deps.streamId;
     this._config = deps.config;
-    this._client = deps.client ?? deps.config.getGeminiClient();
+    this._client = deps.client ?? deps.config.getImperioClient();
     this._promptId = deps.promptId ?? deps.config.promptId ?? '';
     if (deps.scheduler) {
       this._scheduler = deps.scheduler;
@@ -211,11 +211,11 @@ export class LegacyAgentProtocol implements AgentProtocol {
           return;
         }
 
-        if (event.type === GeminiEventType.ToolCallRequest) {
+        if (event.type === ImperioEventType.ToolCallRequest) {
           toolCallRequests.push(event.value);
         }
 
-        if (event.type === GeminiEventType.Content) {
+        if (event.type === ImperioEventType.Content) {
           if (typeof event.value === 'string' && event.value.trim() !== '') {
             hasVisibleText = true;
           }
@@ -224,19 +224,19 @@ export class LegacyAgentProtocol implements AgentProtocol {
         this._emit(translateEvent(event, this._translationState));
 
         switch (event.type) {
-          case GeminiEventType.Error:
-          case GeminiEventType.InvalidStream:
-          case GeminiEventType.ContextWindowWillOverflow:
+          case ImperioEventType.Error:
+          case ImperioEventType.InvalidStream:
+          case ImperioEventType.ContextWindowWillOverflow:
             this._finishStream('failed');
             return;
-          case GeminiEventType.Finished:
+          case ImperioEventType.Finished:
             finishedReason = event.value.reason;
             break;
-          case GeminiEventType.AgentExecutionStopped:
-          case GeminiEventType.MaxSessionTurns:
+          case ImperioEventType.AgentExecutionStopped:
+          case ImperioEventType.MaxSessionTurns:
             this._clearActiveStream();
             return;
-          case GeminiEventType.UserCancelled:
+          case ImperioEventType.UserCancelled:
             this._finishStream('aborted');
             return;
           default:

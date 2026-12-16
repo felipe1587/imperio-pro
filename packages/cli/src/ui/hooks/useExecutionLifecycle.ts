@@ -12,7 +12,7 @@ import { useCallback, useReducer, useRef, useEffect } from 'react';
 import type {
   AnsiOutput,
   Config,
-  GeminiClient,
+  ImperioClient,
   CompletionBehavior,
 } from '@imperio-pro/imperio-pro-core';
 import {
@@ -42,7 +42,7 @@ const RESTORE_VISIBILITY_DELAY_MS = 300;
 const MAX_OUTPUT_LENGTH = 10000;
 
 function addShellCommandToGeminiHistory(
-  geminiClient: GeminiClient,
+  geminiClient: ImperioClient,
   rawQuery: string,
   resultText: string,
 ) {
@@ -80,7 +80,7 @@ export const useExecutionLifecycle = (
   onExec: (command: Promise<void>) => void,
   onDebugMessage: (message: string) => void,
   config: Config,
-  geminiClient: GeminiClient,
+  geminiClient: ImperioClient,
   setShellInputFocused: (value: boolean) => void,
   terminalWidth?: number,
   terminalHeight?: number,

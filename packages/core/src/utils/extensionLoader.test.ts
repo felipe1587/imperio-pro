@@ -17,16 +17,16 @@ import { SimpleExtensionLoader } from './extensionLoader.js';
 import { PolicyDecision } from '../policy/types.js';
 import type { Config, ImperioProExtension } from '../config/config.js';
 import { type McpClientManager } from '../tools/mcp-client-manager.js';
-import type { GeminiClient } from '../core/client.js';
+import type { ImperioClient } from '../core/client.js';
 
 describe('SimpleExtensionLoader', () => {
   let mockConfig: Config;
   let extensionReloadingEnabled: boolean;
   let mockMcpClientManager: McpClientManager;
-  let mockGeminiClientSetTools: MockInstance<
-    typeof GeminiClient.prototype.setTools
+  let mockImperioClientSetTools: MockInstance<
+    typeof ImperioClient.prototype.setTools
   >;
-  let mockGeminiClientUpdateSystemInstruction: MockInstance;
+  let mockImperioClientUpdateSystemInstruction: MockInstance;
   let mockMemoryRefresh: MockInstance;
   let mockHookSystemInit: MockInstance;
   let mockAgentRegistryReload: MockInstance;
@@ -77,8 +77,8 @@ describe('SimpleExtensionLoader', () => {
       stopExtension: vi.fn(),
     } as unknown as McpClientManager;
     extensionReloadingEnabled = false;
-    mockGeminiClientSetTools = vi.fn();
-    mockGeminiClientUpdateSystemInstruction = vi.fn();
+    mockImperioClientSetTools = vi.fn();
+    mockImperioClientUpdateSystemInstruction = vi.fn();
     mockMemoryRefresh = vi.fn();
     mockHookSystemInit = vi.fn();
     mockAgentRegistryReload = vi.fn();
@@ -94,13 +94,13 @@ describe('SimpleExtensionLoader', () => {
       getEnableExtensionReloading: () => extensionReloadingEnabled,
       geminiClient: {
         isInitialized: () => true,
-        setTools: mockGeminiClientSetTools,
-        updateSystemInstruction: mockGeminiClientUpdateSystemInstruction,
+        setTools: mockImperioClientSetTools,
+        updateSystemInstruction: mockImperioClientUpdateSystemInstruction,
       },
-      getGeminiClient: vi.fn(() => ({
+      getImperioClient: vi.fn(() => ({
         isInitialized: () => true,
-        setTools: mockGeminiClientSetTools,
-        updateSystemInstruction: mockGeminiClientUpdateSystemInstruction,
+        setTools: mockImperioClientSetTools,
+        updateSystemInstruction: mockImperioClientUpdateSystemInstruction,
       })),
       getMemoryContextManager: vi.fn(() => ({
         refresh: mockMemoryRefresh,
@@ -194,27 +194,27 @@ describe('SimpleExtensionLoader', () => {
             ).toHaveBeenCalledExactlyOnceWith(activeExtension);
             expect(mockMemoryRefresh).toHaveBeenCalledOnce();
             expect(
-              mockGeminiClientUpdateSystemInstruction,
+              mockImperioClientUpdateSystemInstruction,
             ).toHaveBeenCalledOnce();
             expect(mockHookSystemInit).toHaveBeenCalledOnce();
-            expect(mockGeminiClientSetTools).toHaveBeenCalledOnce();
+            expect(mockImperioClientSetTools).toHaveBeenCalledOnce();
             expect(mockAgentRegistryReload).toHaveBeenCalledOnce();
             expect(mockSkillsReload).toHaveBeenCalledOnce();
           } else {
             expect(mockMcpClientManager.startExtension).not.toHaveBeenCalled();
             expect(mockMemoryRefresh).not.toHaveBeenCalled();
             expect(
-              mockGeminiClientUpdateSystemInstruction,
+              mockImperioClientUpdateSystemInstruction,
             ).not.toHaveBeenCalled();
             expect(mockHookSystemInit).not.toHaveBeenCalled();
-            expect(mockGeminiClientSetTools).not.toHaveBeenCalledOnce();
+            expect(mockImperioClientSetTools).not.toHaveBeenCalledOnce();
             expect(mockAgentRegistryReload).not.toHaveBeenCalled();
             expect(mockSkillsReload).not.toHaveBeenCalled();
           }
           mockMemoryRefresh.mockClear();
-          mockGeminiClientUpdateSystemInstruction.mockClear();
+          mockImperioClientUpdateSystemInstruction.mockClear();
           mockHookSystemInit.mockClear();
-          mockGeminiClientSetTools.mockClear();
+          mockImperioClientSetTools.mockClear();
           mockAgentRegistryReload.mockClear();
           mockSkillsReload.mockClear();
 
@@ -225,20 +225,20 @@ describe('SimpleExtensionLoader', () => {
             ).toHaveBeenCalledExactlyOnceWith(activeExtension);
             expect(mockMemoryRefresh).toHaveBeenCalledOnce();
             expect(
-              mockGeminiClientUpdateSystemInstruction,
+              mockImperioClientUpdateSystemInstruction,
             ).toHaveBeenCalledOnce();
             expect(mockHookSystemInit).toHaveBeenCalledOnce();
-            expect(mockGeminiClientSetTools).toHaveBeenCalledOnce();
+            expect(mockImperioClientSetTools).toHaveBeenCalledOnce();
             expect(mockAgentRegistryReload).toHaveBeenCalledOnce();
             expect(mockSkillsReload).toHaveBeenCalledOnce();
           } else {
             expect(mockMcpClientManager.stopExtension).not.toHaveBeenCalled();
             expect(mockMemoryRefresh).not.toHaveBeenCalled();
             expect(
-              mockGeminiClientUpdateSystemInstruction,
+              mockImperioClientUpdateSystemInstruction,
             ).not.toHaveBeenCalled();
             expect(mockHookSystemInit).not.toHaveBeenCalled();
-            expect(mockGeminiClientSetTools).not.toHaveBeenCalledOnce();
+            expect(mockImperioClientSetTools).not.toHaveBeenCalledOnce();
             expect(mockAgentRegistryReload).not.toHaveBeenCalled();
             expect(mockSkillsReload).not.toHaveBeenCalled();
           }
@@ -261,7 +261,7 @@ describe('SimpleExtensionLoader', () => {
             ]);
             expect(mockMemoryRefresh).toHaveBeenCalledOnce();
             expect(
-              mockGeminiClientUpdateSystemInstruction,
+              mockImperioClientUpdateSystemInstruction,
             ).toHaveBeenCalledOnce();
             expect(mockHookSystemInit).toHaveBeenCalledOnce();
             expect(mockAgentRegistryReload).toHaveBeenCalledOnce();

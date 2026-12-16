@@ -9,7 +9,7 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { SlashCommand, CommandContext } from './types.js';
 import { createMockCommandContext } from '../../test-utils/mockCommandContext.js';
 import type { ImperioContent as Content } from '@imperio-pro/imperio-pro-core';
-import { AuthType, type GeminiClient } from '@imperio-pro/imperio-pro-core';
+import { AuthType, type ImperioClient } from '@imperio-pro/imperio-pro-core';
 
 import * as fsPromises from 'node:fs/promises';
 import { chatCommand, debugCommand } from './chatCommand.js';
@@ -74,7 +74,7 @@ describe('chatCommand', () => {
           config: {
             getProjectRoot: () => '/project/root',
             getContentGeneratorConfig: () => ({
-              authType: AuthType.LOGIN_WITH_GOOGLE,
+              authType: AuthType.LEGACY_OAUTH_PERSONAL,
             }),
             storage: {
               getProjectTempDir: () => '/project/root/.gemini/tmp/mockhash',
@@ -82,7 +82,7 @@ describe('chatCommand', () => {
           },
           geminiClient: {
             getChat: mockGetChat,
-          } as unknown as GeminiClient,
+          } as unknown as ImperioClient,
         },
         logger: {
           saveCheckpoint: mockSaveCheckpoint,
@@ -230,7 +230,7 @@ describe('chatCommand', () => {
 
       expect(mockCheckpointExists).not.toHaveBeenCalled(); // Should skip existence check
       expect(mockSaveCheckpoint).toHaveBeenCalledWith(
-        { history, authType: AuthType.LOGIN_WITH_GOOGLE },
+        { history, authType: AuthType.LEGACY_OAUTH_PERSONAL },
         tag,
       );
       expect(result).toEqual({
@@ -280,7 +280,7 @@ describe('chatCommand', () => {
       ];
       mockLoadCheckpoint.mockResolvedValue({
         history: conversation,
-        authType: AuthType.LOGIN_WITH_GOOGLE,
+        authType: AuthType.LEGACY_OAUTH_PERSONAL,
       });
 
       const result = await resumeCommand?.action?.(mockContext, goodTag);
@@ -303,7 +303,7 @@ describe('chatCommand', () => {
       ];
       mockLoadCheckpoint.mockResolvedValue({
         history: conversation,
-        authType: AuthType.USE_GEMINI,
+        authType: AuthType.LEGACY_API_KEY,
       });
 
       const result = await resumeCommand?.action?.(mockContext, goodTag);
@@ -311,7 +311,7 @@ describe('chatCommand', () => {
       expect(result).toEqual({
         type: 'message',
         messageType: 'error',
-        content: `Cannot resume chat. It was saved with a different authentication method (${AuthType.USE_GEMINI}) than the current one (${AuthType.LOGIN_WITH_GOOGLE}).`,
+        content: `Cannot resume chat. It was saved with a different authentication method (${AuthType.LEGACY_API_KEY}) than the current one (${AuthType.LEGACY_OAUTH_PERSONAL}).`,
       });
     });
 

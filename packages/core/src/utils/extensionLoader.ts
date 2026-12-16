@@ -32,7 +32,7 @@ export abstract class ExtensionLoader {
    * Fully initializes all active extensions.
    *
    * Called within `Config.initialize`, which must already have an
-   * McpClientManager, PromptRegistry, and GeminiChat set up.
+   * McpClientManager, PromptRegistry, and ImperioChat set up.
    */
   async start(config: Config): Promise<void> {
     this.isStarting = true;
@@ -125,7 +125,7 @@ export abstract class ExtensionLoader {
       // reload memory, this is somewhat expensive and also busts the context
       // cache, we want to only do it once.
       await this.config.getMemoryContextManager()?.refresh();
-      this.config.getGeminiClient().updateSystemInstruction();
+      this.config.getImperioClient().updateSystemInstruction();
       await this.config.getHookSystem()?.initialize();
       await this.config.getAgentRegistry().reload();
       await this.config.reloadSkills();

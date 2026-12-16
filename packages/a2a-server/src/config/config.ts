@@ -670,7 +670,7 @@ async function refreshAuthentication(
 
     logger.info(`[${logPrefix}] Attempting COMPUTE_ADC first.`);
     try {
-      await config.refreshAuth(AuthType.COMPUTE_ADC);
+      await config.refreshAuth(AuthType.LEGACY_COMPUTE_ADC);
       logger.info(`[${logPrefix}] COMPUTE_ADC successful.`);
     } catch (adcError) {
       const adcMessage =
@@ -696,7 +696,7 @@ async function refreshAuthentication(
         `[${logPrefix}] COMPUTE_ADC failed, falling back to LOGIN_WITH_GOOGLE.`,
       );
       try {
-        await config.refreshAuth(AuthType.LOGIN_WITH_GOOGLE);
+        await config.refreshAuth(AuthType.LEGACY_OAUTH_PERSONAL);
       } catch (e) {
         if (e instanceof FatalAuthenticationError) {
           const originalMessage = e instanceof Error ? e.message : String(e);
@@ -714,7 +714,7 @@ async function refreshAuthentication(
   } else if (getEnvLocal('GEMINI_API_KEY')) {
     logger.info(`[${logPrefix}] Using Gemini API Key`);
     await config.refreshAuth(
-      AuthType.USE_GEMINI,
+      AuthType.LEGACY_API_KEY,
       getEnvLocal('GEMINI_API_KEY'),
     );
   } else {

@@ -61,7 +61,7 @@ import {
   ListBackgroundProcessesTool,
   ReadBackgroundOutputTool,
 } from '../tools/shellBackgroundTools.js';
-import { GeminiClient } from '../core/client.js';
+import { ImperioClient } from '../core/client.js';
 import { BaseLlmClient } from '../core/baseLlmClient.js';
 import { LocalLiteRtLmClient } from '../core/localLiteRtLmClient.js';
 import type { HookDefinition, HookEventName } from '../hooks/types.js';
@@ -821,7 +821,7 @@ export class Config implements McpContext, AgentLoopContext {
   private readonly accessibility: AccessibilitySettings;
   private readonly telemetrySettings: TelemetrySettings;
   private readonly usageStatisticsEnabled: boolean;
-  geminiClient!: GeminiClient;
+  geminiClient!: ImperioClient;
   sandboxManager: SandboxManager;
   private readonly _sandboxPolicyManager: SandboxPolicyManager;
   private baseLlmClient!: BaseLlmClient;
@@ -1438,7 +1438,7 @@ export class Config implements McpContext, AgentLoopContext {
         );
       }
     }
-    this.geminiClient = new GeminiClient(this);
+    this.geminiClient = new ImperioClient(this);
     this.a2aClientManager = new A2AClientManager(this);
     this.modelRouterService = new ModelRouterService(this);
   }
@@ -1780,10 +1780,10 @@ export class Config implements McpContext, AgentLoopContext {
   }
 
   /** @internal Backing field alias for backwards-compatibility */
-  get _geminiClient(): GeminiClient {
+  get _geminiClient(): ImperioClient {
     return this.geminiClient;
   }
-  set _geminiClient(client: GeminiClient) {
+  set _geminiClient(client: ImperioClient) {
     this.geminiClient = client;
   }
 
@@ -2967,9 +2967,13 @@ export class Config implements McpContext, AgentLoopContext {
     return this.telemetrySettings.useCliAuth ?? false;
   }
 
-  /** @deprecated Use geminiClient getter */
-  getGeminiClient(): GeminiClient {
+  getImperioClient(): ImperioClient {
     return this.geminiClient;
+  }
+
+  /** @deprecated Use getImperioClient */
+  getGeminiClient(): ImperioClient {
+    return this.getImperioClient();
   }
 
   /**
@@ -4243,7 +4247,7 @@ export class Config implements McpContext, AgentLoopContext {
       client.updateSystemInstruction();
     } else {
       debugLogger.debug(
-        '[Config] GeminiClient not initialized; skipping live prompt/tool refresh.',
+        '[Config] ImperioClient not initialized; skipping live prompt/tool refresh.',
       );
     }
   };

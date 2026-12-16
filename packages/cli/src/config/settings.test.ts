@@ -276,7 +276,7 @@ describe('Settings Loading and Merging', () => {
             return JSON.stringify({
               security: {
                 auth: {
-                  selectedType: AuthType.USE_GEMINI,
+                  selectedType: AuthType.LEGACY_API_KEY,
                 },
               },
             });
@@ -285,15 +285,15 @@ describe('Settings Loading and Merging', () => {
         },
       );
 
-      vi.stubEnv('IMPERIO_PRO_AUTH_OVERRIDE', AuthType.LOGIN_WITH_GOOGLE);
+      vi.stubEnv('IMPERIO_PRO_AUTH_OVERRIDE', AuthType.LEGACY_OAUTH_PERSONAL);
 
       const settings = loadSettings(MOCK_WORKSPACE_DIR);
 
       expect(settings.user.settings.security?.auth?.selectedType).toBe(
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
       );
       expect(settings.merged.security.auth.selectedType).toBe(
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
       );
       expect(process.env['IMPERIO_PRO_AUTH_OVERRIDE']).toBeUndefined();
     });
@@ -4178,7 +4178,7 @@ MALICIOUS_VAR=allowed-because-trusted
         loadEnvironment(
           createMockSettings({
             tools: { sandbox: false },
-            security: { auth: { selectedType: AuthType.USE_VERTEX_AI } },
+            security: { auth: { selectedType: AuthType.LEGACY_CLOUD_AI } },
           }).merged,
           MOCK_WORKSPACE_DIR,
         );
@@ -4204,7 +4204,7 @@ MALICIOUS_VAR=allowed-because-trusted
         loadEnvironment(
           createMockSettings({
             tools: { sandbox: false },
-            security: { auth: { selectedType: AuthType.USE_VERTEX_AI } },
+            security: { auth: { selectedType: AuthType.LEGACY_CLOUD_AI } },
           }).merged,
           MOCK_WORKSPACE_DIR,
         );
@@ -4232,7 +4232,7 @@ MALICIOUS_VAR=allowed-because-trusted
         loadEnvironment(
           createMockSettings({
             tools: { sandbox: false },
-            security: { auth: { selectedType: AuthType.USE_VERTEX_AI } },
+            security: { auth: { selectedType: AuthType.LEGACY_CLOUD_AI } },
           }).merged,
           MOCK_WORKSPACE_DIR,
         );
@@ -4261,7 +4261,7 @@ MALICIOUS_VAR=allowed-because-trusted
         loadEnvironment(
           createMockSettings({
             tools: { sandbox: false },
-            security: { auth: { selectedType: AuthType.USE_VERTEX_AI } },
+            security: { auth: { selectedType: AuthType.LEGACY_CLOUD_AI } },
           }).merged,
           MOCK_WORKSPACE_DIR,
         );
@@ -4284,7 +4284,7 @@ MALICIOUS_VAR=allowed-because-trusted
         loadEnvironment(
           createMockSettings({
             tools: { sandbox: false },
-            security: { auth: { selectedType: AuthType.USE_VERTEX_AI } },
+            security: { auth: { selectedType: AuthType.LEGACY_CLOUD_AI } },
           }).merged,
           MOCK_WORKSPACE_DIR,
         );

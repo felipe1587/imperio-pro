@@ -68,7 +68,7 @@ describe('AcpSessionManager', () => {
       getContentGeneratorConfig: vi.fn(),
       getActiveModel: vi.fn().mockReturnValue('gemini-pro'),
       getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getGeminiClient: vi.fn().mockReturnValue({
+      getImperioClient: vi.fn().mockReturnValue({
         startChat: vi.fn().mockResolvedValue({}),
         resumeChat: vi.fn().mockResolvedValue(undefined),
         getChat: vi.fn().mockReturnValue({}),
@@ -123,7 +123,7 @@ describe('AcpSessionManager', () => {
     (loadSettings as unknown as Mock).mockImplementation(() => ({
       merged: {
         security: {
-          auth: { selectedType: AuthType.LOGIN_WITH_GOOGLE },
+          auth: { selectedType: AuthType.LEGACY_OAUTH_PERSONAL },
           enablePermanentToolApproval: true,
         },
         mcpServers: {},
@@ -157,7 +157,7 @@ describe('AcpSessionManager', () => {
     expect(response.sessionId).toBe('test-session-id');
     expect(loadCliConfig).toHaveBeenCalled();
     expect(mockConfig.initialize).toHaveBeenCalled();
-    expect(mockConfig.getGeminiClient).toHaveBeenCalled();
+    expect(mockConfig.getImperioClient).toHaveBeenCalled();
 
     // Verify deferred call (sendAvailableCommands)
     await vi.runAllTimersAsync();
@@ -278,7 +278,7 @@ describe('AcpSessionManager', () => {
   it('should fail session creation if Gemini API key is missing', async () => {
     (loadSettings as unknown as Mock).mockImplementation(() => ({
       merged: {
-        security: { auth: { selectedType: AuthType.USE_GEMINI } },
+        security: { auth: { selectedType: AuthType.LEGACY_API_KEY } },
         mcpServers: {},
       },
       setValue: vi.fn(),
@@ -422,7 +422,7 @@ describe('AcpSessionManager', () => {
     expect(response).toBeDefined();
     expect(response.modes).toBeDefined();
     expect(response.models).toBeDefined();
-    expect(mockConfig.getGeminiClient().resumeChat).toHaveBeenCalledWith(
+    expect(mockConfig.getImperioClient().resumeChat).toHaveBeenCalledWith(
       [],
       expect.objectContaining({
         conversation: expect.objectContaining({ sessionId }),
@@ -464,7 +464,7 @@ describe('AcpSessionManager', () => {
     );
 
     expect(response).toBeDefined();
-    expect(mockConfig.getGeminiClient().resumeChat).toHaveBeenCalled();
+    expect(mockConfig.getImperioClient().resumeChat).toHaveBeenCalled();
   });
 
   it('should reject loading an invalid session identifier without leaking event listeners', async () => {

@@ -112,7 +112,7 @@ export class ImperioProSession {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const authType = getAuthTypeFromEnv() || AuthType.COMPUTE_ADC;
+    const authType = getAuthTypeFromEnv() || AuthType.LEGACY_COMPUTE_ADC;
 
     await this.config.refreshAuth(authType);
     await this.config.initialize();

@@ -20,12 +20,12 @@ import type { HistoryItemWithoutId } from '../types.js';
 
 describe('useSessionResume', () => {
   // Mock dependencies
-  const mockGeminiClient = {
+  const mockImperioClient = {
     resumeChat: vi.fn(),
   };
 
   const mockConfig = {
-    getGeminiClient: vi.fn().mockReturnValue(mockGeminiClient),
+    getImperioClient: vi.fn().mockReturnValue(mockImperioClient),
   };
 
   const createMockHistoryManager = (): UseHistoryManagerReturn => ({
@@ -45,7 +45,7 @@ describe('useSessionResume', () => {
     config: mockConfig as unknown as Config,
     historyManager: mockHistoryManager,
     refreshStatic: mockRefreshStatic,
-    isGeminiClientInitialized: true,
+    isImperioClientInitialized: true,
     setQuittingMessages: mockSetQuittingMessages,
     resumedSessionData: undefined,
     isAuthenticating: false,
@@ -115,7 +115,7 @@ describe('useSessionResume', () => {
         true,
       );
       expect(mockRefreshStatic).toHaveBeenCalledTimes(1);
-      expect(mockGeminiClient.resumeChat).toHaveBeenCalledWith(
+      expect(mockImperioClient.resumeChat).toHaveBeenCalledWith(
         clientHistory,
         resumedData,
       );
@@ -125,7 +125,7 @@ describe('useSessionResume', () => {
       const { result } = await renderHook(() =>
         useSessionResume({
           ...getDefaultProps(),
-          isGeminiClientInitialized: false,
+          isImperioClientInitialized: false,
         }),
       );
 
@@ -156,7 +156,7 @@ describe('useSessionResume', () => {
 
       expect(mockHistoryManager.clearItems).not.toHaveBeenCalled();
       expect(mockHistoryManager.addItem).not.toHaveBeenCalled();
-      expect(mockGeminiClient.resumeChat).not.toHaveBeenCalled();
+      expect(mockImperioClient.resumeChat).not.toHaveBeenCalled();
     });
 
     it('should handle empty history arrays', async () => {
@@ -182,7 +182,7 @@ describe('useSessionResume', () => {
       expect(mockHistoryManager.clearItems).toHaveBeenCalled();
       expect(mockHistoryManager.addItem).not.toHaveBeenCalled();
       expect(mockRefreshStatic).toHaveBeenCalledTimes(1);
-      expect(mockGeminiClient.resumeChat).toHaveBeenCalledWith([], resumedData);
+      expect(mockImperioClient.resumeChat).toHaveBeenCalledWith([], resumedData);
     });
 
     it('should restore directories from resumed session data', async () => {
@@ -292,7 +292,7 @@ describe('useSessionResume', () => {
       const initialCallback = result.current.loadHistoryForResume;
 
       const newMockConfig = {
-        getGeminiClient: vi.fn().mockReturnValue(mockGeminiClient),
+        getImperioClient: vi.fn().mockReturnValue(mockImperioClient),
       };
 
       rerender({ config: newMockConfig as unknown as Config });
@@ -307,7 +307,7 @@ describe('useSessionResume', () => {
 
       expect(mockHistoryManager.clearItems).not.toHaveBeenCalled();
       expect(mockHistoryManager.addItem).not.toHaveBeenCalled();
-      expect(mockGeminiClient.resumeChat).not.toHaveBeenCalled();
+      expect(mockImperioClient.resumeChat).not.toHaveBeenCalled();
     });
 
     it('should not resume when user is authenticating', async () => {
@@ -339,7 +339,7 @@ describe('useSessionResume', () => {
 
       expect(mockHistoryManager.clearItems).not.toHaveBeenCalled();
       expect(mockHistoryManager.addItem).not.toHaveBeenCalled();
-      expect(mockGeminiClient.resumeChat).not.toHaveBeenCalled();
+      expect(mockImperioClient.resumeChat).not.toHaveBeenCalled();
     });
 
     it('should not resume when Gemini client is not initialized', async () => {
@@ -365,13 +365,13 @@ describe('useSessionResume', () => {
             conversation,
             filePath: '/path/to/session.json',
           },
-          isGeminiClientInitialized: false,
+          isImperioClientInitialized: false,
         }),
       );
 
       expect(mockHistoryManager.clearItems).not.toHaveBeenCalled();
       expect(mockHistoryManager.addItem).not.toHaveBeenCalled();
-      expect(mockGeminiClient.resumeChat).not.toHaveBeenCalled();
+      expect(mockImperioClient.resumeChat).not.toHaveBeenCalled();
     });
 
     it('should automatically resume session when resumedSessionData is provided', async () => {
@@ -426,7 +426,7 @@ describe('useSessionResume', () => {
         true,
       );
       expect(mockRefreshStatic).toHaveBeenCalledTimes(1);
-      expect(mockGeminiClient.resumeChat).toHaveBeenCalled();
+      expect(mockImperioClient.resumeChat).toHaveBeenCalled();
     });
 
     it('should only resume once even if props change', async () => {
@@ -519,12 +519,12 @@ describe('useSessionResume', () => {
       });
 
       await waitFor(() => {
-        expect(mockGeminiClient.resumeChat).toHaveBeenCalled();
+        expect(mockImperioClient.resumeChat).toHaveBeenCalled();
       });
 
       // Check that the client history was called with filtered messages
       // (slash commands should be filtered out)
-      const clientHistory = mockGeminiClient.resumeChat.mock.calls[0][0];
+      const clientHistory = mockImperioClient.resumeChat.mock.calls[0][0];
 
       // Should only have the non-slash-command message
       expect(clientHistory).toHaveLength(1);

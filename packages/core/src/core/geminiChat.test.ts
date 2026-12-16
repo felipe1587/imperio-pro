@@ -21,7 +21,7 @@ class ApiError extends Error {
 }
 import type { ContentGenerator } from '../core/contentGenerator.js';
 import {
-  GeminiChat,
+  ImperioChat,
   InvalidStreamError,
   StreamEventType,
   SYNTHETIC_THOUGHT_SIGNATURE,
@@ -138,9 +138,9 @@ vi.mock('../telemetry/uiTelemetry.js', () => ({
   },
 }));
 
-describe('GeminiChat', () => {
+describe('ImperioChat', () => {
   let mockContentGenerator: ContentGenerator;
-  let chat: GeminiChat;
+  let chat: ImperioChat;
   let mockConfig: Config;
 
   beforeEach(() => {
@@ -254,7 +254,7 @@ describe('GeminiChat', () => {
     }) as unknown as typeof globalThis.setTimeout);
 
     // Reset history for each test by creating a new instance
-    chat = new GeminiChat(mockConfig);
+    chat = new ImperioChat(mockConfig);
     mockConfig.getHookSystem = vi.fn().mockReturnValue(undefined);
   });
 
@@ -269,7 +269,7 @@ describe('GeminiChat', () => {
         { id: '1', content: { role: 'user', parts: [{ text: 'Hello' }] } },
         { id: '2', content: { role: 'model', parts: [{ text: 'Hi there' }] } },
       ];
-      const chatWithHistory = new GeminiChat(mockConfig, '', [], history);
+      const chatWithHistory = new ImperioChat(mockConfig, '', [], history);
       // 'Hello': 5 chars * 0.25 = 1.25
       // 'Hi there': 8 chars * 0.25 = 2.0
       // Total: 3.25 -> floor(3.25) = 3
@@ -277,7 +277,7 @@ describe('GeminiChat', () => {
     });
 
     it('should initialize lastPromptTokenCount for empty history', () => {
-      const chatEmpty = new GeminiChat(mockConfig);
+      const chatEmpty = new ImperioChat(mockConfig);
       expect(chatEmpty.getLastPromptTokenCount()).toBe(0);
     });
 
@@ -321,7 +321,7 @@ describe('GeminiChat', () => {
       ];
 
       // 3. Instantiate the chat, providing both.
-      const chat = new GeminiChat(
+      const chat = new ImperioChat(
         mockConfig,
         '',
         [],
@@ -341,7 +341,7 @@ describe('GeminiChat', () => {
       const initialHistory: HistoryTurn[] = [
         { id: '1', content: { role: 'user', parts: [{ text: 'Hello' }] } },
       ];
-      const chatWithHistory = new GeminiChat(
+      const chatWithHistory = new ImperioChat(
         mockConfig,
         '',
         [],
@@ -3847,7 +3847,7 @@ describe('GeminiChat', () => {
 
   describe('ensureActiveLoopHasThoughtSignatures', () => {
     it('should add thoughtSignature to the first functionCall in each model turn of the active loop', () => {
-      const chat = new GeminiChat(mockConfig, '', [], []);
+      const chat = new ImperioChat(mockConfig, '', [], []);
       const history: Content[] = [
         { role: 'user', parts: [{ text: 'Old message' }] },
         {
@@ -3906,7 +3906,7 @@ describe('GeminiChat', () => {
     });
 
     it('should skip a user turn that has text alongside a functionResponse when locating the active loop', () => {
-      const chat = new GeminiChat(mockConfig, '', [], []);
+      const chat = new ImperioChat(mockConfig, '', [], []);
       // `coalesceConsecutiveRoles` can merge a function response turn with the
       // prompt that follows it, producing a user turn holding both.
       const history: Content[] = [
@@ -3937,7 +3937,7 @@ describe('GeminiChat', () => {
     });
 
     it('should add thoughtSignature even if there is no user text message', () => {
-      const chat = new GeminiChat(mockConfig, '', [], []);
+      const chat = new ImperioChat(mockConfig, '', [], []);
       const history: Content[] = [
         {
           role: 'user',
@@ -3955,21 +3955,21 @@ describe('GeminiChat', () => {
     });
 
     it('should handle an empty history', () => {
-      const chat = new GeminiChat(mockConfig, '', []);
+      const chat = new ImperioChat(mockConfig, '', []);
       const history: Content[] = [];
       const newContents = chat.ensureActiveLoopHasThoughtSignatures(history);
       expect(newContents).toBe(history);
     });
 
     it('should handle history with only a user message', () => {
-      const chat = new GeminiChat(mockConfig, '', []);
+      const chat = new ImperioChat(mockConfig, '', []);
       const history: Content[] = [{ role: 'user', parts: [{ text: 'Hello' }] }];
       const newContents = chat.ensureActiveLoopHasThoughtSignatures(history);
       expect(newContents).toBe(history);
     });
 
     it('should return the original array reference without cloning if all model function calls are already signed or none exist', () => {
-      const chat = new GeminiChat(mockConfig, '', []);
+      const chat = new ImperioChat(mockConfig, '', []);
       const history: Content[] = [
         { role: 'user', parts: [{ text: 'Hello' }] },
         { role: 'model', parts: [{ text: 'Hi' }] },
@@ -3988,7 +3988,7 @@ describe('GeminiChat', () => {
     });
 
     it('reproduction: should ensure historical model turns outside the active loop have thoughtSignature on first functionCall', () => {
-      const chat = new GeminiChat(mockConfig, '', [], []);
+      const chat = new ImperioChat(mockConfig, '', [], []);
       const history: Content[] = [
         { role: 'user', parts: [{ text: 'Old search prompt' }] },
         {
@@ -5078,7 +5078,7 @@ describe('GeminiChat', () => {
 
   describe('isValidContent via curated history', () => {
     it('should strip turns with truly empty text parts and no other keys', () => {
-      const chat = new GeminiChat(mockConfig, '', [], []);
+      const chat = new ImperioChat(mockConfig, '', [], []);
       chat.setHistory([
         { role: 'user', parts: [{ text: 'User prompt' }] },
         { role: 'model', parts: [{ text: '' }] },
@@ -5090,7 +5090,7 @@ describe('GeminiChat', () => {
     });
 
     it('should preserve turns with empty text parts that contain functionCall', () => {
-      const chat = new GeminiChat(mockConfig, '', [], []);
+      const chat = new ImperioChat(mockConfig, '', [], []);
       chat.setHistory([
         { role: 'user', parts: [{ text: 'User prompt' }] },
         {
@@ -5110,7 +5110,7 @@ describe('GeminiChat', () => {
     });
 
     it('should preserve turns with empty text parts that contain functionResponse, inlineData, or fileData', () => {
-      const chat = new GeminiChat(mockConfig, '', [], []);
+      const chat = new ImperioChat(mockConfig, '', [], []);
       chat.setHistory([
         { role: 'user', parts: [{ text: 'User prompt' }] },
         {
@@ -5129,7 +5129,7 @@ describe('GeminiChat', () => {
     });
 
     it('should preserve turns with empty text parts that contain executableCode or codeExecutionResult', () => {
-      const chat = new GeminiChat(mockConfig, '', [], []);
+      const chat = new ImperioChat(mockConfig, '', [], []);
       chat.setHistory([
         { role: 'user', parts: [{ text: 'User prompt' }] },
         {

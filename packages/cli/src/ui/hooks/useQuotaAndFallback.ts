@@ -164,7 +164,7 @@ export function useQuotaAndFallback({
               : null,
             `/stats model for usage details`,
             `/model to switch models.`,
-            contentGeneratorConfig?.authType === AuthType.LOGIN_WITH_GOOGLE
+            contentGeneratorConfig?.authType === AuthType.LEGACY_OAUTH_PERSONAL
               ? `/auth to switch to API key.`
               : null,
           ].filter(Boolean);
@@ -173,7 +173,7 @@ export function useQuotaAndFallback({
       } else if (error instanceof ModelNotFoundError) {
         isModelNotFoundError = true;
         if (
-          contentGeneratorConfig?.authType === AuthType.USE_VERTEX_AI &&
+          contentGeneratorConfig?.authType === AuthType.LEGACY_CLOUD_AI &&
           VALID_GEMINI_MODELS.has(failedModel)
         ) {
           const location =

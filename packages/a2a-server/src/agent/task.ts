@@ -7,7 +7,7 @@
 import {
   type AgentLoopContext,
   Scheduler,
-  type GeminiClient,
+  type ImperioClient,
   ImperioEventType,
   ToolConfirmationOutcome,
   ApprovalMode,
@@ -24,7 +24,7 @@ import {
   type ToolConfirmationPayload,
   type CompletedToolCall,
   type ToolCallRequestInfo,
-  type ServerGeminiErrorEvent,
+  type ServerImperioErrorEvent,
   type ImperioStreamEvent,
   type ToolCallConfirmationDetails,
   type Config,
@@ -78,7 +78,7 @@ export class Task {
   contextId: string;
   scheduler: Scheduler;
   config: Config;
-  geminiClient: GeminiClient;
+  geminiClient: ImperioClient;
   pendingToolConfirmationDetails: Map<string, ToolCallConfirmationDetails>;
   pendingCorrelationIds: Map<string, string> = new Map();
   taskState: TaskState;
@@ -994,7 +994,7 @@ export class Task {
       case ImperioEventType.Error:
       default: {
         // Use type guard instead of unsafe type assertion
-        let errorEvent: ServerGeminiErrorEvent | undefined;
+        let errorEvent: ServerImperioErrorEvent | undefined;
         if (
           event.type === ImperioEventType.Error &&
           event.value &&

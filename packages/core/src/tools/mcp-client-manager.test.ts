@@ -58,7 +58,7 @@ describe('McpClientManager', () => {
       getExcludedMcpServers: vi.fn().mockReturnValue([]),
       getMcpServerCommand: vi.fn().mockReturnValue(''),
       getMcpEnablementCallbacks: vi.fn().mockReturnValue(undefined),
-      getGeminiClient: vi.fn().mockReturnValue({
+      getImperioClient: vi.fn().mockReturnValue({
         isInitialized: vi.fn(),
       }),
       refreshMcpContext: vi.fn(),

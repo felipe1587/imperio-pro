@@ -17,7 +17,7 @@ import {
   ChatCompressionService,
 } from '../context/chatCompressionService.js';
 import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
-import type { GeminiChat } from '../core/geminiChat.js';
+import type { ImperioChat } from '../core/geminiChat.js';
 import { CompressionStatus } from '../core/turn.js';
 import { makeFakeConfig } from '../test-utils/config.js';
 import { tokenLimit } from '../core/tokenLimits.js';
@@ -313,14 +313,14 @@ describe('GH-28537 / b/561554750 Memory Leak Regression Tests', () => {
 
   describe('High-Token Context Retention on Large Context Models', () => {
     let compressionService: ChatCompressionService;
-    let mockChat: GeminiChat;
+    let mockChat: ImperioChat;
 
     beforeEach(() => {
       compressionService = new ChatCompressionService();
       mockChat = {
         getHistory: vi.fn(),
         getLastPromptTokenCount: vi.fn().mockReturnValue(100),
-      } as unknown as GeminiChat;
+      } as unknown as ImperioChat;
     });
 
     it('does not prematurely trigger compression for 60,000 to 200,000 tokens on 1M+ models when threshold is not reached', async () => {

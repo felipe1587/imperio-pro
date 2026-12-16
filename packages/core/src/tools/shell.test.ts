@@ -158,7 +158,7 @@ describe('ShellTool', () => {
         const projectTempDir = this.storage.getProjectTempDir();
         return `Path not in workspace: Attempted path "${absolutePath}" resolves outside the allowed workspace directories: ${workspaceDirs.join(', ')} or the project temp directory: ${projectTempDir}`;
       },
-      getGeminiClient: vi.fn().mockReturnValue({}),
+      getImperioClient: vi.fn().mockReturnValue({}),
       getShellToolInactivityTimeout: vi.fn().mockReturnValue(1000),
       getEnableInteractiveShell: vi.fn().mockReturnValue(false),
       isInteractiveShellEnabled: vi.fn().mockReturnValue(false),
@@ -1098,7 +1098,7 @@ EOF`;
           },
         ]),
       };
-      (mockConfig.getGeminiClient as Mock).mockReturnValue(mockClient);
+      (mockConfig.getImperioClient as Mock).mockReturnValue(mockClient);
 
       const params = { command: 'blaze test //foo --test_arg=malicious_flag' };
       const invocation = shellTool.build(params);
@@ -1170,7 +1170,7 @@ EOF`;
           },
         ]),
       };
-      (mockConfig.getGeminiClient as Mock).mockReturnValue(mockClient);
+      (mockConfig.getImperioClient as Mock).mockReturnValue(mockClient);
 
       const params = { command: 'command --malicious_flag' };
       const invocation = shellTool.build(params);
@@ -1185,7 +1185,7 @@ EOF`;
 
     describe('untrusted flag provenance and session approvals', () => {
       const setHistory = (history: Content[]) => {
-        (mockConfig.getGeminiClient as Mock).mockReturnValue({
+        (mockConfig.getImperioClient as Mock).mockReturnValue({
           getHistory: vi.fn().mockReturnValue(history),
         });
       };

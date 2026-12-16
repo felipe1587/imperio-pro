@@ -259,7 +259,7 @@ export async function runNonInteractive(
       // Handle EPIPE errors when the output is piped to a command that closes early.
       process.stdout.on('error', handleStdoutError);
 
-      const geminiClient = config.getGeminiClient();
+      const geminiClient = config.getImperioClient();
       scheduler = new Scheduler({
         context: config,
         messageBus: config.getMessageBus(),

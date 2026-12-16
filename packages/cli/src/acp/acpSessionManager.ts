@@ -79,8 +79,8 @@ export class AcpSessionManager {
     const authType =
       loadedSettings.merged.security.auth.selectedType ||
       (authDetails.baseUrl || process.env['GOOGLE_GEMINI_BASE_URL']
-        ? AuthType.GATEWAY
-        : AuthType.USE_GEMINI);
+        ? AuthType.LEGACY_GATEWAY
+        : AuthType.LEGACY_API_KEY);
 
     let isAuthenticated = false;
     let authErrorMessage = '';
@@ -96,7 +96,7 @@ export class AcpSessionManager {
       // Extra validation for Gemini API key
       const contentGeneratorConfig = config.getContentGeneratorConfig();
       if (
-        authType === AuthType.USE_GEMINI &&
+        authType === AuthType.LEGACY_API_KEY &&
         (!contentGeneratorConfig || !contentGeneratorConfig.apiKey)
       ) {
         isAuthenticated = false;
@@ -139,7 +139,7 @@ export class AcpSessionManager {
       startupProfiler.flush(config);
       startAutoMemoryIfEnabled(config);
 
-      const geminiClient = config.getGeminiClient();
+      const geminiClient = config.getImperioClient();
 
       const chat = geminiClient.isInitialized?.()
         ? geminiClient.getChat()
@@ -248,7 +248,7 @@ export class AcpSessionManager {
       const messages = sessionData.messages ?? [];
       const clientHistory = convertSessionToClientHistory(messages);
 
-      const geminiClient = config.getGeminiClient();
+      const geminiClient = config.getImperioClient();
       await geminiClient.resumeChat(clientHistory, {
         conversation: sessionData,
         filePath: sessionPath,
@@ -322,7 +322,7 @@ export class AcpSessionManager {
     const selectedAuthType =
       this.settings.merged.security.auth.selectedType ||
       (authDetails.baseUrl || process.env['GOOGLE_GEMINI_BASE_URL']
-        ? AuthType.GATEWAY
+        ? AuthType.LEGACY_GATEWAY
         : undefined);
 
     if (!selectedAuthType) {

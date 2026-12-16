@@ -263,7 +263,7 @@ export class ShellToolInvocation extends BaseToolInvocation<
     if (clientFromProp && typeof clientFromProp.getHistory === 'function') {
       return clientFromProp.getHistory();
     }
-    const clientFromMethod = this.context.config?.getGeminiClient?.();
+    const clientFromMethod = this.context.config?.getImperioClient?.();
     if (clientFromMethod && typeof clientFromMethod.getHistory === 'function') {
       return clientFromMethod.getHistory();
     }

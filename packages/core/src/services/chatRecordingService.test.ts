@@ -2078,7 +2078,7 @@ describe('ChatRecordingService', () => {
           },
         );
 
-        // Sync every turn as GeminiChat does
+        // Sync every turn as ImperioChat does
         chatRecordingService.updateMessagesFromHistory(history);
       }
 

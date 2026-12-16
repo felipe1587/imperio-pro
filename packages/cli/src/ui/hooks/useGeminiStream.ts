@@ -6,7 +6,7 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
-  ImperioEventType as ServerGeminiEventType,
+  ImperioEventType as ServerImperioEventType,
   getErrorMessage,
   isNodeError,
   MessageSenderType,
@@ -57,8 +57,8 @@ import type {
   CompletedToolCall,
   Config,
   EditorType,
-  GeminiClient,
-  ServerGeminiChatCompressedEvent,
+  ImperioClient,
+  ServerImperioChatCompressedEvent,
   ServerGeminiContentEvent as ContentEvent,
   ServerGeminiFinishedEvent,
   ImperioStreamEvent as GeminiEvent,
@@ -230,7 +230,7 @@ function calculateStreamingState(
  * API interaction, and tool call lifecycle.
  */
 export const useGeminiStream = (
-  geminiClient: GeminiClient,
+  geminiClient: ImperioClient,
   history: HistoryItem[],
   addItem: UseHistoryManagerReturn['addItem'],
   config: Config,
@@ -365,7 +365,7 @@ export const useGeminiStream = (
 
         // Record tool calls with full metadata before sending responses.
         try {
-          const client = geminiClient ?? config.getGeminiClient();
+          const client = geminiClient ?? config.getImperioClient();
           const currentModel =
             client?.getCurrentSequenceModel?.() ?? config.getModel();
           const normalizedCompletedCalls = completedToolCallsFromScheduler.map(
@@ -894,7 +894,7 @@ export const useGeminiStream = (
       // session history so that even if the process exits or a tool hangs, the
       // session log does not end with an unanswered model functionCall turn.
       try {
-        const client = geminiClient ?? config.getGeminiClient?.();
+        const client = geminiClient ?? config.getImperioClient?.();
         const chat = client?.getChat?.();
         if (chat) {
           const seenCallIds = new Set<string>();
@@ -1501,7 +1501,7 @@ export const useGeminiStream = (
 
   const handleChatCompressionEvent = useCallback(
     (
-      eventValue: ServerGeminiChatCompressedEvent['value'],
+      eventValue: ServerImperioChatCompressedEvent['value'],
       userMessageTimestamp: number,
     ) => {
       if (pendingHistoryItemRef.current) {
@@ -1675,18 +1675,18 @@ export const useGeminiStream = (
       let hasTerminalEvent = false;
       for await (const event of stream) {
         if (
-          event.type !== ServerGeminiEventType.Thought &&
+          event.type !== ServerImperioEventType.Thought &&
           thoughtRef.current !== null
         ) {
           setThought(null);
         }
 
         switch (event.type) {
-          case ServerGeminiEventType.Thought:
+          case ServerImperioEventType.Thought:
             setLastGeminiActivityTime(Date.now());
             handleThoughtEvent(event.value, userMessageTimestamp);
             break;
-          case ServerGeminiEventType.Content:
+          case ServerImperioEventType.Content:
             setLastGeminiActivityTime(Date.now());
             geminiMessageBuffer = handleContentEvent(
               event.value,
@@ -1694,19 +1694,19 @@ export const useGeminiStream = (
               userMessageTimestamp,
             );
             break;
-          case ServerGeminiEventType.ToolCallRequest:
+          case ServerImperioEventType.ToolCallRequest:
             toolCallRequests.push(event.value);
             pendingToolCallRequestsRef.current.push(event.value);
             break;
-          case ServerGeminiEventType.UserCancelled:
+          case ServerImperioEventType.UserCancelled:
             handleUserCancelledEvent(userMessageTimestamp);
             pendingToolCallRequestsRef.current = [];
             return StreamProcessingStatus.UserCancelled;
-          case ServerGeminiEventType.Error:
+          case ServerImperioEventType.Error:
             hasTerminalEvent = true;
             handleErrorEvent(event.value, userMessageTimestamp);
             break;
-          case ServerGeminiEventType.AgentExecutionStopped:
+          case ServerImperioEventType.AgentExecutionStopped:
             hasTerminalEvent = true;
             handleAgentExecutionStoppedEvent(
               event.value.reason,
@@ -1715,7 +1715,7 @@ export const useGeminiStream = (
               event.value.contextCleared,
             );
             break;
-          case ServerGeminiEventType.AgentExecutionBlocked:
+          case ServerImperioEventType.AgentExecutionBlocked:
             hasTerminalEvent = true;
             handleAgentExecutionBlockedEvent(
               event.value.reason,
@@ -1724,42 +1724,42 @@ export const useGeminiStream = (
               event.value.contextCleared,
             );
             break;
-          case ServerGeminiEventType.ChatCompressed:
+          case ServerImperioEventType.ChatCompressed:
             handleChatCompressionEvent(event.value, userMessageTimestamp);
             break;
-          case ServerGeminiEventType.ToolCallConfirmation:
-          case ServerGeminiEventType.ToolCallResponse:
+          case ServerImperioEventType.ToolCallConfirmation:
+          case ServerImperioEventType.ToolCallResponse:
             // do nothing
             break;
-          case ServerGeminiEventType.MaxSessionTurns:
+          case ServerImperioEventType.MaxSessionTurns:
             hasTerminalEvent = true;
             handleMaxSessionTurnsEvent();
             break;
-          case ServerGeminiEventType.ContextWindowWillOverflow:
+          case ServerImperioEventType.ContextWindowWillOverflow:
             hasTerminalEvent = true;
             handleContextWindowWillOverflowEvent(
               event.value.estimatedRequestTokenCount,
               event.value.remainingTokenCount,
             );
             break;
-          case ServerGeminiEventType.Finished:
+          case ServerImperioEventType.Finished:
             handleFinishedEvent(event, userMessageTimestamp);
             break;
-          case ServerGeminiEventType.Citation:
+          case ServerImperioEventType.Citation:
             handleCitationEvent(event.value, userMessageTimestamp);
             break;
-          case ServerGeminiEventType.ModelInfo:
+          case ServerImperioEventType.ModelInfo:
             handleChatModelEvent(event.value, userMessageTimestamp);
             break;
-          case ServerGeminiEventType.LoopDetected:
+          case ServerImperioEventType.LoopDetected:
             // handle later because we want to move pending history to history
             // before we add loop detected message to history
             loopDetectedRef.current = true;
             break;
-          case ServerGeminiEventType.Retry:
+          case ServerImperioEventType.Retry:
             // Handled transparently by the backend stream retries.
             break;
-          case ServerGeminiEventType.InvalidStream:
+          case ServerImperioEventType.InvalidStream:
             hasTerminalEvent = true;
             handleInvalidStreamEvent(event.value, userMessageTimestamp);
             break;
@@ -1966,7 +1966,7 @@ export const useGeminiStream = (
 
                     if (result.userSelection === 'disable') {
                       config
-                        .getGeminiClient()
+                        .getImperioClient()
                         .getLoopDetectionService()
                         .disableForSession();
                       addItem({

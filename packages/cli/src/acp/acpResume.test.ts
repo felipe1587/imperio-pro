@@ -84,7 +84,7 @@ describe('GeminiAgent Session Resume', () => {
       initialize: vi.fn().mockResolvedValue(undefined),
       getFileSystemService: vi.fn(),
       setFileSystemService: vi.fn(),
-      getGeminiClient: vi.fn().mockReturnValue({
+      getImperioClient: vi.fn().mockReturnValue({
         initialize: vi.fn().mockResolvedValue(undefined),
         resumeChat: vi.fn().mockResolvedValue(undefined),
         getChat: vi.fn().mockReturnValue({}),
@@ -121,7 +121,7 @@ describe('GeminiAgent Session Resume', () => {
     } as unknown as Mocked<Config>;
     mockSettings = {
       merged: {
-        security: { auth: { selectedType: AuthType.LOGIN_WITH_GOOGLE } },
+        security: { auth: { selectedType: AuthType.LEGACY_OAUTH_PERSONAL } },
         mcpServers: {},
       },
       setValue: vi.fn(),
@@ -236,7 +236,7 @@ describe('GeminiAgent Session Resume', () => {
     });
 
     // Verify resumeChat received the correct arguments
-    expect(mockConfig.getGeminiClient().resumeChat).toHaveBeenCalledWith(
+    expect(mockConfig.getImperioClient().resumeChat).toHaveBeenCalledWith(
       mockClientHistory,
       expect.objectContaining({
         conversation: sessionData,
@@ -330,7 +330,7 @@ describe('GeminiAgent Session Resume', () => {
     mockConfig.initialize.mockImplementation(async () => {
       callOrder.push('config.initialize');
     });
-    vi.mocked(mockConfig.getGeminiClient().resumeChat).mockImplementation(
+    vi.mocked(mockConfig.getImperioClient().resumeChat).mockImplementation(
       async () => {
         callOrder.push('geminiClient.resumeChat');
       },
@@ -350,7 +350,7 @@ describe('GeminiAgent Session Resume', () => {
       'config.initialize',
       'geminiClient.resumeChat',
     ]);
-    expect(mockConfig.getGeminiClient().initialize).not.toHaveBeenCalled();
+    expect(mockConfig.getImperioClient().initialize).not.toHaveBeenCalled();
   });
 
   it('should not initialize config if session resolution fails', async () => {
@@ -371,6 +371,6 @@ describe('GeminiAgent Session Resume', () => {
     ).rejects.toThrow('No previous sessions found for this project.');
 
     expect(mockConfig.initialize).not.toHaveBeenCalled();
-    expect(mockConfig.getGeminiClient().resumeChat).not.toHaveBeenCalled();
+    expect(mockConfig.getImperioClient().resumeChat).not.toHaveBeenCalled();
   });
 });

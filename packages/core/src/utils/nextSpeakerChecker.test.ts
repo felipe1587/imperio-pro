@@ -21,7 +21,7 @@ import {
   checkNextSpeaker,
   type NextSpeakerResponse,
 } from './nextSpeakerChecker.js';
-import { GeminiChat } from '../core/geminiChat.js';
+import { ImperioChat } from '../core/geminiChat.js';
 
 // Mock fs module to prevent actual file system operations during tests
 const mockFileSystem = new Map<string, string>();
@@ -53,12 +53,12 @@ vi.mock('node:fs', () => {
   };
 });
 
-// Mock GeminiClient and Config constructor
+// Mock ImperioClient and Config constructor
 vi.mock('../core/baseLlmClient.js');
 vi.mock('../config/config.js');
 
 describe('checkNextSpeaker', () => {
-  let chatInstance: GeminiChat;
+  let chatInstance: ImperioChat;
   let mockConfig: Config;
   let mockBaseLlmClient: BaseLlmClient;
   const abortSignal = new AbortController().signal;
@@ -96,8 +96,8 @@ describe('checkNextSpeaker', () => {
       mockConfig,
     );
 
-    // GeminiChat will receive the mocked instances via the mocked GeminiChat dependency
-    chatInstance = new GeminiChat(
+    // ImperioChat will receive the mocked instances via the mocked ImperioChat dependency
+    chatInstance = new ImperioChat(
       mockConfig,
       '', // empty system instruction
       [], // no tools

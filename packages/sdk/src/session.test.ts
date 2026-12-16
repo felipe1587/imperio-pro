@@ -30,7 +30,7 @@ const mockConfig = {
     unregisterTool: vi.fn(),
   }),
   getMessageBus: vi.fn().mockReturnValue({}),
-  getGeminiClient: vi.fn().mockReturnValue(mockClient),
+  getImperioClient: vi.fn().mockReturnValue(mockClient),
   getSessionId: vi.fn().mockReturnValue('mock-session-id'),
   getWorkingDir: vi.fn().mockReturnValue('/tmp'),
   setUserMemory: vi.fn(),
@@ -181,7 +181,7 @@ describe('ImperioProSession initialize()', () => {
   });
 });
 
-// TODO(#24999): Mock uses getGeminiClient() method but session.ts expects geminiClient property.
+// TODO(#24999): Mock uses getImperioClient() method but session.ts expects geminiClient property.
 describe.skip('ImperioProSession sendStream()', () => {
   it('auto-initializes if not yet initialized', async () => {
     const session = new ImperioProSession(
@@ -225,7 +225,7 @@ describe.skip('ImperioProSession sendStream()', () => {
   });
 
   it('executes tool call loop and sends function response back to model', async () => {
-    const { GeminiEventType } = await import('@imperio-pro/imperio-pro-core');
+    const { ImperioEventType } = await import('@imperio-pro/imperio-pro-core');
 
     // First call: yield a ToolCallRequest, then end
     // Second call: empty stream (model is done after tool result)
@@ -235,7 +235,7 @@ describe.skip('ImperioProSession sendStream()', () => {
       if (callCount === 1) {
         return (async function* () {
           yield {
-            type: GeminiEventType.ToolCallRequest,
+            type: ImperioEventType.ToolCallRequest,
             value: {
               callId: 'call-1',
               name: 'testTool',
@@ -274,7 +274,7 @@ describe.skip('ImperioProSession sendStream()', () => {
 
     // The ToolCallRequest event should have been yielded to the caller
     expect(events).toHaveLength(1);
-    expect(events[0].type).toBe(GeminiEventType.ToolCallRequest);
+    expect(events[0].type).toBe(ImperioEventType.ToolCallRequest);
 
     // scheduleAgentTools should have been called with the tool call
     expect(mockScheduleAgentTools).toHaveBeenCalledOnce();

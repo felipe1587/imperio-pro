@@ -9,7 +9,7 @@ import { authCommand } from './authCommand.js';
 import { type CommandContext } from './types.js';
 import { createMockCommandContext } from '../../test-utils/mockCommandContext.js';
 import { SettingScope } from '../../config/settings.js';
-import type { GeminiClient } from '@imperio-pro/imperio-pro-core';
+import type { ImperioClient } from '@imperio-pro/imperio-pro-core';
 
 vi.mock('@imperio-pro/imperio-pro-core', async () => {
   const actual = await vi.importActual('@imperio-pro/imperio-pro-core');
@@ -104,9 +104,9 @@ describe('authCommand', () => {
       const mockStripThoughts = vi.fn();
       const mockClient = {
         stripThoughtsFromHistory: mockStripThoughts,
-      } as unknown as GeminiClient;
+      } as unknown as ImperioClient;
       if (mockContext.services.agentContext?.config) {
-        mockContext.services.agentContext.config.getGeminiClient = vi.fn(
+        mockContext.services.agentContext.config.getImperioClient = vi.fn(
           () => mockClient,
         );
       }

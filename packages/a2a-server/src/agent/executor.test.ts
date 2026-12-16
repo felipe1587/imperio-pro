@@ -22,7 +22,7 @@ vi.mock('../utils/path_utils.js', () => ({
 
 // Mocks for constructor dependencies
 vi.mock('@imperio-pro/imperio-pro-core', () => ({
-  GeminiEventType: {
+  ImperioEventType: {
     PRIMARY_TURN_STARTED: 'PRIMARY_TURN_STARTED',
     SECONDARY_TURN_STARTED: 'SECONDARY_TURN_STARTED',
   },

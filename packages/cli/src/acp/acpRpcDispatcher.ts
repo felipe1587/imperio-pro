@@ -46,12 +46,12 @@ export class GeminiAgent {
 
     const authMethods = [
       {
-        id: AuthType.LOGIN_WITH_GOOGLE,
+        id: AuthType.LEGACY_OAUTH_PERSONAL,
         name: 'Log in with Google',
         description: 'Log in with your Google account',
       },
       {
-        id: AuthType.USE_GEMINI,
+        id: AuthType.LEGACY_API_KEY,
         name: 'Gemini API key',
         description: 'Use an API key with Gemini Developer API',
         _meta: {
@@ -61,12 +61,12 @@ export class GeminiAgent {
         },
       },
       {
-        id: AuthType.USE_VERTEX_AI,
+        id: AuthType.LEGACY_CLOUD_AI,
         name: 'Vertex AI',
         description: 'Use an API key with Vertex AI GenAI API',
       },
       {
-        id: AuthType.GATEWAY,
+        id: AuthType.LEGACY_GATEWAY,
         name: 'AI API Gateway',
         description: 'Use a custom AI API Gateway',
         _meta: {

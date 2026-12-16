@@ -23,7 +23,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async () => {
 
 import {
   uiTelemetryService,
-  type GeminiClient,
+  type ImperioClient,
 } from '@imperio-pro/imperio-pro-core';
 
 describe('clearCommand', () => {
@@ -57,7 +57,7 @@ describe('clearCommand', () => {
             getChat: () => ({
               getChatRecordingService: mockGetChatRecordingService,
             }),
-          } as unknown as GeminiClient,
+          } as unknown as ImperioClient,
         },
       },
     });

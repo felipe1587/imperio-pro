@@ -7,10 +7,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import type { Config } from '../config/config.js';
-import type { GeminiClient } from '../core/client.js';
+import type { ImperioClient } from '../core/client.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import {
-  GeminiEventType,
+  ImperioEventType,
   type ServerGeminiContentEvent,
   type ServerGeminiStreamEvent,
   type ServerGeminiToolCallRequestEvent,
@@ -54,7 +54,7 @@ describe('LoopDetectionService', () => {
     name: string,
     args: Record<string, unknown>,
   ): ServerGeminiToolCallRequestEvent => ({
-    type: GeminiEventType.ToolCallRequest,
+    type: ImperioEventType.ToolCallRequest,
     value: {
       name,
       args,
@@ -65,7 +65,7 @@ describe('LoopDetectionService', () => {
   });
 
   const createContentEvent = (content: string): ServerGeminiContentEvent => ({
-    type: GeminiEventType.Content,
+    type: ImperioEventType.Content,
     value: content,
   });
 
@@ -879,14 +879,14 @@ describe('LoopDetectionService', () => {
 describe('LoopDetectionService LLM Checks', () => {
   let service: LoopDetectionService;
   let mockConfig: Config;
-  let mockGeminiClient: GeminiClient;
+  let mockImperioClient: ImperioClient;
   let mockBaseLlmClient: BaseLlmClient;
   let abortController: AbortController;
 
   beforeEach(() => {
-    mockGeminiClient = {
+    mockImperioClient = {
       getHistory: vi.fn().mockReturnValue([]),
-    } as unknown as GeminiClient;
+    } as unknown as ImperioClient;
 
     mockBaseLlmClient = {
       generateJson: vi.fn(),
@@ -899,9 +899,9 @@ describe('LoopDetectionService LLM Checks', () => {
       get config() {
         return this;
       },
-      getGeminiClient: () => mockGeminiClient,
+      getImperioClient: () => mockImperioClient,
       get geminiClient() {
-        return mockGeminiClient;
+        return mockImperioClient;
       },
       getBaseLlmClient: () => mockBaseLlmClient,
       getDisableLoopDetection: () => false,
@@ -1052,7 +1052,7 @@ describe('LoopDetectionService LLM Checks', () => {
         parts: [{ text: 'Some follow up text' }],
       },
     ];
-    vi.mocked(mockGeminiClient.getHistory).mockReturnValue(functionCallHistory);
+    vi.mocked(mockImperioClient.getHistory).mockReturnValue(functionCallHistory);
 
     mockBaseLlmClient.generateJson = vi
       .fn()
@@ -1211,7 +1211,7 @@ describe('LoopDetectionService LLM Checks', () => {
   it('should not include user prompt in contents when not provided', async () => {
     service.reset('test-prompt-id');
 
-    vi.mocked(mockGeminiClient.getHistory).mockReturnValue([
+    vi.mocked(mockImperioClient.getHistory).mockReturnValue([
       {
         role: 'model',
         parts: [{ text: 'Some response' }],

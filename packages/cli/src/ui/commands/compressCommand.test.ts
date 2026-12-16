@@ -7,7 +7,7 @@
 import {
   CompressionStatus,
   type ChatCompressionInfo,
-  type GeminiClient,
+  type ImperioClient,
 } from '@imperio-pro/imperio-pro-core';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { compressCommand } from './compressCommand.js';
@@ -25,7 +25,7 @@ describe('compressCommand', () => {
         agentContext: {
           geminiClient: {
             tryCompressChat: mockTryCompressChat,
-          } as unknown as GeminiClient,
+          } as unknown as ImperioClient,
         },
       },
     });

@@ -250,7 +250,7 @@ export const useAgentStream = ({
           }
 
           try {
-            const client = config?.getGeminiClient?.();
+            const client = config?.getImperioClient?.();
             const chat = client?.getChat?.();
             if (chat) {
               const seenCallIds = new Set<string>();
