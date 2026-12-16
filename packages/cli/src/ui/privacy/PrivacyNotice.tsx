@@ -9,6 +9,7 @@ import { type Config, AuthType } from '@imperio-pro/imperio-pro-core';
 import { GeminiPrivacyNotice } from './GeminiPrivacyNotice.js';
 import { CloudPaidPrivacyNotice } from './CloudPaidPrivacyNotice.js';
 import { CloudFreePrivacyNotice } from './CloudFreePrivacyNotice.js';
+import { LocalProviderPrivacyNotice } from './LocalProviderPrivacyNotice.js';
 
 interface PrivacyNoticeProps {
   onExit: () => void;
@@ -25,6 +26,8 @@ const PrivacyNoticeText = ({
   const authType = config.getContentGeneratorConfig()?.authType;
 
   switch (authType) {
+    case AuthType.USE_IMPERIO_LOCAL:
+      return <LocalProviderPrivacyNotice onExit={onExit} />;
     case AuthType.USE_GEMINI:
       return <GeminiPrivacyNotice onExit={onExit} />;
     case AuthType.USE_VERTEX_AI:
