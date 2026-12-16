@@ -10,14 +10,14 @@ import {
   type FakeResponse,
 } from './fakeContentGenerator.js';
 import { promises } from 'node:fs';
-import {
-  GenerateContentResponse,
-  type CountTokensResponse,
-  type EmbedContentResponse,
-  type GenerateContentParameters,
-  type CountTokensParameters,
-  type EmbedContentParameters,
-} from '@google/genai';
+import type {
+  ImperioImperioGenerateContentResponse,
+  ImperioImperioCountTokensResponse,
+  ImperioImperioEmbedContentResponse,
+  ImperioImperioGenerateContentParameters,
+  ImperioImperioCountTokensParameters,
+  ImperioImperioEmbedContentParameters,
+} from '../providers/imperio/imperioTypes.js';
 import { LlmRole } from '../telemetry/types.js';
 
 vi.mock('node:fs', async (importOriginal) => {
@@ -34,13 +34,13 @@ vi.mock('node:fs', async (importOriginal) => {
 const mockReadFile = vi.mocked(promises.readFile);
 
 describe('FakeContentGenerator', () => {
-  const fakeGenerateContentResponse: FakeResponse = {
+  const fakeImperioGenerateContentResponse: FakeResponse = {
     method: 'generateContent',
     response: {
       candidates: [
         { content: { parts: [{ text: 'response1' }], role: 'model' } },
       ],
-    } as GenerateContentResponse,
+    } as ImperioGenerateContentResponse,
   };
 
   const fakeGenerateContentStreamResponse: FakeResponse = {
@@ -56,19 +56,19 @@ describe('FakeContentGenerator', () => {
           { content: { parts: [{ text: 'chunk2' }], role: 'model' } },
         ],
       },
-    ] as GenerateContentResponse[],
+    ] as ImperioGenerateContentResponse[],
   };
 
-  const fakeCountTokensResponse: FakeResponse = {
+  const fakeImperioCountTokensResponse: FakeResponse = {
     method: 'countTokens',
-    response: { totalTokens: 10 } as CountTokensResponse,
+    response: { totalTokens: 10 } as ImperioCountTokensResponse,
   };
 
-  const fakeEmbedContentResponse: FakeResponse = {
+  const fakeImperioEmbedContentResponse: FakeResponse = {
     method: 'embedContent',
     response: {
       embeddings: [{ values: [1, 2, 3] }],
-    } as EmbedContentResponse,
+    } as ImperioEmbedContentResponse,
   };
 
   beforeEach(() => {
@@ -76,14 +76,13 @@ describe('FakeContentGenerator', () => {
   });
 
   it('should return responses for generateContent', async () => {
-    const generator = new FakeContentGenerator([fakeGenerateContentResponse]);
+    const generator = new FakeContentGenerator([fakeImperioGenerateContentResponse]);
     const response = await generator.generateContent(
-      {} as GenerateContentParameters,
+      {} as ImperioGenerateContentParameters,
       'id',
       LlmRole.MAIN,
     );
-    expect(response).instanceOf(GenerateContentResponse);
-    expect(response).toEqual(fakeGenerateContentResponse.response);
+    expect(response).toEqual(fakeImperioGenerateContentResponse.response);
   });
 
   it('should return responses for generateContentStream', async () => {
@@ -91,36 +90,35 @@ describe('FakeContentGenerator', () => {
       fakeGenerateContentStreamResponse,
     ]);
     const stream = await generator.generateContentStream(
-      {} as GenerateContentParameters,
+      {} as ImperioGenerateContentParameters,
       'id',
       LlmRole.MAIN,
     );
     const responses = [];
     for await (const response of stream) {
-      expect(response).instanceOf(GenerateContentResponse);
       responses.push(response);
     }
     expect(responses).toEqual(fakeGenerateContentStreamResponse.response);
   });
 
   it('should return responses for countTokens', async () => {
-    const generator = new FakeContentGenerator([fakeCountTokensResponse]);
-    const response = await generator.countTokens({} as CountTokensParameters);
-    expect(response).toEqual(fakeCountTokensResponse.response);
+    const generator = new FakeContentGenerator([fakeImperioCountTokensResponse]);
+    const response = await generator.countTokens({} as ImperioCountTokensParameters);
+    expect(response).toEqual(fakeImperioCountTokensResponse.response);
   });
 
   it('should return responses for embedContent', async () => {
-    const generator = new FakeContentGenerator([fakeEmbedContentResponse]);
-    const response = await generator.embedContent({} as EmbedContentParameters);
-    expect(response).toEqual(fakeEmbedContentResponse.response);
+    const generator = new FakeContentGenerator([fakeImperioEmbedContentResponse]);
+    const response = await generator.embedContent({} as ImperioEmbedContentParameters);
+    expect(response).toEqual(fakeImperioEmbedContentResponse.response);
   });
 
   it('should handle a mixture of calls', async () => {
     const fakeResponses = [
-      fakeGenerateContentResponse,
+      fakeImperioGenerateContentResponse,
       fakeGenerateContentStreamResponse,
-      fakeCountTokensResponse,
-      fakeEmbedContentResponse,
+      fakeImperioCountTokensResponse,
+      fakeImperioEmbedContentResponse,
     ];
     const generator = new FakeContentGenerator(fakeResponses);
     for (const fakeResponse of fakeResponses) {
@@ -131,8 +129,7 @@ describe('FakeContentGenerator', () => {
       );
       if (fakeResponse.method === 'generateContentStream') {
         const responses = [];
-        for await (const item of response as AsyncGenerator<GenerateContentResponse>) {
-          expect(item).instanceOf(GenerateContentResponse);
+        for await (const item of response as AsyncGenerator<ImperioGenerateContentResponse>) {
           responses.push(item);
         }
         expect(responses).toEqual(fakeResponse.response);
@@ -143,28 +140,28 @@ describe('FakeContentGenerator', () => {
   });
 
   it('should throw error when no more responses', async () => {
-    const generator = new FakeContentGenerator([fakeGenerateContentResponse]);
+    const generator = new FakeContentGenerator([fakeImperioGenerateContentResponse]);
     await generator.generateContent(
-      {} as GenerateContentParameters,
+      {} as ImperioGenerateContentParameters,
       'id',
       LlmRole.MAIN,
     );
     await expect(
-      generator.embedContent({} as EmbedContentParameters),
+      generator.embedContent({} as ImperioEmbedContentParameters),
     ).rejects.toThrowError('No more mock responses for embedContent');
     await expect(
-      generator.countTokens({} as CountTokensParameters),
+      generator.countTokens({} as ImperioCountTokensParameters),
     ).rejects.toThrowError('No more mock responses for countTokens');
     await expect(
       generator.generateContentStream(
-        {} as GenerateContentParameters,
+        {} as ImperioGenerateContentParameters,
         'id',
         LlmRole.MAIN,
       ),
     ).rejects.toThrow('No more mock responses for generateContentStream');
     await expect(
       generator.generateContent(
-        {} as GenerateContentParameters,
+        {} as ImperioGenerateContentParameters,
         'id',
         LlmRole.MAIN,
       ),
@@ -173,16 +170,16 @@ describe('FakeContentGenerator', () => {
 
   describe('fromFile', () => {
     it('should create a generator from a file', async () => {
-      const fileContent = JSON.stringify(fakeGenerateContentResponse) + '\n';
+      const fileContent = JSON.stringify(fakeImperioGenerateContentResponse) + '\n';
       mockReadFile.mockResolvedValue(fileContent);
 
       const generator = await FakeContentGenerator.fromFile('fake-path.json');
       const response = await generator.generateContent(
-        {} as GenerateContentParameters,
+        {} as ImperioGenerateContentParameters,
         'id',
         LlmRole.MAIN,
       );
-      expect(response).toEqual(fakeGenerateContentResponse.response);
+      expect(response).toEqual(fakeImperioGenerateContentResponse.response);
     });
   });
 });
