@@ -100,7 +100,7 @@ vi.mock('../utils/shell-utils.js', async (importOriginal) => {
 
 import { PolicyEngine } from './policy-engine.js';
 import { PolicyDecision, ApprovalMode } from './types.js';
-import type { FunctionCall } from '@google/genai';
+import type { ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
 import { buildArgsPatterns } from './utils.js';
 
 describe('Shell Safety Policy', () => {
