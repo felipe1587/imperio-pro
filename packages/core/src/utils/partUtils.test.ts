@@ -8,16 +8,16 @@ import { describe, it, expect } from 'vitest';
 import {
   partToString,
   getResponseText,
-  flatMapTextParts,
-  appendToLastTextPart,
+  flatMapTextImperioParts,
+  appendToLastTextImperioPart,
 } from './partUtils.js';
-import type { GenerateContentResponse, Part, PartUnion } from '@google/genai';
+import type { ImperioGenerateContentResponse, ImperioPart, ImperioPartUnion } from '../providers/imperio/imperioTypes.js';
 
 const mockResponse = (
   parts?: Array<{ text?: string; functionCall?: unknown }>,
-): GenerateContentResponse => ({
+): ImperioGenerateContentResponse => ({
   candidates: parts
-    ? [{ content: { parts: parts as Part[], role: 'model' }, index: 0 }]
+    ? [{ content: { parts: parts as ImperioPart[], role: 'model' }, index: 0 }]
     : [],
   promptFeedback: { safetyRatings: [] },
   text: undefined,
@@ -49,9 +49,9 @@ describe('partUtils', () => {
     });
 
     it('should return empty string for non-text parts', () => {
-      const part: Part = { inlineData: { mimeType: 'image/png', data: '' } };
+      const part: ImperioPart = { inlineData: { mimeType: 'image/png', data: '' } };
       expect(partToString(part)).toBe('');
-      const part2: Part = { functionCall: { name: 'test' } };
+      const part2: ImperioPart = { functionCall: { name: 'test' } };
       expect(partToString(part2)).toBe('');
     });
   });
@@ -76,53 +76,53 @@ describe('partUtils', () => {
     });
 
     it('should return the text property if the part is an object with text', () => {
-      const part: Part = { text: 'hello world' };
+      const part: ImperioPart = { text: 'hello world' };
       expect(partToString(part, verboseOptions)).toBe('hello world');
     });
 
     it('should return descriptive string for videoMetadata part', () => {
-      const part = { videoMetadata: {} } as Part;
+      const part = { videoMetadata: {} } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe('[Video Metadata]');
     });
 
     it('should return descriptive string for thought part', () => {
-      const part = { thought: 'thinking' } as unknown as Part;
+      const part = { thought: 'thinking' } as unknown as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe('[Thought: thinking]');
     });
 
     it('should return descriptive string for codeExecutionResult part', () => {
-      const part = { codeExecutionResult: {} } as Part;
+      const part = { codeExecutionResult: {} } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe(
         '[Code Execution Result]',
       );
     });
 
     it('should return descriptive string for executableCode part', () => {
-      const part = { executableCode: {} } as Part;
+      const part = { executableCode: {} } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe('[Executable Code]');
     });
 
     it('should return descriptive string for fileData part', () => {
-      const part = { fileData: {} } as Part;
+      const part = { fileData: {} } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe('[File Data]');
     });
 
     it('should return descriptive string for functionCall part', () => {
-      const part = { functionCall: { name: 'myFunction' } } as Part;
+      const part = { functionCall: { name: 'myFunction' } } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe(
         '[Function Call: myFunction]',
       );
     });
 
     it('should return descriptive string for functionResponse part', () => {
-      const part = { functionResponse: { name: 'myFunction' } } as Part;
+      const part = { functionResponse: { name: 'myFunction' } } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe(
         '[Function Response: myFunction]',
       );
     });
 
     it('should return descriptive string for inlineData part', () => {
-      const part = { inlineData: { mimeType: 'image/png', data: '' } } as Part;
+      const part = { inlineData: { mimeType: 'image/png', data: '' } } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe(
         '[Image: image/png, 0.0 KB]',
       );
@@ -132,14 +132,14 @@ describe('partUtils', () => {
       // 4 base64 chars → ceil(4*3/4) = 3 bytes → 3/1024 ≈ 0.0 KB
       const part = {
         inlineData: { mimeType: 'audio/mp3', data: 'AAAA' },
-      } as Part;
+      } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe(
         '[Audio: audio/mp3, 0.0 KB]',
       );
     });
 
     it('should return an empty string for an unknown part type', () => {
-      const part: Part = {};
+      const part: ImperioPart = {};
       expect(partToString(part, verboseOptions)).toBe('');
     });
 
@@ -153,7 +153,7 @@ describe('partUtils', () => {
           { inlineData: { mimeType: 'audio/mp3', data: '' } },
         ],
       ];
-      expect(partToString(parts as Part, verboseOptions)).toBe(
+      expect(partToString(parts as ImperioPart, verboseOptions)).toBe(
         'start middle[Function Call: func1] end[Audio: audio/mp3, 0.0 KB]',
       );
     });
@@ -181,7 +181,7 @@ describe('partUtils', () => {
     });
 
     it('should return null if the first candidate has no content property', () => {
-      const response: GenerateContentResponse = {
+      const response: ImperioGenerateContentResponse = {
         candidates: [
           {
             index: 0,
@@ -198,23 +198,23 @@ describe('partUtils', () => {
     });
   });
 
-  describe('flatMapTextParts', () => {
+  describe('flatMapTextImperioParts', () => {
     // A simple async transform function that splits a string into character parts.
-    const splitCharsTransform = async (text: string): Promise<PartUnion[]> =>
+    const splitCharsTransform = async (text: string): Promise<ImperioPartUnion[]> =>
       text.split('').map((char) => ({ text: char }));
 
     it('should return an empty array for empty input', async () => {
-      const result = await flatMapTextParts([], splitCharsTransform);
+      const result = await flatMapTextImperioParts([], splitCharsTransform);
       expect(result).toEqual([]);
     });
 
     it('should transform a simple string input', async () => {
-      const result = await flatMapTextParts('hi', splitCharsTransform);
+      const result = await flatMapTextImperioParts('hi', splitCharsTransform);
       expect(result).toEqual([{ text: 'h' }, { text: 'i' }]);
     });
 
     it('should transform a single text part object', async () => {
-      const result = await flatMapTextParts(
+      const result = await flatMapTextImperioParts(
         { text: 'cat' },
         splitCharsTransform,
       );
@@ -223,12 +223,12 @@ describe('partUtils', () => {
 
     it('should transform an array of text parts and flatten the result', async () => {
       // A transform that duplicates the text to test the "flatMap" behavior.
-      const duplicateTransform = async (text: string): Promise<PartUnion[]> => [
+      const duplicateTransform = async (text: string): Promise<ImperioPartUnion[]> => [
         { text: `${text}` },
         { text: `${text}` },
       ];
       const parts = [{ text: 'a' }, { text: 'b' }];
-      const result = await flatMapTextParts(parts, duplicateTransform);
+      const result = await flatMapTextImperioParts(parts, duplicateTransform);
       expect(result).toEqual([
         { text: 'a' },
         { text: 'a' },
@@ -238,21 +238,21 @@ describe('partUtils', () => {
     });
 
     it('should pass through non-text parts unmodified', async () => {
-      const nonTextPart: Part = { functionCall: { name: 'do_stuff' } };
-      const result = await flatMapTextParts(nonTextPart, splitCharsTransform);
-      expect(result).toEqual([nonTextPart]);
+      const nonTextImperioPart: ImperioPart = { functionCall: { name: 'do_stuff' } };
+      const result = await flatMapTextImperioParts(nonTextImperioPart, splitCharsTransform);
+      expect(result).toEqual([nonTextImperioPart]);
     });
 
     it('should handle a mix of text and non-text parts in an array', async () => {
-      const nonTextPart: Part = {
+      const nonTextImperioPart: ImperioPart = {
         inlineData: { mimeType: 'image/jpeg', data: '' },
       };
-      const parts: PartUnion[] = [{ text: 'go' }, nonTextPart, ' stop'];
-      const result = await flatMapTextParts(parts, splitCharsTransform);
+      const parts: ImperioPartUnion[] = [{ text: 'go' }, nonTextImperioPart, ' stop'];
+      const result = await flatMapTextImperioParts(parts, splitCharsTransform);
       expect(result).toEqual([
         { text: 'g' },
         { text: 'o' },
-        nonTextPart, // Should be passed through
+        nonTextImperioPart, // Should be passed through
         { text: ' ' },
         { text: 's' },
         { text: 't' },
@@ -262,51 +262,51 @@ describe('partUtils', () => {
     });
 
     it('should handle a transform that returns an empty array', async () => {
-      const removeTransform = async (_text: string): Promise<PartUnion[]> => [];
-      const parts: PartUnion[] = [
+      const removeTransform = async (_text: string): Promise<ImperioPartUnion[]> => [];
+      const parts: ImperioPartUnion[] = [
         { text: 'remove' },
         { functionCall: { name: 'keep' } },
       ];
-      const result = await flatMapTextParts(parts, removeTransform);
+      const result = await flatMapTextImperioParts(parts, removeTransform);
       expect(result).toEqual([{ functionCall: { name: 'keep' } }]);
     });
   });
 
-  describe('appendToLastTextPart', () => {
+  describe('appendToLastTextImperioPart', () => {
     it('should append to an empty prompt', () => {
-      const prompt: PartUnion[] = [];
-      const result = appendToLastTextPart(prompt, 'new text');
+      const prompt: ImperioPartUnion[] = [];
+      const result = appendToLastTextImperioPart(prompt, 'new text');
       expect(result).toEqual([{ text: 'new text' }]);
     });
 
     it('should append to a prompt with a string as the last part', () => {
-      const prompt: PartUnion[] = ['first part'];
-      const result = appendToLastTextPart(prompt, 'new text');
+      const prompt: ImperioPartUnion[] = ['first part'];
+      const result = appendToLastTextImperioPart(prompt, 'new text');
       expect(result).toEqual(['first part\n\nnew text']);
     });
 
     it('should append to a prompt with a text part object as the last part', () => {
-      const prompt: PartUnion[] = [{ text: 'first part' }];
-      const result = appendToLastTextPart(prompt, 'new text');
+      const prompt: ImperioPartUnion[] = [{ text: 'first part' }];
+      const result = appendToLastTextImperioPart(prompt, 'new text');
       expect(result).toEqual([{ text: 'first part\n\nnew text' }]);
     });
 
     it('should append a new text part if the last part is not a text part', () => {
-      const nonTextPart: Part = { functionCall: { name: 'do_stuff' } };
-      const prompt: PartUnion[] = [nonTextPart];
-      const result = appendToLastTextPart(prompt, 'new text');
-      expect(result).toEqual([nonTextPart, { text: '\n\nnew text' }]);
+      const nonTextImperioPart: ImperioPart = { functionCall: { name: 'do_stuff' } };
+      const prompt: ImperioPartUnion[] = [nonTextImperioPart];
+      const result = appendToLastTextImperioPart(prompt, 'new text');
+      expect(result).toEqual([nonTextImperioPart, { text: '\n\nnew text' }]);
     });
 
     it('should not append anything if the text to append is empty', () => {
-      const prompt: PartUnion[] = ['first part'];
-      const result = appendToLastTextPart(prompt, '');
+      const prompt: ImperioPartUnion[] = ['first part'];
+      const result = appendToLastTextImperioPart(prompt, '');
       expect(result).toEqual(['first part']);
     });
 
     it('should use a custom separator', () => {
-      const prompt: PartUnion[] = ['first part'];
-      const result = appendToLastTextPart(prompt, 'new text', '---');
+      const prompt: ImperioPartUnion[] = ['first part'];
+      const result = appendToLastTextImperioPart(prompt, 'new text', '---');
       expect(result).toEqual(['first part---new text']);
     });
   });
