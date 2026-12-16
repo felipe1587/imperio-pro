@@ -109,11 +109,11 @@ export interface ImperioPartLike {
 
 /** Império-owned part shape written by our converters (no legacy SDK type). */
 /** Provider-neutral aliases replacing SDK-only union names in core APIs. */
-export type ImperioPartUnion = ImperioPartLike;
+export type ImperioPartUnion = ImperioPart;
 export type ImperioPartListUnion =
   | string
-  | ImperioPartLike
-  | ImperioPartLike[];
+  | ImperioPart
+  | ImperioPart[];
 export interface ImperioFunctionCall {
   name?: string;
   args?: Record<string, unknown>;
@@ -125,8 +125,19 @@ export interface ImperioPart {
   text?: string;
   thought?: boolean;
   thoughtSignature?: string;
-  inlineData?: { data: string; mimeType: string };
-  fileData?: { fileUri: string; mimeType?: string };
+  functionCall?: ImperioFunctionCall;
+  functionResponse?: {
+    name?: string;
+    response?: unknown;
+    id?: string;
+    [key: string]: unknown;
+  };
+  inlineData?: { data?: string; mimeType?: string };
+  fileData?: { fileUri?: string; mimeType?: string };
+  executableCode?: { language?: string; code?: string; [key: string]: unknown };
+  codeExecutionResult?: { outcome?: string; output?: string; [key: string]: unknown };
+  videoMetadata?: Record<string, unknown>;
+  [key: string]: unknown;
 }
 
 /**
@@ -136,7 +147,7 @@ export interface ImperioPart {
  */
 export interface ImperioContent {
   role?: string;
-  parts?: ImperioPartLike[];
+  parts?: ImperioPart[];
 }
 
 
