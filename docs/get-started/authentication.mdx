@@ -2,19 +2,20 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 # Imperio Pro authentication setup
 
-To use Imperio Pro, you'll need to authenticate with Google. This guide helps you
-quickly find the best way to sign in based on your account type and how you're
-using the CLI.
+Imperio Pro supports a local provider that connects to an Ollama-compatible
+model server without a cloud API key. Google OAuth, Gemini API keys, and Vertex
+AI remain available through an isolated legacy compatibility adapter while the
+migration is completed. This guide explains both paths.
 
 > [!TIP]
 > Looking for a high-level comparison of all available subscriptions?
 > To compare features and find the right quota for your needs, see our
 > [Plans page](https://imperio-pro.github.io/imperio-pro/plans/).
 
-For most users, we recommend starting Imperio Pro and logging in with your
-personal Google account.
+For a local setup, no Google sign-in is required. Start your local model server
+and explicitly select the Império provider as described below.
 
-## Choose your authentication method <a id="auth-methods"></a>
+## Choose your provider <a id="auth-methods"></a>
 
 Select the authentication method that matches your situation in the table below:
 
@@ -39,7 +40,59 @@ Select the authentication method that matches your situation in the table below:
   [Google AI Ultra for Business](https://support.google.com/a/answer/16345165)
   subscriptions.
 
-## (Recommended) Sign in with Google <a id="login-google"></a>
+## Use the Império local provider <a id="imperio-local"></a>
+
+The local provider sends requests to an Ollama-compatible HTTP server. It does
+not read Google/Gemini API keys or OAuth credentials. If the local server is
+unavailable, the request fails with an error; it does not fall back to a cloud
+provider.
+
+The default endpoint is `http://127.0.0.1:11434`. Start your local model
+server and make sure the model you intend to use is already available there.
+
+| Variable | Purpose | Default |
+| :--- | :--- | :--- |
+| `IMPERIO_PROVIDER` | Select the provider; use `imperio-local` | Unset |
+| `IMPERIO_LOCAL_BASE_URL` | Local model server URL | `http://127.0.0.1:11434` |
+| `IMPERIO_LOCAL_MODEL` | Default local model name | No default |
+| `IMPERIO_LOCAL_EMBED_MODEL` | Model used for embeddings | Server/provider dependent |
+| `IMPERIO_LOCAL_TIMEOUT_MS` | Request timeout in milliseconds | 120000 |
+| `IMPERIO_LOCAL_ALLOW_REMOTE` | Explicitly permit a non-loopback endpoint | `false` |
+
+macOS/Linux:
+
+```bash
+export IMPERIO_PROVIDER="imperio-local"
+export IMPERIO_LOCAL_BASE_URL="http://127.0.0.1:11434"
+export IMPERIO_LOCAL_MODEL="YOUR_LOCAL_MODEL"
+imperio
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:IMPERIO_PROVIDER="imperio-local"
+$env:IMPERIO_LOCAL_BASE_URL="http://127.0.0.1:11434"
+$env:IMPERIO_LOCAL_MODEL="YOUR_LOCAL_MODEL"
+imperio
+```
+
+The local provider currently rejects unsupported request content rather than
+silently dropping it. Do not assume that every multimodal input supported by
+the legacy provider is supported by the local adapter.
+
+An unknown or blank explicit `IMPERIO_PROVIDER` value is rejected. If
+`IMPERIO_PROVIDER` is unset, the application preserves its pre-migration
+authentication detection for compatibility; it does not automatically select
+the local provider.
+
+## Legacy Google authentication <a id="legacy-google-auth"></a>
+
+The following methods are retained for users who still depend on the legacy
+Google adapter. They are not required for the local provider. To select this
+adapter explicitly, set `IMPERIO_PROVIDER="legacy-google"`.
+
+## Sign in with Google <a id="login-google"></a>
 
 If you run Imperio Pro on your local machine, the simplest authentication method
 is logging in with your Google account. This method requires a web browser on a
@@ -73,7 +126,7 @@ when you meet at least one of the following conditions:
 
 For instructions, see [Set your Google Cloud Project](#set-gcp).
 
-## Use Gemini API key <a id="gemini-api"></a>
+## Legacy: use Gemini API key <a id="gemini-api"></a>
 
 If you don't want to authenticate using your Google account, you can use an API
 key from Google AI Studio.
@@ -120,7 +173,7 @@ To authenticate and use Imperio Pro with a Gemini API key:
 > credentials. Protect them to prevent unauthorized access and potential misuse
 > of the service under your account.
 
-## Use Vertex AI <a id="vertex-ai"></a>
+## Legacy: use Vertex AI <a id="vertex-ai"></a>
 
 To use Imperio Pro with Google Cloud's Vertex AI platform, choose from the
 following authentication options:
