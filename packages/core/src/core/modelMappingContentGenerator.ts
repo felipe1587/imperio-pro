@@ -4,17 +4,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  type CountTokensResponse,
-  type GenerateContentResponse,
-  type GenerateContentParameters,
-  type CountTokensParameters,
-  type EmbedContentResponse,
-  type EmbedContentParameters,
-} from '@google/genai';
+import type {
+  ImperioCountTokensResponse as CountTokensResponse,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioCountTokensParameters as CountTokensParameters,
+  ImperioEmbedContentResponse as EmbedContentResponse,
+  ImperioEmbedContentParameters as EmbedContentParameters,
+  ImperioUserTierId as UserTierId,
+  ImperioPaidTier as GeminiUserTier,
+} from '../providers/imperio/imperioTypes.js';
 import { type ContentGenerator } from './contentGenerator.js';
 import type { LlmRole } from '../telemetry/llmRole.js';
-import type { UserTierId, GeminiUserTier } from '../code_assist/types.js';
 import { normalizeModelId } from '../utils/modelUtils.js';
 
 export class ModelMappingContentGenerator implements ContentGenerator {
