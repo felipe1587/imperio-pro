@@ -13,7 +13,7 @@ import {
   afterEach,
   type Mock,
 } from 'vitest';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import { BaseLlmClient } from '../core/baseLlmClient.js';
 import type { ContentGenerator } from '../core/contentGenerator.js';
 import type { Config } from '../config/config.js';
@@ -96,7 +96,7 @@ describe('checkNextSpeaker', () => {
       mockConfig,
     );
 
-    // GeminiChat will receive the mocked instances via the mocked GoogleGenAI constructor
+    // GeminiChat will receive the mocked instances via the mocked GeminiChat dependency
     chatInstance = new GeminiChat(
       mockConfig,
       '', // empty system instruction
