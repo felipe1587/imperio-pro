@@ -51,6 +51,7 @@ import {
   RECITATION_BLOCKED_MESSAGE,
   OTHER_BLOCKED_MESSAGE,
   TRUE_EMPTY_RESPONSE_MESSAGE,
+  ImperioLegacyFinishReason,
 } from '@imperio-pro/imperio-pro-core';
 import type {
   CompletedToolCall,
@@ -68,7 +69,7 @@ import type {
   GeminiErrorEventValue,
   RetryAttemptPayload,
 } from '@imperio-pro/imperio-pro-core';
-import { type Part, type PartListUnion, FinishReason } from '@google/genai';
+import type { Part, PartListUnion } from '@google/genai';
 import type {
   HistoryItem,
   HistoryItemThinking,
@@ -1456,30 +1457,30 @@ export const useGeminiStream = (
       }
 
       const finishReasonMessages: Partial<
-        Record<FinishReason, string | undefined>
+        Record<string, string | undefined>
       > = {
-        [FinishReason.FINISH_REASON_UNSPECIFIED]: undefined,
-        [FinishReason.STOP]: undefined,
-        [FinishReason.MAX_TOKENS]: 'Response truncated due to token limits.',
-        [FinishReason.SAFETY]: 'Response stopped due to safety reasons.',
-        [FinishReason.RECITATION]: 'Response stopped due to recitation policy.',
-        [FinishReason.LANGUAGE]:
+        [ImperioLegacyFinishReason.FINISH_REASON_UNSPECIFIED]: undefined,
+        [ImperioLegacyFinishReason.STOP]: undefined,
+        [ImperioLegacyFinishReason.MAX_TOKENS]: 'Response truncated due to token limits.',
+        [ImperioLegacyFinishReason.SAFETY]: 'Response stopped due to safety reasons.',
+        [ImperioLegacyFinishReason.RECITATION]: 'Response stopped due to recitation policy.',
+        [ImperioLegacyFinishReason.LANGUAGE]:
           'Response stopped due to unsupported language.',
-        [FinishReason.BLOCKLIST]: 'Response stopped due to forbidden terms.',
-        [FinishReason.PROHIBITED_CONTENT]:
+        [ImperioLegacyFinishReason.BLOCKLIST]: 'Response stopped due to forbidden terms.',
+        [ImperioLegacyFinishReason.PROHIBITED_CONTENT]:
           'Response stopped due to prohibited content.',
-        [FinishReason.SPII]:
+        [ImperioLegacyFinishReason.SPII]:
           'Response stopped due to sensitive personally identifiable information.',
-        [FinishReason.OTHER]: 'Response stopped for other reasons.',
-        [FinishReason.MALFORMED_FUNCTION_CALL]:
+        [ImperioLegacyFinishReason.OTHER]: 'Response stopped for other reasons.',
+        [ImperioLegacyFinishReason.MALFORMED_FUNCTION_CALL]:
           'Response stopped due to malformed function call.',
-        [FinishReason.IMAGE_SAFETY]:
+        [ImperioLegacyFinishReason.IMAGE_SAFETY]:
           'Response stopped due to image safety violations.',
-        [FinishReason.UNEXPECTED_TOOL_CALL]:
+        [ImperioLegacyFinishReason.UNEXPECTED_TOOL_CALL]:
           'Response stopped due to unexpected tool call.',
-        [FinishReason.IMAGE_PROHIBITED_CONTENT]:
+        [ImperioLegacyFinishReason.IMAGE_PROHIBITED_CONTENT]:
           'Response stopped due to prohibited image content.',
-        [FinishReason.NO_IMAGE]:
+        [ImperioLegacyFinishReason.NO_IMAGE]:
           'Response stopped because no image was generated.',
       };
 

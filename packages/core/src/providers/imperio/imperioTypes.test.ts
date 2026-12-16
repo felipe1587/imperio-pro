@@ -11,6 +11,7 @@ import {
   imperioTextFromParts,
   imperioToolCallsFromParts,
   imperioToolResultsFromParts,
+  ImperioLegacyFinishReason,
 } from "./imperioTypes.js";
 
 describe("imperioTypes (own heart vocabulary, no Google import)", () => {
@@ -590,5 +591,10 @@ describe("imperioTypes frente A cycle-5 regressions", () => {
     expect(() => imperioTextFromParts(extra as never, "user")).toThrow(
       /fail-closed/,
     );
+  });
+  it("owns legacy finish-reason values without the Google SDK", () => {
+    expect(ImperioLegacyFinishReason.STOP).toBe("STOP");
+    expect(ImperioLegacyFinishReason.MAX_TOKENS).toBe("MAX_TOKENS");
+    expect(Object.values(ImperioLegacyFinishReason)).toHaveLength(15);
   });
 });

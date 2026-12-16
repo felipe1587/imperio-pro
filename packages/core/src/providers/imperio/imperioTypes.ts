@@ -43,6 +43,32 @@ export interface ImperioToolDefinition {
 
 export type ImperioFinishReason = "stop" | "length" | "tool-calls" | "error";
 
+/**
+ * Finish-reason string values carried at the legacy contract boundary.
+ * Owned here so consumers (CLI) need no runtime import of the Google SDK
+ * just to compare a reason; values are preserved exactly, renaming the
+ * persisted/wire values is a separate migration.
+ */
+export const ImperioLegacyFinishReason = {
+  FINISH_REASON_UNSPECIFIED: "FINISH_REASON_UNSPECIFIED",
+  STOP: "STOP",
+  MAX_TOKENS: "MAX_TOKENS",
+  SAFETY: "SAFETY",
+  RECITATION: "RECITATION",
+  LANGUAGE: "LANGUAGE",
+  OTHER: "OTHER",
+  BLOCKLIST: "BLOCKLIST",
+  PROHIBITED_CONTENT: "PROHIBITED_CONTENT",
+  SPII: "SPII",
+  MALFORMED_FUNCTION_CALL: "MALFORMED_FUNCTION_CALL",
+  IMAGE_SAFETY: "IMAGE_SAFETY",
+  UNEXPECTED_TOOL_CALL: "UNEXPECTED_TOOL_CALL",
+  IMAGE_PROHIBITED_CONTENT: "IMAGE_PROHIBITED_CONTENT",
+  NO_IMAGE: "NO_IMAGE",
+} as const;
+export type ImperioLegacyFinishReason =
+  (typeof ImperioLegacyFinishReason)[keyof typeof ImperioLegacyFinishReason];
+
 export interface ImperioUsage {
   promptTokens: number;
   outputTokens: number;
