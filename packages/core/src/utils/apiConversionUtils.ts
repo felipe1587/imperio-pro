@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { GenerateContentParameters } from '@google/genai';
+import type { ImperioGenerateContentParameters } from '../providers/imperio/imperioTypes.js';
 
 /**
- * Transforms a standard SDK GenerateContentParameters object into the
+ * Transforms a standard SDK ImperioGenerateContentParameters object into the
  * equivalent REST API payload format. This is primarily used for debugging
  * and exporting requests.
  */
 export function convertToRestPayload(
-  req: GenerateContentParameters,
+  req: ImperioGenerateContentParameters,
 ): Record<string, unknown> {
-  // Extract top-level REST fields from the SDK config object.
+  // Extract top-level REST fields from the provider config object.
   // 'pureGenerationConfig' will capture any remaining hyperparameters (e.g., temperature, topP).
   const {
     systemInstruction: sdkSystemInstruction,
