@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
 import type { ContentGenerator } from './contentGenerator.js';
 import { LlmRole } from '../telemetry/llmRole.js';
-import type { GenerateContentParameters } from '@google/genai';
+import type { ImperioGenerateContentParameters as GenerateContentParameters } from '../providers/imperio/imperioTypes.js';
 
 describe('ModelMappingContentGenerator', () => {
   const mockMappings = {
