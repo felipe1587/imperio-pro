@@ -7,7 +7,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import { debugLogger } from './debugLogger.js';
 
 interface ErrorReportData {
