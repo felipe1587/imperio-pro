@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ApiError, type GenerateContentResponse } from '@google/genai';
+import type { ImperioGenerateContentResponse as GenerateContentResponse } from '../providers/contracts/conversation.js';
 import {
   TerminalQuotaError,
   RetryableQuotaError,
@@ -188,17 +188,7 @@ export function isRetryableError(
     }
   }
 
-  // Priority check for ApiError
-  if (error instanceof ApiError) {
-    // Explicitly do not retry 400 (Bad Request)
-    if (error.status === 400) return false;
-    return (
-      error.status === 429 ||
-      error.status === 499 ||
-      (error.status >= 500 && error.status < 600)
-    );
-  }
-
+  // Provider-neutral status handling covers HTTP errors from every adapter.
   // Check for status using helper (handles other error shapes)
   const status = getErrorStatus(error);
   if (status !== undefined) {
