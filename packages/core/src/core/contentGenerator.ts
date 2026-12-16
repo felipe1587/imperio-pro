@@ -18,17 +18,7 @@ import { parseCustomHeaders } from "../utils/customHeaderUtils.js";
 import { determineSurface } from "../utils/surface.js";
 import { RecordingContentGenerator } from "./recordingContentGenerator.js";
 import { getVersion, resolveModel } from "../../index.js";
-import type { LlmRole } from "../telemetry/llmRole.js";
-import type {
-  ImperioGenerateContentParameters,
-  ImperioGenerateContentResponse,
-  ImperioCountTokensParameters,
-  ImperioCountTokensResponse,
-  ImperioEmbedContentParameters,
-  ImperioEmbedContentResponse,
-  ImperioUserTierId,
-  ImperioPaidTier,
-} from "../providers/imperio/imperioTypes.js";
+
 import { ModelMappingContentGenerator } from "./modelMappingContentGenerator.js";
 import { getBackendModelMappings } from "../config/models.js";
 import { getImperioProEnv } from "../utils/paths.js";
@@ -68,33 +58,8 @@ import {
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
  */
-export interface ContentGenerator {
-  generateContent(
-    request: ImperioGenerateContentParameters,
-    userPromptId: string,
-    role: LlmRole,
-  ): Promise<ImperioGenerateContentResponse>;
-
-  generateContentStream(
-    request: ImperioGenerateContentParameters,
-    userPromptId: string,
-    role: LlmRole,
-  ): Promise<AsyncGenerator<ImperioGenerateContentResponse>>;
-
-  countTokens(
-    request: ImperioCountTokensParameters,
-  ): Promise<ImperioCountTokensResponse>;
-
-  embedContent(
-    request: ImperioEmbedContentParameters,
-  ): Promise<ImperioEmbedContentResponse>;
-
-  userTier?: ImperioUserTierId;
-
-  userTierName?: string;
-
-  paidTier?: ImperioPaidTier;
-}
+export type { ContentGenerator } from "../providers/contracts/contentGenerator.js";
+import type { ContentGenerator } from "../providers/contracts/contentGenerator.js";
 
 /**
  * Auth selection. Legacy members carry neutral names; their persisted

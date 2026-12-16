@@ -46,7 +46,7 @@ import type {
   PartListUnion,
   FunctionCall,
 } from '@google/genai';
-import type { ContentGenerator } from '../../core/contentGenerator.js';
+import type { ContentGenerator } from '../contracts/contentGenerator.js';
 import {
   LegacyAuthValues,
   assertLegacyApiVersion,

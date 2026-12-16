@@ -30,7 +30,7 @@
  */
 import type {
   ContentGenerator,
-} from "../../core/contentGenerator.js";
+} from "../contracts/contentGenerator.js";
 import type {
   ImperioGenerateContentParameters as GenerateContentParameters,
   ImperioGenerateContentResponse as GenerateContentResponse,
