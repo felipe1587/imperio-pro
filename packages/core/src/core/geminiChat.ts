@@ -8,17 +8,19 @@
 // where function responses are not treated as "valid" responses: https://b.corp.google.com/issues/420354090
 
 import {
-  createUserContent,
-  FinishReason,
-  type GenerateContentResponse,
-  type Content,
-  type Part,
-  type Tool,
-  type PartListUnion,
-  type GenerateContentConfig,
-  type GenerateContentParameters,
-  type FunctionCall,
-} from '@google/genai';
+  createImperioUserContent,
+  ImperioLegacyFinishReason,
+} from '../providers/contracts/conversation.js';
+import type {
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioContent as Content,
+  ImperioPart as Part,
+  ImperioToolDefinitionLike as Tool,
+  ImperioPartListUnion as PartListUnion,
+  ImperioGenerateContentConfig as GenerateContentConfig,
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioFunctionCall as FunctionCall,
+} from '../providers/contracts/conversation.js';
 export { AgentChatHistory, type HistoryTurn } from './agentChatHistory.js';
 import { AgentChatHistory, type HistoryTurn } from './agentChatHistory.js';
 
@@ -522,7 +524,7 @@ export class GeminiChat {
     });
     this.sendPromise = streamDonePromise;
 
-    let userContent = createUserContent(message);
+    let userContent = createImperioUserContent(message);
     const isOriginalFunctionResponse = isFunctionResponse(userContent);
 
     // If history ended on an unanswered model tool call or an unanswered tool response
@@ -1093,7 +1095,7 @@ export class GeminiChat {
 
           for (const candidate of syntheticResponse?.candidates ?? []) {
             if (!candidate.finishReason) {
-              candidate.finishReason = FinishReason.STOP;
+              candidate.finishReason = ImperioLegacyFinishReason.STOP;
             }
           }
 
@@ -1694,38 +1696,38 @@ export class GeminiChat {
           );
         }
       }
-      if (finishReason === FinishReason.MALFORMED_FUNCTION_CALL) {
+      if (finishReason === ImperioLegacyFinishReason.MALFORMED_FUNCTION_CALL) {
         throw new InvalidStreamError(
           'Model stream ended with malformed function call.',
           'MALFORMED_FUNCTION_CALL',
         );
       }
-      if (finishReason === FinishReason.UNEXPECTED_TOOL_CALL) {
+      if (finishReason === ImperioLegacyFinishReason.UNEXPECTED_TOOL_CALL) {
         throw new InvalidStreamError(
           'Model stream ended with unexpected tool call.',
           'UNEXPECTED_TOOL_CALL',
         );
       }
       if (!responseText) {
-        if (finishReason === FinishReason.MAX_TOKENS) {
+        if (finishReason === ImperioLegacyFinishReason.MAX_TOKENS) {
           throw new InvalidStreamError(
             'Model stream ended due to token limit exhaustion (MAX_TOKENS) with empty response text.',
             'MAX_TOKENS_EXCEEDED',
           );
         }
-        if (finishReason === FinishReason.SAFETY) {
+        if (finishReason === ImperioLegacyFinishReason.SAFETY) {
           throw new InvalidStreamError(
             'Model stream ended due to safety settings (SAFETY) with empty response text.',
             'SAFETY_BLOCKED',
           );
         }
-        if (finishReason === FinishReason.RECITATION) {
+        if (finishReason === ImperioLegacyFinishReason.RECITATION) {
           throw new InvalidStreamError(
             'Model stream ended due to recitation settings (RECITATION) with empty response text.',
             'RECITATION_BLOCKED',
           );
         }
-        if (finishReason === FinishReason.OTHER) {
+        if (finishReason === ImperioLegacyFinishReason.OTHER) {
           throw new InvalidStreamError(
             'Model stream ended due to other settings (OTHER) with empty response text.',
             'OTHER_BLOCKED',

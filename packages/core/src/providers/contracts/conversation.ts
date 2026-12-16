@@ -10,12 +10,14 @@ export type {
   ImperioContentInput,
   ImperioFunctionCall,
   ImperioFunctionDeclaration,
+  ImperioGenerateContentConfig,
   ImperioGenerateContentParameters,
   ImperioGenerateContentResponse,
   ImperioLegacyFinishReason,
   ImperioPart,
   ImperioPartListUnion,
   ImperioPartUnion,
+  ImperioToolDefinitionLike,
   ImperioUsageMetadata,
 } from "../imperio/imperioTypes.js";
 
