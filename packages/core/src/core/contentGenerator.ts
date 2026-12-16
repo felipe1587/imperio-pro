@@ -19,6 +19,14 @@ import { determineSurface } from "../utils/surface.js";
 import { RecordingContentGenerator } from "./recordingContentGenerator.js";
 import { getVersion, resolveModel } from "../../index.js";
 import type { LlmRole } from "../telemetry/llmRole.js";
+import type {
+  ImperioGenerateContentParameters,
+  ImperioGenerateContentResponse,
+  ImperioCountTokensParameters,
+  ImperioCountTokensResponse,
+  ImperioEmbedContentParameters,
+  ImperioEmbedContentResponse,
+} from "../providers/imperio/imperioTypes.js";
 import { ModelMappingContentGenerator } from "./modelMappingContentGenerator.js";
 import { getBackendModelMappings } from "../config/models.js";
 import { getImperioProEnv } from "../utils/paths.js";
@@ -43,12 +51,6 @@ import {
   resolveLegacyBaseUrl,
   resolveLegacyCustomHeadersEnv,
   resolveLegacyModelFlags,
-  type ImperioCountTokensParameters,
-  type ImperioCountTokensResponse,
-  type ImperioEmbedContentParameters,
-  type ImperioEmbedContentResponse,
-  type ImperioGenerateContentParameters,
-  type ImperioGenerateContentResponse,
   type ImperioPaidTier,
   type ImperioUserTierId,
   type LegacyRoutingConfig,
