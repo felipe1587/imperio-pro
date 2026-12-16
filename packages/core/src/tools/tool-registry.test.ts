@@ -26,11 +26,12 @@ import {
   EXIT_PLAN_MODE_TOOL_NAME,
 } from './tool-names.js';
 import { DiscoveredMCPTool } from './mcp-tool.js';
-import {
-  mcpToTool,
-  type FunctionDeclaration,
-  type CallableTool,
-} from '@google/genai';
+import type { ImperioFunctionDeclaration as FunctionDeclaration } from '../providers/contracts/conversation.js';
+
+type CallableTool = {
+  tool: () => Promise<{ functionDeclarations: FunctionDeclaration[] }>;
+  callTool: (...args: unknown[]) => unknown;
+};
 import { spawn } from 'node:child_process';
 
 import fs from 'node:fs';
@@ -81,19 +82,6 @@ vi.mock('@modelcontextprotocol/sdk/client/sse.js', () => {
     close: mockSseTransportClose,
   }));
   return { SSEClientTransport: MockSSEClientTransport };
-});
-
-// Mock @google/genai mcpToTool
-vi.mock('@google/genai', async () => {
-  const actualGenai =
-    await vi.importActual<typeof import('@google/genai')>('@google/genai');
-  return {
-    ...actualGenai,
-    mcpToTool: vi.fn().mockImplementation(() => ({
-      tool: vi.fn().mockResolvedValue({ functionDeclarations: [] }),
-      callTool: vi.fn(),
-    })),
-  };
 });
 
 // Mock tool-names to provide a consistent alias for testing
@@ -250,8 +238,6 @@ describe('ToolRegistry', () => {
     mockMcpClientConnect.mockReset().mockResolvedValue(undefined);
     mockStdioTransportClose.mockReset();
     mockSseTransportClose.mockReset();
-    vi.mocked(mcpToTool).mockClear();
-    vi.mocked(mcpToTool).mockReturnValue(createMockCallableTool([]));
 
     mockConfigGetToolDiscoveryCommand = vi.spyOn(
       config,
