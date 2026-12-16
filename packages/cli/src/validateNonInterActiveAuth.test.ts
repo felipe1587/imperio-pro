@@ -36,6 +36,7 @@ describe('validateNonInterActiveAuth', () => {
   let originalEnvGeminiApiKey: string | undefined;
   let originalEnvVertexAi: string | undefined;
   let originalEnvGcp: string | undefined;
+  let originalEnvImperioProvider: string | undefined;
   let debugLoggerErrorSpy: ReturnType<typeof vi.spyOn>;
   let coreEventsEmitFeedbackSpy: MockInstance;
   let processExitSpy: MockInstance;
@@ -45,9 +46,11 @@ describe('validateNonInterActiveAuth', () => {
     originalEnvGeminiApiKey = process.env['GEMINI_API_KEY'];
     originalEnvVertexAi = process.env['GOOGLE_GENAI_USE_VERTEXAI'];
     originalEnvGcp = process.env['GOOGLE_GENAI_USE_GCA'];
+    originalEnvImperioProvider = process.env['IMPERIO_PROVIDER'];
     delete process.env['GEMINI_API_KEY'];
     delete process.env['GOOGLE_GENAI_USE_VERTEXAI'];
     delete process.env['GOOGLE_GENAI_USE_GCA'];
+    delete process.env['IMPERIO_PROVIDER'];
     debugLoggerErrorSpy = vi
       .spyOn(debugLogger, 'error')
       .mockImplementation(() => {});
@@ -92,6 +95,11 @@ describe('validateNonInterActiveAuth', () => {
     } else {
       delete process.env['GOOGLE_GENAI_USE_VERTEXAI'];
     }
+    if (originalEnvImperioProvider !== undefined) {
+      process.env['IMPERIO_PROVIDER'] = originalEnvImperioProvider;
+    } else {
+      delete process.env['IMPERIO_PROVIDER'];
+    }
     if (originalEnvGcp !== undefined) {
       process.env['GOOGLE_GENAI_USE_GCA'] = originalEnvGcp;
     } else {
@@ -126,6 +134,23 @@ describe('validateNonInterActiveAuth', () => {
     expect(processExitSpy).toHaveBeenCalledWith(
       ExitCodes.FATAL_AUTHENTICATION_ERROR,
     );
+  });
+
+  it('uses the Império local provider without Google credentials', async () => {
+    process.env['IMPERIO_PROVIDER'] = 'imperio-local';
+    const nonInteractiveConfig = createLocalMockConfig({});
+    const authType = await validateNonInteractiveAuth(
+      undefined,
+      undefined,
+      nonInteractiveConfig,
+      mockSettings,
+    );
+    expect(authType).toBe(AuthType.USE_IMPERIO_LOCAL);
+    expect(auth.validateAuthMethod).toHaveBeenCalledWith(
+      AuthType.USE_IMPERIO_LOCAL,
+    );
+    expect(processExitSpy).not.toHaveBeenCalled();
+    expect(debugLoggerErrorSpy).not.toHaveBeenCalled();
   });
 
   it('uses LOGIN_WITH_GOOGLE if GOOGLE_GENAI_USE_GCA is set', async () => {
