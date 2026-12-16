@@ -20,6 +20,35 @@ overridden by higher numbers):
     potentially loaded from `.env` files.
 7.  **Command-line arguments:** Values passed when launching the CLI.
 
+## AI provider selection
+
+The provider is selected with the `IMPERIO_PROVIDER` environment variable:
+
+- `imperio-local` selects the local Império provider. The aliases `local` and
+  `ollama` are also accepted.
+- `legacy-google` selects the isolated Google/Gemini compatibility adapter.
+  The aliases `gemini`, `google`, and `vertex` are also accepted.
+- An unknown or explicitly blank value is rejected. The application does not
+  silently route an invalid provider selection to a cloud provider.
+- When the variable is unset, the pre-migration authentication detection is
+  preserved for compatibility. The local provider is therefore opt-in in this
+  migration phase.
+
+The local provider uses an Ollama-compatible HTTP server and supports these
+environment variables:
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `IMPERIO_LOCAL_BASE_URL` | Local model server base URL | `http://127.0.0.1:11434` |
+| `IMPERIO_LOCAL_MODEL` | Default model name | None |
+| `IMPERIO_LOCAL_EMBED_MODEL` | Embedding model name | None |
+| `IMPERIO_LOCAL_TIMEOUT_MS` | Request timeout in milliseconds | `120000` |
+| `IMPERIO_LOCAL_ALLOW_REMOTE` | Allow a non-loopback endpoint when set to `true` | `false` |
+
+The local adapter does not consume Google/Gemini credentials and does not fall
+back to a cloud provider when the local endpoint is unavailable. Unsupported
+request fields or content are rejected instead of being silently ignored.
+
 ## Settings files
 
 Imperio Pro uses JSON settings files for persistent configuration. There are
