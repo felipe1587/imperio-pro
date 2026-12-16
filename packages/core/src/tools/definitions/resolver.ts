@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type FunctionDeclaration } from '@google/genai';
+import type { ImperioFunctionDeclaration } from '../../providers/imperio/imperioTypes.js';
 import type { ToolDefinition } from './types.js';
 
 /**
@@ -12,12 +12,12 @@ import type { ToolDefinition } from './types.js';
  *
  * @param definition The tool definition containing the base declaration and optional overrides.
  * @param modelId Optional model identifier to apply specific overrides.
- * @returns The FunctionDeclaration to be sent to the API.
+ * @returns The ImperioFunctionDeclaration to be sent to the API.
  */
 export function resolveToolDeclaration(
   definition: ToolDefinition,
   modelId?: string,
-): FunctionDeclaration {
+): ImperioFunctionDeclaration {
   if (!modelId || !definition.overrides) {
     return definition.base;
   }
