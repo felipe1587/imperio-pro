@@ -126,6 +126,159 @@ export interface ImperioContent {
   parts?: ImperioPartLike[];
 }
 
+
+/**
+ * Provider-neutral request/response contract for the model gateway.
+ *
+ * These are deliberately structural wire-domain types. The legacy Google
+ * adapter accepts the same serialized request vocabulary at its boundary;
+ * it owns any SDK-specific conversion/cast. Core services and providers
+ * must depend on these types, never on @google/genai declarations.
+ */
+export type ImperioContentInput =
+  | string
+  | ImperioContent
+  | ImperioPartLike
+  | readonly (ImperioContent | ImperioPartLike | string)[];
+
+export interface ImperioFunctionDeclaration {
+  name?: string;
+  description?: string;
+  parameters?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface ImperioToolDefinitionLike {
+  functionDeclarations?: ImperioFunctionDeclaration[];
+  [key: string]: unknown;
+}
+
+export interface ImperioGenerateContentConfig {
+  httpOptions?: { abortSignal?: AbortSignal; [key: string]: unknown };
+  abortSignal?: AbortSignal;
+  systemInstruction?: string | ImperioContent | ImperioPartLike | ImperioPartLike[];
+  temperature?: number;
+  topP?: number;
+  topK?: number;
+  candidateCount?: number;
+  maxOutputTokens?: number;
+  stopSequences?: string[];
+  responseLogprobs?: boolean;
+  logprobs?: number;
+  presencePenalty?: number;
+  frequencyPenalty?: number;
+  seed?: number;
+  responseMimeType?: string;
+  responseSchema?: Record<string, unknown>;
+  responseJsonSchema?: Record<string, unknown>;
+  routingConfig?: Record<string, unknown>;
+  modelSelectionConfig?: Record<string, unknown>;
+  safetySettings?: readonly Record<string, unknown>[];
+  tools?: readonly ImperioToolDefinitionLike[];
+  toolConfig?: {
+    functionCallingConfig?: {
+      mode?: string;
+      allowedFunctionNames?: string[];
+      streamFunctionCallArguments?: boolean;
+      [key: string]: unknown;
+    };
+    retrievalConfig?: Record<string, unknown>;
+    [key: string]: unknown;
+  };
+  labels?: Record<string, string>;
+  cachedContent?: string;
+  responseModalities?: string[];
+  mediaResolution?: string;
+  speechConfig?: Record<string, unknown>;
+  audioTimestamp?: boolean;
+  automaticFunctionCalling?: {
+    disable?: boolean;
+    maximumRemoteCalls?: number;
+    ignoreCallHistory?: boolean;
+    [key: string]: unknown;
+  };
+  thinkingConfig?: {
+    includeThoughts?: boolean;
+    thinkingBudget?: number;
+    thinkingLevel?: string;
+    [key: string]: unknown;
+  };
+  imageConfig?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface ImperioGenerateContentParameters {
+  model: string;
+  contents: ImperioContentInput;
+  config?: ImperioGenerateContentConfig;
+}
+
+export interface ImperioCountTokensParameters {
+  model: string;
+  contents: ImperioContentInput;
+  config?: Pick<
+    ImperioGenerateContentConfig,
+    "httpOptions" | "abortSignal" | "systemInstruction" | "tools" | "toolConfig" | "cachedContent"
+  >;
+}
+
+export interface ImperioEmbedContentParameters {
+  model: string;
+  contents: ImperioContentInput;
+  config?: {
+    httpOptions?: Record<string, unknown>;
+    abortSignal?: AbortSignal;
+    taskType?: string;
+    title?: string;
+    outputDimensionality?: number;
+    mimeType?: string;
+    autoTruncate?: boolean;
+    [key: string]: unknown;
+  };
+}
+
+export interface ImperioCandidate {
+  content?: ImperioContent;
+  finishReason?: string;
+  index?: number;
+  safetyRatings?: readonly Record<string, unknown>[];
+  [key: string]: unknown;
+}
+
+export interface ImperioUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  totalTokenCount?: number;
+  cachedContentTokenCount?: number;
+  thoughtsTokenCount?: number;
+  [key: string]: unknown;
+}
+
+export interface ImperioGenerateContentResponse {
+  candidates?: ImperioCandidate[];
+  modelVersion?: string;
+  promptFeedback?: Record<string, unknown>;
+  usageMetadata?: ImperioUsageMetadata;
+  text?: string;
+  functionCalls?: Array<{ name: string; args?: Record<string, unknown>; id?: string }>;
+  [key: string]: unknown;
+}
+
+export interface ImperioCountTokensResponse {
+  totalTokens: number;
+  cachedContentTokenCount?: number;
+  [key: string]: unknown;
+}
+
+export interface ImperioEmbedContentResponse {
+  embeddings: Array<{ values?: number[]; [key: string]: unknown }>;
+  metadata?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export type ImperioUserTierId = string;
+export type ImperioPaidTier = string;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
