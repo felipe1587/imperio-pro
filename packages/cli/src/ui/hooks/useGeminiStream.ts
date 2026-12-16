@@ -6,7 +6,7 @@
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
-  GeminiEventType as ServerGeminiEventType,
+  ImperioEventType as ServerGeminiEventType,
   getErrorMessage,
   isNodeError,
   MessageSenderType,
@@ -61,7 +61,7 @@ import type {
   ServerGeminiChatCompressedEvent,
   ServerGeminiContentEvent as ContentEvent,
   ServerGeminiFinishedEvent,
-  ServerGeminiStreamEvent as GeminiEvent,
+  ImperioStreamEvent as GeminiEvent,
   ServerGeminiInvalidStreamEvent,
   ThoughtSummary,
   ToolCallRequestInfo,
