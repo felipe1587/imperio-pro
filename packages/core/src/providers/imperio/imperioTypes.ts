@@ -266,11 +266,9 @@ export interface ImperioGenerateContentResponse {
 
 
 export type ImperioContentType = ImperioContent;
-export type ImperioPart = ImperioPartLike;
 export type ImperioCandidateLike = ImperioCandidate;
 export type ImperioUsageMetadataLike = ImperioUsageMetadata;
 export type ImperioGenerateContentResponseUsageMetadata = ImperioUsageMetadata;
-export type ImperioGenerateContentConfig = ImperioGenerateContentConfig;
 
 export interface ImperioCountTokensResponse {
   totalTokens: number;
