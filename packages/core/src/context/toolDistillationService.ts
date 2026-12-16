@@ -11,7 +11,7 @@ import {
   debugLogger,
   type Config,
 } from '../index.js';
-import type { PartListUnion } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
 import { type GeminiClient } from '../core/client.js';
 import { saveTruncatedToolOutput } from '../utils/fileUtils.js';
 import {
