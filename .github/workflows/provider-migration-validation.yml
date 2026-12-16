@@ -1,6 +1,15 @@
 name: Provider migration validation
 
 on:
+  push:
+    branches:
+      - feat/imperio-product-docs-alignment
+    paths:
+      - 'packages/core/**'
+      - 'packages/cli/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/provider-migration-validation.yml'
   pull_request:
     branches:
       - main
