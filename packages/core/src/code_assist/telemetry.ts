@@ -6,8 +6,18 @@
 
 import {
   ImperioLegacyFinishReason as FinishReason,
-  type ImperioGenerateContentResponse as GenerateContentResponse,
+  type ImperioGenerateContentResponse,
 } from '../providers/contracts/conversation.js';
+
+// Code Assist telemetry also observes the HTTP status attached by the legacy
+// SDK. Keep that transport-only field structural and local to this integration.
+type GenerateContentResponse = ImperioGenerateContentResponse & {
+  sdkHttpResponse?: {
+    responseInternal?: {
+      ok?: boolean;
+    };
+  };
+};
 import { getCitations } from '../utils/generateContentResponseUtilities.js';
 import {
   ActionStatus,
