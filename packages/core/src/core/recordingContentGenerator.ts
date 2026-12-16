@@ -5,13 +5,13 @@
  */
 
 import type {
-  ImperioImperioCountTokensResponse,
-  ImperioImperioGenerateContentParameters,
-  ImperioImperioGenerateContentResponse,
-  ImperioImperioCountTokensParameters,
-  ImperioImperioEmbedContentResponse,
-  ImperioImperioEmbedContentParameters,
-  ImperioImperioUserTierId,
+  ImperioCountTokensResponse,
+  ImperioGenerateContentParameters,
+  ImperioGenerateContentResponse,
+  ImperioCountTokensParameters,
+  ImperioEmbedContentResponse,
+  ImperioEmbedContentParameters,
+  ImperioUserTierId,
 } from '../providers/imperio/imperioTypes.js';
 import { appendFileSync } from 'node:fs';
 import type { ContentGenerator } from './contentGenerator.js';
