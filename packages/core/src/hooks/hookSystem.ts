@@ -26,13 +26,14 @@ import {
   type ConfigSource,
 } from './types.js';
 import type {
-  GenerateContentParameters,
-  GenerateContentResponse,
-  GenerateContentConfig,
-  ContentListUnion,
-  ToolConfig,
-  ToolListUnion,
-} from '@google/genai';
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioGenerateContentConfig as GenerateContentConfig,
+  ImperioContentInput as ContentListUnion,
+  ImperioToolDefinitionLike,
+} from '../providers/contracts/conversation.js';
+type ToolConfig = ImperioGenerateContentConfig['toolConfig'];
+type ToolListUnion = ImperioToolDefinitionLike[];
 import type { ToolCallConfirmationDetails } from '../tools/tools.js';
 
 /**
