@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { FunctionDeclaration, PartListUnion } from '@google/genai';
+import type { ImperioFunctionDeclaration as FunctionDeclaration, ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
 import { ToolErrorType } from './tool-error.js';
 import type { GrepMatch } from './grep-utils.js';
 import type { DiffUpdateResult } from '../ide/ide-client.js';
@@ -420,7 +420,7 @@ export interface ToolBuilder<
   kind: Kind;
 
   /**
-   * Function declaration schema from @google/genai.
+   * Provider-neutral function declaration schema.
    * @param modelId Optional model identifier to get a model-specific schema.
    */
   getSchema(modelId?: string): FunctionDeclaration;
