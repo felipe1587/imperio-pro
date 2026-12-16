@@ -42,7 +42,7 @@ import {
   tokenLimit,
 } from '@imperio-pro/imperio-pro-core';
 import * as acp from '@agentclientprotocol/sdk';
-import type { Part, FunctionCall } from '@google/genai';
+import type { ImperioPart as Part, ImperioFunctionCall as FunctionCall } from '@imperio-pro/imperio-pro-core';
 import type { LoadedSettings } from '../config/settings.js';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';

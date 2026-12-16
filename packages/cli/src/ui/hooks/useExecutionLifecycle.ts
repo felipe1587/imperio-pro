@@ -22,7 +22,7 @@ import {
   CoreToolCallStatus,
   escapeShellArg,
 } from '@imperio-pro/imperio-pro-core';
-import { type PartListUnion } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
 import type { UseHistoryManagerReturn } from './useHistoryManager.js';
 import { SHELL_COMMAND_NAME } from '../constants.js';
 import { formatBytes } from '../utils/formatters.js';

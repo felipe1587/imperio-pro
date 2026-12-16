@@ -5,7 +5,7 @@
  */
 
 import type { CommandContext } from '../../ui/commands/types.js';
-import type { PartUnion } from '@google/genai';
+import type { ImperioPartUnion as PartUnion } from '@imperio-pro/imperio-pro-core';
 
 /**
  * Defines the input/output type for prompt processors.

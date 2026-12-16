@@ -48,7 +48,7 @@ import {
   getImperioProEnv,
 } from '@imperio-pro/imperio-pro-core';
 
-import type { Part } from '@google/genai';
+import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 import readline from 'node:readline';
 import stripAnsi from 'strip-ansi';
 

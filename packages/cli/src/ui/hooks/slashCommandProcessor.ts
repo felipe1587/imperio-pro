@@ -11,7 +11,7 @@ import {
   useState,
   createElement,
 } from 'react';
-import { type PartListUnion } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
 import process from 'node:process';
 import type { UseHistoryManagerReturn } from './useHistoryManager.js';
 import type {
