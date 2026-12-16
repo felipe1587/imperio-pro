@@ -16,12 +16,10 @@ import {
   OTelOutputType,
 } from './semantic.js';
 import {
-  Language,
-  type Content,
-  Outcome,
-  type Candidate,
-  FinishReason,
-} from '@google/genai';
+  ImperioLegacyFinishReason as FinishReason,
+  type ImperioContent as Content,
+  type ImperioCandidate as Candidate,
+} from '../providers/contracts/conversation.js';
 
 describe('toChatMessage', () => {
   it('should correctly handle text parts', () => {
@@ -164,12 +162,12 @@ describe('toChatMessage', () => {
         {
           executableCode: {
             code: 'print("foo")',
-            language: Language.PYTHON,
+            language: 'PYTHON',
           },
         },
         {
           codeExecutionResult: {
-            outcome: Outcome.OUTCOME_OK,
+            outcome: 'OUTCOME_OK',
             output: 'foo',
           },
           // include field not specified in semantic specification that could be present
