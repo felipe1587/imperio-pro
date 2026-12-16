@@ -5,17 +5,17 @@
  */
 
 import type {
-  GenerateContentResponse,
-  GenerateContentParameters,
-  ToolConfig as GenAIToolConfig,
-  ToolListUnion,
-} from '@google/genai';
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentConfig,
+  ImperioToolDefinitionLike,
+} from '../providers/contracts/conversation.js';
 import {
   defaultHookTranslator,
   type LLMRequest,
   type LLMResponse,
   type HookToolConfig,
-} from './hookTranslator.js';
+} from '../providers/legacy-google/legacyGoogleHookTranslator.js';
 
 /**
  * Configuration source levels in precedence order (highest to lowest)
@@ -247,11 +247,11 @@ export class DefaultHookOutput implements HookOutput {
    * Apply tool config modifications (specific method for BeforeToolSelection hooks)
    */
   applyToolConfigModifications(target: {
-    toolConfig?: GenAIToolConfig;
-    tools?: ToolListUnion;
+    toolConfig?: ImperioGenerateContentConfig['toolConfig'];
+    tools?: ImperioToolDefinitionLike[];
   }): {
-    toolConfig?: GenAIToolConfig;
-    tools?: ToolListUnion;
+    toolConfig?: ImperioGenerateContentConfig['toolConfig'];
+    tools?: ImperioToolDefinitionLike[];
   } {
     // Base implementation - overridden by BeforeToolSelectionHookOutput
     return target;
@@ -361,7 +361,7 @@ export class BeforeModelHookOutput extends DefaultHookOutput {
         'llm_response'
       ] as LLMResponse;
       if (hookResponse) {
-        // Convert hook format to SDK format
+        // Convert hook format to provider request format
         return defaultHookTranslator.fromHookLLMResponse(hookResponse);
       }
     }
@@ -380,7 +380,7 @@ export class BeforeModelHookOutput extends DefaultHookOutput {
         'llm_request'
       ] as Partial<LLMRequest>;
       if (hookRequest) {
-        // Convert hook format to SDK format
+        // Convert hook format to provider request format
         const sdkRequest = defaultHookTranslator.fromHookLLMRequest(
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           hookRequest as LLMRequest,
@@ -404,16 +404,16 @@ export class BeforeToolSelectionHookOutput extends DefaultHookOutput {
    * Apply tool configuration modifications
    */
   override applyToolConfigModifications(target: {
-    toolConfig?: GenAIToolConfig;
-    tools?: ToolListUnion;
-  }): { toolConfig?: GenAIToolConfig; tools?: ToolListUnion } {
+    toolConfig?: ImperioGenerateContentConfig['toolConfig'];
+    tools?: ImperioToolDefinitionLike[];
+  }): { toolConfig?: ImperioGenerateContentConfig['toolConfig']; tools?: ImperioToolDefinitionLike[] } {
     if (this.hookSpecificOutput && 'toolConfig' in this.hookSpecificOutput) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
       const hookToolConfig = this.hookSpecificOutput[
         'toolConfig'
       ] as HookToolConfig;
       if (hookToolConfig) {
-        // Convert hook format to SDK format
+        // Convert hook format to provider request format
         const sdkToolConfig =
           defaultHookTranslator.fromHookToolConfig(hookToolConfig);
         return {
@@ -441,7 +441,7 @@ export class AfterModelHookOutput extends DefaultHookOutput {
         'llm_response'
       ] as Partial<LLMResponse>;
       if (hookResponse?.candidates?.[0]?.content?.parts?.length) {
-        // Convert hook format to SDK format
+        // Convert hook format to provider request format
         return defaultHookTranslator.fromHookLLMResponse(
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           hookResponse as LLMResponse,
