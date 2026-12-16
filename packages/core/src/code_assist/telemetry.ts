@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { FinishReason, type GenerateContentResponse } from '@google/genai';
+import {
+  ImperioLegacyFinishReason as FinishReason,
+  type ImperioGenerateContentResponse as GenerateContentResponse,
+} from '../providers/contracts/conversation.js';
 import { getCitations } from '../utils/generateContentResponseUtilities.js';
 import {
   ActionStatus,
