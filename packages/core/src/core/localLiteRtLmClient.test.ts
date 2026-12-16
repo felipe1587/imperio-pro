@@ -553,3 +553,61 @@ describe("LocalLiteRtLmClient provider-local audit regressions", () => {
     expect(message).not.toContain(secret);
   });
 });
+
+describe("LocalLiteRtLmClient frente A cycle-4 regressions", () => {
+  const user = [{ role: "user", parts: [{ text: "classifique" }] }];
+  const okBody = {
+    candidates: [
+      {
+        finishReason: "STOP",
+        content: { role: "model", parts: [{ text: '{"route":"local"}' }] },
+      },
+    ],
+  };
+
+  it("refuses symbol-keyed or inherited deps instead of dropping/honoring them", () => {
+    // Regressions: Object.keys cannot see symbol options (they
+    // were silently dropped) and an inherited timeoutMs was
+    // honored as if the caller had set it.
+    const symbolDeps: Record<string | symbol, unknown> = {};
+    symbolDeps[Symbol("futureOption")] = true;
+    expect(
+      () =>
+        new LocalLiteRtLmClient(
+          configWith("http://127.0.0.1:9379"),
+          symbolDeps as never,
+        ),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new LocalLiteRtLmClient(
+          configWith("http://127.0.0.1:9379"),
+          Object.create({ timeoutMs: 1 }) as never,
+        ),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses symbol-keyed or inherited content fields", async () => {
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: (async () => jsonResponse(okBody)) as typeof fetch },
+    );
+    const symbolContent: Record<string | symbol, unknown> = {
+      role: "user",
+      parts: [{ text: "oi" }],
+    };
+    symbolContent[Symbol("futureOption")] = 1;
+    await expect(
+      client.generateJson([symbolContent] as never, ""),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateJson(
+        [Object.create({ role: "user", parts: [{ text: "oi" }] })] as never,
+        "",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(client.generateJson(user, "")).resolves.toEqual({
+      route: "local",
+    });
+  });
+});

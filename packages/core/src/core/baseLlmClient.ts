@@ -335,21 +335,22 @@ export class BaseLlmClient {
 
     const embedContentResponse =
       await this.contentGenerator.embedContent(embedModelParams);
-    if (
-      !embedContentResponse.embeddings ||
-      embedContentResponse.embeddings.length === 0
-    ) {
+    // A null response or a non-array `embeddings` (a string has a
+    // length too) crashed on `.embeddings` / `.map` with a bare
+    // TypeError instead of the fail-closed error below.
+    const embeddings = embedContentResponse?.embeddings;
+    if (!Array.isArray(embeddings) || embeddings.length === 0) {
       throw new Error("No embeddings found in API response.");
     }
 
-    if (embedContentResponse.embeddings.length !== texts.length) {
+    if (embeddings.length !== texts.length) {
       throw new Error(
-        `API returned a mismatched number of embeddings. Expected ${texts.length}, got ${embedContentResponse.embeddings.length}.`,
+        `API returned a mismatched number of embeddings. Expected ${texts.length}, got ${embeddings.length}.`,
       );
     }
 
     let dimension: number | undefined;
-    return embedContentResponse.embeddings.map((embedding, index) => {
+    return embeddings.map((embedding, index) => {
       const values = embedding?.values;
       // Do not echo the input text into the error: errors get
       // logged/reported, and the input may be private content.

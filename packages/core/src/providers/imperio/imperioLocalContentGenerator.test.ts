@@ -1992,3 +1992,134 @@ describe("ImperioLocalContentGenerator provider-local audit regressions", () => 
     ).rejects.toThrow(/fail-closed/);
   });
 });
+
+describe("ImperioLocalContentGenerator frente A cycle-4 regressions", () => {
+  const okBody = {
+    model: "m",
+    message: { role: "assistant", content: "olá" },
+    done: true,
+    prompt_eval_count: 1,
+    eval_count: 1,
+  };
+  const genWith = (fetchFn: unknown, extra: object = {}) =>
+    new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as typeof fetch,
+      ...extra,
+    });
+
+  it("refuses bare tool call/result parts instead of dropping them", async () => {
+    // Regression: a bare Part carrying a function call/result
+    // beside a substantive message became an empty user message;
+    // the call/result silently vanished (system/embed already
+    // refused this, bare request parts did not).
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    for (const contents of [
+      [{ text: "oi" }, { functionCall: { name: "ler", args: { x: 1 } } }],
+      [
+        { text: "oi" },
+        { functionResponse: { name: "ler", response: { y: 2 } } },
+      ],
+      { functionCall: { name: "ler", args: {} } },
+    ]) {
+      await expect(
+        genWith(fetchFn).generateContent(
+          { model: "m", contents } as never,
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("inherited env/config cannot enable or redirect to a remote endpoint", async () => {
+    // Regressions: env reads went through the prototype chain,
+    // so inherited ALLOW_REMOTE/BASE_URL redirected prompts to a
+    // remote host; inherited config fields did the same.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    const gen = new ImperioLocalContentGenerator({
+      model: "m",
+      fetchFn: fetchFn as unknown as typeof fetch,
+      env: Object.create({
+        IMPERIO_LOCAL_BASE_URL: "http://evil.example:11434",
+        IMPERIO_LOCAL_ALLOW_REMOTE: "true",
+      }) as Record<string, string>,
+    });
+    await gen.generateContent({ model: "m", contents: "oi" }, "p", role);
+    const [url] = fetchFn.mock.calls[0] as unknown as [URL];
+    expect(url.origin).toBe("http://127.0.0.1:11434");
+    expect(
+      () =>
+        new ImperioLocalContentGenerator(
+          Object.create({
+            allowRemote: true,
+            baseUrl: "http://evil.example",
+            model: "m",
+          }) as never,
+        ),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("the shared base-URL validator refuses a non-boolean allowRemote", () => {
+    // Regression: validateImperioLocalBaseUrl(url, "false")
+    // treated the truthy string as permission for remote hosts.
+    expect(() =>
+      validateImperioLocalBaseUrl("http://evil.example", "false" as never),
+    ).toThrow(/fail-closed/);
+    expect(
+      validateImperioLocalBaseUrl("http://127.0.0.1:11434", false).hostname,
+    ).toBe("127.0.0.1");
+  });
+
+  it("refuses an excessively nested system instruction instead of overflowing", async () => {
+    let deep: unknown = "seja breve";
+    for (let i = 0; i < 5000; i++) {
+      deep = [deep];
+    }
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { systemInstruction: deep },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses control characters in declared and returned tool names", async () => {
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            tools: [{ functionDeclarations: [{ name: "ler\narquivo" }] }],
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    const gen = genWith(async () =>
+      jsonResponse({
+        ...okBody,
+        message: {
+          role: "assistant",
+          content: "",
+          tool_calls: [{ function: { name: "ler\narquivo", arguments: {} } }],
+        },
+      }),
+    );
+    await expect(
+      gen.generateContent({ model: "m", contents: "oi" }, "p", role),
+    ).rejects.toThrow(/fail-closed/);
+  });
+});

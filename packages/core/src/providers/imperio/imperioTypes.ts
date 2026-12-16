@@ -110,11 +110,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * call/result would misrepresent what actually happened. Only
  * plain JSON values pass, checked once here for both extractors.
  */
+const MAX_JSON_DEPTH = 512;
+
 export function assertImperioJsonValue(
   value: unknown,
   label: string,
   seen: Set<object> = new Set(),
+  depth = 0,
 ): void {
+  if (depth > MAX_JSON_DEPTH) {
+    // Unbounded nesting overflowed the stack with a raw
+    // RangeError instead of failing closed; no tool argument,
+    // result or schema nests anywhere near this deep.
+    throw new Error(
+      `Império provider received excessively nested ${label}; ` +
+        "refusing to serialize it (fail-closed).",
+    );
+  }
   if (
     value === null ||
     typeof value === "string" ||
@@ -157,7 +169,18 @@ export function assertImperioJsonValue(
             "refusing to rewrite holes as null (fail-closed).",
         );
       }
-      assertImperioJsonValue(value[index], label, seen);
+      // A getter element reads one value here and another at
+      // serialization time, so the replayed call/result would
+      // differ from the one that was validated.
+      const descriptor = Object.getOwnPropertyDescriptor(value, index);
+      if (!descriptor || !("value" in descriptor)) {
+        throw new Error(
+          `Império provider received a getter element in ` +
+            `${label}; refusing to let serialization read a ` +
+            "different value (fail-closed).",
+        );
+      }
+      assertImperioJsonValue(descriptor.value, label, seen, depth + 1);
     }
     seen.delete(value);
     return;
@@ -184,9 +207,24 @@ export function assertImperioJsonValue(
           "JSON-serializable (fail-closed).",
       );
     }
+    // Non-enumerable properties vanish in JSON.stringify (and a
+    // non-enumerable `toJSON` rewrites the whole value), while a
+    // getter reads one value here and another when serialized.
+    // Object.values/Object.keys see neither, so both slipped the
+    // plain-JSON contract this function exists to enforce.
+    for (const key of Object.getOwnPropertyNames(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+        throw new Error(
+          `Império provider received a non-enumerable or getter ` +
+            `property in ${label}; refusing to let JSON ` +
+            "serialization drop or rewrite it (fail-closed).",
+        );
+      }
+    }
     seen.add(value);
     for (const nested of Object.values(value)) {
-      assertImperioJsonValue(nested, label, seen);
+      assertImperioJsonValue(nested, label, seen, depth + 1);
     }
     seen.delete(value);
     return;
@@ -204,10 +242,20 @@ export function assertImperioJsonValue(
  * signal here. Names/ids are exact identifiers: refuse padding
  * instead of trimming silently or passing it through.
  */
-function isExactName(value: unknown): value is string {
+export function isImperioExactName(value: unknown): value is string {
   return (
-    typeof value === "string" && value.trim() !== "" && value === value.trim()
+    typeof value === "string" &&
+    value.trim() !== "" &&
+    value === value.trim() &&
+    // Control characters match no declared tool and inject
+    // line breaks into every error/log that echoes the name.
+    !/[\u0000-\u001f\u007f]/.test(value)
   );
+}
+
+/** Bounded, control-free spelling for echoing an untrusted label. */
+function shownLabel(value: string): string {
+  return value.replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 64);
 }
 
 /**
@@ -274,8 +322,8 @@ function checkedParts(
       ) {
         throw new Error(
           `Império provider received an unsupported content part ` +
-            `field "${field}"; refusing to silently drop it ` +
-            "(fail-closed).",
+            `field "${shownLabel(field)}"; refusing to silently ` +
+            "drop it (fail-closed).",
         );
       }
     }
@@ -346,8 +394,8 @@ function checkedParts(
         if (!known.has(key) && value[key] !== undefined) {
           throw new Error(
             `Império provider received an unsupported ${field} ` +
-              `field "${key}"; refusing to silently drop it ` +
-              "(fail-closed).",
+              `field "${shownLabel(key)}"; refusing to silently ` +
+              "drop it (fail-closed).",
           );
         }
       }
@@ -422,7 +470,7 @@ export function imperioToolCallsFromParts(
       );
     }
     const name = part.functionCall.name;
-    if (!isExactName(name)) {
+    if (!isImperioExactName(name)) {
       throw new Error(
         "Império provider received a function call without an " +
           "exact name; refusing to drop or trim it silently " +
@@ -440,7 +488,7 @@ export function imperioToolCallsFromParts(
       assertImperioJsonValue(args, `arguments for tool "${name}"`);
     }
     const id = part.functionCall.id;
-    if (id !== undefined && !isExactName(id)) {
+    if (id !== undefined && !isImperioExactName(id)) {
       throw new Error(
         `Império provider received a malformed id for tool ` +
           `"${name}"; refusing to drop it silently (fail-closed).`,
@@ -452,8 +500,8 @@ export function imperioToolCallsFromParts(
       if (seenIds.has(id)) {
         throw new Error(
           `Império provider received duplicate tool call id ` +
-            `"${id}"; refusing ambiguous result matching ` +
-            "(fail-closed).",
+            `"${shownLabel(id)}"; refusing ambiguous result ` +
+            "matching (fail-closed).",
         );
       }
       seenIds.add(id);
@@ -471,6 +519,7 @@ export function imperioToolResultsFromParts(
   parts: readonly ImperioPartLike[] | undefined,
 ): ImperioChatMessage[] {
   const messages: ImperioChatMessage[] = [];
+  const seenResultIds = new Set<string>();
   for (const part of checkedParts(parts)) {
     if (!part.functionResponse) {
       continue;
@@ -508,7 +557,7 @@ export function imperioToolResultsFromParts(
       content = JSON.stringify(response) as string;
     }
     const toolName = part.functionResponse.name;
-    if (toolName !== undefined && !isExactName(toolName)) {
+    if (toolName !== undefined && !isImperioExactName(toolName)) {
       throw new Error(
         "Império provider received a tool result with a " +
           "malformed tool name; refusing to drop it silently " +
@@ -516,12 +565,25 @@ export function imperioToolResultsFromParts(
       );
     }
     const toolCallId = part.functionResponse.id;
-    if (toolCallId !== undefined && !isExactName(toolCallId)) {
+    if (toolCallId !== undefined && !isImperioExactName(toolCallId)) {
       throw new Error(
         "Império provider received a tool result with a " +
           "malformed call id; refusing to drop it silently " +
           "(fail-closed).",
       );
+    }
+    if (toolCallId !== undefined) {
+      // Same rule as duplicate call ids: two results claiming
+      // one id make result matching ambiguous on replay. This
+      // extractor allowed what the call extractor refused.
+      if (seenResultIds.has(toolCallId)) {
+        throw new Error(
+          `Império provider received duplicate tool result id ` +
+            `"${shownLabel(toolCallId)}"; refusing ambiguous ` +
+            "result matching (fail-closed).",
+        );
+      }
+      seenResultIds.add(toolCallId);
     }
     messages.push({
       role: "tool",
@@ -559,8 +621,9 @@ export function imperioMessagesFromContent(
     imperioRole = "tool";
   } else {
     throw new Error(
-      `Império provider received unknown content role "${role}"; ` +
-        "refusing to treat it as user (fail-closed).",
+      `Império provider received unknown content role ` +
+        `"${shownLabel(role)}"; refusing to treat it as user ` +
+        "(fail-closed).",
     );
   }
   const toolCalls = imperioToolCallsFromParts(parts);

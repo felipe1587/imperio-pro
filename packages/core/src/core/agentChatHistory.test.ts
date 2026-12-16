@@ -247,3 +247,16 @@ describe('AgentChatHistory regressions (coração/legado)', () => {
     expect(history.length).toBe(1);
   });
 });
+
+describe('AgentChatHistory regressions (frente B, ciclo atual)', () => {
+  it('refuses control characters inside a role', () => {
+    const history = new AgentChatHistory();
+    expect(() =>
+      history.push({
+        id: 'turn-1',
+        content: { role: 'user\u0000model', parts: [] },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(history.length).toBe(0);
+  });
+});

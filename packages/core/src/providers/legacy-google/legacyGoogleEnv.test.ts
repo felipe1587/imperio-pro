@@ -752,3 +752,46 @@ describe("legacyGoogleEnv regressions (coração/legado)", () => {
     expect(legacyVertexEnvKeyConflict({ GEMINI_API_KEY: "  " })).toBe(false);
   });
 });
+
+describe("legacyGoogleEnv regressions (frente B, ciclo atual)", () => {
+  it("refuses control characters in credentials, not only whitespace", async () => {
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "gemini-api-key",
+        apiKey: "bad\u0000key",
+        getEnv: () => undefined,
+        loadApiKey: async () => null,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    expect(() =>
+      legacyBearerAuthorizationHeaders({
+        authKind: "gemini-api-key",
+        apiKey: "bad\u007fkey",
+        authMechanism: "bearer",
+      }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses non-object routing and non-string privileged id instead of dropping/crashing", () => {
+    // Settings JSON `"dedicated"` instead of `{ requestType: … }`
+    // used to destructure to no routing headers at all.
+    expect(() => legacyRoutingHeaders("dedicated" as never)).toThrow(
+      /fail-closed/,
+    );
+    expect(() => legacyRoutingHeaders(null as never)).toThrow(/fail-closed/);
+    expect(() =>
+      buildLegacyHeaders({
+        baseHeaders: {},
+        authKind: "vertex-ai",
+        routing: "dedicated" as never,
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      buildLegacyHeaders({
+        baseHeaders: {},
+        authKind: "gemini-api-key",
+        privilegedUserId: 42 as never,
+      }),
+    ).toThrow(/fail-closed/);
+  });
+});

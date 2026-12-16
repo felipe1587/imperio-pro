@@ -85,12 +85,15 @@ async function fetchApiKey(epochAtStart: number): Promise<string | null> {
       return null;
     }
     const trimmed = accessToken.trim();
-    if (/\s/.test(trimmed)) {
-      // saveApiKey refuses embedded whitespace; a stored key that has
-      // it was not written by us and must not be consumed either
-      // (bad paste / header injection downstream).
+    if (/[\s\0-\x1f\x7f]/.test(trimmed)) {
+      // saveApiKey refuses embedded whitespace/control characters; a
+      // stored key that has them was not written by us and must not
+      // be consumed either (bad paste / header injection downstream).
+      // `\s` alone missed NUL/DEL, which only failed inside the
+      // downstream header construction.
       debugLogger.error(
-        "Stored API key contains whitespace; refusing to consume it " +
+        "Stored API key contains whitespace or control characters; " +
+          "refusing to consume it " +
           "(fail-closed).",
       );
       return null;
@@ -206,13 +209,14 @@ export async function saveApiKey(
     // or, worse, be coerced into a stored credential.
     throw new Error("Refusing to store a non-string API key (fail-closed).");
   }
-  if (apiKey && apiKey.trim() !== "" && /\s/.test(apiKey.trim())) {
+  if (apiKey && apiKey.trim() !== "" && /[\s\0-\x1f\x7f]/.test(apiKey.trim())) {
     // Embedded whitespace/control characters mean a bad paste (or a
     // header-injection attempt downstream); never store it verbatim.
     // Refused before enqueueing so it cannot block or invalidate
     // behind a legitimate mutation.
     throw new Error(
-      "Refusing to store an API key containing whitespace " + "(fail-closed).",
+      "Refusing to store an API key containing whitespace or " +
+        "control characters (fail-closed).",
     );
   }
   return enqueueMutation(() => saveApiKeySerialized(apiKey));

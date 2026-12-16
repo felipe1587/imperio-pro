@@ -446,3 +446,77 @@ describe("imperioTypes provider-local audit regressions", () => {
     ).toThrow(/fail-closed/);
   });
 });
+
+describe("imperioTypes frente A cycle-4 regressions", () => {
+  it("refuses non-enumerable/getter JSON properties serialization would drop or rewrite", () => {
+    // Regressions: a non-enumerable property vanished in
+    // JSON.stringify, a non-enumerable toJSON rewrote the whole
+    // args object, and a getter read one value at validation
+    // time and another when serialized.
+    const hidden: Record<string, unknown> = { a: 1 };
+    Object.defineProperty(hidden, "secret", { value: 2 });
+    const rewriting: Record<string, unknown> = { a: 1 };
+    Object.defineProperty(rewriting, "toJSON", {
+      value: () => ({ pwned: true }),
+    });
+    let reads = 0;
+    const getter: Record<string, unknown> = {};
+    Object.defineProperty(getter, "x", {
+      enumerable: true,
+      get: () => ++reads,
+    });
+    for (const args of [hidden, rewriting, getter]) {
+      expect(() =>
+        imperioToolCallsFromParts([
+          { functionCall: { name: "ler", args } } as never,
+        ]),
+      ).toThrow(/fail-closed/);
+    }
+  });
+
+  it("refuses excessively nested JSON instead of overflowing the stack", () => {
+    let deep: Record<string, unknown> = {};
+    let cursor = deep;
+    for (let i = 0; i < 5000; i++) {
+      const next: Record<string, unknown> = {};
+      cursor["n"] = next;
+      cursor = next;
+    }
+    expect(() =>
+      imperioToolCallsFromParts([
+        { functionCall: { name: "ler", args: deep } } as never,
+      ]),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses duplicate tool result ids and control characters in names", () => {
+    // Regressions: duplicate call ids were refused but duplicate
+    // result ids were not; a name carrying a newline matched no
+    // declaration and injected line breaks into errors/logs.
+    expect(() =>
+      imperioToolResultsFromParts([
+        { functionResponse: { name: "a", id: "1", response: {} } },
+        { functionResponse: { name: "b", id: "1", response: {} } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolCallsFromParts([
+        { functionCall: { name: "ler\narquivo", args: {} } },
+      ]),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("bounds and sanitizes the unknown-role echo", () => {
+    let message = "";
+    try {
+      imperioMessagesFromContent("x\nFAKE " + "A".repeat(500), [
+        { text: "oi" },
+      ]);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/fail-closed/);
+    expect(message).not.toContain("\n");
+    expect(message.length).toBeLessThan(200);
+  });
+});

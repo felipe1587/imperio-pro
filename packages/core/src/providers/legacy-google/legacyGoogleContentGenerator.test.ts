@@ -227,3 +227,86 @@ describe('createLegacyContentGenerator regressions (coração/legado)', () => {
     expect(GoogleGenAI).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('createLegacyContentGenerator regressions (frente B, ciclo atual)', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('validates the env endpoint the SDK would otherwise pick up unvalidated', () => {
+    // Direct adapter caller, no explicit baseUrl: the SDK itself
+    // reads GOOGLE_GEMINI_BASE_URL when httpOptions.baseUrl is
+    // absent, so emptying the env in the adapter's own resolution
+    // sent the explicit key to an unvalidated env endpoint.
+    vi.stubEnv(
+      'GOOGLE_GEMINI_BASE_URL',
+      'https://user:secret@gateway.example.com/?token=secret',
+    );
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'gemini-api-key',
+        apiKey: 'explicit-key',
+        httpOptions: { headers: {} },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+
+    // A valid env endpoint is resolved and passed explicitly, the
+    // same endpoint the SDK would have used, now validated.
+    vi.mocked(GoogleGenAI).mockImplementation(
+      () => ({ models: {} }) as never,
+    );
+    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', 'https://gateway.example.com');
+    createLegacyGoogleContentGenerator({
+      authKind: 'gemini-api-key',
+      apiKey: 'explicit-key',
+      httpOptions: { headers: {} },
+    });
+    expect(GoogleGenAI).toHaveBeenCalledWith(
+      expect.objectContaining({
+        httpOptions: {
+          headers: {},
+          baseUrl: 'https://gateway.example.com',
+        },
+      }),
+    );
+  });
+
+  it('refuses control characters in the key and contradictory credentials', () => {
+    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', '');
+    vi.stubEnv('GOOGLE_VERTEX_BASE_URL', '');
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'gemini-api-key',
+        apiKey: 'bad\u0000key',
+        httpOptions: { headers: {} },
+      }),
+    ).toThrow(/fail-closed/);
+    // Explicit credentials + explicit key: the SDK silently
+    // discards the key on Vertex and ignores the credentials off
+    // Vertex; neither silent drop is acceptable.
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'vertex-ai',
+        apiKey: 'explicit-key',
+        httpOptions: { headers: {} },
+        googleAuthOptions: { credentials: { client_email: 'a@b' } },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'gemini-api-key',
+        apiKey: 'explicit-key',
+        httpOptions: { headers: {} },
+        googleAuthOptions: { credentials: { client_email: 'a@b' } },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'vertex-ai',
+        httpOptions: { headers: {} },
+        googleAuthOptions: 'not-an-object' as never,
+      }),
+    ).toThrow(/fail-closed/);
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+  });
+});

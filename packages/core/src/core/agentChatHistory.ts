@@ -44,7 +44,9 @@ function validateTurn(turn: HistoryTurn): void {
         // Same spelling rule as the ID: a padded or multi-word role
         // (" user ", "user model") is not a role any provider
         // recognizes, and storing it defers the failure to send time.
-        !/^\S+$/.test(turn.content.role))) ||
+        // `\S` alone let control characters through ("user\0model"
+        // is one "word" to it), which the ID rule already refuses.
+        !/^[^\s\0-\x1f\x7f]+$/.test(turn.content.role))) ||
     (turn.content.parts !== undefined &&
       (!Array.isArray(turn.content.parts) ||
         turn.content.parts.some(

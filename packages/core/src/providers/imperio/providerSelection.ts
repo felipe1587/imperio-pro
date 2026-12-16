@@ -34,7 +34,13 @@ export function resolveImperioProviderKind(
         "(fail-closed).",
     );
   }
-  const rawValue = env["IMPERIO_PROVIDER"];
+  // Own-property only, same rule as getImperioEnv/settings: an
+  // inherited IMPERIO_PROVIDER (prototype chain / polluted
+  // prototype) is not a selection the operator made, and must
+  // not route to the legacy cloud provider.
+  const rawValue = Object.hasOwn(env, "IMPERIO_PROVIDER")
+    ? env["IMPERIO_PROVIDER"]
+    : undefined;
   if (rawValue !== undefined && typeof rawValue !== "string") {
     // An injected env object (not process.env) can carry a
     // non-string; that used to crash with a raw TypeError from

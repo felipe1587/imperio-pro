@@ -144,10 +144,13 @@ function envIsTrue(env: EnvLike, key: string): boolean {
 }
 
 /**
- * Trim a credential candidate and refuse embedded whitespace: a key
- * with a space/control character inside is a bad paste (or a header
- * injection attempt downstream), never a key to send verbatim. This
- * mirrors the keychain storage rule so every entry path agrees.
+ * Trim a credential candidate and refuse embedded whitespace or
+ * control characters: a key with a space/control character inside
+ * is a bad paste (or a header injection attempt downstream), never
+ * a key to send verbatim. `\s` alone missed NUL/DEL and the other
+ * C0 controls, which only failed later inside the SDK's header
+ * construction. This mirrors the keychain storage rule so every
+ * entry path agrees.
  */
 function checkedCredential(
   candidate: string | undefined | null,
@@ -166,9 +169,9 @@ function checkedCredential(
   if (!trimmed) {
     return undefined;
   }
-  if (/\s/.test(trimmed)) {
+  if (/[\s\0-\x1f\x7f]/.test(trimmed)) {
     throw new Error(
-      `Refusing to use a ${label} containing whitespace (fail-closed).`,
+      `Refusing to use a ${label} containing whitespace or control characters (fail-closed).`,
     );
   }
   return trimmed;
@@ -319,6 +322,17 @@ export const legacyUseVertexForAuthKind = legacyCloudModeForAuthKind;
 export function legacyRoutingHeaders(
   routing: LegacyRoutingConfig,
 ): Record<string, string> {
+  if (!routing || typeof routing !== "object" || Array.isArray(routing)) {
+    // A string/array routing value (settings JSON: `"dedicated"`
+    // instead of `{ requestType: "dedicated" }`) destructured to
+    // no fields and silently sent no routing headers — the
+    // operator's routing selection dropped without a word. A null
+    // routing crashed on the destructure instead.
+    throw new Error(
+      "Refusing to build routing headers from a non-object routing " +
+        "config (fail-closed).",
+    );
+  }
   const { requestType, sharedRequestType } = routing;
   // Runtime values bypass the union types (settings JSON): a bogus
   // routing value must fail here instead of being sent to Vertex as
@@ -516,7 +530,7 @@ export function legacyBearerAuthorizationHeaders(options: {
   if (
     typeof authMechanism !== "string" ||
     (apiKey !== undefined &&
-      (typeof apiKey !== "string" || /\s/.test(apiKey.trim())))
+      (typeof apiKey !== "string" || /[\s\0-\x1f\x7f]/.test(apiKey.trim())))
   ) {
     // A malformed mechanism/key crashed on `.trim()` or was
     // interpolated into the Authorization header verbatim.
@@ -636,6 +650,13 @@ export function buildLegacyHeaders(options: {
   if (!LEGACY_API_KEY_AUTH_KINDS.has(authKind)) {
     throw new Error(
       `Unsupported legacy auth kind: ${String(authKind)} (fail-closed).`,
+    );
+  }
+  if (privilegedUserId !== undefined && typeof privilegedUserId !== "string") {
+    // A non-string id crashed on `.trim()` below with a bare
+    // TypeError instead of the fail-closed contract.
+    throw new Error(
+      "Refusing to send a non-string privileged user id (fail-closed).",
     );
   }
   return mergeLegacyHeaders(

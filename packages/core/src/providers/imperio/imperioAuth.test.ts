@@ -96,3 +96,17 @@ describe("imperioAuth frente A cycle-2 regressions", () => {
     );
   });
 });
+
+describe("imperioAuth frente A cycle-4 regressions", () => {
+  it("an inherited IMPERIO_PROVIDER does not select the legacy cloud", () => {
+    // Regression: provider selection read through the prototype
+    // chain, unlike env/settings resolution, so an inherited
+    // "gemini" selected the credentialed legacy adapter.
+    const env = Object.create({ IMPERIO_PROVIDER: "gemini" }) as Record<
+      string,
+      string
+    >;
+    expect(resolveImperioAuth(env).kind).toBe("unselected");
+    expect(isImperioLocalSelected(env)).toBe(false);
+  });
+});

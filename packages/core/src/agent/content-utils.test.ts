@@ -469,3 +469,43 @@ describe("content-utils regressions (coração/legado)", () => {
     expect(result[0]?._meta).toEqual({ partType: "unknown" });
   });
 });
+
+describe("content-utils regressions (frente B, ciclo atual)", () => {
+  it("whitespace-only media fields are empty, not a lying media part", () => {
+    // Inbound: blank data/URI facets are preserved as unknown,
+    // blank mimeType normalizes like the empty string already did.
+    const inbound = imperioPartsToContentParts([
+      { inlineData: { data: "   ", mimeType: "image/png" } },
+      { fileData: { fileUri: "  ", mimeType: "application/pdf" } },
+      { inlineData: { data: "base64", mimeType: "  " } },
+      { text: "t", thought: true, thoughtSignature: "  " },
+    ] as never);
+    expect(inbound[0]?.type).toBe("text");
+    expect(inbound[0]?._meta).toEqual({ partType: "unknown" });
+    expect(inbound[1]?.type).toBe("text");
+    expect(inbound[1]?._meta).toEqual({ partType: "unknown" });
+    expect(inbound[2]).toEqual({
+      type: "media",
+      data: "base64",
+      mimeType: "application/octet-stream",
+    });
+    expect(inbound[3]).toEqual({ type: "thought", thought: "t" });
+    // Outbound: blank data/uri produce no inline/file part (the
+    // existing no-data-or-uri skip), blank mimeType defaults.
+    expect(
+      contentPartsToImperioParts([
+        { type: "media", data: "  ", uri: " ", mimeType: "image/png" },
+        { type: "media", data: "base64", mimeType: "  " },
+        { type: "thought", thought: "t", thoughtSignature: "  " },
+      ]),
+    ).toEqual([
+      {
+        inlineData: {
+          data: "base64",
+          mimeType: "application/octet-stream",
+        },
+      },
+      { text: "t", thought: true },
+    ]);
+  });
+});

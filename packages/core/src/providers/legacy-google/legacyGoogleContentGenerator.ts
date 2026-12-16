@@ -145,10 +145,40 @@ export function createLegacyContentGenerator(
     );
   }
   const trimmedKey = config.apiKey?.trim();
-  if (typeof trimmedKey === 'string' && /\s/.test(trimmedKey)) {
+  if (typeof trimmedKey === 'string' && /[\s\0-\x1f\x7f]/.test(trimmedKey)) {
+    // Control characters are the same bad paste as embedded
+    // whitespace: `\s` alone let a NUL/DEL-bearing key through to
+    // the SDK, which only failed when building the auth header.
     throw new Error(
-      'Refusing to use a legacy API key containing whitespace ' +
-        '(fail-closed).',
+      'Refusing to use a legacy API key containing whitespace or ' +
+        'control characters (fail-closed).',
+    );
+  }
+  if (
+    config.googleAuthOptions !== undefined &&
+    (!config.googleAuthOptions ||
+      typeof config.googleAuthOptions !== 'object' ||
+      Array.isArray(config.googleAuthOptions))
+  ) {
+    throw new Error(
+      'Legacy googleAuthOptions must be an object (fail-closed).',
+    );
+  }
+  if (
+    (config.googleAuthOptions as { credentials?: unknown } | undefined)
+      ?.credentials &&
+    (config.authKind !== LegacyAuthValues.LEGACY_CLOUD_AI || trimmedKey)
+  ) {
+    // Contradictory credential selection: with Vertex the SDK
+    // silently discards an explicit API key when explicit
+    // credentials are present, and on the non-Vertex kinds it
+    // silently ignores the credentials and uses the key. Either
+    // way a credential the caller selected is dropped without a
+    // word; refuse the combination instead of guessing which wins.
+    throw new Error(
+      'Legacy config carries both an API key / non-Vertex auth kind ' +
+        'and explicit googleAuthOptions credentials; refusing to ' +
+        'guess which credential wins (fail-closed).',
     );
   }
   if (config.authKind === LegacyAuthValues.LEGACY_API_KEY && !trimmedKey) {
@@ -191,14 +221,20 @@ export function createLegacyContentGenerator(
   }
   // Last boundary before the SDK, for direct adapter callers who
   // bypass the heart: headers are validated/de-duplicated and the
-  // base URL is checked by the same single validators the heart
-  // path uses (env is emptied so no env fallback sneaks in here —
-  // resolution already happened upstream). A blank base URL is
-  // omitted, not passed to the SDK as an empty endpoint.
+  // base URL is resolved by the same single resolver the heart
+  // path uses, against the real environment. Emptying the env
+  // here did not stop an env fallback: the SDK itself reads
+  // GOOGLE_GEMINI_BASE_URL / GOOGLE_VERTEX_BASE_URL when
+  // httpOptions.baseUrl is absent, so a direct caller with no
+  // explicit endpoint silently sent the explicit key to an
+  // unvalidated env endpoint (embedded credentials/query and
+  // all). Resolving here validates that endpoint and passes it
+  // explicitly; an explicit base URL still wins over the env,
+  // exactly as on the heart path, and a blank one is omitted,
+  // not passed to the SDK as an empty endpoint.
   const validatedBaseUrl = resolveLegacyBaseUrl({
     authKind: config.authKind,
     baseUrl: config.httpOptions.baseUrl,
-    env: {},
   });
   const httpOptions = {
     headers: mergeLegacyHeaders(config.httpOptions.headers),

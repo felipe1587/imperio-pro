@@ -75,6 +75,24 @@ export class LocalLiteRtLmClient {
     if (!deps || typeof deps !== "object" || Array.isArray(deps)) {
       throw new Error("Local LiteRT-LM deps must be an object (fail-closed).");
     }
+    // Symbol-keyed and inherited fields are invisible to
+    // Object.keys: a symbol option was silently dropped, and an
+    // inherited fetchFn/timeoutMs (prototype chain) was honored
+    // as if the caller had set it. Same own-property rule as
+    // env/settings resolution in the Império provider.
+    if (
+      Object.getOwnPropertySymbols(deps).some(
+        (symbol) => (deps as Record<symbol, unknown>)[symbol] !== undefined,
+      ) ||
+      ("fetchFn" in deps && !Object.hasOwn(deps, "fetchFn")) ||
+      ("timeoutMs" in deps && !Object.hasOwn(deps, "timeoutMs"))
+    ) {
+      throw new Error(
+        "Local LiteRT-LM deps carry a symbol-keyed or inherited " +
+          "field; refusing to drop or honor it silently " +
+          "(fail-closed).",
+      );
+    }
     for (const key of Object.keys(deps)) {
       if (
         key !== "fetchFn" &&
@@ -177,6 +195,19 @@ export class LocalLiteRtLmClient {
         throw new Error(
           "Local LiteRT-LM received a malformed content entry " +
             "(fail-closed).",
+        );
+      }
+      if (
+        Object.getOwnPropertySymbols(c).some(
+          (symbol) => (c as Record<symbol, unknown>)[symbol] !== undefined,
+        ) ||
+        ("role" in c && !Object.hasOwn(c, "role")) ||
+        ("parts" in c && !Object.hasOwn(c, "parts"))
+      ) {
+        throw new Error(
+          "Local LiteRT-LM received a symbol-keyed or inherited " +
+            "content field; refusing to drop or honor it " +
+            "silently (fail-closed).",
         );
       }
       for (const key of Object.keys(c)) {

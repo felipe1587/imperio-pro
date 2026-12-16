@@ -407,3 +407,19 @@ describe("ApiKeyCredentialStorage regressions (coração/legado)", () => {
     await expect(loadPromise).resolves.toBe("new-key");
   });
 });
+
+describe("ApiKeyCredentialStorage regressions (frente B, ciclo atual)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetApiKeyCacheForTesting();
+  });
+
+  it("refuses to store or consume a key with control characters", async () => {
+    // `\s` alone missed NUL/DEL: the key was stored and handed
+    // downstream, failing only inside header construction.
+    await expect(saveApiKey("bad\u0000key")).rejects.toThrow(/fail-closed/);
+    expect(setCredentialsMock).not.toHaveBeenCalled();
+    getCredentialsMock.mockResolvedValue(storedKey("bad\u007fkey"));
+    await expect(loadApiKey()).resolves.toBeNull();
+  });
+});

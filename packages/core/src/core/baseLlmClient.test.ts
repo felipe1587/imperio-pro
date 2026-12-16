@@ -1356,3 +1356,22 @@ describe("BaseLlmClient regressions (frente B)", () => {
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 });
+
+describe("BaseLlmClient regressions (frente B, ciclo atual)", () => {
+  it("malformed embedding responses fail closed instead of crashing", async () => {
+    const mockConfig = {
+      getEmbeddingModel: vi.fn().mockReturnValue("test-embedding-model"),
+    } as unknown as Mocked<Config>;
+    const client = new BaseLlmClient(mockContentGenerator, mockConfig);
+    // Null response crashed on `.embeddings`; a string
+    // `embeddings` has a length and crashed on `.map`.
+    mockEmbedContent.mockResolvedValue(null);
+    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
+      "No embeddings found in API response.",
+    );
+    mockEmbedContent.mockResolvedValue({ embeddings: "x" });
+    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
+      "No embeddings found in API response.",
+    );
+  });
+});

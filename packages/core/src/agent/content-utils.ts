@@ -66,7 +66,8 @@ export function imperioPartsToContentParts(
         facets.push({
           type: "thought",
           thought: part.text,
-          ...(typeof part.thoughtSignature === "string" && part.thoughtSignature
+          ...(typeof part.thoughtSignature === "string" &&
+          part.thoughtSignature.trim()
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
@@ -83,15 +84,19 @@ export function imperioPartsToContentParts(
       if (
         part.inlineData &&
         typeof part.inlineData.data === "string" &&
-        part.inlineData.data
+        // Whitespace-only data/mimeType is empty, not a payload or
+        // a media type: it previously produced a media part that
+        // lied about carrying content. (Data with real content is
+        // kept verbatim — wrapped base64 legitimately has spaces.)
+        part.inlineData.data.trim()
       ) {
         facets.push({
           type: "media",
           data: part.inlineData.data,
           mimeType:
             typeof part.inlineData.mimeType === "string" &&
-            part.inlineData.mimeType
-              ? part.inlineData.mimeType
+            part.inlineData.mimeType.trim()
+              ? part.inlineData.mimeType.trim()
               : "application/octet-stream",
         });
       } else {
@@ -105,14 +110,15 @@ export function imperioPartsToContentParts(
       if (
         part.fileData &&
         typeof part.fileData.fileUri === "string" &&
-        part.fileData.fileUri
+        part.fileData.fileUri.trim()
       ) {
         facets.push({
           type: "media",
-          uri: part.fileData.fileUri,
+          uri: part.fileData.fileUri.trim(),
           mimeType:
-            typeof part.fileData.mimeType === "string" && part.fileData.mimeType
-              ? part.fileData.mimeType
+            typeof part.fileData.mimeType === "string" &&
+            part.fileData.mimeType.trim()
+              ? part.fileData.mimeType.trim()
               : undefined,
         });
       } else {
@@ -171,7 +177,8 @@ export function contentPartsToImperioParts(
         result.push({
           text: part.thought,
           thought: true,
-          ...(typeof part.thoughtSignature === "string" && part.thoughtSignature
+          ...(typeof part.thoughtSignature === "string" &&
+          part.thoughtSignature.trim()
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
@@ -188,16 +195,20 @@ export function contentPartsToImperioParts(
           result.push({ text: safeSerialize(part) });
           break;
         }
-        if (part.data) {
+        // Whitespace-only data/uri/mimeType is empty (same rule as
+        // the inbound direction): it must not become an inline/file
+        // part carrying a blank payload, URI, or media type.
+        const mimeType = part.mimeType?.trim() || undefined;
+        if (part.data?.trim()) {
           media.inlineData = {
             data: part.data,
-            mimeType: part.mimeType || "application/octet-stream",
+            mimeType: mimeType || "application/octet-stream",
           };
         }
-        if (part.uri) {
+        if (part.uri?.trim()) {
           media.fileData = {
-            fileUri: part.uri,
-            mimeType: part.mimeType || undefined,
+            fileUri: part.uri.trim(),
+            mimeType,
           };
         }
         if (media.inlineData || media.fileData) {

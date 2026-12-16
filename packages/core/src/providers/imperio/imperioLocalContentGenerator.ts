@@ -42,6 +42,7 @@ import {
   assertImperioJsonValue,
   imperioMessagesFromContent,
   imperioTextFromParts,
+  isImperioExactName,
 } from "./imperioTypes.js";
 import type { LlmRole } from "../../telemetry/llmRole.js";
 
@@ -442,6 +443,13 @@ export function validateImperioLocalBaseUrl(
   allowRemote: boolean,
   label = "IMPERIO_LOCAL_BASE_URL",
 ): URL {
+  if (typeof allowRemote !== "boolean") {
+    // A truthy non-boolean ("false" from a JS caller) allowed
+    // remote endpoints: the exact opposite of its spelling.
+    // The constructor checked this; the exported validator,
+    // shared with the LiteRT-LM client, did not.
+    throw new Error(`${label} allowRemote must be a boolean (fail-closed).`);
+  }
   if (typeof baseUrl !== "string") {
     // A non-string from an injected env/config was coerced by
     // the URL parser instead of refused (value redacted).
@@ -610,12 +618,22 @@ function assertNoToolParts(parts: Part[] | undefined, where: string): void {
   }
 }
 
-function systemInstructionText(system: unknown): string {
+function systemInstructionText(system: unknown, depth = 0): string {
+  if (depth > 64) {
+    // Arbitrarily nested arrays overflowed the stack with a
+    // raw RangeError instead of failing closed.
+    throw new Error(
+      "Império local provider received an excessively nested " +
+        "system instruction (fail-closed).",
+    );
+  }
   if (typeof system === "string") {
     return system;
   }
   if (Array.isArray(system)) {
-    return system.map((item) => systemInstructionText(item)).join("");
+    return system
+      .map((item) => systemInstructionText(item, depth + 1))
+      .join("");
   }
   if (isRecord(system)) {
     assertNotHybridContent(system);
@@ -681,7 +699,11 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
       } else if (isRecord(item) && ("parts" in item || "role" in item)) {
         contentMessages.push(...contentToMessages(item as Content));
       } else if (isRecord(item)) {
-        // A bare Part.
+        // A bare Part. Tool call/result parts carry no prompt
+        // text, so the text extractor alone silently dropped
+        // them beside any substantive message (the system
+        // instruction and embed paths already refused this).
+        assertNoToolParts([item as Part], "a bare request part");
         contentMessages.push({
           role: "user",
           content: partsToText([item as Part], "user"),
@@ -702,6 +724,7 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
     // A single bare Part (`{text: "oi"}`) used to be cast to
     // Content and became an empty user message: the prompt was
     // silently discarded and the server answered nothing.
+    assertNoToolParts([contents as Part], "a bare request part");
     contentMessages.push({
       role: "user",
       content: partsToText([contents as Part], "user"),
@@ -830,7 +853,7 @@ function toLocalWireTools(
         "a tool declaration",
       );
       const name = decl["name"];
-      if (typeof name !== "string" || !name.trim() || name !== name.trim()) {
+      if (!isImperioExactName(name)) {
         // Padded names match no call the model returns, and
         // "ler" vs " ler " evaded the duplicate check below.
         throw new Error(
@@ -1259,7 +1282,7 @@ function toGenerateContentResponse(
     // a plain text answer where the model asked to run a tool. A
     // padded name matches no declaration and fails routing later
     // with no signal here.
-    if (typeof name !== "string" || !name.trim() || name !== name.trim()) {
+    if (!isImperioExactName(name)) {
       throw new Error(
         "Império local provider returned a tool call without an " +
           "exact name; refusing to drop or trim it silently " +
@@ -1267,10 +1290,7 @@ function toGenerateContentResponse(
       );
     }
     const callId = isRecord(call) ? call["id"] : undefined;
-    if (
-      callId !== undefined &&
-      (typeof callId !== "string" || !callId.trim() || callId !== callId.trim())
-    ) {
+    if (callId !== undefined && !isImperioExactName(callId)) {
       throw new Error(
         `Império local provider returned a malformed id for tool ` +
           `"${name}"; refusing to drop it silently (fail-closed).`,
@@ -1379,6 +1399,26 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         "Império local provider config must be an object (fail-closed).",
       );
     }
+    // Own-property only, same rule as env/settings resolution:
+    // an inherited allowRemote/baseUrl/fetchFn (prototype chain
+    // / polluted prototype) is not configuration the operator
+    // wrote, and must not enable a remote endpoint.
+    for (const key of [
+      "baseUrl",
+      "model",
+      "embedModel",
+      "timeoutMs",
+      "allowRemote",
+      "fetchFn",
+      "env",
+    ] as const) {
+      if (key in config && !Object.hasOwn(config, key)) {
+        throw new Error(
+          `Império local provider config field "${key}" is ` +
+            "inherited, not set (fail-closed).",
+        );
+      }
+    }
     if (
       config.env !== undefined &&
       (!config.env ||
@@ -1414,6 +1454,11 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       "the local provider config",
     );
     const env = config.env ?? process.env;
+    // Own-property env reads only: an inherited
+    // IMPERIO_LOCAL_ALLOW_REMOTE/BASE_URL must not enable or
+    // redirect to a remote endpoint (see providerSelection).
+    const envValue = (key: string): string | undefined =>
+      Object.hasOwn(env, key) ? env[key] : undefined;
     for (const key of [
       "IMPERIO_LOCAL_BASE_URL",
       "IMPERIO_LOCAL_MODEL",
@@ -1421,7 +1466,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       "IMPERIO_LOCAL_TIMEOUT_MS",
       "IMPERIO_LOCAL_ALLOW_REMOTE",
     ]) {
-      if (env[key] !== undefined && typeof env[key] !== "string") {
+      if (envValue(key) !== undefined && typeof envValue(key) !== "string") {
         // An injected env carrying a number/boolean was coerced
         // (timeout) or misread instead of refused; the value is
         // never echoed, it may be a credential in the wrong slot.
@@ -1432,7 +1477,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     }
     let allowRemote = config.allowRemote;
     if (allowRemote === undefined) {
-      const rawAllowRemote = env["IMPERIO_LOCAL_ALLOW_REMOTE"];
+      const rawAllowRemote = envValue("IMPERIO_LOCAL_ALLOW_REMOTE");
       if (
         rawAllowRemote !== undefined &&
         rawAllowRemote !== "true" &&
@@ -1454,13 +1499,16 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     }
     this.baseUrl = validateImperioLocalBaseUrl(
       config.baseUrl ??
-        env["IMPERIO_LOCAL_BASE_URL"] ??
+        envValue("IMPERIO_LOCAL_BASE_URL") ??
         IMPERIO_LOCAL_DEFAULT_BASE_URL,
       allowRemote,
     );
     for (const [field, value] of [
-      ["model", config.model ?? env["IMPERIO_LOCAL_MODEL"]],
-      ["embedModel", config.embedModel ?? env["IMPERIO_LOCAL_EMBED_MODEL"]],
+      ["model", config.model ?? envValue("IMPERIO_LOCAL_MODEL")],
+      [
+        "embedModel",
+        config.embedModel ?? envValue("IMPERIO_LOCAL_EMBED_MODEL"),
+      ],
     ] as const) {
       if (value !== undefined && typeof value !== "string") {
         throw new Error(
@@ -1469,11 +1517,11 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         );
       }
     }
-    this.model = (config.model ?? env["IMPERIO_LOCAL_MODEL"])?.trim();
+    this.model = (config.model ?? envValue("IMPERIO_LOCAL_MODEL"))?.trim();
     this.embedModel = (
-      config.embedModel ?? env["IMPERIO_LOCAL_EMBED_MODEL"]
+      config.embedModel ?? envValue("IMPERIO_LOCAL_EMBED_MODEL")
     )?.trim();
-    const envTimeout = env["IMPERIO_LOCAL_TIMEOUT_MS"];
+    const envTimeout = envValue("IMPERIO_LOCAL_TIMEOUT_MS");
     if (
       config.timeoutMs === undefined &&
       envTimeout !== undefined &&
