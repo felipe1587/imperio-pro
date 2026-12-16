@@ -31,6 +31,10 @@
  * the Gemini key for ADC. Nothing here reads or invents credentials.
  */
 import type {
+  ImperioContent,
+  ImperioPart,
+  ImperioPartListUnion,
+  ImperioFunctionCall,
   ImperioCountTokensParameters,
   ImperioCountTokensResponse,
   ImperioEmbedContentParameters,
@@ -40,12 +44,6 @@ import type {
   ImperioPaidTier,
   ImperioUserTierId,
 } from '../imperio/imperioTypes.js';
-import type {
-  Content,
-  Part,
-  PartListUnion,
-  FunctionCall,
-} from '@google/genai';
 import type { ContentGenerator } from '../contracts/contentGenerator.js';
 import {
   LegacyAuthValues,
@@ -58,14 +56,10 @@ import {
 } from './legacyGoogleEnv.js';
 
 /**
- * Império-named aliases for the request/response contract the heart
- * (`core/contentGenerator.ts`) still carries. They are exact aliases of
- * the legacy SDK shapes — no second request/response model — defined
- * here so the heart imports no `@google/genai` or Code Assist type
- * directly. When Phase 2 gives the contract Império-owned structural
- * shapes, only these aliases change; callers keep the Império names.
- * Original legacy names are deliberately not re-exported (the package
- * index already exports them from their owning modules).
+ * Império-owned structural request/response contracts used by the
+ * legacy Google adapter. SDK-specific values are loaded only by the
+ * dynamic import in this adapter; no SDK declaration leaks into the
+ * shared core or the public historical type aliases.
  */
 export type { ImperioGenerateContentParameters };
 export type { ImperioGenerateContentResponse };
@@ -80,12 +74,11 @@ export type { ImperioPaidTier };
  * Historical public type names, re-exported only from this adapter
  * so the package index never imports the legacy SDK directly.
  */
-export type {
-  Content,
-  Part,
-  PartListUnion,
-  FunctionCall,
-} from '@google/genai';
+/** Historical public names now resolve to Império-owned structural contracts. */
+export type Content = ImperioContent;
+export type Part = ImperioPart;
+export type PartListUnion = ImperioPartListUnion;
+export type FunctionCall = ImperioFunctionCall;
 
 /**
  * Historical export name, kept for existing importers. The union itself
