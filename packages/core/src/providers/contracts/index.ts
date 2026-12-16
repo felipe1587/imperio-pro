@@ -6,3 +6,4 @@
 
 export type { ContentGenerator } from "./contentGenerator.js";
 export * from "./conversation.js";
+export * from "./providerRegistry.js";

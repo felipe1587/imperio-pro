@@ -23,6 +23,7 @@ import { ModelMappingContentGenerator } from "./modelMappingContentGenerator.js"
 import { getBackendModelMappings } from "../config/models.js";
 import { getImperioProEnv } from "../utils/paths.js";
 import { createImperioLocalContentGenerator } from "../providers/imperio/imperioLocalContentGenerator.js";
+import { ProviderRegistry } from "../providers/contracts/providerRegistry.js";
 import { isImperioLocalSelected } from "../providers/imperio/imperioAuth.js";
 import {
   LegacyAuthValues,
@@ -60,6 +61,14 @@ import {
  */
 export type { ContentGenerator } from "../providers/contracts/contentGenerator.js";
 import type { ContentGenerator } from "../providers/contracts/contentGenerator.js";
+
+/** Typed provider registry for provider construction owned by the core. */
+const providerRegistry = new ProviderRegistry<void, ContentGenerator>()
+  .register({
+    id: "imperio-local",
+    create: () => createImperioLocalContentGenerator(),
+  });
+
 
 /**
  * Auth selection. Legacy members carry neutral names; their persisted
@@ -228,7 +237,7 @@ export async function createContentGenerator(
       // Own provider: no model-name mapping (that rewrites to legacy
       // backend names) and no credential. Fail-closed inside the provider.
       return new LoggingContentGenerator(
-        createImperioLocalContentGenerator(),
+        providerRegistry.create("imperio-local", undefined),
         gcConfig,
       );
     }
