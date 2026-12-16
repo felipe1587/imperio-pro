@@ -52,7 +52,7 @@ export interface ServerTool {
   ): Promise<ToolCallConfirmationDetails | false>;
 }
 
-export enum GeminiEventType {
+export enum ImperioEventType {
   Content = 'content',
   ToolCallRequest = 'tool_call_request',
   ToolCallResponse = 'tool_call_response',
@@ -74,11 +74,11 @@ export enum GeminiEventType {
 }
 
 export type ServerGeminiRetryEvent = {
-  type: GeminiEventType.Retry;
+  type: ImperioEventType.Retry;
 };
 
 export type ServerGeminiAgentExecutionStoppedEvent = {
-  type: GeminiEventType.AgentExecutionStopped;
+  type: ImperioEventType.AgentExecutionStopped;
   value: {
     reason: string;
     systemMessage?: string;
@@ -87,7 +87,7 @@ export type ServerGeminiAgentExecutionStoppedEvent = {
 };
 
 export type ServerGeminiAgentExecutionBlockedEvent = {
-  type: GeminiEventType.AgentExecutionBlocked;
+  type: ImperioEventType.AgentExecutionBlocked;
   value: {
     reason: string;
     systemMessage?: string;
@@ -96,7 +96,7 @@ export type ServerGeminiAgentExecutionBlockedEvent = {
 };
 
 export type ServerGeminiContextWindowWillOverflowEvent = {
-  type: GeminiEventType.ContextWindowWillOverflow;
+  type: ImperioEventType.ContextWindowWillOverflow;
   value: {
     estimatedRequestTokenCount: number;
     remainingTokenCount: number;
@@ -104,7 +104,7 @@ export type ServerGeminiContextWindowWillOverflowEvent = {
 };
 
 export type ServerGeminiInvalidStreamEvent = {
-  type: GeminiEventType.InvalidStream;
+  type: ImperioEventType.InvalidStream;
   value: {
     type:
       | 'NO_FINISH_REASON'
@@ -121,7 +121,7 @@ export type ServerGeminiInvalidStreamEvent = {
 };
 
 export type ServerGeminiModelInfoEvent = {
-  type: GeminiEventType.ModelInfo;
+  type: ImperioEventType.ModelInfo;
   value: string;
 };
 
@@ -145,38 +145,38 @@ export interface ServerToolCallConfirmationDetails {
 }
 
 export type ServerGeminiContentEvent = {
-  type: GeminiEventType.Content;
+  type: ImperioEventType.Content;
   value: string;
   traceId?: string;
 };
 
 export type ServerGeminiThoughtEvent = {
-  type: GeminiEventType.Thought;
+  type: ImperioEventType.Thought;
   value: ThoughtSummary;
   traceId?: string;
 };
 
 export type ServerGeminiToolCallRequestEvent = {
-  type: GeminiEventType.ToolCallRequest;
+  type: ImperioEventType.ToolCallRequest;
   value: ToolCallRequestInfo;
 };
 
 export type ServerGeminiToolCallResponseEvent = {
-  type: GeminiEventType.ToolCallResponse;
+  type: ImperioEventType.ToolCallResponse;
   value: ToolCallResponseInfo;
 };
 
 export type ServerGeminiToolCallConfirmationEvent = {
-  type: GeminiEventType.ToolCallConfirmation;
+  type: ImperioEventType.ToolCallConfirmation;
   value: ServerToolCallConfirmationDetails;
 };
 
 export type ServerGeminiUserCancelledEvent = {
-  type: GeminiEventType.UserCancelled;
+  type: ImperioEventType.UserCancelled;
 };
 
 export type ServerGeminiErrorEvent = {
-  type: GeminiEventType.Error;
+  type: ImperioEventType.Error;
   value: GeminiErrorEventValue;
 };
 
@@ -207,30 +207,30 @@ export interface ChatCompressionInfo {
 }
 
 export type ServerImperioChatCompressedEvent = {
-  type: GeminiEventType.ChatCompressed;
+  type: ImperioEventType.ChatCompressed;
   value: ChatCompressionInfo | null;
 };
 
 export type ServerGeminiMaxSessionTurnsEvent = {
-  type: GeminiEventType.MaxSessionTurns;
+  type: ImperioEventType.MaxSessionTurns;
 };
 
 export type ServerGeminiFinishedEvent = {
-  type: GeminiEventType.Finished;
+  type: ImperioEventType.Finished;
   value: GeminiFinishedEventValue;
 };
 
 export type ServerGeminiLoopDetectedEvent = {
-  type: GeminiEventType.LoopDetected;
+  type: ImperioEventType.LoopDetected;
 };
 
 export type ServerGeminiCitationEvent = {
-  type: GeminiEventType.Citation;
+  type: ImperioEventType.Citation;
   value: string;
 };
 
 // The original union type, now composed of the individual types
-export type ServerGeminiStreamEvent =
+export type ImperioStreamEvent =
   | ServerImperioChatCompressedEvent
   | ServerGeminiCitationEvent
   | ServerGeminiContentEvent
@@ -251,6 +251,11 @@ export type ServerGeminiStreamEvent =
   | ServerGeminiAgentExecutionBlockedEvent;
 
 // A turn manages the agentic loop turn within the server context.
+/** @deprecated Use ImperioEventType. */
+export { ImperioEventType as GeminiEventType };
+/** @deprecated Use ImperioStreamEvent. */
+export type ServerGeminiStreamEvent = ImperioStreamEvent;
+
 export class Turn {
   private callCounter = 0;
 
@@ -293,19 +298,19 @@ export class Turn {
 
       for await (const streamEvent of responseStream) {
         if (signal?.aborted) {
-          yield { type: GeminiEventType.UserCancelled };
+          yield { type: ImperioEventType.UserCancelled };
           return;
         }
 
         // Handle the new RETRY event
         if (streamEvent.type === 'retry') {
-          yield { type: GeminiEventType.Retry };
+          yield { type: ImperioEventType.Retry };
           continue; // Skip to the next event in the stream
         }
 
         if (streamEvent.type === 'agent_execution_stopped') {
           yield {
-            type: GeminiEventType.AgentExecutionStopped,
+            type: ImperioEventType.AgentExecutionStopped,
             value: { reason: streamEvent.reason },
           };
           return;
@@ -313,7 +318,7 @@ export class Turn {
 
         if (streamEvent.type === 'agent_execution_blocked') {
           yield {
-            type: GeminiEventType.AgentExecutionBlocked,
+            type: ImperioEventType.AgentExecutionBlocked,
             value: { reason: streamEvent.reason },
           };
           continue;
@@ -365,7 +370,7 @@ export class Turn {
           if (part.thought) {
             const thought = parseThought(part.text ?? '');
             yield {
-              type: GeminiEventType.Thought,
+              type: ImperioEventType.Thought,
               value: thought,
               traceId,
             };
@@ -374,7 +379,7 @@ export class Turn {
 
         const text = getResponseText(resp);
         if (text) {
-          yield { type: GeminiEventType.Content, value: text, traceId };
+          yield { type: ImperioEventType.Content, value: text, traceId };
         }
 
         // Handle function calls (requesting tool execution)
@@ -397,7 +402,7 @@ export class Turn {
         if (finishReason) {
           if (this.pendingCitations.size > 0) {
             yield {
-              type: GeminiEventType.Citation,
+              type: ImperioEventType.Citation,
               value: `Citations:\n${[...this.pendingCitations].sort().join('\n')}`,
             };
             this.pendingCitations.clear();
@@ -405,7 +410,7 @@ export class Turn {
 
           this.finishReason = finishReason;
           yield {
-            type: GeminiEventType.Finished,
+            type: ImperioEventType.Finished,
             value: {
               reason: finishReason,
               usageMetadata: resp.usageMetadata,
@@ -415,14 +420,14 @@ export class Turn {
       }
     } catch (e) {
       if (signal.aborted) {
-        yield { type: GeminiEventType.UserCancelled };
+        yield { type: ImperioEventType.UserCancelled };
         // Regular cancellation error, fail gracefully.
         return;
       }
 
       if (e instanceof InvalidStreamError) {
         yield {
-          type: GeminiEventType.InvalidStream,
+          type: ImperioEventType.InvalidStream,
           value: {
             type: e.type,
             message: e.message,
@@ -459,7 +464,7 @@ export class Turn {
         status,
       };
       await this.chat.maybeIncludeSchemaDepthContext(structuredError);
-      yield { type: GeminiEventType.Error, value: { error: structuredError } };
+      yield { type: ImperioEventType.Error, value: { error: structuredError } };
       return;
     }
   }
@@ -518,7 +523,7 @@ export class Turn {
     this.pendingToolCalls.push(toolCallRequest);
 
     // Yield a request for the tool call, not the pending/confirming status
-    return { type: GeminiEventType.ToolCallRequest, value: toolCallRequest };
+    return { type: ImperioEventType.ToolCallRequest, value: toolCallRequest };
   }
 
   getDebugResponses(): GenerateContentResponse[] {
