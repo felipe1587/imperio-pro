@@ -20,8 +20,8 @@ import {
 import {
   CompressionStatus,
   Turn,
-  GeminiEventType,
-  type ServerGeminiStreamEvent,
+  ImperioEventType,
+  type ImperioStreamEvent,
   type ChatCompressionInfo,
 } from './turn.js';
 import type { Config } from '../config/config.js';
@@ -80,11 +80,11 @@ const MAX_TURNS = 100;
 
 type BeforeAgentHookReturn =
   | {
-      type: GeminiEventType.AgentExecutionStopped;
+      type: ImperioEventType.AgentExecutionStopped;
       value: { reason: string; systemMessage?: string };
     }
   | {
-      type: GeminiEventType.AgentExecutionBlocked;
+      type: ImperioEventType.AgentExecutionBlocked;
       value: { reason: string; systemMessage?: string };
     }
   | { additionalContext: string | undefined }
@@ -194,7 +194,7 @@ export class ImperioClient {
 
     if (hookOutput?.shouldStopExecution()) {
       return {
-        type: GeminiEventType.AgentExecutionStopped,
+        type: ImperioEventType.AgentExecutionStopped,
         value: {
           reason: hookOutput.getEffectiveReason(),
           systemMessage: hookOutput.systemMessage,
@@ -204,7 +204,7 @@ export class ImperioClient {
 
     if (hookOutput?.isBlockingDecision()) {
       return {
-        type: GeminiEventType.AgentExecutionBlocked,
+        type: ImperioEventType.AgentExecutionBlocked,
         value: {
           reason: hookOutput.getEffectiveReason(),
           systemMessage: hookOutput.systemMessage,
@@ -647,7 +647,7 @@ export class ImperioClient {
     prompt_id: string,
     boundedTurns: number,
     displayContent?: PartListUnion,
-  ): AsyncGenerator<ServerGeminiStreamEvent, Turn> {
+  ): AsyncGenerator<ImperioStreamEvent, Turn> {
     // Re-initialize turn (it was empty before if in loop, or new instance)
     let turn = new Turn(this.getChat(), prompt_id);
 
@@ -656,7 +656,7 @@ export class ImperioClient {
       this.config.getMaxSessionTurns() > 0 &&
       this.sessionTurnCount > this.config.getMaxSessionTurns()
     ) {
-      yield { type: GeminiEventType.MaxSessionTurns };
+      yield { type: ImperioEventType.MaxSessionTurns };
       return turn;
     }
 
@@ -719,7 +719,7 @@ export class ImperioClient {
       const compressed = await this.tryCompressChat(prompt_id, false, signal);
 
       if (compressed.compressionStatus === CompressionStatus.COMPRESSED) {
-        yield { type: GeminiEventType.ChatCompressed, value: compressed };
+        yield { type: ImperioEventType.ChatCompressed, value: compressed };
       }
     }
 
@@ -738,7 +738,7 @@ export class ImperioClient {
 
     if (estimatedRequestTokenCount > remainingTokenCount) {
       yield {
-        type: GeminiEventType.ContextWindowWillOverflow,
+        type: ImperioEventType.ContextWindowWillOverflow,
         value: { estimatedRequestTokenCount, remainingTokenCount },
       };
       return turn;
@@ -776,11 +776,11 @@ export class ImperioClient {
 
     const loopResult = await this.loopDetector.turnStarted(signal);
     if (loopResult.count > 1) {
-      yield { type: GeminiEventType.LoopDetected };
+      yield { type: ImperioEventType.LoopDetected };
       return turn;
     } else if (loopResult.count === 1) {
       if (boundedTurns <= 1) {
-        yield { type: GeminiEventType.MaxSessionTurns };
+        yield { type: ImperioEventType.MaxSessionTurns };
         return turn;
       }
       return yield* this._recoverFromLoop(
@@ -823,7 +823,7 @@ export class ImperioClient {
     modelToUse = finalModel;
 
     if (!signal.aborted && !this.currentSequenceModel) {
-      yield { type: GeminiEventType.ModelInfo, value: modelToUse };
+      yield { type: ImperioEventType.ModelInfo, value: modelToUse };
     }
     this.currentSequenceModel = modelToUse;
 
@@ -842,12 +842,12 @@ export class ImperioClient {
     for await (const event of resultStream) {
       const loopResult = this.loopDetector.addAndCheck(event);
       if (loopResult.count > 1) {
-        yield { type: GeminiEventType.LoopDetected };
+        yield { type: ImperioEventType.LoopDetected };
         loopDetectedAbort = true;
         break;
       } else if (loopResult.count === 1) {
         if (boundedTurns <= 1) {
-          yield { type: GeminiEventType.MaxSessionTurns };
+          yield { type: ImperioEventType.MaxSessionTurns };
           loopDetectedAbort = true;
           break;
         }
@@ -856,7 +856,7 @@ export class ImperioClient {
       }
       yield event;
 
-      if (event.type === GeminiEventType.Finished && this.contextManager) {
+      if (event.type === ImperioEventType.Finished && this.contextManager) {
         const usageMetadata = event.value.usageMetadata;
         if (usageMetadata && usageMetadata.promptTokenCount !== undefined) {
           this.contextManager.getEnvironment().eventBus.emitTokenGroundTruth({
@@ -866,7 +866,7 @@ export class ImperioClient {
         }
       }
       this.updateTelemetryTokenCount();
-      if (event.type === GeminiEventType.Error) {
+      if (event.type === ImperioEventType.Error) {
         isError = true;
       }
     }
@@ -944,7 +944,7 @@ export class ImperioClient {
     turns: number = MAX_TURNS,
     displayContent?: PartListUnion,
     stopHookActive: boolean = false,
-  ): AsyncGenerator<ServerGeminiStreamEvent, Turn> {
+  ): AsyncGenerator<ImperioStreamEvent, Turn> {
     this.config.resetTurn();
 
     const hooksEnabled = this.config.getEnableHooks();
@@ -962,7 +962,7 @@ export class ImperioClient {
       if (hookResult) {
         if (
           'type' in hookResult &&
-          hookResult.type === GeminiEventType.AgentExecutionStopped
+          hookResult.type === ImperioEventType.AgentExecutionStopped
         ) {
           // Add user message to history before returning so it's kept in the transcript
           this.getChat().addHistory(createImperioUserContent(request));
@@ -970,7 +970,7 @@ export class ImperioClient {
           return new Turn(this.getChat(), prompt_id);
         } else if (
           'type' in hookResult &&
-          hookResult.type === GeminiEventType.AgentExecutionBlocked
+          hookResult.type === ImperioEventType.AgentExecutionBlocked
         ) {
           yield hookResult;
           return new Turn(this.getChat(), prompt_id);
@@ -1015,7 +1015,7 @@ export class ImperioClient {
         if (afterAgentOutput?.shouldStopExecution()) {
           const contextCleared = afterAgentOutput.shouldClearContext();
           yield {
-            type: GeminiEventType.AgentExecutionStopped,
+            type: ImperioEventType.AgentExecutionStopped,
             value: {
               reason: afterAgentOutput.getEffectiveReason(),
               systemMessage: afterAgentOutput.systemMessage,
@@ -1033,7 +1033,7 @@ export class ImperioClient {
           const continueReason = afterAgentOutput.getEffectiveReason();
           const contextCleared = afterAgentOutput.shouldClearContext();
           yield {
-            type: GeminiEventType.AgentExecutionBlocked,
+            type: ImperioEventType.AgentExecutionBlocked,
             value: {
               reason: continueReason,
               systemMessage: afterAgentOutput.systemMessage,
@@ -1065,7 +1065,7 @@ export class ImperioClient {
       }
     } catch (error) {
       if (signal?.aborted || isAbortError(error)) {
-        yield { type: GeminiEventType.UserCancelled };
+        yield { type: ImperioEventType.UserCancelled };
         return turn;
       }
       throw error;
@@ -1303,7 +1303,7 @@ export class ImperioClient {
     prompt_id: string,
     boundedTurns: number,
     displayContent?: PartListUnion,
-  ): AsyncGenerator<ServerGeminiStreamEvent, Turn> {
+  ): AsyncGenerator<ImperioStreamEvent, Turn> {
     // Clear the detection flag so the recursive turn can proceed, but the count remains 1.
     this.loopDetector.clearDetection();
 
