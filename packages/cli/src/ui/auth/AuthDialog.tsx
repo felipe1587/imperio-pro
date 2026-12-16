@@ -46,6 +46,11 @@ export function AuthDialog({
   const [exiting, setExiting] = useState(false);
   let items = [
     {
+      label: 'Use Império local model server',
+      value: AuthType.USE_IMPERIO_LOCAL,
+      key: AuthType.USE_IMPERIO_LOCAL,
+    },
+    {
       label: 'Sign in with Google',
       value: AuthType.LOGIN_WITH_GOOGLE,
       key: AuthType.LOGIN_WITH_GOOGLE,
@@ -98,6 +103,9 @@ export function AuthDialog({
   }
 
   let initialAuthIndex = items.findIndex((item) => {
+    if (process.env['IMPERIO_PROVIDER']?.trim().toLowerCase() === 'imperio-local') {
+      return item.value === AuthType.USE_IMPERIO_LOCAL;
+    }
     if (settings.merged.security.auth.selectedType) {
       return item.value === settings.merged.security.auth.selectedType;
     }
