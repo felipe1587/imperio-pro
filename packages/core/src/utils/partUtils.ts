@@ -5,18 +5,18 @@
  */
 
 import type {
-  GenerateContentResponse,
-  PartListUnion,
-  Part,
-  PartUnion,
-} from '@google/genai';
+  ImperioGenerateContentResponse,
+  ImperioPartListUnion,
+  ImperioPart,
+  ImperioPartUnion,
+} from '../providers/imperio/imperioTypes.js';
 
 /**
- * Converts a PartListUnion into a string.
+ * Converts a ImperioPartListUnion into a string.
  * If verbose is true, includes summary representations of non-text parts.
  */
 export function partToString(
-  value: PartListUnion,
+  value: ImperioPartListUnion,
   options?: { verbose?: boolean },
 ): string {
   if (!value) {
@@ -29,9 +29,9 @@ export function partToString(
     return value.map((part) => partToString(part, options)).join('');
   }
 
-  // Cast to Part, assuming it might contain project-specific fields
+  // Cast to ImperioPart, assuming it might contain project-specific fields
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  const part = value as Part & {
+  const part = value as ImperioPart & {
     videoMetadata?: unknown;
     thought?: string;
     codeExecutionResult?: unknown;
@@ -52,7 +52,7 @@ export function partToString(
       return `[Executable Code]`;
     }
 
-    // Standard Part fields
+    // Standard ImperioPart fields
     if (part.fileData !== undefined) {
       return `[File Data]`;
     }
@@ -82,19 +82,19 @@ export function partToString(
 }
 
 /**
- * Safely clones a Part object.
- * We use a local eslint-disable because the linter incorrectly identifies Part
+ * Safely clones a ImperioPart object.
+ * We use a local eslint-disable because the linter incorrectly identifies ImperioPart
  * as a class instance and warns about losing the prototype during spread.
- * In reality, Parts in the GenAI SDK are plain data objects.
+ * In reality, ImperioParts in the GenAI SDK are plain data objects.
  */
-export function clonePart(part: Part): Part {
+export function cloneImperioPart(part: ImperioPart): ImperioPart {
   return { ...part };
 }
 
 /**
- * Safely updates a Part object with new fields.
+ * Safely updates a ImperioPart object with new fields.
  */
-export function updatePart(part: Part, updates: Partial<Part>): Part {
+export function updateImperioPart(part: ImperioPart, updates: ImperioPartial<ImperioPart>): ImperioPart {
   return { ...part, ...updates };
 }
 
@@ -102,8 +102,8 @@ export function updatePart(part: Part, updates: Partial<Part>): Part {
  * Safely clones a FunctionResponse object.
  */
 export function cloneFunctionResponse(
-  resp: NonNullable<Part['functionResponse']>,
-): NonNullable<Part['functionResponse']> {
+  resp: NonNullable<ImperioPart['functionResponse']>,
+): NonNullable<ImperioPart['functionResponse']> {
   // eslint-disable-next-line @typescript-eslint/no-misused-spread
   return { ...resp };
 }
@@ -112,13 +112,13 @@ export function cloneFunctionResponse(
  * Safely clones a FunctionCall object.
  */
 export function cloneFunctionCall(
-  call: NonNullable<Part['functionCall']>,
-): NonNullable<Part['functionCall']> {
+  call: NonNullable<ImperioPart['functionCall']>,
+): NonNullable<ImperioPart['functionCall']> {
   return { ...call };
 }
 
 export function getResponseText(
-  response: GenerateContentResponse,
+  response: ImperioGenerateContentResponse,
 ): string | null {
   if (response.candidates && response.candidates.length > 0) {
     const candidate = response.candidates[0];
@@ -138,20 +138,20 @@ export function getResponseText(
 }
 
 /**
- * Asynchronously maps over a PartListUnion, applying a transformation function
+ * Asynchronously maps over a ImperioPartListUnion, applying a transformation function
  * to the text content of each text-based part.
  *
- * @param parts The PartListUnion to process.
+ * @param parts The ImperioPartListUnion to process.
  * @param transform A function that takes a string of text and returns a Promise
- *   resolving to an array of new PartUnions.
- * @returns A Promise that resolves to a new array of PartUnions with the
+ *   resolving to an array of new ImperioPartUnions.
+ * @returns A Promise that resolves to a new array of ImperioPartUnions with the
  *   transformations applied.
  */
-export async function flatMapTextParts(
-  parts: PartListUnion,
-  transform: (text: string) => Promise<PartUnion[]>,
-): Promise<PartUnion[]> {
-  const result: PartUnion[] = [];
+export async function flatMapTextImperioParts(
+  parts: ImperioPartListUnion,
+  transform: (text: string) => Promise<ImperioPartUnion[]>,
+): Promise<ImperioPartUnion[]> {
+  const result: ImperioPartUnion[] = [];
   const partArray = Array.isArray(parts)
     ? parts
     : typeof parts === 'string'
@@ -167,8 +167,8 @@ export async function flatMapTextParts(
     }
 
     if (textToProcess !== undefined) {
-      const transformedParts = await transform(textToProcess);
-      result.push(...transformedParts);
+      const transformedImperioParts = await transform(textToProcess);
+      result.push(...transformedImperioParts);
     } else {
       // Pass through non-text parts unmodified.
       result.push(part);
@@ -186,11 +186,11 @@ export async function flatMapTextParts(
  * @param separator The separator to add between existing text and the new text.
  * @returns The modified prompt.
  */
-export function appendToLastTextPart(
-  prompt: PartUnion[],
+export function appendToLastTextImperioPart(
+  prompt: ImperioPartUnion[],
   textToAppend: string,
   separator = '\n\n',
-): PartUnion[] {
+): ImperioPartUnion[] {
   if (!textToAppend) {
     return prompt;
   }
@@ -200,14 +200,14 @@ export function appendToLastTextPart(
   }
 
   const newPrompt = [...prompt];
-  const lastPart = newPrompt.at(-1);
+  const lastImperioPart = newPrompt.at(-1);
 
-  if (typeof lastPart === 'string') {
-    newPrompt[newPrompt.length - 1] = `${lastPart}${separator}${textToAppend}`;
-  } else if (lastPart && 'text' in lastPart) {
+  if (typeof lastImperioPart === 'string') {
+    newPrompt[newPrompt.length - 1] = `${lastImperioPart}${separator}${textToAppend}`;
+  } else if (lastImperioPart && 'text' in lastImperioPart) {
     newPrompt[newPrompt.length - 1] = {
-      ...lastPart,
-      text: `${lastPart.text}${separator}${textToAppend}`,
+      ...lastImperioPart,
+      text: `${lastImperioPart.text}${separator}${textToAppend}`,
     };
   } else {
     newPrompt.push({ text: `${separator}${textToAppend}` });
@@ -217,9 +217,9 @@ export function appendToLastTextPart(
 }
 
 /**
- * Type guard to determine if a Part is a TextPart.
+ * Type guard to determine if a ImperioPart is a TextImperioPart.
  */
-export function isTextPart(part: unknown): part is { text: string } {
+export function isTextImperioPart(part: unknown): part is { text: string } {
   return (
     typeof part === 'object' &&
     part !== null &&
