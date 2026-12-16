@@ -139,12 +139,12 @@ export type ImperioContentInput =
   | string
   | ImperioContent
   | ImperioPartLike
-  | readonly (ImperioContent | ImperioPartLike | string)[];
+  | (ImperioContent | ImperioPartLike | string)[];
 
 export interface ImperioFunctionDeclaration {
   name?: string;
   description?: string;
-  parameters?: Record<string, unknown>;
+  parameters?: unknown;
   [key: string]: unknown;
 }
 
@@ -257,6 +257,7 @@ export interface ImperioUsageMetadata {
 export interface ImperioGenerateContentResponse {
   candidates?: ImperioCandidate[];
   modelVersion?: string;
+  responseId?: string;
   promptFeedback?: Record<string, unknown>;
   usageMetadata?: ImperioUsageMetadata;
   text?: string;
