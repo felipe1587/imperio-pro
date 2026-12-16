@@ -5,17 +5,17 @@
  */
 
 import type {
-  CountTokensResponse,
-  GenerateContentParameters,
-  GenerateContentResponse,
-  CountTokensParameters,
-  EmbedContentResponse,
-  EmbedContentParameters,
-} from '@google/genai';
+  ImperioImperioCountTokensResponse,
+  ImperioImperioGenerateContentParameters,
+  ImperioImperioGenerateContentResponse,
+  ImperioImperioCountTokensParameters,
+  ImperioImperioEmbedContentResponse,
+  ImperioImperioEmbedContentParameters,
+  ImperioImperioUserTierId,
+} from '../providers/imperio/imperioTypes.js';
 import { appendFileSync } from 'node:fs';
 import type { ContentGenerator } from './contentGenerator.js';
 import type { FakeResponse } from './fakeContentGenerator.js';
-import type { UserTierId } from '../code_assist/types.js';
 import { safeJsonStringify } from '../utils/safeJsonStringify.js';
 import type { LlmRole } from '../telemetry/types.js';
 
@@ -31,7 +31,7 @@ export class RecordingContentGenerator implements ContentGenerator {
     private readonly filePath: string,
   ) {}
 
-  get userTier(): UserTierId | undefined {
+  get userTier(): ImperioUserTierId | undefined {
     return this.realGenerator.userTier;
   }
 
@@ -40,10 +40,10 @@ export class RecordingContentGenerator implements ContentGenerator {
   }
 
   async generateContent(
-    request: GenerateContentParameters,
+    request: ImperioGenerateContentParameters,
     userPromptId: string,
     role: LlmRole,
-  ): Promise<GenerateContentResponse> {
+  ): Promise<ImperioGenerateContentResponse> {
     const response = await this.realGenerator.generateContent(
       request,
       userPromptId,
@@ -55,17 +55,17 @@ export class RecordingContentGenerator implements ContentGenerator {
       response: {
         candidates: response.candidates,
         usageMetadata: response.usageMetadata,
-      } as GenerateContentResponse,
+      } as ImperioGenerateContentResponse,
     };
     appendFileSync(this.filePath, `${safeJsonStringify(recordedResponse)}\n`);
     return response;
   }
 
   async generateContentStream(
-    request: GenerateContentParameters,
+    request: ImperioGenerateContentParameters,
     userPromptId: string,
     role: LlmRole,
-  ): Promise<AsyncGenerator<GenerateContentResponse>> {
+  ): Promise<AsyncGenerator<ImperioGenerateContentResponse>> {
     const recordedResponse: FakeResponse = {
       method: 'generateContentStream',
       response: [],
@@ -80,10 +80,10 @@ export class RecordingContentGenerator implements ContentGenerator {
     async function* stream(filePath: string) {
       for await (const response of realResponses) {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-        (recordedResponse.response as GenerateContentResponse[]).push({
+        (recordedResponse.response as ImperioGenerateContentResponse[]).push({
           candidates: response.candidates,
           usageMetadata: response.usageMetadata,
-        } as GenerateContentResponse);
+        } as ImperioGenerateContentResponse);
         yield response;
       }
       appendFileSync(filePath, `${safeJsonStringify(recordedResponse)}\n`);
@@ -93,8 +93,8 @@ export class RecordingContentGenerator implements ContentGenerator {
   }
 
   async countTokens(
-    request: CountTokensParameters,
-  ): Promise<CountTokensResponse> {
+    request: ImperioCountTokensParameters,
+  ): Promise<ImperioCountTokensResponse> {
     const response = await this.realGenerator.countTokens(request);
     const recordedResponse: FakeResponse = {
       method: 'countTokens',
@@ -108,8 +108,8 @@ export class RecordingContentGenerator implements ContentGenerator {
   }
 
   async embedContent(
-    request: EmbedContentParameters,
-  ): Promise<EmbedContentResponse> {
+    request: ImperioEmbedContentParameters,
+  ): Promise<ImperioEmbedContentResponse> {
     const response = await this.realGenerator.embedContent(request);
 
     const recordedResponse: FakeResponse = {
