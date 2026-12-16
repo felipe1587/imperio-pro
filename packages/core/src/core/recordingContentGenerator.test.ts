@@ -5,14 +5,14 @@
  */
 
 import type {
-  GenerateContentResponse,
-  CountTokensResponse,
-  EmbedContentResponse,
-  GenerateContentParameters,
-  CountTokensParameters,
-  EmbedContentParameters,
-  ContentEmbedding,
-} from '@google/genai';
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioCountTokensResponse as CountTokensResponse,
+  ImperioEmbedContentResponse as EmbedContentResponse,
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioCountTokensParameters as CountTokensParameters,
+  ImperioEmbedContentParameters as EmbedContentParameters,
+  ImperioContentEmbedding as ContentEmbedding,
+} from '../providers/imperio/imperioTypes.js';
 import { appendFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { safeJsonStringify } from '../utils/safeJsonStringify.js';
