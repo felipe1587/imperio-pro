@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type Part, type PartListUnion } from '@google/genai';
+import type { ImperioPart as Part, ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
 import { type ConversationRecord } from '../services/chatRecordingService.js';
 export { partListUnionToString } from '../core/geminiRequest.js';
 import { partListUnionToString } from '../core/geminiRequest.js';
