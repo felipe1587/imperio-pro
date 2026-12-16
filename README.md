@@ -8,9 +8,10 @@
 
 ![Logo original Imperio Pro — Felipe1587](docs/assets/imperio-pro-logo.svg)
 
-Imperio Pro is an open-source AI agent that brings the power of Gemini directly
-into your terminal. It provides lightweight access to Gemini, giving you the
-most direct path from your prompt to our model.
+Imperio Pro is an open-source AI coding agent that runs from your terminal. Its
+new local provider connects to an Ollama-compatible model server on your machine,
+without requiring a cloud API key. Google/Gemini authentication remains available
+only as a compatibility path while the provider migration is completed.
 
 Learn all about Imperio Pro in our [documentation](docs/index.md).
 
@@ -100,54 +101,35 @@ npm install -g @imperio-pro/imperio-pro@nightly
   [media generation with Imagen, Veo or Lyria](https://github.com/GoogleCloudPlatform/vertex-ai-creative-studio/tree/main/experiments/mcp-genmedia)
 - Run non-interactively in scripts for workflow automation
 
-## 🔐 Authentication Options
+## 🔐 Provider and authentication
 
-Choose the authentication method that best fits your needs:
+### Local provider (recommended)
 
-### Option 1: Sign in with Google (OAuth login using your Google Account)
+The Império provider connects to an Ollama-compatible local model server. It
+does not read Google/Gemini credentials and does not silently fall back to a
+cloud provider if the local server is unavailable.
 
-#### When using a paid Code Assist License from your organization, remember to set the Google Cloud Project
+Start your local model server, then select the provider explicitly:
 
 ```bash
-# Set your Google Cloud Project
-export GOOGLE_CLOUD_PROJECT="YOUR_PROJECT_ID"
+export IMPERIO_PROVIDER="imperio-local"
+export IMPERIO_LOCAL_BASE_URL="http://127.0.0.1:11434"
+export IMPERIO_LOCAL_MODEL="YOUR_LOCAL_MODEL"
 imperio
 ```
 
-### Option 2: Gemini API Key
+The default local endpoint is `http://127.0.0.1:11434`. The model name must
+match a model available on your local server. Remote endpoints are rejected
+unless explicitly enabled with `IMPERIO_LOCAL_ALLOW_REMOTE=true`.
 
-**✨ Best for:** Developers who need specific model control or paid tier access
+### Legacy Google compatibility
 
-**Benefits:**
-
-- **Model selection**: Choose specific Gemini models
-- **Usage-based billing**: Upgrade for higher limits when needed
-
-```bash
-# Get your key from https://aistudio.google.com/apikey
-export GEMINI_API_KEY="YOUR_API_KEY"
-imperio
-```
-
-### Option 3: Vertex AI
-
-**✨ Best for:** Enterprise teams and production workloads
-
-**Benefits:**
-
-- **Enterprise features**: Advanced security and compliance
-- **Scalable**: Higher rate limits with billing account
-- **Integration**: Works with existing Google Cloud infrastructure
-
-```bash
-# Get your key from Google Cloud Console
-export GOOGLE_API_KEY="YOUR_API_KEY"
-export GOOGLE_GENAI_USE_VERTEXAI=true
-imperio
-```
-
-For Google Workspace accounts and other authentication methods, see the
-[authentication guide](docs/get-started/authentication.mdx).
+Google OAuth, Gemini API key, and Vertex AI remain in the isolated legacy
+adapter for existing users during the migration. They are not the Império local
+provider. To explicitly select the compatibility adapter, set
+`IMPERIO_PROVIDER="legacy-google"` and configure the corresponding legacy
+credentials. See the
+[authentication guide](docs/get-started/authentication.mdx) for details.
 
 ## 🚀 Getting Started
 
@@ -168,7 +150,7 @@ imperio --include-directories ../lib,../docs
 #### Use specific model
 
 ```bash
-imperio -m gemini-2.5-flash
+imperio -m YOUR_LOCAL_MODEL
 ```
 
 #### Non-interactive mode for scripts
