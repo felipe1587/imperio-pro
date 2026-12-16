@@ -4,36 +4,37 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  GenerateContentResponse,
-  type CountTokensResponse,
-  type GenerateContentParameters,
-  type CountTokensParameters,
-  EmbedContentResponse,
-  type EmbedContentParameters,
-} from '@google/genai';
+import type {
+  ImperioImperioGenerateContentParameters,
+  ImperioImperioGenerateContentResponse,
+  ImperioImperioCountTokensParameters,
+  ImperioImperioCountTokensResponse,
+  ImperioImperioEmbedContentParameters,
+  ImperioImperioEmbedContentResponse,
+  ImperioImperioUserTierId,
+  ImperioPaidTier,
+} from '../providers/imperio/imperioTypes.js';
 import { promises } from 'node:fs';
 import type { ContentGenerator } from './contentGenerator.js';
-import type { UserTierId, GeminiUserTier } from '../code_assist/types.js';
 import { safeJsonStringify } from '../utils/safeJsonStringify.js';
 import type { LlmRole } from '../telemetry/types.js';
 
 export type FakeResponse =
   | {
       method: 'generateContent';
-      response: GenerateContentResponse;
+      response: ImperioGenerateContentResponse;
     }
   | {
       method: 'generateContentStream';
-      response: GenerateContentResponse[];
+      response: ImperioGenerateContentResponse[];
     }
   | {
       method: 'countTokens';
-      response: CountTokensResponse;
+      response: ImperioCountTokensResponse;
     }
   | {
       method: 'embedContent';
-      response: EmbedContentResponse;
+      response: ImperioEmbedContentResponse;
     };
 
 /**
@@ -54,9 +55,9 @@ export interface FakeContentGeneratorOptions {
 // CLI argument.
 export class FakeContentGenerator implements ContentGenerator {
   private callCounter = 0;
-  userTier?: UserTierId;
+  userTier?: ImperioUserTierId;
   userTierName?: string;
-  paidTier?: GeminiUserTier;
+  paidTier?: ImperioPaidTier;
 
   private readonly responses: FakeResponse[];
 
@@ -114,51 +115,49 @@ export class FakeContentGenerator implements ContentGenerator {
   }
 
   async generateContent(
-    request: GenerateContentParameters,
+    request: ImperioGenerateContentParameters,
     _userPromptId: string,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     role: LlmRole,
-  ): Promise<GenerateContentResponse> {
-    const response: unknown = this.getNextResponse('generateContent', request);
-    Object.setPrototypeOf(response, GenerateContentResponse.prototype);
-    if (response instanceof GenerateContentResponse) {
-      return response;
+  ): Promise<ImperioGenerateContentResponse> {
+    const response = this.getNextResponse('generateContent', request);
+    if (!response || typeof response !== 'object' || Array.isArray(response)) {
+      throw new Error('Malformed fake generateContent response');
     }
-    throw new Error('Failed to create GenerateContentResponse');
+    return response;
   }
 
   async generateContentStream(
-    request: GenerateContentParameters,
+    request: ImperioGenerateContentParameters,
     _userPromptId: string,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     role: LlmRole,
-  ): Promise<AsyncGenerator<GenerateContentResponse>> {
+  ): Promise<AsyncGenerator<ImperioGenerateContentResponse>> {
     const responses = this.getNextResponse('generateContentStream', request);
     async function* stream() {
       for (const response of responses) {
-        yield Object.setPrototypeOf(
-          response,
-          GenerateContentResponse.prototype,
-        );
+        if (!response || typeof response !== 'object' || Array.isArray(response)) {
+          throw new Error('Malformed fake generateContentStream response');
+        }
+        yield response;
       }
     }
     return stream();
   }
 
   async countTokens(
-    request: CountTokensParameters,
-  ): Promise<CountTokensResponse> {
+    request: ImperioCountTokensParameters,
+  ): Promise<ImperioCountTokensResponse> {
     return this.getNextResponse('countTokens', request);
   }
 
   async embedContent(
-    request: EmbedContentParameters,
-  ): Promise<EmbedContentResponse> {
-    const response: unknown = this.getNextResponse('embedContent', request);
-    Object.setPrototypeOf(response, EmbedContentResponse.prototype);
-    if (response instanceof EmbedContentResponse) {
-      return response;
+    request: ImperioEmbedContentParameters,
+  ): Promise<ImperioEmbedContentResponse> {
+    const response = this.getNextResponse('embedContent', request);
+    if (!response || typeof response !== 'object' || Array.isArray(response)) {
+      throw new Error('Malformed fake embedContent response');
     }
-    throw new Error('Failed to create EmbedContentResponse');
+    return response;
   }
 }
