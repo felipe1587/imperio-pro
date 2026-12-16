@@ -2856,10 +2856,10 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       (message["content"] !== undefined &&
         typeof message["content"] !== "string") ||
       (message["tool_calls"] !== undefined &&
-        (!Array.isArray(message["tool_calls"]) ||
-          message["tool_calls"].length > 0)) ||
+        !Array.isArray(message["tool_calls"])) ||
       (message["images"] !== undefined &&
-        (!Array.isArray(message["images"]) || message["images"].length > 0))
+        message["images"] !== null &&
+        !Array.isArray(message["images"]))
     ) {
       throw new Error(
         "Império local provider countTokens returned an unsupported " +
