@@ -16,7 +16,7 @@ import {
   type SetCodeAssistGlobalUserSettingRequest,
   type CodeAssistGlobalUserSettingResponse,
 } from './types.js';
-import { FinishReason } from '@google/genai';
+import { ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
 import { LlmRole } from '../telemetry/types.js';
 import { logInvalidChunk } from '../telemetry/loggers.js';
 import { makeFakeConfig } from '../test-utils/config.js';
