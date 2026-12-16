@@ -17,6 +17,13 @@ import type {
 import type { ContentPart } from "./types.js";
 import { debugLogger } from "../utils/debugLogger.js";
 
+// `utils/debugLogger` is not migrated into this tree yet; mock it at
+// the module boundary (same pattern as localLiteRtLmClient.test.ts)
+// so this suite collects on the partial tree.
+vi.mock("../utils/debugLogger.js", () => ({
+  debugLogger: { error: vi.fn(), log: vi.fn(), warn: vi.fn() },
+}));
+
 describe("imperioPartsToContentParts", () => {
   it("converts text parts", () => {
     const parts: ImperioPart[] = [{ text: "hello" }];
@@ -241,6 +248,27 @@ describe("buildToolResponseData", () => {
     expect(result).toEqual({ errorType: "permission_denied" });
   });
 
+  it("keeps a __proto__ data key as data, not as the prototype", () => {
+    const data = JSON.parse('{"__proto__":{"polluted":true}}') as Record<
+      string,
+      unknown
+    >;
+    const result = buildToolResponseData({ data });
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+    expect(
+      Object.prototype.hasOwnProperty.call(result, "__proto__"),
+    ).toBe(true);
+    expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+
+  it("omits an invalid contentLength instead of reporting it", () => {
+    expect(buildToolResponseData({ contentLength: -1 })).toBeUndefined();
+    expect(buildToolResponseData({ contentLength: 1.5 })).toBeUndefined();
+    expect(
+      buildToolResponseData({ contentLength: Number.NaN }),
+    ).toBeUndefined();
+  });
+
   it("merges data with other fields", () => {
     const result = buildToolResponseData({
       data: { custom: "value" },
@@ -250,5 +278,57 @@ describe("buildToolResponseData", () => {
       custom: "value",
       outputFile: "/tmp/file.txt",
     });
+  });
+});
+
+describe("content-utils malformed-part regressions", () => {
+  it("serializes malformed parts instead of casting or crashing", () => {
+    const circular: Record<string, unknown> = { note: "x" };
+    circular["self"] = circular;
+    const parts = [
+      null,
+      { text: 42 },
+      { inlineData: { mimeType: "image/png" } },
+      { fileData: { mimeType: "application/pdf" } },
+      circular,
+    ] as unknown as ImperioPartLike[];
+    const result = imperioPartsToContentParts(parts);
+    expect(result).toHaveLength(5);
+    for (const part of result) {
+      expect(part.type).toBe("text");
+      expect(part._meta).toEqual({ partType: "unknown" });
+      expect(typeof (part as { text?: unknown }).text).toBe("string");
+    }
+  });
+
+  it("preserves both data and uri on a media ContentPart", () => {
+    const content: ContentPart[] = [
+      {
+        type: "media",
+        data: "base64",
+        uri: "imperio://bucket/file",
+        mimeType: "image/png",
+      },
+    ];
+    expect(contentPartsToImperioParts(content)).toEqual([
+      {
+        inlineData: { data: "base64", mimeType: "image/png" },
+        fileData: { fileUri: "imperio://bucket/file", mimeType: "image/png" },
+      },
+    ]);
+  });
+
+  it("serializes a circular unknown ContentPart without logging its payload", () => {
+    const circular: Record<string, unknown> = { type: "custom_widget" };
+    circular["self"] = circular;
+    const warnSpy = vi.spyOn(debugLogger, "warn");
+    const result = contentPartsToImperioParts([
+      circular,
+    ] as unknown as ContentPart[]);
+    expect(result).toEqual([{ text: "[unserializable part]" }]);
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining("custom_widget"),
+    );
+    warnSpy.mockRestore();
   });
 });

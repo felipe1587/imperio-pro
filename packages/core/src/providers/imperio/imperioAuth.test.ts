@@ -43,3 +43,29 @@ describe("resolveImperioAuth (own auth contract)", () => {
     ).toThrow(/fail-closed/);
   });
 });
+
+describe("resolveImperioAuth fail-closed regressions (audit cycle)", () => {
+  it("whitespace-only IMPERIO_PROVIDER throws instead of legacy detection", () => {
+    expect(() => resolveImperioAuth({ IMPERIO_PROVIDER: "   " })).toThrow(
+      /fail-closed/,
+    );
+    // Truly empty stays "unset" for compatibility.
+    expect(resolveImperioAuth({ IMPERIO_PROVIDER: "" }).kind).toBe(
+      "unselected",
+    );
+  });
+
+  it("does not echo a secret-shaped unknown provider value", () => {
+    // Regression: the raw value was copied into the error (and
+    // from there into logs); a key pasted into the wrong
+    // variable would leak.
+    let message = "";
+    try {
+      resolveImperioAuth({ IMPERIO_PROVIDER: "sk-valor-secreto-123456" });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/fail-closed/);
+    expect(message).not.toContain("sk-valor-secreto-123456");
+  });
+});

@@ -59,7 +59,7 @@ describe("ApiKeyCredentialStorage", () => {
     resetApiKeyCacheForTesting();
   });
 
-  it("uses the Império keychain service name, with no Gemini/Google product reference", () => {
+  it("uses the Império keychain service name, with no legacy product reference", () => {
     expect(storageServiceNames).toEqual(["imperio-pro-api-key"]);
   });
 
@@ -162,12 +162,16 @@ describe("ApiKeyCredentialStorage", () => {
     await loadApiKey();
     expect(getCredentialsMock).toHaveBeenCalledTimes(1);
 
+    // The delete is proven by re-reading: the verification read sees
+    // the entry gone, exactly as a real backend would after delete.
+    getCredentialsMock.mockResolvedValueOnce(null);
     await clearApiKey();
     expect(deleteCredentialsMock).toHaveBeenCalledWith("default-api-key");
 
     getCredentialsMock.mockResolvedValue(null);
     await loadApiKey();
-    expect(getCredentialsMock).toHaveBeenCalledTimes(2); // Should have fetched again
+    // load + delete verification + load again
+    expect(getCredentialsMock).toHaveBeenCalledTimes(3);
   });
 
   it("should clear an API key and cache when saving empty key", async () => {
@@ -236,5 +240,59 @@ describe("ApiKeyCredentialStorage", () => {
     });
     // Transient failure must not pin "no key" for the cache TTL.
     await expect(loadApiKey()).resolves.toBe("recovered-key");
+  });
+
+  it("rejects clearApiKey when delete resolves but the key remains", async () => {
+    // Regression: the proof only ran when delete threw, so a backend
+    // whose delete resolves without removing the entry reported a
+    // successful clear while the credential survived.
+    deleteCredentialsMock.mockResolvedValueOnce(undefined);
+    getCredentialsMock.mockResolvedValueOnce({
+      serverName: "default-api-key",
+      token: { accessToken: "still-here", tokenType: "ApiKey" },
+      updatedAt: Date.now(),
+    });
+    await expect(clearApiKey()).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses a stored key with embedded whitespace and a non-string save", async () => {
+    getCredentialsMock.mockResolvedValueOnce({
+      serverName: "default-api-key",
+      token: { accessToken: "two words", tokenType: "ApiKey" },
+      updatedAt: Date.now(),
+    });
+    await expect(loadApiKey()).resolves.toBeNull();
+
+    await expect(
+      saveApiKey(42 as unknown as string),
+    ).rejects.toThrow(/fail-closed/);
+    expect(setCredentialsMock).not.toHaveBeenCalled();
+    expect(deleteCredentialsMock).not.toHaveBeenCalled();
+  });
+
+  it("an in-flight load does not return the key after clear completes", async () => {
+    let resolveFirstRead!: (value: unknown) => void;
+    getCredentialsMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirstRead = resolve;
+        }),
+    );
+    const pendingLoad = loadApiKey();
+
+    // Clear runs to completion while the first read is in flight;
+    // its verification read sees the entry gone.
+    getCredentialsMock.mockResolvedValueOnce(null);
+    await clearApiKey();
+
+    // The stale read finally resolves with the pre-clear key: the
+    // load must re-read (entry gone) instead of handing it out.
+    getCredentialsMock.mockResolvedValueOnce(null);
+    resolveFirstRead({
+      serverName: "default-api-key",
+      token: { accessToken: "cleared-key", tokenType: "ApiKey" },
+      updatedAt: Date.now(),
+    });
+    await expect(pendingLoad).resolves.toBeNull();
   });
 });

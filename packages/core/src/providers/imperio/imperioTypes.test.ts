@@ -132,3 +132,96 @@ describe("imperioTypes (own heart vocabulary, no Google import)", () => {
     ).toThrow(/fail-closed/);
   });
 });
+
+describe("imperioTypes fail-closed regressions (audit cycle)", () => {
+  it("refuses a non-boolean thought flag instead of leaking reasoning", () => {
+    // Regression: thought: "true" (string) was not === true, so
+    // the reasoning text was included as prompt text.
+    expect(() =>
+      imperioTextFromParts(
+        [{ text: "raciocínio", thought: "true" } as never, { text: "ok" }],
+        "model",
+      ),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses tool calls/results inside thought parts", () => {
+    expect(() =>
+      imperioToolCallsFromParts([
+        { thought: true, functionCall: { name: "ler", args: {} } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolResultsFromParts([
+        { thought: true, functionResponse: { response: "ok" } },
+      ]),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses present-but-malformed parts instead of dropping them", () => {
+    // Regression: executableCode: "" and functionCall: "x" slipped
+    // past truthiness checks and were silently dropped.
+    expect(() =>
+      imperioTextFromParts(
+        [{ executableCode: "", text: "oi" } as never],
+        "user",
+      ),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolCallsFromParts([{ functionCall: "ler" } as never]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolResultsFromParts([{ functionResponse: "ok" } as never]),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses non-array parts instead of iterating them into nothing", () => {
+    expect(() => imperioToolCallsFromParts("não-array" as never)).toThrow(
+      /fail-closed/,
+    );
+    expect(() => imperioToolResultsFromParts({} as never)).toThrow(
+      /fail-closed/,
+    );
+    expect(() => imperioTextFromParts(42 as never, "user")).toThrow(
+      /fail-closed/,
+    );
+  });
+
+  it("refuses tool results JSON.stringify cannot represent", () => {
+    // Regression: JSON.stringify(fn) is undefined, which became a
+    // tool message whose content vanished from the wire body.
+    expect(() =>
+      imperioToolResultsFromParts([
+        { functionResponse: { response: () => "ok" } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolResultsFromParts([
+        { functionResponse: { response: Symbol("x") } },
+      ]),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("preserves tool name and call id, refusing malformed ones", () => {
+    expect(
+      imperioToolResultsFromParts([
+        { functionResponse: { name: "ler", response: "ok" } },
+      ]),
+    ).toEqual([{ role: "tool", content: "ok", toolName: "ler" }]);
+    expect(
+      imperioToolCallsFromParts([
+        { functionCall: { name: "ler", args: {}, id: "call-1" } },
+      ]),
+    ).toEqual([{ name: "ler", args: {}, id: "call-1" }]);
+    expect(() =>
+      imperioToolResultsFromParts([
+        { functionResponse: { name: 42, response: "ok" } as never },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolCallsFromParts([
+        { functionCall: { name: "ler", args: {}, id: 42 } as never },
+      ]),
+    ).toThrow(/fail-closed/);
+  });
+});

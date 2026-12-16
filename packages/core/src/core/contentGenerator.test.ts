@@ -1561,3 +1561,87 @@ describe('createContentGeneratorConfig', () => {
     expect(config.vertexai).toBe(false);
   });
 });
+
+describe('contentGenerator heart regressions', () => {
+  beforeEach(() => {
+    resetVersionCache();
+    vi.clearAllMocks();
+    vi.stubEnv('ANTIGRAVITY_CLI_ALIAS', '');
+    vi.stubEnv('GOOGLE_CLOUD_LOCATION', '');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('applies config custom headers on the Code Assist path too', async () => {
+    const mockGenerator = {} as unknown as ContentGenerator;
+    vi.mocked(createCodeAssistContentGenerator).mockResolvedValue(
+      mockGenerator as never,
+    );
+    await createContentGenerator(
+      {
+        authType: AuthType.LOGIN_WITH_GOOGLE,
+        customHeaders: { 'X-Config-Header': 'from-config' },
+      },
+      mockConfig,
+    );
+    expect(createCodeAssistContentGenerator).toHaveBeenCalledWith(
+      {
+        headers: expect.objectContaining({
+          'X-Config-Header': 'from-config',
+        }),
+      },
+      AuthType.LOGIN_WITH_GOOGLE,
+      mockConfig,
+      undefined,
+    );
+  });
+
+  it('refuses an unsupported authType before model resolution', async () => {
+    await expect(
+      createContentGenerator(
+        { authType: AuthType.LEGACY_CLOUD_SHELL },
+        mockConfig,
+      ),
+    ).rejects.toThrow(/Unsupported authType: cloud-shell/);
+    expect(mockConfig.getModel).not.toHaveBeenCalled();
+    await expect(createContentGenerator({}, mockConfig)).rejects.toThrow(
+      /Unsupported authType: undefined/,
+    );
+  });
+
+  it('refuses an unknown authType in createContentGeneratorConfig', async () => {
+    await expect(
+      createContentGeneratorConfig(mockConfig, 'bogus-auth' as AuthType),
+    ).rejects.toThrow(/Unsupported authType: bogus-auth/);
+  });
+
+  it('uses HttpProxyAgent for an uppercase HTTP destination', async () => {
+    const mockGenerator = {
+      models: {},
+    } as unknown as GoogleGenAI;
+    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator);
+    await createContentGenerator(
+      {
+        apiKey: 'test-api-key',
+        vertexai: true,
+        authType: AuthType.USE_VERTEX_AI,
+        baseUrl: 'HTTP://localhost:9999',
+        proxy: 'http://proxy.example.com:8080',
+      },
+      mockConfig,
+    );
+    expect(GoogleGenAI).toHaveBeenCalledWith(
+      expect.objectContaining({
+        googleAuthOptions: expect.objectContaining({
+          clientOptions: expect.objectContaining({
+            transporterOptions: expect.objectContaining({
+              agent: expect.any(HttpProxyAgent),
+            }),
+          }),
+        }),
+      }),
+    );
+  });
+});

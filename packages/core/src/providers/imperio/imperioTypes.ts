@@ -21,12 +21,16 @@ export type ImperioChatRole = "system" | "user" | "assistant" | "tool";
 export interface ImperioToolCall {
   name: string;
   args: Record<string, unknown>;
+  /** Provider-issued call id, preserved so results can be matched. */
+  id?: string;
 }
 
 export interface ImperioChatMessage {
   role: ImperioChatRole;
   content: string;
   toolCalls?: ImperioToolCall[];
+  /** For `tool` messages: which tool produced this result. */
+  toolName?: string;
 }
 
 export interface ImperioToolDefinition {
@@ -61,8 +65,8 @@ export interface ImperioPartLike {
   text?: unknown;
   thought?: unknown;
   thoughtSignature?: unknown;
-  functionCall?: { name?: unknown; args?: unknown } | null;
-  functionResponse?: { response?: unknown } | null;
+  functionCall?: { name?: unknown; args?: unknown; id?: unknown } | null;
+  functionResponse?: { name?: unknown; response?: unknown } | null;
   inlineData?: { data?: unknown; mimeType?: unknown } | null;
   fileData?: { fileUri?: unknown; mimeType?: unknown } | null;
   executableCode?: unknown;
@@ -93,6 +97,62 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Shared shape gate for every part extractor. A non-array `parts`
+ * (e.g. a string) must not be iterated element-by-element and
+ * silently yield nothing, and a present-but-malformed field
+ * (`thought: "true"`, `executableCode: ""`, `functionCall: "x"`)
+ * must not slip past truthiness checks: a string `"true"` thought
+ * flag previously leaked reasoning text into the next prompt, and
+ * an empty-string code part was silently dropped. `null` stays
+ * "absent" for serialized-history compatibility.
+ */
+function checkedParts(
+  parts: readonly ImperioPartLike[] | undefined,
+): readonly ImperioPartLike[] {
+  if (parts === undefined) {
+    return [];
+  }
+  if (!Array.isArray(parts)) {
+    throw new Error(
+      "Império provider received non-array content parts; " +
+        "refusing to guess (fail-closed).",
+    );
+  }
+  for (const part of parts) {
+    if (!isRecord(part)) {
+      throw new Error(
+        "Império provider received a malformed content part; " +
+          "refusing to guess (fail-closed).",
+      );
+    }
+    if (part.thought !== undefined && typeof part.thought !== "boolean") {
+      throw new Error(
+        "Império provider received a non-boolean thought flag; " +
+          "refusing to risk leaking reasoning as prompt text " +
+          "(fail-closed).",
+      );
+    }
+    for (const field of [
+      "inlineData",
+      "fileData",
+      "executableCode",
+      "codeExecutionResult",
+      "functionCall",
+      "functionResponse",
+    ] as const) {
+      const value = part[field];
+      if (value !== undefined && value !== null && !isRecord(value)) {
+        throw new Error(
+          `Império provider received a malformed ${field} part; ` +
+            "refusing to silently drop it (fail-closed).",
+        );
+      }
+    }
+  }
+  return parts;
+}
+
+/**
  * Extract prompt text from legacy parts. Tool call/response parts carry
  * no prompt text; thought parts are model reasoning, never prompt text,
  * so they are excluded instead of leaking into the next request;
@@ -107,18 +167,13 @@ export function imperioTextFromParts(
   role: string,
 ): string {
   const texts: string[] = [];
-  for (const part of parts ?? []) {
-    if (!isRecord(part)) {
-      throw new Error(
-        `Império provider received a malformed content part ` +
-          `(role=${role}); refusing to guess (fail-closed).`,
-      );
-    }
+  for (const part of checkedParts(parts)) {
     if (
-      part.inlineData ||
-      part.fileData ||
-      part.executableCode ||
-      part.codeExecutionResult
+      (part.inlineData !== undefined && part.inlineData !== null) ||
+      (part.fileData !== undefined && part.fileData !== null) ||
+      (part.executableCode !== undefined && part.executableCode !== null) ||
+      (part.codeExecutionResult !== undefined &&
+        part.codeExecutionResult !== null)
     ) {
       throw new Error(
         `Império provider does not support inline/file data parts ` +
@@ -153,9 +208,18 @@ export function imperioToolCallsFromParts(
   parts: readonly ImperioPartLike[] | undefined,
 ): ImperioToolCall[] {
   const calls: ImperioToolCall[] = [];
-  for (const part of parts ?? []) {
-    if (!part || typeof part !== "object" || !part.functionCall) {
+  for (const part of checkedParts(parts)) {
+    if (!part.functionCall) {
       continue;
+    }
+    // Reasoning must never execute: a thought part carrying a call
+    // is refused instead of being replayed as a real invocation.
+    if (part.thought === true) {
+      throw new Error(
+        "Império provider received a function call inside a " +
+          "thought part; refusing to execute reasoning " +
+          "(fail-closed).",
+      );
     }
     const name = part.functionCall.name;
     if (typeof name !== "string" || !name.trim()) {
@@ -171,7 +235,14 @@ export function imperioToolCallsFromParts(
           `"${name}"; refusing to replace them with {} (fail-closed).`,
       );
     }
-    calls.push({ name, args: args ?? {} });
+    const id = part.functionCall.id;
+    if (id !== undefined && (typeof id !== "string" || !id.trim())) {
+      throw new Error(
+        `Império provider received a malformed id for tool ` +
+          `"${name}"; refusing to drop it silently (fail-closed).`,
+      );
+    }
+    calls.push({ name, args: args ?? {}, ...(id ? { id } : {}) });
   }
   return calls;
 }
@@ -184,14 +255,18 @@ export function imperioToolResultsFromParts(
   parts: readonly ImperioPartLike[] | undefined,
 ): ImperioChatMessage[] {
   const messages: ImperioChatMessage[] = [];
-  for (const part of parts ?? []) {
-    if (!part || typeof part !== "object" || !part.functionResponse) {
+  for (const part of checkedParts(parts)) {
+    if (!part.functionResponse) {
       continue;
     }
-    if (
-      !isRecord(part.functionResponse) ||
-      !("response" in part.functionResponse)
-    ) {
+    if (part.thought === true) {
+      throw new Error(
+        "Império provider received a tool result inside a " +
+          "thought part; refusing to replay reasoning as a " +
+          "result (fail-closed).",
+      );
+    }
+    if (!("response" in part.functionResponse)) {
       throw new Error(
         "Império provider received a tool result without a response " +
           "payload; refusing to invent one (fail-closed).",
@@ -208,16 +283,39 @@ export function imperioToolResultsFromParts(
     if (typeof response === "string") {
       content = response;
     } else {
+      let serialized: string | undefined;
       try {
-        content = JSON.stringify(response);
+        serialized = JSON.stringify(response);
       } catch {
+        serialized = undefined;
+      }
+      // JSON.stringify returns undefined (not a throw) for
+      // functions/symbols; that used to become a tool message
+      // whose content silently vanished from the wire body.
+      if (typeof serialized !== "string") {
         throw new Error(
           "Império provider received a tool result that is not " +
             "JSON-serializable; refusing to drop it (fail-closed).",
         );
       }
+      content = serialized;
     }
-    messages.push({ role: "tool", content });
+    const toolName = part.functionResponse.name;
+    if (
+      toolName !== undefined &&
+      (typeof toolName !== "string" || !toolName.trim())
+    ) {
+      throw new Error(
+        "Império provider received a tool result with a " +
+          "malformed tool name; refusing to drop it silently " +
+          "(fail-closed).",
+      );
+    }
+    messages.push({
+      role: "tool",
+      content,
+      ...(toolName ? { toolName } : {}),
+    });
   }
   return messages;
 }

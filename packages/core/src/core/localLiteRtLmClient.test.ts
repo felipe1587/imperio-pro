@@ -27,7 +27,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-describe("LocalLiteRtLmClient (no Google SDK, no credential)", () => {
+describe("LocalLiteRtLmClient (no legacy SDK, no credential)", () => {
   it("posts to the local wire endpoint and parses the JSON object", async () => {
     const fetchFn = vi.fn(async () =>
       jsonResponse({
@@ -179,5 +179,83 @@ describe("LocalLiteRtLmClient fail-closed regressions", () => {
     await expect(
       client.generateJson([{ role: "user", parts: [{ text: "oi" }] }], ""),
     ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("excludes thought parts from the classifier answer", async () => {
+    // Regression: thought text was joined into the answer, corrupting
+    // the JSON parse and leaking reasoning into the result.
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { text: "pensando alto...", thought: true },
+                { text: '{"route":"local"}' },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: fetchFn as unknown as typeof fetch },
+    );
+    await expect(
+      client.generateJson([{ role: "user", parts: [{ text: "oi" }] }], ""),
+    ).resolves.toEqual({ route: "local" });
+  });
+
+  it("refuses a tool part in the classifier answer", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { text: "{}" },
+                { functionCall: { name: "ler", args: {} } },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: fetchFn as unknown as typeof fetch },
+    );
+    await expect(
+      client.generateJson([{ role: "user", parts: [{ text: "oi" }] }], ""),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses malformed contents, non-string instructions, whitespace model", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        candidates: [{ content: { parts: [{ text: "{}" }] } }],
+      }),
+    );
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: fetchFn as unknown as typeof fetch },
+    );
+    await expect(
+      client.generateJson([null] as never, ""),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateJson(
+        [{ role: "user", parts: [{ text: "oi" }] }],
+        42 as never,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(
+      () =>
+        new LocalLiteRtLmClient(
+          configWith("http://127.0.0.1:9379", "modelo com espaco"),
+        ),
+    ).toThrow(/fail-closed/);
   });
 });

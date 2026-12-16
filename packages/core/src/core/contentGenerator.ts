@@ -52,6 +52,17 @@ import {
   type VertexAiRoutingConfig,
 } from "../providers/legacy-google/legacyGoogleEnv.js";
 
+// Declared legacy aliases (the only legacy product names left in this
+// file, kept deliberately): the Vertex routing types below, the
+// AuthType member names/values, the `vertexai`/`vertexAiRouting`
+// config fields, and the two `getGemini*`/`hasGemini*` Config
+// accessors read at model resolution. They are persisted-settings and
+// public-API spellings owned by the legacy adapter
+// (`providers/legacy-google/`, imported above only to delegate to it);
+// renaming them here would break stored settings and existing imports
+// without removing the legacy contract. New code uses
+// `AuthType.USE_IMPERIO_LOCAL`; every legacy name is consumed only on
+// the legacy path, never by the Império local provider.
 // Public API compatibility: Vertex routing types moved into the legacy
 // adapter with the rest of the legacy contract; re-exported here so
 // existing imports keep working unchanged.
@@ -111,7 +122,8 @@ export enum AuthType {
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
   // Explicit provider selection wins over legacy env detection. An invalid
-  // IMPERIO_PROVIDER throws (fail-closed) instead of silently using Google.
+  // IMPERIO_PROVIDER throws (fail-closed) instead of silently using
+  // the legacy provider.
   if (isImperioLocalSelected()) {
     return AuthType.USE_IMPERIO_LOCAL;
   }
@@ -146,6 +158,17 @@ export async function createContentGeneratorConfig(
   customHeaders?: Record<string, string>,
   vertexAiRouting?: VertexAiRoutingConfig,
 ): Promise<ContentGeneratorConfig> {
+  if (
+    authType !== undefined &&
+    !Object.values(AuthType).includes(authType)
+  ) {
+    // A persisted/runtime auth type we do not know must fail here,
+    // not be carried into a config that only fails at generator
+    // creation (or, worse, be treated as "no credential needed").
+    throw new Error(
+      `Error creating contentGeneratorConfig: Unsupported authType: ${authType}`,
+    );
+  }
   const contentGeneratorConfig: ContentGeneratorConfig = {
     authType,
     proxy: config?.getProxy(),
@@ -207,11 +230,23 @@ export async function createContentGenerator(
       return new LoggingContentGenerator(fakeGenerator, gcConfig);
     }
     if (config.authType === AuthType.USE_IMPERIO_LOCAL) {
-      // Own provider: no model-name mapping (that rewrites to backend
-      // Gemini names) and no credential. Fail-closed inside the provider.
+      // Own provider: no model-name mapping (that rewrites to legacy
+      // backend names) and no credential. Fail-closed inside the provider.
       return new LoggingContentGenerator(
         createImperioLocalContentGenerator(),
         gcConfig,
+      );
+    }
+    if (
+      !isLegacyCodeAssistAuthType(config.authType) &&
+      !legacyApiKeyAuthKindForAuthType(config.authType)
+    ) {
+      // Unsupported (including undefined and the legacy cloud-shell
+      // alias, which env detection maps to compute ADC): fail before
+      // version/model resolution instead of after it, with the same
+      // message this function has always thrown for it.
+      throw new Error(
+        `Error creating contentGenerator: Unsupported authType: ${config.authType}`,
       );
     }
     const version = await getVersion();
@@ -264,7 +299,12 @@ export async function createContentGenerator(
       }),
     };
     if (isLegacyCodeAssistAuthType(config.authType)) {
-      const httpOptions = { headers: baseHeaders };
+      // Operator custom headers from config apply here too, with the
+      // same precedence as the key-based legacy path (config wins
+      // over env); previously they were silently dropped on this path.
+      const httpOptions = {
+        headers: { ...baseHeaders, ...config.customHeaders },
+      };
       return new LoggingContentGenerator(
         new ModelMappingContentGenerator(
           await createLegacyCodeAssistContentGenerator(
@@ -310,14 +350,16 @@ export async function createContentGenerator(
 
       const proxyUrl = config.proxy?.trim();
       const proxyAgent = proxyUrl
-        ? baseUrl?.startsWith("http://")
+        ? // URL schemes are case-insensitive; "HTTP://…" is still a
+          // plain-http destination and needs the http proxy agent.
+          baseUrl?.toLowerCase().startsWith("http://")
           ? new HttpProxyAgent(proxyUrl)
           : new HttpsProxyAgent(proxyUrl)
         : undefined;
       const useVertex =
         config.vertexai ?? config.authType === AuthType.USE_VERTEX_AI;
-      // Legacy Google/Gemini construction is isolated in the legacy
-      // adapter (providers/legacy-google/); see that file for the
+      // Legacy provider construction is isolated in the legacy
+      // adapter; see that file for the
       // fail-closed credential rules. Arguments are unchanged.
       const legacyGenerator = createLegacyGoogleContentGenerator({
         authKind: legacyAuthKind,

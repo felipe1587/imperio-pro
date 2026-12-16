@@ -1083,4 +1083,67 @@ describe("BaseLlmClient fail-closed regressions", () => {
       }),
     ).rejects.toThrow("Failed to generate content: provider down");
   });
+
+  it("generateJson accepts a bare code fence and refuses a jsonc fence", async () => {
+    const options = {
+      modelConfigKey: { model: "test-model" },
+      contents: [{ role: "user", parts: [{ text: "oi" }] }],
+      schema: { type: "object" },
+      abortSignal: abortController.signal,
+      promptId: "p",
+      role: LlmRole.UTILITY_TOOL,
+    };
+    mockGenerateContent.mockResolvedValue(
+      createMockResponse('```\n{"a":1}\n```'),
+    );
+    await expect(client.generateJson(options)).resolves.toEqual({ a: 1 });
+
+    mockGenerateContent.mockResolvedValue(
+      createMockResponse('```JSON\r\n{"a":2}\r\n```'),
+    );
+    await expect(client.generateJson(options)).resolves.toEqual({ a: 2 });
+
+    // ```jsonc is not a JSON fence: stripping only "```json" used to
+    // leave "c{...}" and burn every retry on a parseable-looking reply.
+    mockGenerateContent.mockResolvedValue(
+      createMockResponse('```jsonc\n{"a":3}\n```'),
+    );
+    await expect(client.generateJson(options)).rejects.toThrow();
+  });
+
+  it("generateJson refuses a non-object schema before calling the provider", async () => {
+    await expect(
+      client.generateJson({
+        modelConfigKey: { model: "test-model" },
+        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        schema: [] as never,
+        abortSignal: abortController.signal,
+        promptId: "p",
+        role: LlmRole.UTILITY_TOOL,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    expect(mockGenerateContent).not.toHaveBeenCalled();
+  });
+
+  it("countTokens refuses empty contents and a fractional total", async () => {
+    await expect(client.countTokens({ contents: [] })).rejects.toThrow(
+      /fail-closed/,
+    );
+    expect(mockCountTokens).not.toHaveBeenCalled();
+    mockCountTokens.mockResolvedValue({ totalTokens: 7.5 });
+    await expect(
+      client.countTokens({
+        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+      }),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("generateEmbedding returns copies, not provider arrays", async () => {
+    const values = [0.1, 0.2];
+    mockEmbedContent.mockResolvedValue({ embeddings: [{ values }] });
+    const result = await client.generateEmbedding(["ok"]);
+    expect(result).toEqual([[0.1, 0.2]]);
+    result[0].push(0.3);
+    expect(values).toEqual([0.1, 0.2]);
+  });
 });

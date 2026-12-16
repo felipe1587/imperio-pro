@@ -66,17 +66,34 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function readBoundedResponseText(
   response: Response,
   maxBytes: number,
-  options: { truncate?: boolean; label?: string } = {},
+  options: {
+    truncate?: boolean;
+    label?: string;
+    /**
+     * Aborts the read even if the body stream is not bound to the
+     * fetch signal (custom fetch/proxy): without this, a stalled
+     * error body hung past caller cancellation and the timeout.
+     */
+    signal?: AbortSignal;
+  } = {},
 ): Promise<string> {
   const label = options.label ?? "Império local provider";
+  const signal = options.signal;
+  if (signal?.aborted) {
+    throw signal.reason ?? new Error(`${label} request aborted.`);
+  }
   if (!response.body) {
     const text = await response.text();
-    const bytes = new TextEncoder().encode(text).byteLength;
-    if (bytes > maxBytes) {
+    const encoded = new TextEncoder().encode(text);
+    if (encoded.byteLength > maxBytes) {
       if (!options.truncate) {
         throw new Error(`${label} response exceeds size limit (fail-closed).`);
       }
-      return text.slice(0, maxBytes);
+      // Slice bytes, not UTF-16 units, and hold back a split
+      // multi-byte sequence instead of emitting a replacement char.
+      return new TextDecoder().decode(encoded.subarray(0, maxBytes), {
+        stream: true,
+      });
     }
     return text;
   }
@@ -84,9 +101,28 @@ export async function readBoundedResponseText(
   const decoder = new TextDecoder();
   let text = "";
   let bytes = 0;
+  let onAbort: (() => void) | undefined;
+  const aborted = signal
+    ? new Promise<never>((_resolve, reject) => {
+        onAbort = () => {
+          // Reject before cancelling: cancel() resolves the
+          // pending read with done=true, and the race would
+          // adopt that as a clean end-of-body, masking abort.
+          reject(signal.reason ?? new Error(`${label} request aborted.`));
+          void reader.cancel().catch(() => undefined);
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+      })
+    : undefined;
+  // The race below subscribes to `aborted` on every read; this
+  // handler only prevents an unhandled rejection if the abort
+  // lands after the final read has already resolved.
+  aborted?.catch(() => undefined);
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = aborted
+        ? await Promise.race([reader.read(), aborted])
+        : await reader.read();
       if (done) break;
       bytes += value.byteLength;
       if (bytes > maxBytes) {
@@ -97,12 +133,17 @@ export async function readBoundedResponseText(
           );
         }
         const keep = value.byteLength - (bytes - maxBytes);
-        text += decoder.decode(value.subarray(0, Math.max(0, keep)));
+        text += decoder.decode(value.subarray(0, Math.max(0, keep)), {
+          stream: true,
+        });
         return text;
       }
       text += decoder.decode(value, { stream: true });
     }
   } finally {
+    if (signal && onAbort) {
+      signal.removeEventListener("abort", onAbort);
+    }
     reader.releaseLock();
   }
   text += decoder.decode();
@@ -124,7 +165,9 @@ export interface ImperioLocalConfig {
 interface LocalWireMessage {
   role: "system" | "user" | "assistant" | "tool";
   content: string;
+  tool_name?: string;
   tool_calls?: Array<{
+    id?: string;
     function: { name: string; arguments: Record<string, unknown> };
   }>;
 }
@@ -153,7 +196,11 @@ export function validateImperioLocalBaseUrl(
   try {
     url = new URL(baseUrl);
   } catch {
-    throw new Error(`Invalid ${label}: ${baseUrl}`);
+    // Never echo the raw value: a malformed URL can still carry
+    // embedded credentials, and this error reaches logs.
+    throw new Error(
+      `Invalid ${label}: not a valid URL (value redacted, fail-closed).`,
+    );
   }
   if (url.username || url.password) {
     throw new Error(
@@ -193,9 +240,11 @@ function contentToMessages(content: Content): LocalWireMessage[] {
     (message) => ({
       role: message.role,
       content: message.content,
+      ...(message.toolName ? { tool_name: message.toolName } : {}),
       ...(message.toolCalls?.length
         ? {
             tool_calls: message.toolCalls.map((call) => ({
+              ...(call.id ? { id: call.id } : {}),
               function: { name: call.name, arguments: call.args },
             })),
           }
@@ -215,7 +264,15 @@ function systemInstructionText(system: unknown): string {
     // A Content carries `parts`; a bare Part is itself one part. The
     // previous code cast both to Content, so a bare Part (or an array
     // of Parts) silently produced an empty system instruction.
-    if (Array.isArray(system["parts"])) {
+    if ("parts" in system) {
+      if (!Array.isArray(system["parts"])) {
+        // `{parts: "…"}` used to fall through to the bare-Part
+        // branch and silently drop the whole instruction.
+        throw new Error(
+          "Império local provider received a system instruction " +
+            "with non-array parts (fail-closed).",
+        );
+      }
       return partsToText(system["parts"] as Part[], "system");
     }
     return partsToText([system as Part], "system");
@@ -262,12 +319,35 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
         );
       }
     }
-  } else if (isRecord(contents)) {
+  } else if (
+    isRecord(contents) &&
+    ("parts" in contents || "role" in contents)
+  ) {
     contentMessages.push(...contentToMessages(contents as Content));
+  } else if (isRecord(contents)) {
+    // A single bare Part (`{text: "oi"}`) used to be cast to
+    // Content and became an empty user message: the prompt was
+    // silently discarded and the server answered nothing.
+    contentMessages.push({
+      role: "user",
+      content: partsToText([contents as Part], "user"),
+    });
+  } else if (contents !== undefined && contents !== null) {
+    throw new Error(
+      "Império local provider received malformed request contents " +
+        "(fail-closed).",
+    );
   }
   // A system instruction alone is not a request: previously it masked
-  // missing/empty contents and the server was called anyway.
-  if (contentMessages.length === 0) {
+  // missing/empty contents and the server was called anyway. The
+  // same applies to contents that are present but carry nothing
+  // (whitespace-only text, empty parts): counting messages alone
+  // let an empty prompt reach the server. Tool calls/results count
+  // as substance; an empty assistant turn beside them stays legal.
+  const hasSubstance = contentMessages.some(
+    (message) => message.content.trim() !== "" || message.tool_calls?.length,
+  );
+  if (!hasSubstance) {
     throw new Error(
       "Império local provider received an empty request (fail-closed).",
     );
@@ -284,6 +364,7 @@ function toLocalWireTools(
     return undefined;
   }
   const out: Array<Record<string, unknown>> = [];
+  const seenNames = new Set<string>();
   for (const tool of tools) {
     const declarations = (
       tool as { functionDeclarations?: Array<Record<string, unknown>> }
@@ -304,6 +385,40 @@ function toLocalWireTools(
         throw new Error(
           "Império local provider received a tool declaration " +
             "without a name (fail-closed).",
+        );
+      }
+      if (seenNames.has(name)) {
+        throw new Error(
+          `Império local provider received duplicate tool ` +
+            `declaration "${name}"; refusing ambiguous routing ` +
+            "(fail-closed).",
+        );
+      }
+      seenNames.add(name);
+      if (
+        decl["description"] !== undefined &&
+        typeof decl["description"] !== "string"
+      ) {
+        throw new Error(
+          `Império local provider received a non-string ` +
+            `description for tool "${name}" (fail-closed).`,
+        );
+      }
+      if (
+        decl["parametersJsonSchema"] !== undefined &&
+        decl["parameters"] !== undefined
+      ) {
+        throw new Error(
+          `Império local provider received both parameters and ` +
+            `parametersJsonSchema for tool "${name}"; refusing to ` +
+            "pick one silently (fail-closed).",
+        );
+      }
+      if (decl["behavior"] !== undefined && decl["behavior"] !== "BLOCKING") {
+        throw new Error(
+          `Império local provider cannot honor behavior ` +
+            `"${String(decl["behavior"])}" for tool "${name}" ` +
+            "(fail-closed).",
         );
       }
       const parameters = decl["parametersJsonSchema"] ?? decl["parameters"];
@@ -330,13 +445,136 @@ function tokenCount(value: unknown, field: string): number {
   if (value === undefined) {
     return 0;
   }
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
     throw new Error(
       `Império local provider returned invalid ${field} ` +
         `(${String(value)}); refusing to invent usage (fail-closed).`,
     );
   }
   return value;
+}
+
+/**
+ * Human-readable server error detail, capped and stripped of
+ * control characters. `String(errorObject)` used to mask the
+ * real failure as "[object Object]"; an empty-string error was
+ * treated as success. `null`/absent is the only "no error".
+ */
+function serverErrorDetail(value: unknown): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  let detail: string;
+  if (typeof value === "string") {
+    detail = value;
+  } else if (isRecord(value)) {
+    const inner = value["message"] ?? value["error"];
+    detail = typeof inner === "string" ? inner : safeJsonForError(value);
+  } else {
+    detail = safeJsonForError(value);
+  }
+  detail = detail.replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  return (detail || "unspecified error").slice(0, 500);
+}
+
+function safeJsonForError(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return "unserializable error payload";
+  }
+}
+
+const THINK_OPEN = "<think>";
+const THINK_CLOSE = "</think>";
+
+/**
+ * Local thinking models that do not separate reasoning into
+ * `message.thinking` emit a leading `<think>…</think>` block in
+ * the content. That is model reasoning, not answer text: left
+ * in place it leaks to the user and into replayed history, the
+ * same leak the thought-part exclusion prevents on the request
+ * side. Only a leading block is stripped (a `<think>` mention
+ * later in a genuine answer is content), and an unterminated
+ * leading block is all reasoning, i.e. no answer at all.
+ */
+export function stripLeadingThinkBlock(text: string): string {
+  const leadingWhitespace = text.length - text.trimStart().length;
+  const rest = text.slice(leadingWhitespace);
+  if (!rest.startsWith(THINK_OPEN)) {
+    return text;
+  }
+  const close = rest.indexOf(THINK_CLOSE, THINK_OPEN.length);
+  if (close < 0) {
+    return "";
+  }
+  return rest.slice(close + THINK_CLOSE.length).replace(/^\r?\n/, "");
+}
+
+/**
+ * Streaming counterpart of `stripLeadingThinkBlock`: the tag or
+ * its closing counterpart can be split across NDJSON chunks, so
+ * undecided prefixes are held back instead of leaking a partial
+ * reasoning block chunk by chunk.
+ */
+class LeadingThinkFilter {
+  private state: "undecided" | "in-think" | "passthrough" = "undecided";
+  private held = "";
+
+  push(chunk: string): string {
+    if (this.state === "passthrough") {
+      return chunk;
+    }
+    this.held += chunk;
+    if (this.state === "undecided") {
+      const rest = this.held.trimStart();
+      if (rest.length < THINK_OPEN.length) {
+        if (THINK_OPEN.startsWith(rest)) {
+          return ""; // could still become <think>; hold
+        }
+      } else if (!rest.startsWith(THINK_OPEN)) {
+        this.state = "passthrough";
+        const out = this.held;
+        this.held = "";
+        return out;
+      }
+      if (!rest.startsWith(THINK_OPEN)) {
+        this.state = "passthrough";
+        const out = this.held;
+        this.held = "";
+        return out;
+      }
+      this.state = "in-think";
+      this.held = rest.slice(THINK_OPEN.length);
+    }
+    // in-think: discard through the closing tag, holding back a
+    // possible partial closing tag at the buffer tail.
+    const close = this.held.indexOf(THINK_CLOSE);
+    if (close >= 0) {
+      const out = this.held
+        .slice(close + THINK_CLOSE.length)
+        .replace(/^\r?\n/, "");
+      this.held = "";
+      this.state = "passthrough";
+      return out;
+    }
+    const keep = Math.min(this.held.length, THINK_CLOSE.length - 1);
+    this.held = keep > 0 ? this.held.slice(-keep) : "";
+    return "";
+  }
+
+  /** Whatever remains at end of stream (undecided prefix only). */
+  flush(): string {
+    if (this.state === "undecided") {
+      const out = this.held;
+      this.held = "";
+      this.state = "passthrough";
+      return out;
+    }
+    // Unterminated think block: reasoning only, no answer text.
+    this.held = "";
+    return "";
+  }
 }
 
 function toolCallArgs(value: unknown, name: string): Record<string, unknown> {
@@ -375,9 +613,30 @@ function toGenerateContentResponse(
         "(fail-closed).",
     );
   }
-  if (data["error"]) {
+  const errorDetail = serverErrorDetail(data["error"]);
+  if (errorDetail !== undefined) {
     throw new Error(
-      `Império local provider error: ${String(data["error"])} (fail-closed).`,
+      `Império local provider error: ${errorDetail} (fail-closed).`,
+    );
+  }
+  if (data["done"] !== undefined && typeof data["done"] !== "boolean") {
+    throw new Error(
+      "Império local provider returned a non-boolean done flag " +
+        "(fail-closed).",
+    );
+  }
+  const doneReason = data["done_reason"];
+  if (
+    doneReason !== undefined &&
+    doneReason !== "stop" &&
+    doneReason !== "length"
+  ) {
+    // "load"/"unload"/"error"/anything unknown is not a completed
+    // generation; mapping it to STOP masked a non-answer as final.
+    throw new Error(
+      `Império local provider returned unknown done_reason ` +
+        `"${String(doneReason).slice(0, 64)}"; refusing to ` +
+        "report it as a completed answer (fail-closed).",
     );
   }
   const message = data["message"];
@@ -385,6 +644,14 @@ function toGenerateContentResponse(
     throw new Error(
       "Império local provider response carries no message; refusing " +
         "to report an empty success (fail-closed).",
+    );
+  }
+  if (message["role"] !== undefined && message["role"] !== "assistant") {
+    throw new Error(
+      `Império local provider returned a message with role ` +
+        `"${String(message["role"]).slice(0, 64)}" instead of ` +
+        '"assistant"; refusing to present it as the model answer ' +
+        "(fail-closed).",
     );
   }
   if (
@@ -396,8 +663,21 @@ function toGenerateContentResponse(
         "(fail-closed).",
     );
   }
+  if (
+    message["thinking"] !== undefined &&
+    typeof message["thinking"] !== "string"
+  ) {
+    throw new Error(
+      "Império local provider returned non-string thinking " + "(fail-closed).",
+    );
+  }
+  // `message.thinking` is reasoning: deliberately never copied
+  // into parts/text. A leading <think> block in content is the
+  // same reasoning inlined; strip it on the non-streaming path
+  // (the streaming path filters incrementally before conversion).
+  const rawText = (message["content"] as string | undefined) ?? "";
+  const text = options.streamChunk ? rawText : stripLeadingThinkBlock(rawText);
   const parts: Part[] = [];
-  const text = (message["content"] as string | undefined) ?? "";
   if (text) {
     parts.push({ text });
   }
@@ -418,8 +698,19 @@ function toGenerateContentResponse(
           "refusing to drop it silently (fail-closed).",
       );
     }
+    const callId = isRecord(call) ? call["id"] : undefined;
+    if (
+      callId !== undefined &&
+      (typeof callId !== "string" || !callId.trim())
+    ) {
+      throw new Error(
+        `Império local provider returned a malformed id for tool ` +
+          `"${name}"; refusing to drop it silently (fail-closed).`,
+      );
+    }
     parts.push({
       functionCall: {
+        ...(callId ? { id: callId } : {}),
         name,
         args: toolCallArgs((fn as Record<string, unknown>)["arguments"], name),
       },
@@ -441,11 +732,18 @@ function toGenerateContentResponse(
     "prompt_eval_count",
   );
   const outputTokens = tokenCount(data["eval_count"], "eval_count");
+  const isFinal = !options.streamChunk || data["done"] === true;
   return {
     candidates: [
       {
         content: { role: "model", parts },
-        finishReason: data["done_reason"] === "length" ? "MAX_TOKENS" : "STOP",
+        // A partial stream chunk is not finished: stamping STOP
+        // on every chunk told consumers the answer had ended.
+        ...(isFinal
+          ? {
+              finishReason: doneReason === "length" ? "MAX_TOKENS" : "STOP",
+            }
+          : {}),
         index: 0,
       },
     ],
@@ -477,8 +775,24 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
 
   constructor(config: ImperioLocalConfig = {}) {
     const env = config.env ?? process.env;
-    const allowRemote =
-      config.allowRemote ?? env["IMPERIO_LOCAL_ALLOW_REMOTE"] === "true";
+    let allowRemote = config.allowRemote;
+    if (allowRemote === undefined) {
+      const rawAllowRemote = env["IMPERIO_LOCAL_ALLOW_REMOTE"];
+      if (
+        rawAllowRemote !== undefined &&
+        rawAllowRemote !== "true" &&
+        rawAllowRemote !== "false"
+      ) {
+        // "yes"/"1"/"TRUE" used to read as false in silence: the
+        // operator believed remote was allowed (or the reverse)
+        // with no signal. Only the documented spellings count.
+        throw new Error(
+          'IMPERIO_LOCAL_ALLOW_REMOTE must be "true" or "false" ' +
+            "(fail-closed).",
+        );
+      }
+      allowRemote = rawAllowRemote === "true";
+    }
     this.baseUrl = validateImperioLocalBaseUrl(
       config.baseUrl ??
         env["IMPERIO_LOCAL_BASE_URL"] ??
@@ -494,13 +808,20 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       (env["IMPERIO_LOCAL_TIMEOUT_MS"]
         ? Number(env["IMPERIO_LOCAL_TIMEOUT_MS"])
         : DEFAULT_TIMEOUT_MS);
-    if (!Number.isFinite(timeoutRaw) || timeoutRaw <= 0) {
+    if (
+      !Number.isFinite(timeoutRaw) ||
+      timeoutRaw <= 0 ||
+      timeoutRaw > MAX_TIMEOUT_MS
+    ) {
+      // Above the cap used to be silently clamped: the operator's
+      // configured timeout was not the timeout in effect.
       throw new Error(
         `Invalid local provider timeout: ${String(timeoutRaw)} ` +
-          "(IMPERIO_LOCAL_TIMEOUT_MS / timeoutMs, fail-closed).",
+          `(must be 1..${MAX_TIMEOUT_MS}ms; ` +
+          "IMPERIO_LOCAL_TIMEOUT_MS / timeoutMs, fail-closed).",
       );
     }
-    this.timeoutMs = Math.min(timeoutRaw, MAX_TIMEOUT_MS);
+    this.timeoutMs = timeoutRaw;
     this.fetchFn = config.fetchFn ?? fetch;
   }
 
@@ -531,37 +852,77 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     return model;
   }
 
+  /**
+   * Translate a body-read failure: caller cancellation stays
+   * cancellation, our timeout becomes a clear timeout error
+   * (previously both surfaced raw, or were swallowed into an
+   * HTTP-error message, once headers had arrived).
+   */
+  private bodyReadError(
+    error: unknown,
+    abortSignal: AbortSignal | undefined,
+    timeoutSignal: AbortSignal,
+  ): unknown {
+    if (abortSignal?.aborted) {
+      return abortSignal.reason ?? error;
+    }
+    if (timeoutSignal.aborted) {
+      return new Error(
+        `Império local provider timed out after ${this.timeoutMs}ms ` +
+          `at ${this.baseUrl.origin}. No cloud fallback is ` +
+          "attempted (fail-closed).",
+      );
+    }
+    return error;
+  }
+
   private async post(
     path: string,
     body: unknown,
     abortSignal?: AbortSignal,
-  ): Promise<Response> {
+  ): Promise<{
+    response: Response;
+    signal: AbortSignal;
+    timeoutSignal: AbortSignal;
+  }> {
     // Preserve a path prefix in the base URL (e.g. a local reverse proxy
     // at http://127.0.0.1:11434/ollama): `new URL('/api/chat', base)`
     // would silently drop it.
     const prefix = this.baseUrl.pathname.replace(/\/+$/, "");
     const url = new URL(`${prefix}${path}`, this.baseUrl.origin);
+    let serialized: string;
+    try {
+      serialized = JSON.stringify(body);
+    } catch {
+      // Circular/BigInt tool arguments or schemas: refuse here
+      // instead of leaking a raw serializer TypeError.
+      throw new Error(
+        "Império local provider request is not JSON-serializable " +
+          "(fail-closed).",
+      );
+    }
     let response: Response;
     const timeoutSignal = AbortSignal.timeout(this.timeoutMs);
+    const signal = abortSignal
+      ? AbortSignal.any([timeoutSignal, abortSignal])
+      : timeoutSignal;
     try {
       response = await this.fetchFn(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: serialized,
         // A redirect could silently leave the validated loopback host.
         redirect: "error",
         // The caller's abortSignal was previously ignored entirely:
         // cancellation (and the BaseLlmClient abort contract) did
         // nothing while the local request ran to completion.
-        signal: abortSignal
-          ? AbortSignal.any([timeoutSignal, abortSignal])
-          : timeoutSignal,
+        signal,
       });
     } catch (error) {
       // Cancellation is not "server unreachable": preserve it so
       // callers do not retry/report a user abort as an outage.
       if (abortSignal?.aborted) {
-        throw error;
+        throw abortSignal.reason ?? error;
       }
       if (timeoutSignal.aborted) {
         throw new Error(
@@ -578,21 +939,52 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       );
     }
     if (!response.ok) {
-      const detail = (
-        await readBoundedResponseText(response, 4096, {
-          truncate: true,
-        }).catch(() => "")
-      ).slice(0, 500);
+      let detail = "";
+      try {
+        detail = (
+          await readBoundedResponseText(response, 4096, {
+            truncate: true,
+            signal,
+          })
+        )
+          .replace(/[\u0000-\u001f\u007f]+/g, " ")
+          .slice(0, 500);
+      } catch (error) {
+        // A stalled error body must not hang past cancellation,
+        // and cancellation/timeout must not be masked as the
+        // HTTP status. Any other detail-read failure is noise:
+        // the status is the real signal.
+        if (abortSignal?.aborted || timeoutSignal.aborted) {
+          throw this.bodyReadError(error, abortSignal, timeoutSignal);
+        }
+        detail = "";
+      }
       throw new Error(
         `Império local provider error: HTTP ${response.status} from ` +
           `${url.pathname}${detail ? `: ${detail}` : ""} (fail-closed).`,
       );
     }
-    return response;
+    return { response, signal, timeoutSignal };
   }
 
-  private async readJson<T>(response: Response): Promise<T> {
-    const text = await readBoundedResponseText(response, MAX_RESPONSE_BYTES);
+  private async readJson<T>(
+    posted: {
+      response: Response;
+      signal: AbortSignal;
+      timeoutSignal: AbortSignal;
+    },
+    abortSignal?: AbortSignal,
+  ): Promise<T> {
+    let text: string;
+    try {
+      text = await readBoundedResponseText(
+        posted.response,
+        MAX_RESPONSE_BYTES,
+        { signal: posted.signal },
+      );
+    } catch (error) {
+      throw this.bodyReadError(error, abortSignal, posted.timeoutSignal);
+    }
     try {
       return JSON.parse(text) as T;
     } catch {
@@ -667,6 +1059,48 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           "refusing to silently ignore them (fail-closed).",
       );
     }
+    // Config the local wire protocol cannot express must not be
+    // silently dropped when dropping it changes semantics:
+    // toolConfig NONE/ANY (the model could call a forbidden tool,
+    // or not call a required one), non-text modalities, cached
+    // content (context the caller believes is present), logprobs
+    // (data the caller expects back). AUTO tool choice and TEXT
+    // modality are the defaults this provider already implements.
+    const functionCalling = cfg?.toolConfig?.functionCallingConfig;
+    if (
+      (functionCalling?.mode !== undefined &&
+        functionCalling.mode !== "AUTO" &&
+        functionCalling.mode !== "MODE_UNSPECIFIED") ||
+      functionCalling?.allowedFunctionNames?.length
+    ) {
+      throw new Error(
+        "Império local provider cannot honor toolConfig " +
+          "function-calling restrictions; refusing to silently " +
+          "ignore them (fail-closed).",
+      );
+    }
+    if (
+      cfg?.responseModalities?.length &&
+      !cfg.responseModalities.every((modality) => modality === "TEXT")
+    ) {
+      throw new Error(
+        "Império local provider cannot honor non-TEXT " +
+          "responseModalities; refusing to silently return text " +
+          "(fail-closed).",
+      );
+    }
+    if (cfg?.cachedContent) {
+      throw new Error(
+        "Império local provider cannot honor cachedContent; " +
+          "refusing to answer without that context (fail-closed).",
+      );
+    }
+    if (cfg?.responseLogprobs || cfg?.logprobs !== undefined) {
+      throw new Error(
+        "Império local provider cannot honor logprobs; " +
+          "refusing to silently omit them (fail-closed).",
+      );
+    }
     if (
       cfg?.responseMimeType !== undefined &&
       cfg.responseMimeType !== "application/json" &&
@@ -723,6 +1157,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     const { model, body, abortSignal } = this.chatBody(request, false);
     const data = await this.readJson<unknown>(
       await this.post("/api/chat", body, abortSignal),
+      abortSignal,
     );
     if (isRecord(data) && data["done"] === false) {
       throw new Error(
@@ -740,7 +1175,8 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     _role: LlmRole,
   ): Promise<AsyncGenerator<GenerateContentResponse>> {
     const { model, body, abortSignal } = this.chatBody(request, true);
-    const response = await this.post("/api/chat", body, abortSignal);
+    const posted = await this.post("/api/chat", body, abortSignal);
+    const response = posted.response;
     if (!response.body) {
       throw new Error(
         "Império local provider returned no stream body (fail-closed).",
@@ -748,13 +1184,26 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     }
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
+    const translateError = (error: unknown): unknown =>
+      this.bodyReadError(error, abortSignal, posted.timeoutSignal);
     const generator =
       async function* (): AsyncGenerator<GenerateContentResponse> {
         let buffer = "";
         let bytes = 0;
         let sawChunk = false;
         let sawDone = false;
+        let sawSubstance = false;
+        const thinkFilter = new LeadingThinkFilter();
         const parseLine = (line: string): GenerateContentResponse => {
+          if (sawDone) {
+            // done=true is terminal. Anything after it is a
+            // protocol violation, not more answer text.
+            throw new Error(
+              "Império local provider stream sent data after " +
+                "done=true; refusing to present it as answer " +
+                "(fail-closed).",
+            );
+          }
           let chunk: unknown;
           try {
             chunk = JSON.parse(line) as unknown;
@@ -763,17 +1212,59 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
               "Império local provider returned invalid stream JSON (fail-closed).",
             );
           }
+          let toConvert = chunk;
+          if (isRecord(chunk) && isRecord(chunk["message"])) {
+            const message = chunk["message"];
+            if (typeof message["content"] === "string") {
+              let filtered = thinkFilter.push(message["content"]);
+              if (chunk["done"] === true) {
+                filtered += thinkFilter.flush();
+              }
+              toConvert = {
+                ...chunk,
+                message: { ...message, content: filtered },
+              };
+            }
+          }
+          const converted = toGenerateContentResponse(toConvert, model, {
+            streamChunk: true,
+          });
           if (isRecord(chunk) && chunk["done"] === true) {
             sawDone = true;
           }
           sawChunk = true;
-          return toGenerateContentResponse(chunk, model, {
-            streamChunk: true,
-          });
+          if (
+            (converted.text && converted.text.trim() !== "") ||
+            converted.functionCalls?.length
+          ) {
+            sawSubstance = true;
+          }
+          return converted;
         };
+        let onAbort: (() => void) | undefined;
+        const aborted = new Promise<never>((_resolve, reject) => {
+          onAbort = () => {
+            // Reject before cancelling (see readBoundedResponseText).
+            reject(
+              posted.signal.reason ??
+                new Error("Império local provider stream aborted."),
+            );
+            void reader.cancel().catch(() => undefined);
+          };
+          posted.signal.addEventListener("abort", onAbort, {
+            once: true,
+          });
+        });
+        aborted.catch(() => undefined);
         try {
           for (;;) {
-            const { done, value } = await reader.read();
+            let result: ReadableStreamReadResult<Uint8Array>;
+            try {
+              result = await Promise.race([reader.read(), aborted]);
+            } catch (error) {
+              throw translateError(error);
+            }
+            const { done, value } = result;
             if (done) break;
             bytes += value.byteLength;
             if (bytes > MAX_RESPONSE_BYTES) {
@@ -806,14 +1297,71 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
                 "truncated answer as final (fail-closed).",
             );
           }
+          // A stream of empty/whitespace/thinking-only chunks is
+          // the streaming spelling of the empty message the
+          // non-streaming path already refuses.
+          if (!sawSubstance) {
+            throw new Error(
+              "Império local provider stream carried no answer " +
+                "content; refusing to report an empty success " +
+                "(fail-closed).",
+            );
+          }
         } finally {
+          if (onAbort) {
+            posted.signal.removeEventListener("abort", onAbort);
+          }
           // Release the connection on error, size-cap, and early
           // consumer break alike; previously the reader was leaked.
           await reader.cancel().catch(() => undefined);
           reader.releaseLock();
         }
       };
-    return generator();
+    const inner = generator();
+    // An async generator that is returned/thrown before its first
+    // next() never runs its finally block, so the connection
+    // leaked until timeout. The wrapper owns that case.
+    let started = false;
+    let closedBeforeStart = false;
+    const closeBeforeStart = async (): Promise<void> => {
+      if (closedBeforeStart) return;
+      closedBeforeStart = true;
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    };
+    const wrapped = {
+      async next(
+        ...args: [] | [unknown]
+      ): Promise<IteratorResult<GenerateContentResponse>> {
+        started = true;
+        return inner.next(...args);
+      },
+      async return(
+        value?: unknown,
+      ): Promise<IteratorResult<GenerateContentResponse>> {
+        if (!started) {
+          await closeBeforeStart();
+          return {
+            done: true,
+            value,
+          } as IteratorResult<GenerateContentResponse>;
+        }
+        return inner.return(value as GenerateContentResponse);
+      },
+      async throw(
+        error: unknown,
+      ): Promise<IteratorResult<GenerateContentResponse>> {
+        if (!started) {
+          await closeBeforeStart();
+          throw error;
+        }
+        return inner.throw(error);
+      },
+      [Symbol.asyncIterator]() {
+        return this;
+      },
+    };
+    return wrapped as AsyncGenerator<GenerateContentResponse>;
   }
 
   async countTokens(
@@ -856,6 +1404,14 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           "refusing to embed nothing (fail-closed).",
       );
     }
+    if (request.config?.taskType || request.config?.title) {
+      // Both change the embedding semantics on the legacy API;
+      // the local wire protocol cannot express them.
+      throw new Error(
+        "Império local provider cannot honor embed taskType/title; " +
+          "refusing to silently ignore them (fail-closed).",
+      );
+    }
     const outputDimensionality = request.config?.outputDimensionality;
     if (
       outputDimensionality !== undefined &&
@@ -870,21 +1426,32 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     const data = await this.readJson<unknown>(
       await this.post(
         "/api/embed",
-        { model, input },
+        {
+          model,
+          input,
+          // Actually ask for the dimension instead of only
+          // rejecting the answer afterwards; the validation
+          // below still catches a server that ignores it.
+          ...(outputDimensionality !== undefined
+            ? { dimensions: outputDimensionality }
+            : {}),
+        },
         request.config?.abortSignal,
       ),
+      request.config?.abortSignal,
     );
-    if (
-      !isRecord(data) ||
-      data["error"] ||
-      !Array.isArray(data["embeddings"])
-    ) {
+    if (!isRecord(data) || !Array.isArray(data["embeddings"])) {
       const detail =
-        isRecord(data) && data["error"]
-          ? String(data["error"])
-          : "no embeddings returned";
+        (isRecord(data) && serverErrorDetail(data["error"])) ||
+        "no embeddings returned";
       throw new Error(
         `Império local provider embed error: ${detail} (fail-closed).`,
+      );
+    }
+    const embedError = serverErrorDetail(data["error"]);
+    if (embedError !== undefined) {
+      throw new Error(
+        `Império local provider embed error: ${embedError} (fail-closed).`,
       );
     }
     const embeddings = data["embeddings"] as unknown[];
@@ -922,6 +1489,15 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       }
       return values as number[];
     });
+    // A batch whose vectors disagree on dimension misaligns
+    // every downstream lookup even when no dimension was asked.
+    const dimension = validated[0]?.length;
+    if (validated.some((values) => values.length !== dimension)) {
+      throw new Error(
+        "Império local provider embed error: embeddings in one " +
+          "batch have differing dimensions (fail-closed).",
+      );
+    }
     return {
       embeddings: validated.map((values) => ({ values })),
     } as EmbedContentResponse;

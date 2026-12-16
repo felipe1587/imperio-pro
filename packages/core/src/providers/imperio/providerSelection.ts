@@ -19,27 +19,42 @@
  * - anything else: throws. An unknown provider must never silently fall
  *   back to a credentialed cloud provider (fail-closed).
  */
-export type ImperioProviderKind = 'imperio-local' | 'legacy-google';
+export type ImperioProviderKind = "imperio-local" | "legacy-google";
 
-const LOCAL_ALIASES = new Set(['imperio-local', 'local', 'ollama']);
-const LEGACY_ALIASES = new Set(['legacy-google', 'gemini', 'google', 'vertex']);
+const LOCAL_ALIASES = new Set(["imperio-local", "local", "ollama"]);
+const LEGACY_ALIASES = new Set(["legacy-google", "gemini", "google", "vertex"]);
 
 export function resolveImperioProviderKind(
   env: Record<string, string | undefined> = process.env,
 ): ImperioProviderKind | undefined {
-  const raw = env['IMPERIO_PROVIDER']?.trim().toLowerCase();
+  const rawValue = env["IMPERIO_PROVIDER"];
+  const raw = rawValue?.trim().toLowerCase();
   if (!raw) {
+    // Unset/empty preserves legacy detection; a whitespace-only
+    // value is an explicit misconfiguration, not "unset", and
+    // must not silently route to the legacy cloud detection.
+    if (rawValue) {
+      throw new Error(
+        "IMPERIO_PROVIDER is set but blank. Expected " +
+          '"imperio-local" or "legacy-google". Refusing to fall back ' +
+          "to a cloud provider (fail-closed).",
+      );
+    }
     return undefined;
   }
   if (LOCAL_ALIASES.has(raw)) {
-    return 'imperio-local';
+    return "imperio-local";
   }
   if (LEGACY_ALIASES.has(raw)) {
-    return 'legacy-google';
+    return "legacy-google";
   }
+  // Echo only values shaped like a provider name. Anything else
+  // (e.g. an API key pasted into the wrong variable) must not be
+  // copied into logs via this error.
+  const shown = /^[a-z][a-z-]{1,19}$/.test(raw) ? `"${raw}"` : "(redacted)";
   throw new Error(
-    `Unsupported IMPERIO_PROVIDER value: "${raw}". ` +
+    `Unsupported IMPERIO_PROVIDER value: ${shown}. ` +
       'Expected "imperio-local" or "legacy-google". Refusing to fall back ' +
-      'to a cloud provider (fail-closed).',
+      "to a cloud provider (fail-closed).",
   );
 }

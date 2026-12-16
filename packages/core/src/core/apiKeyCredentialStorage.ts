@@ -12,11 +12,11 @@ import { createCache } from "../utils/cache.js";
 /**
  * Keychain storage for the operator-entered API key.
  *
- * Product-neutral by contract: the service/entry names carry no
- * Gemini/Google product reference, and this module only stores and
- * returns the key — it never decides who may consume it. That decision
- * lives in the Império auth contract (`providers/imperio/imperioAuth.ts`):
- * the Império local provider reads no credential and never touches this
+ * Product-neutral by contract: the service/entry names carry no legacy
+ * product reference, and this module only stores and returns the key —
+ * it never decides who may consume it. That decision lives in the
+ * Império auth contract (`providers/imperio/imperioAuth.ts`): the
+ * Império local provider reads no credential and never touches this
  * keychain, and the stored key is only ever consumed through the
  * isolated legacy adapter path. Public names (`loadApiKey` /
  * `saveApiKey` / `clearApiKey`) are unchanged, so existing callers keep
@@ -34,82 +34,140 @@ const apiKeyCache = createCache<string, Promise<string | null>>({
 });
 
 /**
+ * Bumped on every save/clear. A load that started before a save/clear
+ * must not hand the pre-change key to its caller after the change has
+ * completed (e.g. clear resolves, then the in-flight load returns the
+ * cleared key); it re-reads instead.
+ */
+let credentialEpoch = 0;
+
+function invalidateApiKeyCache(): void {
+  credentialEpoch += 1;
+  apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
+}
+
+/**
  * Resets the API key cache. Used exclusively for test isolation.
  * @internal
  */
 export function resetApiKeyCacheForTesting() {
+  credentialEpoch += 1;
   apiKeyCache.clear();
+}
+
+async function fetchApiKey(epochAtStart: number): Promise<string | null> {
+  try {
+    const credentials = await storage.getCredentials(DEFAULT_API_KEY_ENTRY);
+    if (epochAtStart !== credentialEpoch) {
+      // Saved/cleared while this read was in flight: whatever it
+      // fetched is stale by definition. Re-read the current state
+      // directly (the cache entry is this very promise, so going
+      // through loadApiKey() would deadlock on itself).
+      return fetchApiKey(credentialEpoch);
+    }
+
+    const accessToken = credentials?.token?.accessToken;
+    if (typeof accessToken !== "string" || !accessToken.trim()) {
+      return null;
+    }
+    // Type confusion: only a credential stored as an API key for
+    // this entry may be consumed as one. An OAuth/other token that
+    // somehow lands under this entry is not an API key.
+    if (
+      credentials.serverName !== DEFAULT_API_KEY_ENTRY ||
+      (credentials.token.tokenType !== undefined &&
+        credentials.token.tokenType !== "ApiKey")
+    ) {
+      debugLogger.error(
+        "Stored credential is not an API key for this entry; " +
+          "refusing to consume it (fail-closed).",
+      );
+      return null;
+    }
+    const trimmed = accessToken.trim();
+    if (/\s/.test(trimmed)) {
+      // saveApiKey refuses embedded whitespace; a stored key that has
+      // it was not written by us and must not be consumed either
+      // (bad paste / header injection downstream).
+      debugLogger.error(
+        "Stored API key contains whitespace; refusing to consume it " +
+          "(fail-closed).",
+      );
+      return null;
+    }
+    return trimmed;
+  } catch (error: unknown) {
+    // Log other errors but don't crash, just return null so user can re-enter key.
+    // Do not cache the failure: a transient keychain error must not
+    // pin "no key" for the whole TTL after the keychain recovers.
+    // Only evict if no save/clear superseded this load meanwhile —
+    // evicting then would drop the newer entry, not this one.
+    if (epochAtStart === credentialEpoch) {
+      apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
+    }
+    debugLogger.error("Failed to load API key from storage:", error);
+    return null;
+  }
 }
 
 /**
  * Load cached API key
  */
 export async function loadApiKey(): Promise<string | null> {
-  return apiKeyCache.getOrCreate(DEFAULT_API_KEY_ENTRY, async () => {
-    try {
-      const credentials = await storage.getCredentials(DEFAULT_API_KEY_ENTRY);
-
-      const accessToken = credentials?.token?.accessToken;
-      if (typeof accessToken !== "string" || !accessToken.trim()) {
-        return null;
-      }
-      // Type confusion: only a credential stored as an API key for
-      // this entry may be consumed as one. An OAuth/other token that
-      // somehow lands under this entry is not an API key.
-      if (
-        credentials.serverName !== DEFAULT_API_KEY_ENTRY ||
-        (credentials.token.tokenType !== undefined &&
-          credentials.token.tokenType !== "ApiKey")
-      ) {
-        debugLogger.error(
-          "Stored credential is not an API key for this entry; " +
-            "refusing to consume it (fail-closed).",
-        );
-        return null;
-      }
-      return accessToken.trim();
-    } catch (error: unknown) {
-      // Log other errors but don't crash, just return null so user can re-enter key.
-      // Do not cache the failure: a transient keychain error must not
-      // pin "no key" for the whole TTL after the keychain recovers.
-      apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
-      debugLogger.error("Failed to load API key from storage:", error);
-      return null;
-    }
-  });
+  const epochAtStart = credentialEpoch;
+  return apiKeyCache.getOrCreate(DEFAULT_API_KEY_ENTRY, () =>
+    fetchApiKey(epochAtStart),
+  );
 }
 
 /**
  * Delete the stored key and prove it is gone. Delete failures were
  * previously swallowed, so clear/save-empty reported success while
  * the old key remained in storage and the next load returned it.
- * Some backends throw when deleting a non-existent entry, so a
- * delete failure is only fatal if a credential is still readable
- * afterwards (or that cannot be verified).
+ * The proof now runs on every path, not only when delete throws: a
+ * backend whose delete resolves without removing the entry is the
+ * same fail-open. Some backends throw when deleting a non-existent
+ * entry, so a delete failure is only fatal if a credential is still
+ * readable afterwards (or that cannot be verified).
  */
 async function deleteStoredApiKey(): Promise<void> {
-  apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
+  invalidateApiKeyCache();
+  let deleteError: unknown;
+  let deleteFailed = false;
   try {
     await storage.deleteCredentials(DEFAULT_API_KEY_ENTRY);
   } catch (error: unknown) {
+    deleteFailed = true;
+    deleteError = error;
+  }
+  try {
     let remaining: unknown;
     try {
       remaining = await storage.getCredentials(DEFAULT_API_KEY_ENTRY);
-    } catch {
-      throw error;
+    } catch (verifyError: unknown) {
+      // Cannot prove the key is gone: report the original delete
+      // failure if there was one, otherwise the verification failure.
+      throw deleteFailed ? deleteError : verifyError;
     }
     const remainingToken = (
       remaining as { token?: { accessToken?: unknown } } | null
     )?.token?.accessToken;
     if (typeof remainingToken === "string" && remainingToken.trim()) {
-      throw error;
+      throw deleteFailed
+        ? deleteError
+        : new Error(
+            "API key is still stored after delete; refusing to report " +
+              "a successful clear (fail-closed).",
+          );
     }
-    debugLogger.warn(
-      "Delete reported an error but no API key remains stored:",
-      error,
-    );
+    if (deleteFailed) {
+      debugLogger.warn(
+        "Delete reported an error but no API key remains stored:",
+        deleteError,
+      );
+    }
   } finally {
-    apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
+    invalidateApiKeyCache();
   }
 }
 
@@ -119,7 +177,14 @@ async function deleteStoredApiKey(): Promise<void> {
 export async function saveApiKey(
   apiKey: string | null | undefined,
 ): Promise<void> {
-  apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
+  if (apiKey !== null && apiKey !== undefined && typeof apiKey !== "string") {
+    // Runtime callers bypassing the type must not crash on `.trim()`
+    // or, worse, be coerced into a stored credential.
+    throw new Error(
+      "Refusing to store a non-string API key (fail-closed).",
+    );
+  }
+  invalidateApiKeyCache();
   if (!apiKey || apiKey.trim() === "") {
     await deleteStoredApiKey();
     return;
@@ -144,7 +209,7 @@ export async function saveApiKey(
   };
 
   await storage.setCredentials(credentials);
-  apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
+  invalidateApiKeyCache();
 }
 
 /**

@@ -548,3 +548,461 @@ describe("ImperioLocalContentGenerator fail-closed regressions", () => {
     ).rejects.toThrow(/fail-closed/);
   });
 });
+
+describe("ImperioLocalContentGenerator audit-cycle regressions", () => {
+  function genWith(fetchFn: unknown, extra: Record<string, unknown> = {}) {
+    return new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as typeof fetch,
+      ...extra,
+    });
+  }
+  async function collectStream(gen: ImperioLocalContentGenerator) {
+    const chunks = [];
+    for await (const chunk of await gen.generateContentStream(
+      { model: "m", contents: "oi" },
+      "p",
+      role,
+    )) {
+      chunks.push(chunk);
+    }
+    return chunks;
+  }
+
+  it("converts a single bare-Part contents instead of emptying it", async () => {
+    // Regression: {text:"oi"} was cast to Content and sent as an
+    // empty user message; the prompt was silently discarded.
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({ message: { content: "ok" }, done: true }),
+    );
+    await genWith(fetchFn).generateContent(
+      { model: "m", contents: { text: "oi" } } as never,
+      "p",
+      role,
+    );
+    const body = JSON.parse(
+      (fetchFn.mock.calls[0] as unknown as [URL, RequestInit])[1]
+        .body as string,
+    );
+    expect(body.messages).toEqual([{ role: "user", content: "oi" }]);
+  });
+
+  it("refuses whitespace-only/empty contents and malformed contents", async () => {
+    const gen = genWith(async () =>
+      jsonResponse({ message: { content: "ok" }, done: true }),
+    );
+    await expect(
+      gen.generateContent({ model: "m", contents: "   " }, "p", role),
+    ).rejects.toThrow(/empty request/);
+    await expect(
+      gen.generateContent(
+        { model: "m", contents: [{ role: "user", parts: [] }] },
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/empty request/);
+    await expect(
+      gen.generateContent({ model: "m", contents: 42 } as never, "p", role),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses a system instruction with non-array parts", async () => {
+    const gen = genWith(async () =>
+      jsonResponse({ message: { content: "ok" }, done: true }),
+    );
+    await expect(
+      gen.generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { systemInstruction: { parts: "seja breve" } },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses duplicate/malformed tool declarations", async () => {
+    const gen = genWith(async () =>
+      jsonResponse({ message: { content: "ok" }, done: true }),
+    );
+    const withTools = (functionDeclarations: unknown) =>
+      gen.generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { tools: [{ functionDeclarations }] },
+        } as never,
+        "p",
+        role,
+      );
+    await expect(withTools([{ name: "ler" }, { name: "ler" }])).rejects.toThrow(
+      /duplicate/,
+    );
+    await expect(withTools([{ name: "ler", description: 42 }])).rejects.toThrow(
+      /fail-closed/,
+    );
+    await expect(
+      withTools([{ name: "ler", parameters: {}, parametersJsonSchema: {} }]),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      withTools([{ name: "ler", behavior: "NON_BLOCKING" }]),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses config it cannot honor instead of ignoring it", async () => {
+    const gen = genWith(async () =>
+      jsonResponse({ message: { content: "ok" }, done: true }),
+    );
+    for (const config of [
+      { toolConfig: { functionCallingConfig: { mode: "NONE" } } },
+      { toolConfig: { functionCallingConfig: { mode: "ANY" } } },
+      {
+        toolConfig: {
+          functionCallingConfig: { allowedFunctionNames: ["ler"] },
+        },
+      },
+      { responseModalities: ["IMAGE"] },
+      { cachedContent: "cachedContents/abc" },
+      { responseLogprobs: true },
+    ]) {
+      await expect(
+        gen.generateContent(
+          { model: "m", contents: "oi", config } as never,
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    // AUTO tool choice and TEXT modality are the implemented
+    // defaults and stay accepted.
+    await expect(
+      gen.generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+            responseModalities: ["TEXT"],
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).resolves.toMatchObject({ text: "ok" });
+  });
+
+  it("surfaces object errors and refuses masked success shapes", async () => {
+    // Regression: {error:{message}} became "[object Object]",
+    // error:"" was success, role/done_reason/token shapes were
+    // accepted and mapped to STOP.
+    const objectError = genWith(async () =>
+      jsonResponse({ error: { message: "modelo quebrado", code: 7 } }),
+    );
+    await expect(
+      objectError.generateContent({ model: "m", contents: "oi" }, "p", role),
+    ).rejects.toThrow(/modelo quebrado/);
+    for (const body of [
+      { error: "", message: { content: "ok" }, done: true },
+      { message: { role: "user", content: "ok" }, done: true },
+      { message: { content: "ok" }, done: true, done_reason: "error" },
+      { message: { content: "ok" }, done: true, done_reason: "load" },
+      { message: { content: "ok" }, done: "true" },
+      { message: { content: "ok" }, done: true, prompt_eval_count: 1.5 },
+      { message: { content: "ok", thinking: 42 }, done: true },
+    ]) {
+      const gen = genWith(async () => jsonResponse(body));
+      await expect(
+        gen.generateContent({ model: "m", contents: "oi" }, "p", role),
+      ).rejects.toThrow(/fail-closed/);
+    }
+  });
+
+  it("never leaks thinking: field dropped, leading <think> stripped", async () => {
+    const gen = genWith(async () =>
+      jsonResponse({
+        message: {
+          content: "<think>raciocínio interno</think>\nresposta",
+          thinking: "outro raciocínio",
+        },
+        done: true,
+      }),
+    );
+    const res = await gen.generateContent(
+      { model: "m", contents: "oi" },
+      "p",
+      role,
+    );
+    expect(res.text).toBe("resposta");
+    // A <think> mention inside a genuine answer is content.
+    const gen2 = genWith(async () =>
+      jsonResponse({
+        message: { content: "a tag <think> marca raciocínio" },
+        done: true,
+      }),
+    );
+    expect(
+      (await gen2.generateContent({ model: "m", contents: "oi" }, "p", role))
+        .text,
+    ).toBe("a tag <think> marca raciocínio");
+    // Thinking-only answer is an empty success: refuse it.
+    const gen3 = genWith(async () =>
+      jsonResponse({
+        message: { content: "<think>só pensei</think>" },
+        done: true,
+      }),
+    );
+    await expect(
+      gen3.generateContent({ model: "m", contents: "oi" }, "p", role),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("preserves tool call id and tool-result name on the wire", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({
+        message: {
+          content: "",
+          tool_calls: [
+            { id: "call-9", function: { name: "ler", arguments: {} } },
+          ],
+        },
+        done: true,
+      }),
+    );
+    const gen = genWith(fetchFn);
+    const res = await gen.generateContent(
+      {
+        model: "m",
+        contents: [
+          { role: "user", parts: [{ text: "leia" }] },
+          {
+            role: "user",
+            parts: [
+              { functionResponse: { name: "ler", response: "conteúdo" } },
+            ],
+          },
+        ],
+      } as never,
+      "p",
+      role,
+    );
+    expect(res.functionCalls).toEqual([
+      { id: "call-9", name: "ler", args: {} },
+    ]);
+    const body = JSON.parse(
+      (fetchFn.mock.calls[0] as unknown as [URL, RequestInit])[1]
+        .body as string,
+    );
+    expect(body.messages).toContainEqual({
+      role: "tool",
+      content: "conteúdo",
+      tool_name: "ler",
+    });
+  });
+
+  it("refuses empty/thinking-only streams and data after done", async () => {
+    // Regression: a single empty done chunk was an empty success,
+    // and chunks after done=true were delivered as answer text.
+    await expect(
+      collectStream(
+        genWith(
+          async () => new Response('{"message":{"content":""},"done":true}\n'),
+        ),
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      collectStream(
+        genWith(
+          async () =>
+            new Response(
+              '{"message":{"content":"<think>só pensei</think>"},"done":true}\n',
+            ),
+        ),
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      collectStream(
+        genWith(
+          async () =>
+            new Response(
+              '{"message":{"content":"a"},"done":true}\n' +
+                '{"message":{"content":"DEPOIS"},"done":true}\n',
+            ),
+        ),
+      ),
+    ).rejects.toThrow(/after done/);
+  });
+
+  it("strips a think block split across stream chunks", async () => {
+    const gen = genWith(
+      async () =>
+        new Response(
+          '{"message":{"content":"<thi"},"done":false}\n' +
+            '{"message":{"content":"nk>segredo</thi"},"done":false}\n' +
+            '{"message":{"content":"nk>resposta"},"done":true}\n',
+        ),
+    );
+    const chunks = await collectStream(gen);
+    expect(chunks.map((chunk) => chunk.text ?? "").join("")).toBe("resposta");
+    // Partial chunks carry no finishReason; only the final does.
+    expect(chunks[0].candidates?.[0]?.finishReason).toBeUndefined();
+    expect(chunks.at(-1)?.candidates?.[0]?.finishReason).toBe("STOP");
+  });
+
+  it("cancels the stream connection when returned before starting", async () => {
+    // Regression: return() before the first next() never ran the
+    // generator finally, leaking the connection until timeout.
+    let cancelled = false;
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode('{"message":{"content":"a"},"done":true}\n'),
+        );
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const gen = genWith(async () => new Response(stream));
+    const iterator = await gen.generateContentStream(
+      { model: "m", contents: "oi" },
+      "p",
+      role,
+    );
+    await iterator.return(undefined as never);
+    expect(cancelled).toBe(true);
+  });
+
+  it("does not hang or mask cancellation on a stalled error body", async () => {
+    // Regression: abort during the HTTP-error detail read hung
+    // (body not bound to the signal) or was masked as HTTP 500.
+    const controller = new AbortController();
+    const stalled = new ReadableStream({ start() {} });
+    const gen = genWith(async () => new Response(stalled, { status: 500 }));
+    const pending = gen.generateContent(
+      {
+        model: "m",
+        contents: "oi",
+        config: { abortSignal: controller.signal },
+      },
+      "p",
+      role,
+    );
+    setTimeout(() => controller.abort(), 10);
+    await expect(pending).rejects.toThrow(/abort/i);
+    await expect(pending).rejects.not.toThrow(/HTTP 500/);
+  });
+
+  it("reports timeout during body read as timeout, not raw abort", async () => {
+    const stalled = new ReadableStream({ start() {} });
+    const gen = genWith(async () => new Response(stalled), {
+      timeoutMs: 30,
+    });
+    await expect(
+      gen.generateContent({ model: "m", contents: "oi" }, "p", role),
+    ).rejects.toThrow(/timed out after 30ms/);
+  });
+
+  it("refuses non-serializable requests fail-closed", async () => {
+    const gen = genWith(async () =>
+      jsonResponse({ message: { content: "ok" }, done: true }),
+    );
+    const circular: Record<string, unknown> = {};
+    circular["self"] = circular;
+    await expect(
+      gen.generateContent(
+        {
+          model: "m",
+          contents: [
+            {
+              role: "model",
+              parts: [{ functionCall: { name: "ler", args: circular } }],
+            },
+            { role: "user", parts: [{ text: "oi" }] },
+          ],
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/not JSON-serializable/);
+  });
+
+  it("does not echo credentials from an invalid base URL", () => {
+    let message = "";
+    try {
+      validateImperioLocalBaseUrl(
+        "http://user:senha-secreta@127.0.0.1:99999",
+        false,
+      );
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/fail-closed/);
+    expect(message).not.toContain("senha-secreta");
+  });
+
+  it("refuses invalid allow-remote spelling and over-cap timeout", () => {
+    expect(
+      () =>
+        new ImperioLocalContentGenerator({
+          env: { IMPERIO_LOCAL_ALLOW_REMOTE: "yes" },
+        }),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new ImperioLocalContentGenerator({
+          env: {},
+          timeoutMs: 600_001,
+        }),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new ImperioLocalContentGenerator({
+          env: { IMPERIO_LOCAL_TIMEOUT_MS: "900000" },
+        }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("embed: sends dimensions, refuses taskType and ragged batches", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse({ embeddings: [[0.1, 0.2]] }),
+    );
+    const gen = genWith(fetchFn);
+    await gen.embedContent({
+      model: "m",
+      contents: "oi",
+      config: { outputDimensionality: 2 },
+    });
+    const body = JSON.parse(
+      (fetchFn.mock.calls[0] as unknown as [URL, RequestInit])[1]
+        .body as string,
+    );
+    expect(body.dimensions).toBe(2);
+
+    await expect(
+      gen.embedContent({
+        model: "m",
+        contents: "oi",
+        config: { taskType: "RETRIEVAL_QUERY" },
+      } as never),
+    ).rejects.toThrow(/fail-closed/);
+
+    // Regression: vectors of differing dimension in one batch
+    // were accepted and misalign downstream lookups.
+    const ragged = genWith(async () =>
+      jsonResponse({ embeddings: [[0.1, 0.2], [0.3]] }),
+    );
+    await expect(
+      ragged.embedContent({ model: "m", contents: ["a", "b"] }),
+    ).rejects.toThrow(/differing dimensions/);
+
+    const objectError = genWith(async () =>
+      jsonResponse({ error: { message: "sem modelo de embed" } }),
+    );
+    await expect(
+      objectError.embedContent({ model: "m", contents: "oi" }),
+    ).rejects.toThrow(/sem modelo de embed/);
+  });
+});

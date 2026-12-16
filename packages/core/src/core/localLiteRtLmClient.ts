@@ -17,9 +17,13 @@ import { debugLogger } from "../utils/debugLogger.js";
 
 /**
  * Structural content shape accepted by the local classifier client.
- * Deliberately not imported from the legacy Google SDK: callers passing
- * legacy `Content` objects still satisfy this shape, and the heart
- * keeps one less SDK dependency outside the legacy adapter.
+ * Deliberately not imported from the legacy provider SDK: callers
+ * passing legacy `Content` objects still satisfy this shape, and the
+ * heart keeps one less SDK dependency outside the legacy adapter.
+ * The class/file name and the `getGemmaModelRouterSettings` Config
+ * accessor below are retained public/settings names (declared alias);
+ * they name the local classifier the operator configured, and no
+ * legacy SDK type or credential flows through them.
  */
 export interface LocalLiteRtContent {
   role?: string;
@@ -41,9 +45,9 @@ const ALLOWED_ROLES = new Set(["user", "model", "system", "function"]);
  * A client for making single, non-streaming calls to the local
  * LiteRT-LM server and expecting a JSON response.
  *
- * Heart migration: this used to construct the legacy Google SDK with a
- * dummy API key just to talk to a local endpoint. It now speaks the
- * same local wire protocol directly over fetch — no SDK runtime, no
+ * Heart migration: this used to construct the legacy provider SDK
+ * with a dummy API key just to talk to a local endpoint. It now
+ * speaks the same local wire protocol directly over fetch — no SDK runtime, no
  * credential read or invented, no cloud fallback. The host comes from
  * the operator's own classifier settings, so remote hosts are allowed
  * exactly as configured, but embedded credentials and non-http(s)
@@ -73,6 +77,15 @@ export class LocalLiteRtLmClient {
       );
     }
     this.model = model.trim().replace(/^models\//, "");
+    if (/\s/.test(this.model)) {
+      // A model name with embedded whitespace/control characters is a
+      // bad paste; percent-encoding it into the path would silently
+      // query a different model than the operator configured.
+      throw new Error(
+        "Local LiteRT-LM classifier model contains whitespace " +
+          "(fail-closed).",
+      );
+    }
     if (!this.model) {
       throw new Error(
         "Local LiteRT-LM classifier model is not configured " +
@@ -110,7 +123,22 @@ export class LocalLiteRtLmClient {
     if (!Array.isArray(contents) || contents.length === 0) {
       throw new Error("Local LiteRT-LM received empty contents (fail-closed).");
     }
+    if (
+      typeof systemInstruction !== "string" ||
+      (reminder !== undefined && typeof reminder !== "string")
+    ) {
+      throw new Error(
+        "Local LiteRT-LM received a non-string system instruction or " +
+          "reminder; refusing to coerce it (fail-closed).",
+      );
+    }
     const wireContents = contents.map((c) => {
+      if (!c || typeof c !== "object") {
+        throw new Error(
+          "Local LiteRT-LM received a malformed content entry " +
+            "(fail-closed).",
+        );
+      }
       const role = c.role ?? "user";
       if (!ALLOWED_ROLES.has(role)) {
         throw new Error(
@@ -205,7 +233,14 @@ export class LocalLiteRtLmClient {
       });
       let data: {
         candidates?: Array<{
-          content?: { parts?: Array<{ text?: unknown }> };
+          content?: {
+            parts?: Array<{
+              text?: unknown;
+              thought?: unknown;
+              functionCall?: unknown;
+              functionResponse?: unknown;
+            }>;
+          };
         }>;
       };
       try {
@@ -215,6 +250,20 @@ export class LocalLiteRtLmClient {
       }
       const responseParts = data.candidates?.[0]?.content?.parts ?? [];
       for (const part of responseParts) {
+        if (!part || typeof part !== "object") {
+          throw new Error(
+            "Local LiteRT-LM returned a malformed response part " +
+              "(fail-closed).",
+          );
+        }
+        if (part.functionCall || part.functionResponse) {
+          // The classifier contract is one JSON object; a tool part
+          // must not be silently ignored next to the text.
+          throw new Error(
+            "Local LiteRT-LM returned a tool call/result part where a " +
+              "JSON object was required (fail-closed).",
+          );
+        }
         if (part.text !== undefined && typeof part.text !== "string") {
           throw new Error(
             "Local LiteRT-LM returned a non-string text part " +
@@ -222,7 +271,12 @@ export class LocalLiteRtLmClient {
           );
         }
       }
+      // Thought parts are model reasoning, never the answer: joining
+      // them into the text corrupted the JSON parse (and leaked the
+      // reasoning into the classification result), the same rule the
+      // shared prompt extractor applies on the way in.
       const text = responseParts
+        .filter((part) => part.thought !== true)
         .map((part) => (typeof part.text === "string" ? part.text : ""))
         .join("");
       if (!text) {

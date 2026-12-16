@@ -107,4 +107,40 @@ describe('AgentChatHistory', () => {
       { text: 'How are you?' },
     ]);
   });
+
+  it('refuses turns without a durable ID and duplicate IDs', () => {
+    const history = new AgentChatHistory(dummyTurns.slice(0, 1));
+    expect(() =>
+      history.push({ id: '  ', content: { role: 'user', parts: [] } }),
+    ).toThrow(/fail-closed/);
+    // Duplicate anchor: two turns with one ID is ambiguous identity.
+    expect(() => history.push(dummyTurns[0])).toThrow(/duplicate/);
+    expect(() => new AgentChatHistory([dummyTurns[0], dummyTurns[0]])).toThrow(
+      /duplicate/,
+    );
+    expect(() => history.set([dummyTurns[1], dummyTurns[1]])).toThrow(
+      /duplicate/,
+    );
+    expect(history.length).toBe(1);
+  });
+
+  it('get() returns a copy the caller cannot use to rewrite history', () => {
+    const history = new AgentChatHistory(dummyTurns);
+    const leaked = history.get() as HistoryTurn[];
+    leaked.pop();
+    leaked.push({ id: 'injected', content: { role: 'user', parts: [] } });
+    expect(history.length).toBe(3);
+    expect(history.map((turn) => turn.id)).toEqual([
+      'turn-1',
+      'turn-2',
+      'turn-3',
+    ]);
+  });
+
+  it('refuses a fractional rollback instead of silently truncating', () => {
+    const history = new AgentChatHistory(dummyTurns);
+    expect(() => history.rollback(1.5)).toThrow(/fail-closed/);
+    expect(() => history.rollback(Number.NaN)).toThrow(/fail-closed/);
+    expect(history.length).toBe(3);
+  });
 });

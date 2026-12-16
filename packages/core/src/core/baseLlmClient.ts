@@ -33,7 +33,7 @@ import {
 } from "../availability/policyHelpers.js";
 
 /**
- * Heart migration: this file imports no legacy Google SDK type. Contents
+ * Heart migration: this file imports no legacy provider SDK type. Contents
  * and parts use the Império-owned vocabulary (`ImperioContent` /
  * `ImperioPartLike` from imperioTypes.ts; legacy content objects remain
  * structurally assignable). The request/response/config shapes have no
@@ -177,6 +177,11 @@ export class BaseLlmClient {
     if (!contents?.length) {
       throw new Error("generateJson received empty contents (fail-closed).");
     }
+    if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
+      throw new Error(
+        "generateJson received a non-object JSON schema (fail-closed).",
+      );
+    }
     const shouldRetryOnContent = (response: GenerateContentResponse) => {
       const text = getResponseText(response)?.trim();
       if (!text) {
@@ -279,23 +284,29 @@ export class BaseLlmClient {
           `API returned a non-numeric embedding for input text at index ${index}`,
         );
       }
-      return values;
+      // Copy: the caller must not mutate the provider response's
+      // array (or vice versa) through the returned reference.
+      return [...values];
     });
   }
 
   private cleanJsonResponse(text: string, model: string): string {
-    const prefix = "```json";
-    const suffix = "```";
-    if (
-      text.toLowerCase().startsWith(prefix) &&
-      text.endsWith(suffix) &&
-      text.length >= prefix.length + suffix.length
-    ) {
+    // Models fence JSON as ```json, ```JSON, or a bare ``` fence,
+    // with optional trailing spaces/CRLF. The previous exact-prefix
+    // check missed the bare fence (retrying a parseable answer until
+    // exhaustion) and stripped ```jsonc into unparseable "c{...}".
+    // The language tag, when present, must be exactly "json" followed
+    // by whitespace or the payload itself.
+    const fenced =
+      /^```(?:json(?:[ \t]*\r?\n|[ \t]+|(?=[{[]))|\r?\n|[ \t]+(?=[{[])|(?=[{[]))([\s\S]*?)\r?\n?```$/i.exec(
+        text.trim(),
+      );
+    if (fenced) {
       logMalformedJsonResponse(
         this.config,
         new MalformedJsonResponseEvent(model),
       );
-      return text.substring(prefix.length, text.length - suffix.length).trim();
+      return fenced[1].trim();
     }
     return text;
   }
@@ -303,6 +314,11 @@ export class BaseLlmClient {
   async countTokens(
     options: CountTokenOptions,
   ): Promise<{ totalTokens: number }> {
+    if (!options.contents?.length) {
+      // Same rule as generateJson/generateContent: an empty request
+      // is a caller bug, not a real zero-token count.
+      throw new Error("countTokens received empty contents (fail-closed).");
+    }
     const model = options.modelConfigKey
       ? this.config.modelConfigService.getResolvedConfig(options.modelConfigKey)
           .model
@@ -323,7 +339,7 @@ export class BaseLlmClient {
     const totalTokens = result?.totalTokens;
     if (
       typeof totalTokens !== "number" ||
-      !Number.isFinite(totalTokens) ||
+      !Number.isInteger(totalTokens) ||
       totalTokens < 0
     ) {
       throw new Error(
@@ -385,6 +401,19 @@ export class BaseLlmClient {
       maxAttempts,
       additionalProperties,
     } = options;
+
+    // Validate the caller's budget before model selection consumes a
+    // sticky availability attempt, and even when availability would
+    // override it: an invalid budget is a caller bug, not a value to
+    // silently ignore.
+    if (
+      maxAttempts !== undefined &&
+      (!Number.isInteger(maxAttempts) || maxAttempts < 1)
+    ) {
+      throw new Error(
+        `Invalid maxAttempts: ${String(maxAttempts)} (fail-closed).`,
+      );
+    }
 
     const {
       model,
@@ -465,8 +494,7 @@ export class BaseLlmClient {
         onRetry: (attempt, error, delayMs) => {
           const actualMaxAttempts =
             getAvailabilityContext()?.policy.maxAttempts ??
-            maxAttempts ??
-            DEFAULT_MAX_ATTEMPTS;
+            effectiveMaxAttempts;
           const modelName = getDisplayString(currentModel);
           const errorType = getRetryErrorType(error);
 
