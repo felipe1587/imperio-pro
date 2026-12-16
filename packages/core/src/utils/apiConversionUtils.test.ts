@@ -10,13 +10,14 @@ import {
   FunctionCallingConfigMode,
   HarmCategory,
   HarmBlockThreshold,
-  type GenerateContentParameters,
+
 } from '@google/genai';
+import type { ImperioGenerateContentParameters } from '../providers/imperio/imperioTypes.js';
 
 describe('apiConversionUtils', () => {
   describe('convertToRestPayload', () => {
     it('handles minimal requests with no config', () => {
-      const req: GenerateContentParameters = {
+      const req: ImperioGenerateContentParameters = {
         model: 'gemini-3-flash',
         contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
       };
@@ -30,7 +31,7 @@ describe('apiConversionUtils', () => {
     });
 
     it('normalizes string systemInstruction to REST format', () => {
-      const req: GenerateContentParameters = {
+      const req: ImperioGenerateContentParameters = {
         model: 'gemini-3-flash',
         contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
         config: {
@@ -48,7 +49,7 @@ describe('apiConversionUtils', () => {
 
     it('preserves object-based systemInstruction', () => {
       const sysInstruction = { parts: [{ text: 'Object instruction' }] };
-      const req: GenerateContentParameters = {
+      const req: ImperioGenerateContentParameters = {
         model: 'gemini-3-flash',
         contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
         config: {
@@ -62,18 +63,18 @@ describe('apiConversionUtils', () => {
     });
 
     it('hoists capabilities (tools, safety, cachedContent) to the root level', () => {
-      const req: GenerateContentParameters = {
+      const req: ImperioGenerateContentParameters = {
         model: 'gemini-3-flash',
         contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
         config: {
           tools: [{ functionDeclarations: [{ name: 'myTool' }] }],
           toolConfig: {
-            functionCallingConfig: { mode: FunctionCallingConfigMode.ANY },
+            functionCallingConfig: { mode: 'ANY' },
           },
           safetySettings: [
             {
-              category: HarmCategory.HARM_CATEGORY_HARASSMENT,
-              threshold: HarmBlockThreshold.BLOCK_NONE,
+              category: 'HARM_CATEGORY_HARASSMENT',
+              threshold: 'BLOCK_NONE',
             },
           ],
           cachedContent: 'cached-content-id',
@@ -91,7 +92,7 @@ describe('apiConversionUtils', () => {
     });
 
     it('retains pure hyperparameters in generationConfig', () => {
-      const req: GenerateContentParameters = {
+      const req: ImperioGenerateContentParameters = {
         model: 'gemini-3-flash',
         contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
         config: {
@@ -111,7 +112,7 @@ describe('apiConversionUtils', () => {
     });
 
     it('strips JS-specific abortSignal from the final payload', () => {
-      const req: GenerateContentParameters = {
+      const req: ImperioGenerateContentParameters = {
         model: 'gemini-3-flash',
         contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
         config: {
@@ -131,7 +132,7 @@ describe('apiConversionUtils', () => {
     });
 
     it('handles a complex kitchen-sink request correctly', () => {
-      const req: GenerateContentParameters = {
+      const req: ImperioGenerateContentParameters = {
         model: 'gemini-3-flash',
         contents: [{ role: 'user', parts: [{ text: 'Kitchen sink' }] }],
         config: {
