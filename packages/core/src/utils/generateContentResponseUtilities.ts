@@ -5,11 +5,11 @@
  */
 
 import type {
-  GenerateContentResponse,
-  Part,
-  FunctionCall,
-  PartListUnion,
-} from '@google/genai';
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioPart as Part,
+  ImperioFunctionCall as FunctionCall,
+  ImperioPartListUnion as PartListUnion,
+} from '../providers/contracts/conversation.js';
 import { getResponseText } from './partUtils.js';
 import { supportsMultimodalFunctionResponse } from '../config/models.js';
 import { debugLogger } from './debugLogger.js';
