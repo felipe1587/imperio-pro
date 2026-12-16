@@ -9,12 +9,12 @@ import { reportError } from '../utils/errorReporting.js';
 import { randomUUID } from 'node:crypto';
 import { ApprovalMode } from '../policy/types.js';
 import { GeminiChat, StreamEventType } from '../core/geminiChat.js';
-import {
-  type Content,
-  type Part,
-  type FunctionCall,
-  type FunctionDeclaration,
-} from '@google/genai';
+import type {
+  ImperioContent as Content,
+  ImperioPart as Part,
+  ImperioFunctionCall as FunctionCall,
+  ImperioFunctionDeclaration as FunctionDeclaration,
+} from '../providers/contracts/conversation.js';
 import { ToolRegistry } from '../tools/tool-registry.js';
 import { PromptRegistry } from '../prompts/prompt-registry.js';
 import { ResourceRegistry } from '../resources/resource-registry.js';
