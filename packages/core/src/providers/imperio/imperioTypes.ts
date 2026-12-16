@@ -108,6 +108,19 @@ export interface ImperioPartLike {
 }
 
 /** Império-owned part shape written by our converters (no legacy SDK type). */
+/** Provider-neutral aliases replacing SDK-only union names in core APIs. */
+export type ImperioPartUnion = ImperioPartLike;
+export type ImperioPartListUnion =
+  | string
+  | ImperioPartLike
+  | ImperioPartLike[];
+export interface ImperioFunctionCall {
+  name?: string;
+  args?: Record<string, unknown>;
+  id?: string;
+  [key: string]: unknown;
+}
+
 export interface ImperioPart {
   text?: string;
   thought?: boolean;
