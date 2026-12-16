@@ -13,11 +13,10 @@ import {
   type HookToolConfig,
 } from './hookTranslator.js';
 import type {
-  GenerateContentParameters,
-  GenerateContentResponse,
-  ToolConfig,
-  ContentListUnion,
-} from '@google/genai';
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioContentInput as ContentListUnion,
+} from '../providers/contracts/conversation.js';
 
 describe('HookTranslator', () => {
   let translator: HookTranslatorGenAIv1;
