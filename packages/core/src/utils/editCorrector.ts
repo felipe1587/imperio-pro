@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Content } from '@google/genai';
+import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import { promptIdContext } from './promptIdContext.js';
 import { debugLogger } from './debugLogger.js';
@@ -40,7 +40,7 @@ export async function ensureCorrectFileContent(
     return cachedResult;
   }
 
-  const unescapedContent = unescapeStringForGeminiBug(content);
+  const unescapedContent = unescapeStringForLegacyEscapingBug(content);
   if (unescapedContent === content) {
     fileContentCorrectionCache.set(content, content);
     return content;
@@ -136,7 +136,7 @@ Return ONLY the corrected string in the specified JSON format with the key 'corr
 /**
  * Unescapes a string that might have been overly escaped by an LLM.
  */
-export function unescapeStringForGeminiBug(inputString: string): string {
+export function unescapeStringForLegacyEscapingBug(inputString: string): string {
   // Regex explanation:
   // \\ : Matches exactly one literal backslash character.
   // (n|t|r|'|"|`|\\|\n) : This is a capturing group. It matches one of the following:
@@ -182,3 +182,7 @@ export function unescapeStringForGeminiBug(inputString: string): string {
 export function resetEditCorrectorCaches_TEST_ONLY() {
   fileContentCorrectionCache.clear();
 }
+
+
+/** @deprecated Use unescapeStringForLegacyEscapingBug. */
+export const unescapeStringForGeminiBug = unescapeStringForLegacyEscapingBug;
