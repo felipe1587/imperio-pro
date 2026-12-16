@@ -29,11 +29,11 @@ vi.mock('../telemetry/trace.js', () => ({
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type {
-  Content,
-  GenerateContentConfig,
-  GenerateContentResponse,
-  EmbedContentResponse,
-} from '@google/genai';
+  ImperioContent as Content,
+  ImperioGenerateContentConfig as GenerateContentConfig,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioEmbedContentResponse as EmbedContentResponse,
+} from '../providers/imperio/imperioTypes.js';
 import type { ContentGenerator } from './contentGenerator.js';
 import {
   LoggingContentGenerator,
