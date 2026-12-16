@@ -18,10 +18,10 @@ import {
   type StreamingLatency,
 } from './types.js';
 import {
-  FinishReason,
-  GenerateContentResponse,
-  type FunctionCall,
-} from '@google/genai';
+  ImperioLegacyFinishReason as FinishReason,
+  type ImperioFunctionCall,
+  type ImperioGenerateContentResponse,
+} from '../providers/contracts/conversation.js';
 import * as codeAssist from './codeAssist.js';
 import type { CodeAssistServer } from './server.js';
 import type {
@@ -35,25 +35,27 @@ import {
 } from '../tools/tools.js';
 import type { Config } from '../config/config.js';
 
+type CodeAssistTelemetryResponse = ImperioGenerateContentResponse & {
+  sdkHttpResponse?: {
+    responseInternal?: {
+      ok?: boolean;
+    };
+  };
+};
+
 function createMockResponse(
-  candidates: GenerateContentResponse['candidates'] = [],
+  candidates: ImperioGenerateContentResponse['candidates'] = [],
   ok = true,
-  functionCalls: FunctionCall[] | undefined = undefined,
-) {
-  const response = new GenerateContentResponse();
-  response.candidates = candidates;
-  response.sdkHttpResponse = {
-    responseInternal: {
-      ok,
-    } as unknown as Response,
-    json: async () => ({}),
+  functionCalls: ImperioFunctionCall[] | undefined = undefined,
+): CodeAssistTelemetryResponse {
+  const response: CodeAssistTelemetryResponse = {
+    candidates,
+    sdkHttpResponse: {
+      responseInternal: { ok },
+    },
   };
 
-  // If functionCalls is explicitly provided, mock the getter.
-  // Otherwise, let the default behavior (if any) or undefined prevail.
-  // In the real SDK, functionCalls is a getter derived from candidates.
-  // For testing `createConversationOffered` which guards on functionCalls,
-  // we often need to force it to be present.
+  // Keep the SDK getter behavior explicit without constructing an SDK class.
   if (functionCalls !== undefined) {
     Object.defineProperty(response, 'functionCalls', {
       get: () => functionCalls,
