@@ -1,0 +1,59 @@
+name: Provider migration validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'packages/core/**'
+      - 'packages/cli/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/provider-migration-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-migration-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-provider-validation:
+    name: Core provider contracts and compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify lockfile
+        run: npm run check:lockfile
+
+      - name: Build Core
+        run: npm run build --workspace=@imperio-pro/imperio-pro-core
+
+      - name: Typecheck Core
+        run: npm run typecheck --workspace=@imperio-pro/imperio-pro-core
+
+      - name: Test Code Assist and legacy Google compatibility
+        run: |
+          npm run test:ci --workspace=@imperio-pro/imperio-pro-core -- \
+            src/code_assist/converter.test.ts \
+            src/code_assist/server.test.ts \
+            src/code_assist/telemetry.test.ts \
+            src/providers/legacy-google/legacyContentGeneratorDelegation.test.ts \
+            src/providers/legacy-google/legacyGoogleCodeAssist.test.ts \
+            src/providers/legacy-google/legacyGoogleContentGenerator.test.ts
