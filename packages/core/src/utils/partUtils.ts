@@ -9,6 +9,7 @@ import type {
   ImperioPartListUnion,
   ImperioPart,
   ImperioPartUnion,
+  ImperioPartLike,
 } from '../providers/imperio/imperioTypes.js';
 
 /**
@@ -78,7 +79,7 @@ export function partToString(
     }
   }
 
-  return part.text ?? '';
+  return typeof part.text === 'string' ? part.text : '';
 }
 
 /**
@@ -87,23 +88,23 @@ export function partToString(
  * as a class instance and warns about losing the prototype during spread.
  * In reality, Império parts are plain data objects.
  */
-export function clonePart(part: ImperioPart): ImperioPart {
+export function clonePart<T extends ImperioPartLike>(part: T): T {
   return { ...part };
 }
 
 /**
  * Safely updates a ImperioPart object with new fields.
  */
-export function updatePart(part: ImperioPart, updates: Partial<ImperioPart>): ImperioPart {
+export function updatePart<T extends ImperioPartLike>(part: T, updates: Partial<T>): T {
   return { ...part, ...updates };
 }
 
 /**
  * Safely clones a FunctionResponse object.
  */
-export function cloneFunctionResponse(
-  resp: NonNullable<ImperioPart['functionResponse']>,
-): NonNullable<ImperioPart['functionResponse']> {
+export function cloneFunctionResponse<T extends NonNullable<ImperioPartLike['functionResponse']>>(
+  resp: T,
+): T {
   // eslint-disable-next-line @typescript-eslint/no-misused-spread
   return { ...resp };
 }
@@ -111,9 +112,9 @@ export function cloneFunctionResponse(
 /**
  * Safely clones a FunctionCall object.
  */
-export function cloneFunctionCall(
-  call: NonNullable<ImperioPart['functionCall']>,
-): NonNullable<ImperioPart['functionCall']> {
+export function cloneFunctionCall<T extends NonNullable<ImperioPartLike['functionCall']>>(
+  call: T,
+): T {
   return { ...call };
 }
 
