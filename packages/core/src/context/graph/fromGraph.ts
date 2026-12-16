@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Content } from '@google/genai';
+import type { ImperioContent } from '../../providers/imperio/imperioTypes.js';
 import type { ConcreteNode } from './types.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 import type { NodeIdService } from './nodeIdService.js';
@@ -24,7 +24,7 @@ export function fromGraph(
   );
 
   const history: HistoryTurn[] = [];
-  let currentTurn: { id: string; content: Content } | null = null;
+  let currentTurn: { id: string; content: ImperioContent } | null = null;
 
   for (const node of nodes) {
     const turnId = node.turnId || 'orphan';
