@@ -23,3 +23,4 @@ export * from './legacyGoogleCodeAssist.js';
  * an ambiguous re-export (TS2308) for importers to trip on.
  */
 export type { LegacyGoogleAuthKind } from './legacyGoogleEnv.js';
+export * from './legacyGoogleCodeAssistConverter.js';

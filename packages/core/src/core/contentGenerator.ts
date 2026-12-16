@@ -63,10 +63,24 @@ export type { ContentGenerator } from "../providers/contracts/contentGenerator.j
 import type { ContentGenerator } from "../providers/contracts/contentGenerator.js";
 
 /** Typed provider registry for provider construction owned by the core. */
-const providerRegistry = new ProviderRegistry<void, ContentGenerator>()
+import type { LegacyContentGeneratorConfig } from "../providers/legacy-google/legacyGoogleContentGenerator.js";
+
+const providerRegistry = new ProviderRegistry<
+  LegacyContentGeneratorConfig | undefined,
+  ContentGenerator | Promise<ContentGenerator>
+>()
   .register({
     id: "imperio-local",
     create: () => createImperioLocalContentGenerator(),
+  })
+  .register({
+    id: "legacy-google",
+    create: (context) => {
+      if (!context) {
+        throw new Error("Legacy Google provider requires an explicit configuration.");
+      }
+      return createLegacyContentGenerator(context);
+    },
   });
 
 
@@ -237,7 +251,7 @@ export async function createContentGenerator(
       // Own provider: no model-name mapping (that rewrites to legacy
       // backend names) and no credential. Fail-closed inside the provider.
       return new LoggingContentGenerator(
-        providerRegistry.create("imperio-local", undefined),
+        await providerRegistry.create("imperio-local", undefined),
         gcConfig,
       );
     }
@@ -404,7 +418,7 @@ export async function createContentGenerator(
         : undefined;
       // Legacy provider construction is isolated in the legacy
       // adapter; see that file for the fail-closed credential rules.
-      const legacyGenerator = await createLegacyContentGenerator({
+      const legacyGenerator = await providerRegistry.create("legacy-google", {
         authKind: legacyAuthKind,
         apiKey: config.apiKey,
         useCloudMode,

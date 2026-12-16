@@ -57,7 +57,7 @@ import {
   toGenerateContentRequest,
   type CaCountTokenResponse,
   type CaGenerateContentResponse,
-} from './converter.js';
+} from '../providers/legacy-google/legacyGoogleCodeAssistConverter.js';
 import {
   formatProtoJsonDuration,
   recordConversationOffered,
