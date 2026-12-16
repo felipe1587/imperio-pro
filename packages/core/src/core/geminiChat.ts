@@ -385,7 +385,7 @@ export class AgentExecutionBlockedError extends Error {
  * @remarks
  * The session maintains all the turns between user and model.
  */
-export class GeminiChat {
+export class ImperioChat {
   // A promise to represent the current state of the message being sent to the
   // model.
   private sendPromise: Promise<void> = Promise.resolve();
@@ -664,7 +664,7 @@ export class GeminiChat {
     const requestHistory = this.getHistoryTurns(true);
 
     const streamWithRetries = async function* (
-      this: GeminiChat,
+      this: ImperioChat,
     ): AsyncGenerator<StreamEvent, void, void> {
       let isSuccess = false;
       let caughtError: unknown = undefined;
@@ -2083,3 +2083,7 @@ export function stripThoughts(history: HistoryTurn[]): HistoryTurn[] {
     })
     .filter((turn) => !turn.content.parts || turn.content.parts.length > 0);
 }
+
+
+/** @deprecated Use ImperioChat. Kept for existing package consumers. */
+export { ImperioChat as GeminiChat };
