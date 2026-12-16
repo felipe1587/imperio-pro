@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  createUserContent,
-  type GenerateContentConfig,
-  type PartListUnion,
-  type Content,
-  type Tool,
-  type GenerateContentResponse,
-} from '@google/genai';
+import { createImperioUserContent } from '../providers/contracts/conversation.js';
+import type {
+  ImperioGenerateContentConfig as GenerateContentConfig,
+  ImperioPartListUnion as PartListUnion,
+  ImperioContent as Content,
+  ImperioToolDefinitionLike as Tool,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+} from '../providers/contracts/conversation.js';
 import { partListUnionToString } from './geminiRequest.js';
 import {
   getDirectoryContextString,
@@ -672,7 +672,7 @@ export class GeminiClient {
 
     if (this.config.getContextManagementConfig().enabled) {
       if (this.contextManager) {
-        const rawPendingRequest = createUserContent(request);
+        const rawPendingRequest = createImperioUserContent(request);
         const pendingRequest = {
           id: randomUUID(),
           content: rawPendingRequest,
@@ -965,7 +965,7 @@ export class GeminiClient {
           hookResult.type === GeminiEventType.AgentExecutionStopped
         ) {
           // Add user message to history before returning so it's kept in the transcript
-          this.getChat().addHistory(createUserContent(request));
+          this.getChat().addHistory(createImperioUserContent(request));
           yield hookResult;
           return new Turn(this.getChat(), prompt_id);
         } else if (
