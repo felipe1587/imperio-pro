@@ -73,11 +73,11 @@ export enum ImperioEventType {
   AgentExecutionBlocked = 'agent_execution_blocked',
 }
 
-export type ServerGeminiRetryEvent = {
+export type ServerImperioRetryEvent = {
   type: ImperioEventType.Retry;
 };
 
-export type ServerGeminiAgentExecutionStoppedEvent = {
+export type ServerImperioAgentExecutionStoppedEvent = {
   type: ImperioEventType.AgentExecutionStopped;
   value: {
     reason: string;
@@ -86,7 +86,7 @@ export type ServerGeminiAgentExecutionStoppedEvent = {
   };
 };
 
-export type ServerGeminiAgentExecutionBlockedEvent = {
+export type ServerImperioAgentExecutionBlockedEvent = {
   type: ImperioEventType.AgentExecutionBlocked;
   value: {
     reason: string;
@@ -95,7 +95,7 @@ export type ServerGeminiAgentExecutionBlockedEvent = {
   };
 };
 
-export type ServerGeminiContextWindowWillOverflowEvent = {
+export type ServerImperioContextWindowWillOverflowEvent = {
   type: ImperioEventType.ContextWindowWillOverflow;
   value: {
     estimatedRequestTokenCount: number;
@@ -103,7 +103,7 @@ export type ServerGeminiContextWindowWillOverflowEvent = {
   };
 };
 
-export type ServerGeminiInvalidStreamEvent = {
+export type ServerImperioInvalidStreamEvent = {
   type: ImperioEventType.InvalidStream;
   value: {
     type:
@@ -120,7 +120,7 @@ export type ServerGeminiInvalidStreamEvent = {
   };
 };
 
-export type ServerGeminiModelInfoEvent = {
+export type ServerImperioModelInfoEvent = {
   type: ImperioEventType.ModelInfo;
   value: string;
 };
@@ -130,11 +130,11 @@ export interface StructuredError {
   status?: number;
 }
 
-export interface GeminiErrorEventValue {
+export interface ImperioErrorEventValue {
   error: unknown;
 }
 
-export interface GeminiFinishedEventValue {
+export interface ImperioFinishedEventValue {
   reason: FinishReason | undefined;
   usageMetadata: GenerateContentResponseUsageMetadata | undefined;
 }
@@ -144,40 +144,40 @@ export interface ServerToolCallConfirmationDetails {
   details: ToolCallConfirmationDetails;
 }
 
-export type ServerGeminiContentEvent = {
+export type ServerImperioContentEvent = {
   type: ImperioEventType.Content;
   value: string;
   traceId?: string;
 };
 
-export type ServerGeminiThoughtEvent = {
+export type ServerImperioThoughtEvent = {
   type: ImperioEventType.Thought;
   value: ThoughtSummary;
   traceId?: string;
 };
 
-export type ServerGeminiToolCallRequestEvent = {
+export type ServerImperioToolCallRequestEvent = {
   type: ImperioEventType.ToolCallRequest;
   value: ToolCallRequestInfo;
 };
 
-export type ServerGeminiToolCallResponseEvent = {
+export type ServerImperioToolCallResponseEvent = {
   type: ImperioEventType.ToolCallResponse;
   value: ToolCallResponseInfo;
 };
 
-export type ServerGeminiToolCallConfirmationEvent = {
+export type ServerImperioToolCallConfirmationEvent = {
   type: ImperioEventType.ToolCallConfirmation;
   value: ServerToolCallConfirmationDetails;
 };
 
-export type ServerGeminiUserCancelledEvent = {
+export type ServerImperioUserCancelledEvent = {
   type: ImperioEventType.UserCancelled;
 };
 
-export type ServerGeminiErrorEvent = {
+export type ServerImperioErrorEvent = {
   type: ImperioEventType.Error;
-  value: GeminiErrorEventValue;
+  value: ImperioErrorEventValue;
 };
 
 export enum CompressionStatus {
@@ -211,20 +211,20 @@ export type ServerImperioChatCompressedEvent = {
   value: ChatCompressionInfo | null;
 };
 
-export type ServerGeminiMaxSessionTurnsEvent = {
+export type ServerImperioMaxSessionTurnsEvent = {
   type: ImperioEventType.MaxSessionTurns;
 };
 
-export type ServerGeminiFinishedEvent = {
+export type ServerImperioFinishedEvent = {
   type: ImperioEventType.Finished;
-  value: GeminiFinishedEventValue;
+  value: ImperioFinishedEventValue;
 };
 
-export type ServerGeminiLoopDetectedEvent = {
+export type ServerImperioLoopDetectedEvent = {
   type: ImperioEventType.LoopDetected;
 };
 
-export type ServerGeminiCitationEvent = {
+export type ServerImperioCitationEvent = {
   type: ImperioEventType.Citation;
   value: string;
 };
@@ -232,29 +232,70 @@ export type ServerGeminiCitationEvent = {
 // The original union type, now composed of the individual types
 export type ImperioStreamEvent =
   | ServerImperioChatCompressedEvent
-  | ServerGeminiCitationEvent
-  | ServerGeminiContentEvent
-  | ServerGeminiErrorEvent
-  | ServerGeminiFinishedEvent
-  | ServerGeminiLoopDetectedEvent
-  | ServerGeminiMaxSessionTurnsEvent
-  | ServerGeminiThoughtEvent
-  | ServerGeminiToolCallConfirmationEvent
-  | ServerGeminiToolCallRequestEvent
-  | ServerGeminiToolCallResponseEvent
-  | ServerGeminiUserCancelledEvent
-  | ServerGeminiRetryEvent
-  | ServerGeminiContextWindowWillOverflowEvent
-  | ServerGeminiInvalidStreamEvent
-  | ServerGeminiModelInfoEvent
-  | ServerGeminiAgentExecutionStoppedEvent
-  | ServerGeminiAgentExecutionBlockedEvent;
+  | ServerImperioCitationEvent
+  | ServerImperioContentEvent
+  | ServerImperioErrorEvent
+  | ServerImperioFinishedEvent
+  | ServerImperioLoopDetectedEvent
+  | ServerImperioMaxSessionTurnsEvent
+  | ServerImperioThoughtEvent
+  | ServerImperioToolCallConfirmationEvent
+  | ServerImperioToolCallRequestEvent
+  | ServerImperioToolCallResponseEvent
+  | ServerImperioUserCancelledEvent
+  | ServerImperioRetryEvent
+  | ServerImperioContextWindowWillOverflowEvent
+  | ServerImperioInvalidStreamEvent
+  | ServerImperioModelInfoEvent
+  | ServerImperioAgentExecutionStoppedEvent
+  | ServerImperioAgentExecutionBlockedEvent;
 
 // A turn manages the agentic loop turn within the server context.
 /** @deprecated Use ImperioEventType. */
 export { ImperioEventType as GeminiEventType };
 /** @deprecated Use ImperioStreamEvent. */
-export type ServerGeminiStreamEvent = ImperioStreamEvent;
+export type ServerImperioStreamEvent = ImperioStreamEvent;
+
+/** @deprecated Use ServerImperioRetryEvent. */
+export type ServerGeminiRetryEvent = ServerImperioRetryEvent;
+/** @deprecated Use ServerImperioAgentExecutionStoppedEvent. */
+export type ServerGeminiAgentExecutionStoppedEvent = ServerImperioAgentExecutionStoppedEvent;
+/** @deprecated Use ServerImperioAgentExecutionBlockedEvent. */
+export type ServerGeminiAgentExecutionBlockedEvent = ServerImperioAgentExecutionBlockedEvent;
+/** @deprecated Use ServerImperioContextWindowWillOverflowEvent. */
+export type ServerGeminiContextWindowWillOverflowEvent = ServerImperioContextWindowWillOverflowEvent;
+/** @deprecated Use ServerImperioInvalidStreamEvent. */
+export type ServerGeminiInvalidStreamEvent = ServerImperioInvalidStreamEvent;
+/** @deprecated Use ServerImperioModelInfoEvent. */
+export type ServerGeminiModelInfoEvent = ServerImperioModelInfoEvent;
+/** @deprecated Use ImperioErrorEventValue. */
+export type GeminiErrorEventValue = ImperioErrorEventValue;
+/** @deprecated Use ImperioFinishedEventValue. */
+export type GeminiFinishedEventValue = ImperioFinishedEventValue;
+/** @deprecated Use ServerImperioContentEvent. */
+export type ServerGeminiContentEvent = ServerImperioContentEvent;
+/** @deprecated Use ServerImperioThoughtEvent. */
+export type ServerGeminiThoughtEvent = ServerImperioThoughtEvent;
+/** @deprecated Use ServerImperioToolCallRequestEvent. */
+export type ServerGeminiToolCallRequestEvent = ServerImperioToolCallRequestEvent;
+/** @deprecated Use ServerImperioToolCallResponseEvent. */
+export type ServerGeminiToolCallResponseEvent = ServerImperioToolCallResponseEvent;
+/** @deprecated Use ServerImperioToolCallConfirmationEvent. */
+export type ServerGeminiToolCallConfirmationEvent = ServerImperioToolCallConfirmationEvent;
+/** @deprecated Use ServerImperioUserCancelledEvent. */
+export type ServerGeminiUserCancelledEvent = ServerImperioUserCancelledEvent;
+/** @deprecated Use ServerImperioErrorEvent. */
+export type ServerGeminiErrorEvent = ServerImperioErrorEvent;
+/** @deprecated Use ServerImperioMaxSessionTurnsEvent. */
+export type ServerGeminiMaxSessionTurnsEvent = ServerImperioMaxSessionTurnsEvent;
+/** @deprecated Use ServerImperioFinishedEvent. */
+export type ServerGeminiFinishedEvent = ServerImperioFinishedEvent;
+/** @deprecated Use ServerImperioLoopDetectedEvent. */
+export type ServerGeminiLoopDetectedEvent = ServerImperioLoopDetectedEvent;
+/** @deprecated Use ServerImperioCitationEvent. */
+export type ServerGeminiCitationEvent = ServerImperioCitationEvent;
+/** @deprecated Use ServerImperioStreamEvent. */
+export type ServerGeminiStreamEvent = ServerImperioStreamEvent;
 
 export class Turn {
   private callCounter = 0;
@@ -281,7 +322,7 @@ export class Turn {
       role?: LlmRole;
       apiHistoryOverride?: Content[];
     } = {},
-  ): AsyncGenerator<ServerGeminiStreamEvent> {
+  ): AsyncGenerator<ServerImperioStreamEvent> {
     const { displayContent, role = LlmRole.MAIN, apiHistoryOverride } = options;
     try {
       // Note: This assumes `sendMessageStream` yields events like
@@ -472,7 +513,7 @@ export class Turn {
   private handlePendingFunctionCall(
     fnCall: FunctionCall,
     traceId?: string,
-  ): ServerGeminiStreamEvent | null {
+  ): ServerImperioStreamEvent | null {
     const name = fnCall.name?.trim() || 'generic_tool';
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     const args = (fnCall.args as Record<string, unknown>) || {};
