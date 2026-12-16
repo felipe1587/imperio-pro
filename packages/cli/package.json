@@ -71,7 +71,6 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
-    "@google/genai": "1.30.0",
     "@imperio-pro/imperio-pro-test-utils": "file:../test-utils",
     "@types/command-exists": "1.2.3",
     "@types/hast": "3.0.4",
