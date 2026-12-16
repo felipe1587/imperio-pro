@@ -446,3 +446,110 @@ describe("LocalLiteRtLmClient frente A cycle-2 regressions", () => {
     }
   });
 });
+
+describe("LocalLiteRtLmClient provider-local audit regressions", () => {
+  const user = [{ role: "user", parts: [{ text: "classifique" }] }];
+  const okBody = {
+    candidates: [
+      {
+        finishReason: "STOP",
+        content: { role: "model", parts: [{ text: '{"route":"local"}' }] },
+      },
+    ],
+  };
+
+  it("refuses malformed config/deps instead of crashing raw", () => {
+    // Regressions: a null Config/deps crashed on property access;
+    // an unknown deps field and a control character in the model
+    // name were silently accepted.
+    expect(() => new LocalLiteRtLmClient(null as never)).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new LocalLiteRtLmClient(
+          configWith("http://127.0.0.1:9379"),
+          null as never,
+        ),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379"), {
+          futureOption: true,
+        } as never),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new LocalLiteRtLmClient(
+          configWith("http://127.0.0.1:9379", "m\u0001x"),
+        ),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses non-array parts and unknown content fields", async () => {
+    // Regression: a non-iterable parts value crashed raw in the
+    // tool-part scan before the shared extractor could refuse it.
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: (async () => jsonResponse(okBody)) as typeof fetch },
+    );
+    await expect(
+      client.generateJson(
+        [{ role: "user", parts: { text: "oi" } }] as never,
+        "",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateJson(
+        [{ role: "user", parts: [{ text: "oi" }], futureOption: 1 }] as never,
+        "",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(client.generateJson([[]] as never, "")).rejects.toThrow(
+      /fail-closed/,
+    );
+  });
+
+  it("refuses blocked promptFeedback, unknown envelope fields, malformed candidate", async () => {
+    // Regressions: promptFeedback.blockReason beside a candidate
+    // and unknown envelope fields were ignored; a non-object
+    // candidate masqueraded as "no text".
+    for (const body of [
+      { ...okBody, promptFeedback: { blockReason: "SAFETY" } },
+      { ...okBody, response: "outra" },
+      { candidates: ["não-objeto"] },
+      { candidates: [{ content: "não-objeto" }] },
+      { ...okBody, promptFeedback: "não-objeto" },
+    ]) {
+      const client = new LocalLiteRtLmClient(
+        configWith("http://127.0.0.1:9379"),
+        { fetchFn: (async () => jsonResponse(body)) as typeof fetch },
+      );
+      await expect(client.generateJson(user, "")).rejects.toThrow(
+        /fail-closed/,
+      );
+    }
+  });
+
+  it("never echoes the prompt back through HTTP error detail", async () => {
+    const secret = "PROMPT-SECRETO-1234567890";
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      {
+        fetchFn: (async () =>
+          new Response(`eco ${secret} fim`, {
+            status: 500,
+          })) as typeof fetch,
+      },
+    );
+    let message = "";
+    try {
+      await client.generateJson(
+        [{ role: "user", parts: [{ text: secret }] }],
+        "",
+      );
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/HTTP 500/);
+    expect(message).not.toContain(secret);
+  });
+});

@@ -220,3 +220,30 @@ describe('AgentChatHistory regressions (frente B)', () => {
     expect(history.map((t) => t.id)).toEqual(['turn-9', 'turn-1']);
   });
 });
+
+describe('AgentChatHistory regressions (coração/legado)', () => {
+  it('refuses control characters in IDs and padded or multi-word roles', () => {
+    const history = new AgentChatHistory();
+    expect(() =>
+      history.push({
+        id: 'turn-1\ninjected',
+        content: { role: 'user', parts: [] },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      history.push({
+        id: 'turn-1',
+        content: { role: ' user ', parts: [] },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      history.push({
+        id: 'turn-1',
+        content: { role: 'user model', parts: [] },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(history.length).toBe(0);
+    history.push({ id: 'turn-1', content: { role: 'user', parts: [] } });
+    expect(history.length).toBe(1);
+  });
+});

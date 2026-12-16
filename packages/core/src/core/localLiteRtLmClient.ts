@@ -8,6 +8,7 @@ import type { Config } from "../config/config.js";
 import {
   assertImperioAbortSignal,
   readBoundedResponseText,
+  redactEchoedDetail,
   validateImperioLocalBaseUrl,
   validateLocalFetchResponse,
 } from "../providers/imperio/imperioLocalContentGenerator.js";
@@ -62,6 +63,30 @@ export class LocalLiteRtLmClient {
   private readonly timeoutMs: number;
 
   constructor(config: Config, deps: LocalLiteRtLmClientDeps = {}) {
+    if (
+      !config ||
+      typeof config !== "object" ||
+      typeof config.getGemmaModelRouterSettings !== "function"
+    ) {
+      // A missing/malformed Config crashed raw on the accessor
+      // instead of failing closed at construction.
+      throw new Error("Local LiteRT-LM config is not available (fail-closed).");
+    }
+    if (!deps || typeof deps !== "object" || Array.isArray(deps)) {
+      throw new Error("Local LiteRT-LM deps must be an object (fail-closed).");
+    }
+    for (const key of Object.keys(deps)) {
+      if (
+        key !== "fetchFn" &&
+        key !== "timeoutMs" &&
+        (deps as Record<string, unknown>)[key] !== undefined
+      ) {
+        throw new Error(
+          `Local LiteRT-LM cannot honor deps field "${key}"; ` +
+            "refusing to silently drop it (fail-closed).",
+        );
+      }
+    }
     const classifier = config.getGemmaModelRouterSettings()?.classifier;
     const host = classifier?.host;
     const model = classifier?.model;
@@ -79,7 +104,7 @@ export class LocalLiteRtLmClient {
       );
     }
     this.model = model.trim().replace(/^models\//, "");
-    if (/\s/.test(this.model)) {
+    if (/[\s\u0000-\u001f\u007f]/.test(this.model)) {
       // A model name with embedded whitespace/control characters is a
       // bad paste; percent-encoding it into the path would silently
       // query a different model than the operator configured.
@@ -148,17 +173,37 @@ export class LocalLiteRtLmClient {
       );
     }
     const wireContents = contents.map((c) => {
-      if (!c || typeof c !== "object") {
+      if (!c || typeof c !== "object" || Array.isArray(c)) {
         throw new Error(
           "Local LiteRT-LM received a malformed content entry " +
             "(fail-closed).",
         );
+      }
+      for (const key of Object.keys(c)) {
+        if (
+          key !== "role" &&
+          key !== "parts" &&
+          (c as Record<string, unknown>)[key] !== undefined
+        ) {
+          throw new Error(
+            `Local LiteRT-LM cannot honor content field "${key}"; ` +
+              "refusing to silently drop it (fail-closed).",
+          );
+        }
       }
       const role = c.role ?? "user";
       if (!ALLOWED_ROLES.has(role)) {
         throw new Error(
           `Local LiteRT-LM received unknown content role "${role}"; ` +
             "refusing to forward it as-is (fail-closed).",
+        );
+      }
+      if (c.parts !== undefined && !Array.isArray(c.parts)) {
+        // A non-iterable parts value crashed raw in the for-of
+        // below, before the shared extractor could refuse it.
+        throw new Error(
+          "Local LiteRT-LM received non-array content parts " +
+            "(fail-closed).",
         );
       }
       // Previously every non-text part became `{}` on the wire:
@@ -277,6 +322,14 @@ export class LocalLiteRtLmClient {
           }
           detail = "";
         }
+        // Server-controlled detail headed for logs (and the
+        // debug logger below): never let it echo the prompt.
+        detail = redactEchoedDetail(detail, [
+          systemInstruction,
+          ...(reminder ? [reminder] : []),
+          ...wireContents.map((c) => c.parts[0].text),
+          this.model,
+        ]);
         throw new Error(
           `Local LiteRT-LM error: HTTP ${response.status}` +
             `${detail ? `: ${detail}` : ""} (fail-closed).`,
@@ -293,6 +346,7 @@ export class LocalLiteRtLmClient {
       }
       let data: {
         error?: unknown;
+        promptFeedback?: unknown;
         candidates?: Array<{
           finishReason?: unknown;
           content?: {
@@ -327,6 +381,50 @@ export class LocalLiteRtLmClient {
           "Local LiteRT-LM returned an error envelope (fail-closed).",
         );
       }
+      for (const key of Object.keys(data)) {
+        if (
+          ![
+            "candidates",
+            "promptFeedback",
+            "usageMetadata",
+            "modelVersion",
+            "responseId",
+            "createTime",
+            "sdkHttpResponse",
+            "error",
+          ].includes(key) &&
+          (data as Record<string, unknown>)[key] !== undefined
+        ) {
+          throw new Error(
+            `Local LiteRT-LM returned an unsupported envelope ` +
+              `field "${key}"; refusing to drop it silently ` +
+              "(fail-closed).",
+          );
+        }
+      }
+      if (data.promptFeedback !== undefined) {
+        if (
+          !data.promptFeedback ||
+          typeof data.promptFeedback !== "object" ||
+          Array.isArray(data.promptFeedback)
+        ) {
+          throw new Error(
+            "Local LiteRT-LM returned malformed promptFeedback " +
+              "(fail-closed).",
+          );
+        }
+        const blockReason = (data.promptFeedback as Record<string, unknown>)[
+          "blockReason"
+        ];
+        if (blockReason !== undefined && blockReason !== null) {
+          // A blocked prompt beside a candidate was ignored and
+          // the surviving text presented as the classification.
+          throw new Error(
+            "Local LiteRT-LM returned a blocked promptFeedback " +
+              "(fail-closed).",
+          );
+        }
+      }
       if (data.candidates !== undefined && !Array.isArray(data.candidates)) {
         throw new Error(
           "Local LiteRT-LM returned non-array candidates (fail-closed).",
@@ -341,6 +439,27 @@ export class LocalLiteRtLmClient {
         );
       }
       const candidate = data.candidates?.[0];
+      if (
+        candidate !== undefined &&
+        (!candidate ||
+          typeof candidate !== "object" ||
+          Array.isArray(candidate))
+      ) {
+        throw new Error(
+          "Local LiteRT-LM returned a malformed candidate (fail-closed).",
+        );
+      }
+      if (
+        candidate?.content !== undefined &&
+        (!candidate.content ||
+          typeof candidate.content !== "object" ||
+          Array.isArray(candidate.content))
+      ) {
+        throw new Error(
+          "Local LiteRT-LM returned malformed candidate content " +
+            "(fail-closed).",
+        );
+      }
       if (
         candidate?.finishReason !== undefined &&
         candidate.finishReason !== "STOP"

@@ -22,7 +22,9 @@
  * must be selected explicitly — an omitted gateway key is passed to the
  * SDK as an explicit empty string, never `undefined`, so the SDK cannot
  * fall back to a legacy key from the environment and send it to the
- * gateway. Nothing here reads or invents credentials.
+ * gateway. Vertex with no explicit key likewise refuses the one
+ * environment combination where the SDK would silently substitute
+ * the Gemini key for ADC. Nothing here reads or invents credentials.
  */
 import { GoogleGenAI } from '@google/genai';
 import type {
@@ -39,6 +41,7 @@ import {
   LegacyAuthValues,
   assertLegacyApiVersion,
   legacyCloudModeForAuthKind,
+  legacyVertexEnvKeyConflict,
   mergeLegacyHeaders,
   resolveLegacyBaseUrl,
   type LegacyGoogleApiKeyAuthKind,
@@ -154,6 +157,25 @@ export function createLegacyContentGenerator(
         'GEMINI_API_KEY; none was provided. Refusing to start without a ' +
         'credential (fail-closed). Set IMPERIO_PROVIDER=imperio-local to ' +
         'use the local provider instead.',
+    );
+  }
+  if (
+    config.authKind === LegacyAuthValues.LEGACY_CLOUD_AI &&
+    !trimmedKey &&
+    // Explicit credentials make the SDK discard any env key (ADC
+    // wins); without them, a Gemini key in the environment would be
+    // picked up by the SDK itself for Vertex — see
+    // legacyVertexEnvKeyConflict. Passing an empty key instead
+    // would break ADC, so the ambiguous combination is refused.
+    !(config.googleAuthOptions as { credentials?: unknown } | undefined)
+      ?.credentials &&
+    legacyVertexEnvKeyConflict()
+  ) {
+    throw new Error(
+      'Legacy Vertex provider has no explicit key, but GEMINI_API_KEY ' +
+        'is set without GOOGLE_API_KEY or a cloud project/location: ' +
+        'the SDK would silently use the Gemini key for Vertex. ' +
+        'Refusing to start on an unselected credential (fail-closed).',
     );
   }
   if (

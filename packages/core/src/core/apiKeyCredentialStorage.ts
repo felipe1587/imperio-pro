@@ -97,6 +97,13 @@ async function fetchApiKey(epochAtStart: number): Promise<string | null> {
     }
     return trimmed;
   } catch (error: unknown) {
+    if (epochAtStart !== credentialEpoch) {
+      // Saved/cleared while this read was in flight and then it
+      // failed: returning null here handed the caller a stale
+      // "no key" after the save had already completed. Re-read the
+      // current state, exactly as the success path above does.
+      return fetchApiKey(credentialEpoch);
+    }
     // Log other errors but don't crash, just return null so user can re-enter key.
     // Do not cache the failure: a transient keychain error must not
     // pin "no key" for the whole TTL after the keychain recovers.

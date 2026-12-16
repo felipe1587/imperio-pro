@@ -131,7 +131,12 @@ export function assertImperioJsonValue(
     // differ from the one that was actually invoked.
     if (
       Object.getOwnPropertySymbols(value).length > 0 ||
-      Object.keys(value).some((key) => !/^(0|[1-9]\d*)$/.test(key))
+      Object.keys(value).some(
+        // "4294967295" spells a number but is not an array index
+        // (max 2^32-2): JSON.stringify drops it like any extra
+        // named property, so the replayed value silently differed.
+        (key) => !/^(0|[1-9]\d*)$/.test(key) || Number(key) > 4294967294,
+      )
     ) {
       throw new Error(
         `Império provider received a non-JSON property in ${label}; ` +
@@ -244,6 +249,18 @@ function checkedParts(
       throw new Error(
         "Império provider received a malformed content part; " +
           "refusing to guess (fail-closed).",
+      );
+    }
+    // A symbol-keyed field is invisible to Object.keys and would
+    // be dropped just as silently as an unknown string field.
+    if (
+      Object.getOwnPropertySymbols(part).some(
+        (symbol) => (part as Record<symbol, unknown>)[symbol] !== undefined,
+      )
+    ) {
+      throw new Error(
+        "Império provider received a symbol-keyed content part " +
+          "field; refusing to silently drop it (fail-closed).",
       );
     }
     // A field outside the known vocabulary (legacy `videoMetadata`
@@ -548,6 +565,30 @@ export function imperioMessagesFromContent(
   }
   const toolCalls = imperioToolCallsFromParts(parts);
   const toolResults = imperioToolResultsFromParts(parts);
+  // Role is part of the semantics, not decoration: a function
+  // call riding a user/system/tool content was replayed as an
+  // invocation the model never made, and a result riding an
+  // assistant/system content fabricated the outcome it claimed
+  // to report. Calls belong to the assistant; results arrive
+  // from the user/tool side (legacy `function` included).
+  if (toolCalls.length > 0 && imperioRole !== "assistant") {
+    throw new Error(
+      `Império provider received a function call in a ` +
+        `"${imperioRole}" content; refusing to replay it as a ` +
+        "model invocation (fail-closed).",
+    );
+  }
+  if (
+    toolResults.length > 0 &&
+    imperioRole !== "user" &&
+    imperioRole !== "tool"
+  ) {
+    throw new Error(
+      `Império provider received a tool result in a ` +
+        `"${imperioRole}" content; refusing to replay it as a ` +
+        "reported outcome (fail-closed).",
+    );
+  }
   const text = imperioTextFromParts(parts, imperioRole);
   const messages: ImperioChatMessage[] = [];
   if (text || toolCalls.length > 0 || toolResults.length === 0) {

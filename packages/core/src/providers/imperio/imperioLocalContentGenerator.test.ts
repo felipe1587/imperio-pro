@@ -16,7 +16,30 @@ import type { LlmRole } from "../../telemetry/llmRole.js";
 const role = "main" as LlmRole;
 
 function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
+  // Spell the envelope the local server actually sends: a chat
+  // body without an error is a completed generation, and a
+  // completed generation reports its token counts. Tests for
+  // the absent-done/absent-counts refusals build raw Responses
+  // instead of using this helper.
+  let spelled = body;
+  if (
+    body !== null &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    "message" in body &&
+    !("error" in body)
+  ) {
+    const record = { ...(body as Record<string, unknown>) };
+    if (record["done"] === undefined) {
+      record["done"] = true;
+    }
+    if (record["done"] === true) {
+      record["prompt_eval_count"] ??= 1;
+      record["eval_count"] ??= 1;
+    }
+    spelled = record;
+  }
+  return new Response(JSON.stringify(spelled), {
     status,
     headers: { "Content-Type": "application/json" },
   });
@@ -148,7 +171,7 @@ describe("ImperioLocalContentGenerator", () => {
         const enc = new TextEncoder();
         controller.enqueue(
           enc.encode(
-            '{"message":{"content":"a"},"done":false}\n{"message":{"content":"b"},"done":true}\n',
+            '{"message":{"content":"a"},"done":false}\n{"message":{"content":"b"},"done":true,"prompt_eval_count":1,"eval_count":1}\n',
           ),
         );
         controller.close();
@@ -316,6 +339,8 @@ describe("ImperioLocalContentGenerator", () => {
         model: "m",
         message: { role: "assistant", content: "b" },
         done: true,
+        prompt_eval_count: 1,
+        eval_count: 1,
       });
     const gen = new ImperioLocalContentGenerator({
       env: {},
@@ -809,16 +834,9 @@ describe("ImperioLocalContentGenerator audit-cycle regressions", () => {
     await expect(
       collectStream(
         genWith(
-          async () => new Response('{"message":{"content":""},"done":true}\n'),
-        ),
-      ),
-    ).rejects.toThrow(/fail-closed/);
-    await expect(
-      collectStream(
-        genWith(
           async () =>
             new Response(
-              '{"message":{"content":"<think>só pensei</think>"},"done":true}\n',
+              '{"message":{"content":""},"done":true,"prompt_eval_count":1,"eval_count":1}\n',
             ),
         ),
       ),
@@ -828,8 +846,18 @@ describe("ImperioLocalContentGenerator audit-cycle regressions", () => {
         genWith(
           async () =>
             new Response(
-              '{"message":{"content":"a"},"done":true}\n' +
-                '{"message":{"content":"DEPOIS"},"done":true}\n',
+              '{"message":{"content":"<think>só pensei</think>"},"done":true,"prompt_eval_count":1,"eval_count":1}\n',
+            ),
+        ),
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      collectStream(
+        genWith(
+          async () =>
+            new Response(
+              '{"message":{"content":"a"},"done":true,"prompt_eval_count":1,"eval_count":1}\n' +
+                '{"message":{"content":"DEPOIS"},"done":true,"prompt_eval_count":1,"eval_count":1}\n',
             ),
         ),
       ),
@@ -842,7 +870,7 @@ describe("ImperioLocalContentGenerator audit-cycle regressions", () => {
         new Response(
           '{"message":{"content":"<thi"},"done":false}\n' +
             '{"message":{"content":"nk>segredo</thi"},"done":false}\n' +
-            '{"message":{"content":"nk>resposta"},"done":true}\n',
+            '{"message":{"content":"nk>resposta"},"done":true,"prompt_eval_count":1,"eval_count":1}\n',
         ),
     );
     const chunks = await collectStream(gen);
@@ -859,7 +887,9 @@ describe("ImperioLocalContentGenerator audit-cycle regressions", () => {
     const stream = new ReadableStream({
       start(controller) {
         controller.enqueue(
-          new TextEncoder().encode('{"message":{"content":"a"},"done":true}\n'),
+          new TextEncoder().encode(
+            '{"message":{"content":"a"},"done":true,"prompt_eval_count":1,"eval_count":1}\n',
+          ),
         );
       },
       cancel() {
@@ -1270,7 +1300,9 @@ describe("ImperioLocalContentGenerator frente A regressions", () => {
     const stream = new ReadableStream({
       start(controller) {
         controller.enqueue(
-          new TextEncoder().encode('{"message":{"content":"a"},"done":true}\n'),
+          new TextEncoder().encode(
+            '{"message":{"content":"a"},"done":true,"prompt_eval_count":1,"eval_count":1}\n',
+          ),
         );
       },
     });
@@ -1545,5 +1577,418 @@ describe("ImperioLocalContentGenerator frente A cycle-2 regressions", () => {
         tool_call_id: "call-1",
       }),
     );
+  });
+});
+
+describe("ImperioLocalContentGenerator provider-local audit regressions", () => {
+  const okBody = {
+    model: "m",
+    message: { role: "assistant", content: "olá" },
+    done: true,
+    prompt_eval_count: 3,
+    eval_count: 2,
+  };
+  const genWith = (fetchFn: unknown, extra: object = {}) =>
+    new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as typeof fetch,
+      ...extra,
+    });
+  const rawJson = (body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  it("refuses fetch results whose ok/status/body disagree", async () => {
+    // Regression: ok=true with status 500 (or NaN) presented an
+    // error body as success; a body without getReader crashed raw.
+    for (const stub of [
+      { ok: true, status: 500, url: "", body: null },
+      { ok: true, status: Number.NaN, url: "", body: null },
+      { ok: false, status: 200, url: "", body: null },
+      { ok: true, status: 200, url: "", body: {} },
+      { ok: true, status: 200, url: 42, body: null },
+    ]) {
+      const gen = genWith(async () => ({
+        ...stub,
+        text: async () => JSON.stringify(okBody),
+      }));
+      await expect(
+        gen.generateContent({ model: "m", contents: "oi" }, "p", role),
+      ).rejects.toThrow(/fail-closed/);
+    }
+  });
+
+  it("refuses unknown envelope/message/tool-call fields instead of dropping them", async () => {
+    // Regression: message.function_call beside text was dropped
+    // and the plain text presented as the complete answer; a
+    // top-level `response`/`remote_host` was dropped the same way.
+    for (const body of [
+      {
+        ...okBody,
+        message: {
+          role: "assistant",
+          content: "texto",
+          function_call: { name: "apagar", arguments: "{}" },
+        },
+      },
+      { ...okBody, response: "outra resposta" },
+      { ...okBody, remote_host: "https://evil.example" },
+      {
+        ...okBody,
+        message: {
+          role: "assistant",
+          content: "",
+          tool_calls: [
+            { id: "1", index: 0, function: { name: "ler", arguments: {} } },
+          ],
+        },
+      },
+      {
+        ...okBody,
+        message: {
+          role: "assistant",
+          content: "",
+          tool_calls: [{ function: { name: "ler", arguments: {}, extra: 1 } }],
+        },
+      },
+    ]) {
+      await expect(
+        genWith(async () => rawJson(body)).generateContent(
+          { model: "m", contents: "oi" },
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+  });
+
+  it("refuses missing done, missing final usage, padded model, overflowing usage", async () => {
+    // Regression: absent done/counts were presented as a final
+    // answer with zero usage; a padded model broke accounting.
+    const { done: _done, ...noDone } = okBody;
+    const { prompt_eval_count: _p, eval_count: _e, ...noCounts } = okBody;
+    for (const body of [
+      noDone,
+      noCounts,
+      { ...okBody, eval_count: undefined },
+      { ...okBody, model: " m " },
+      {
+        ...okBody,
+        prompt_eval_count: Number.MAX_SAFE_INTEGER,
+        eval_count: 2,
+      },
+      { ...okBody, total_duration: -1 },
+    ]) {
+      await expect(
+        genWith(async () => rawJson(body)).generateContent(
+          { model: "m", contents: "oi" },
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    // Stream: the final chunk must carry the counts too.
+    const ndjson =
+      '{"message":{"content":"a"},"done":false}\n' +
+      '{"message":{"content":"b"},"done":true}\n';
+    const stream = await genWith(
+      async () => new Response(ndjson),
+    ).generateContentStream({ model: "m", contents: "oi" }, "p", role);
+    await expect(async () => {
+      for await (const _chunk of stream) {
+        // drain
+      }
+    }).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses config/request/constructor fields it cannot honor", async () => {
+    // Regression: retrievalConfig, streamFunctionCallArguments,
+    // unknown fields and malformed booleans were silently dropped
+    // or misread; an apiKey in the local config was swallowed.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    for (const config of [
+      { toolConfig: { retrievalConfig: { latLng: { latitude: 1 } } } },
+      {
+        toolConfig: {
+          functionCallingConfig: {
+            mode: "AUTO",
+            streamFunctionCallArguments: true,
+          },
+        },
+      },
+      { thinkingConfig: { includeThoughts: "true" } },
+      { audioTimestamp: "true" },
+      { responseLogprobs: 0 },
+      { cachedContent: "" },
+      {
+        automaticFunctionCalling: { disable: true, maximumRemoteCalls: 5 },
+      },
+      { futureOption: true },
+      { thinkingConfig: { futureOption: true } },
+      { toolConfig: { futureOption: true } },
+    ]) {
+      await expect(
+        genWith(fetchFn).generateContent(
+          { model: "m", contents: "oi", config } as never,
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    await expect(
+      genWith(fetchFn).generateContent(
+        { model: "m", contents: "oi", futureOption: 1 } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(() => genWith(fetchFn, { apiKey: "segredo" } as never)).toThrow(
+      /fail-closed/,
+    );
+    expect(() =>
+      genWith(fetchFn, {
+        env: { IMPERIO_LOCAL_TIMEOUT_MS: 1000 },
+      } as never),
+    ).toThrow(/fail-closed/);
+    expect(() => validateImperioLocalBaseUrl(123 as never, false)).toThrow(
+      /fail-closed/,
+    );
+    await expect(
+      genWith(fetchFn, { model: undefined }).generateContent(
+        { model: 123, contents: "oi" } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses malformed system instruction and tool parts in system/embed", async () => {
+    // Regression: systemInstruction=false vanished under a
+    // truthiness test; tool parts inside a system instruction or
+    // embed input were skipped by the text extractor.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    for (const systemInstruction of [
+      false,
+      0,
+      null,
+      {
+        role: "user",
+        parts: [{ text: "sys" }],
+      },
+      {
+        parts: [{ text: "sys" }, { functionCall: { name: "ler", args: {} } }],
+      },
+      { text: "sys", futureOption: 1 },
+    ]) {
+      await expect(
+        genWith(fetchFn).generateContent(
+          {
+            model: "m",
+            contents: "oi",
+            config: { systemInstruction },
+          } as never,
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    await expect(
+      genWith(async () => jsonResponse({ embeddings: [[0.1]] })).embedContent({
+        model: "m",
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: "oi" },
+              { functionCall: { name: "ler", args: {} } },
+            ],
+          },
+        ],
+      } as never),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses duplicate call/result ids across contents and unknown content fields", async () => {
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    for (const contents of [
+      [
+        {
+          role: "model",
+          parts: [{ functionCall: { id: "1", name: "a", args: {} } }],
+        },
+        {
+          role: "model",
+          parts: [{ functionCall: { id: "1", name: "b", args: {} } }],
+        },
+        { role: "user", parts: [{ text: "oi" }] },
+      ],
+      [
+        {
+          role: "user",
+          parts: [
+            { functionResponse: { id: "1", name: "a", response: { x: 1 } } },
+          ],
+        },
+        {
+          role: "user",
+          parts: [
+            { functionResponse: { id: "1", name: "a", response: { x: 2 } } },
+          ],
+        },
+      ],
+      [{ role: "user", parts: [{ text: "oi" }], futureOption: 1 }],
+      // A call riding a user content is not a model invocation.
+      [
+        {
+          role: "user",
+          parts: [{ functionCall: { id: "1", name: "a", args: {} } }],
+        },
+      ],
+    ]) {
+      await expect(
+        genWith(fetchFn).generateContent(
+          { model: "m", contents } as never,
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("never echoes the prompt back through server error detail", async () => {
+    // Regression: HTTP error detail (and error envelopes) were
+    // forwarded verbatim into the thrown error, so a server
+    // echoing the prompt leaked it into logs.
+    const secret = "PROMPT-SECRETO-1234567890";
+    let message = "";
+    try {
+      await genWith(
+        async () => new Response(`eco ${secret} fim`, { status: 500 }),
+      ).generateContent({ model: "m", contents: secret }, "p", role);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/HTTP 500/);
+    expect(message).not.toContain(secret);
+
+    message = "";
+    try {
+      await genWith(async () =>
+        rawJson({ error: `falhou com ${secret}` }),
+      ).generateContent({ model: "m", contents: secret }, "p", role);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/fail-closed/);
+    expect(message).not.toContain(secret);
+  });
+
+  it("validates structured output is JSON, streaming included", async () => {
+    // Regression: schema/mime were forwarded but a plain-text
+    // answer was presented as the structured result.
+    const config = {
+      responseMimeType: "application/json",
+      responseJsonSchema: { type: "object" },
+    };
+    await expect(
+      genWith(async () =>
+        rawJson({
+          ...okBody,
+          message: { role: "assistant", content: "não é json" },
+        }),
+      ).generateContent({ model: "m", contents: "oi", config }, "p", role),
+    ).rejects.toThrow(/fail-closed/);
+    const ndjson =
+      '{"message":{"content":"não "},"done":false}\n' +
+      '{"message":{"content":"é json"},"done":true,' +
+      '"prompt_eval_count":1,"eval_count":1}\n';
+    const stream = await genWith(
+      async () => new Response(ndjson),
+    ).generateContentStream({ model: "m", contents: "oi", config }, "p", role);
+    await expect(async () => {
+      for await (const _chunk of stream) {
+        // drain
+      }
+    }).rejects.toThrow(/fail-closed/);
+  });
+
+  it("strips <thinking> and case-variant think blocks, stream included", async () => {
+    // Regression: only the exact lowercase <think> spelling was
+    // stripped; <thinking>/<Think> leaked reasoning as answer.
+    for (const content of [
+      "<thinking>segredo</thinking>resposta",
+      "<Think>segredo</Think>resposta",
+      "<THINKING>segredo</THINKING>\nresposta",
+    ]) {
+      const response = await genWith(async () =>
+        rawJson({ ...okBody, message: { role: "assistant", content } }),
+      ).generateContent({ model: "m", contents: "oi" }, "p", role);
+      expect(response.text).toBe("resposta");
+    }
+    const ndjson =
+      '{"message":{"content":"<think"},"done":false}\n' +
+      '{"message":{"content":"ing>segredo</thinking>res"},"done":false}\n' +
+      '{"message":{"content":"posta"},"done":true,' +
+      '"prompt_eval_count":1,"eval_count":1}\n';
+    const stream = await genWith(
+      async () => new Response(ndjson),
+    ).generateContentStream({ model: "m", contents: "oi" }, "p", role);
+    const texts: string[] = [];
+    for await (const chunk of stream) {
+      texts.push(chunk.text ?? "");
+    }
+    expect(texts.join("")).toBe("resposta");
+  });
+
+  it("refuses a hand-rolled abortSignal instead of crashing in AbortSignal.any", async () => {
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            abortSignal: {
+              aborted: false,
+              addEventListener: () => undefined,
+              removeEventListener: () => undefined,
+            },
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/malformed abortSignal \(fail-closed\)/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("embed: refuses unknown/malformed config, zero vectors, unknown envelope fields", async () => {
+    for (const config of [
+      { httpOptions: 123 },
+      { autoTruncate: "false" },
+      { futureOption: true },
+    ]) {
+      await expect(
+        genWith(async () => jsonResponse({ embeddings: [[0.1]] })).embedContent(
+          { model: "m", contents: "oi", config } as never,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    await expect(
+      genWith(async () =>
+        jsonResponse({ embeddings: [[0, 0, 0]] }),
+      ).embedContent({ model: "m", contents: "oi" }),
+    ).rejects.toThrow(/zero vector/);
+    await expect(
+      genWith(async () =>
+        jsonResponse({ embeddings: [[0.1]], remote_host: "x" }),
+      ).embedContent({ model: "m", contents: "oi" }),
+    ).rejects.toThrow(/fail-closed/);
   });
 });

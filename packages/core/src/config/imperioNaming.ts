@@ -61,7 +61,20 @@ export function contextFilenameCandidates(custom?: string): readonly string[] {
     // Return the trimmed spelling that was validated: a padded
     // " CONTEXTO.md " previously passed the blank check but was
     // then looked up verbatim, so the file was never found.
-    return [custom.trim()];
+    const trimmed = custom.trim();
+    if (
+      trimmed === "." ||
+      trimmed === ".." ||
+      trimmed.endsWith("/") ||
+      trimmed.endsWith("\\")
+    ) {
+      // A directory spelling is not a context filename: discovery
+      // would try to read a directory as the context file.
+      throw new Error(
+        "Custom context filename is a directory spelling (fail-closed).",
+      );
+    }
+    return [trimmed];
   }
   return [IMPERIO_CONTEXT_FILENAME, LEGACY_CONTEXT_FILENAME];
 }
@@ -97,6 +110,14 @@ export function getImperioEnv(
   if (typeof name !== "string" || !name) {
     throw new Error("Env name must be a non-empty string (fail-closed).");
   }
+  if (/[\s=\u0000-\u001f\u007f]/.test(name)) {
+    // A padded/misspelled name (" IMPERIO_API_KEY ") silently missed
+    // both the canonical value and the legacy alias, returning
+    // undefined as if no key were configured.
+    throw new Error(
+      "Env name contains whitespace or control characters (fail-closed).",
+    );
+  }
   if (!env || typeof env !== "object" || Array.isArray(env)) {
     throw new Error(
       `${name} cannot be resolved from a non-object env ` +
@@ -113,15 +134,22 @@ export function getImperioEnv(
     );
   }
   if (canonical !== undefined && canonical !== "") {
-    if (canonical.trim() === "") {
+    // Whitespace refusal is credential-scoped: a generic env value
+    // (a path with spaces) is legitimate, an API key never has any.
+    const credentialLike =
+      Object.hasOwn(IMPERIO_ENV_ALIASES, name) ||
+      /(?:API_KEY|_KEY|_TOKEN|_SECRET|_PASSWORD)$/.test(name);
+    if (canonical.trim() === "" || (credentialLike && /\s/.test(canonical))) {
       // Blank-but-set is a misconfiguration, not a credential and
       // not "unset": returning it handed a whitespace "key" to the
       // legacy adapter, and falling back would resurrect the
       // legacy key the operator meant to replace. Same rule as
-      // IMPERIO_PROVIDER in providerSelection.
+      // IMPERIO_PROVIDER in providerSelection. A padded value
+      // (" key ") is the same paste error: no credential contains
+      // whitespace, so refuse it instead of handing it over.
       throw new Error(
-        `${name} is set but blank; refusing to use it or fall ` +
-          "back to a legacy value (fail-closed).",
+        `${name} is set but blank or whitespace-padded; refusing ` +
+          "to use it or fall back to a legacy value (fail-closed).",
       );
     }
     return canonical;
@@ -144,11 +172,11 @@ export function getImperioEnv(
   if (
     legacyValue !== undefined &&
     legacyValue !== "" &&
-    legacyValue.trim() === ""
+    /\s/.test(legacyValue)
   ) {
     throw new Error(
-      `${legacy} is set but blank; refusing to use it as a ` +
-        "credential (fail-closed).",
+      `${legacy} is set but blank or whitespace-padded; refusing ` +
+        "to use it as a credential (fail-closed).",
     );
   }
   return legacyValue === "" ? undefined : legacyValue;
@@ -158,10 +186,24 @@ export function getImperioEnv(
 export function resolveRespectIgnore(
   settings: Record<string, unknown> | undefined,
 ): boolean | undefined {
-  if (!settings) {
+  if (settings === undefined) {
     return undefined;
   }
-  const current = settings[IMPERIO_IGNORE_SETTING];
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    // Malformed settings (null, array, string from a bad config
+    // merge) silently resolved to "unset" before, letting the
+    // caller's default decide instead of failing closed.
+    throw new Error(
+      "Settings must be an object or undefined (redacted, fail-closed).",
+    );
+  }
+  // Own-property lookups only, same rule as getImperioEnv: an
+  // inherited respectGeminiIgnore (prototype chain / polluted
+  // prototype) is not a setting the operator wrote and must not
+  // resurrect the legacy spelling.
+  const current = Object.hasOwn(settings, IMPERIO_IGNORE_SETTING)
+    ? settings[IMPERIO_IGNORE_SETTING]
+    : undefined;
   if (typeof current === "boolean") {
     return current;
   }
@@ -171,6 +213,8 @@ export function resolveRespectIgnore(
     // silently resurrect a value the operator replaced.
     return undefined;
   }
-  const legacy = settings[LEGACY_IGNORE_SETTING];
+  const legacy = Object.hasOwn(settings, LEGACY_IGNORE_SETTING)
+    ? settings[LEGACY_IGNORE_SETTING]
+    : undefined;
   return typeof legacy === "boolean" ? legacy : undefined;
 }

@@ -39,9 +39,14 @@ export async function createLegacyCodeAssistContentGenerator(
         `${String(authType)} (fail-closed).`,
     );
   }
-  if (!gcConfig || typeof gcConfig !== 'object') {
+  if (!gcConfig || typeof gcConfig !== 'object' || Array.isArray(gcConfig)) {
     throw new Error(
       'Legacy Code Assist requires a config (fail-closed).',
+    );
+  }
+  if (sessionId !== undefined && typeof sessionId !== 'string') {
+    throw new Error(
+      'Legacy Code Assist requires a string session ID (fail-closed).',
     );
   }
   if (

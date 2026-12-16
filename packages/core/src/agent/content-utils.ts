@@ -62,7 +62,7 @@ export function imperioPartsToContentParts(
     // fixed on the way back).
     const facets: ContentPart[] = [];
     if (typeof part.text === "string") {
-      if (part.thought) {
+      if (part.thought === true) {
         facets.push({
           type: "thought",
           thought: part.text,
@@ -70,38 +70,54 @@ export function imperioPartsToContentParts(
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
-      } else {
+      } else if (part.thought === undefined || part.thought === false) {
         facets.push({ type: "text", text: part.text });
+      } else {
+        // A non-boolean thought flag (the string "false" from a JSON
+        // round-trip is truthy) must not classify the text either
+        // way; preserve it as unknown instead of guessing.
+        facets.push(unknownPart({ text: part.text, thought: part.thought }));
       }
     }
-    if (
-      part.inlineData &&
-      typeof part.inlineData.data === "string" &&
-      part.inlineData.data
-    ) {
-      facets.push({
-        type: "media",
-        data: part.inlineData.data,
-        mimeType:
-          typeof part.inlineData.mimeType === "string" &&
-          part.inlineData.mimeType
-            ? part.inlineData.mimeType
-            : "application/octet-stream",
-      });
+    if (part.inlineData !== undefined) {
+      if (
+        part.inlineData &&
+        typeof part.inlineData.data === "string" &&
+        part.inlineData.data
+      ) {
+        facets.push({
+          type: "media",
+          data: part.inlineData.data,
+          mimeType:
+            typeof part.inlineData.mimeType === "string" &&
+            part.inlineData.mimeType
+              ? part.inlineData.mimeType
+              : "application/octet-stream",
+        });
+      } else {
+        // A malformed media facet next to a valid text facet used to
+        // vanish silently; preserve it as unknown, same rule as a
+        // part carrying only the malformed facet.
+        facets.push(unknownPart({ inlineData: part.inlineData }));
+      }
     }
-    if (
-      part.fileData &&
-      typeof part.fileData.fileUri === "string" &&
-      part.fileData.fileUri
-    ) {
-      facets.push({
-        type: "media",
-        uri: part.fileData.fileUri,
-        mimeType:
-          typeof part.fileData.mimeType === "string" && part.fileData.mimeType
-            ? part.fileData.mimeType
-            : undefined,
-      });
+    if (part.fileData !== undefined) {
+      if (
+        part.fileData &&
+        typeof part.fileData.fileUri === "string" &&
+        part.fileData.fileUri
+      ) {
+        facets.push({
+          type: "media",
+          uri: part.fileData.fileUri,
+          mimeType:
+            typeof part.fileData.mimeType === "string" && part.fileData.mimeType
+              ? part.fileData.mimeType
+              : undefined,
+        });
+      } else {
+        facets.push(unknownPart({ fileData: part.fileData }));
+      }
     }
     if (facets.length > 0) {
       result.push(...facets);

@@ -1308,4 +1308,51 @@ describe("BaseLlmClient regressions (frente B)", () => {
     expect(failure).toBeInstanceOf(Error);
     expect((failure as Error).cause).toBe(providerError);
   });
+
+  it("generateJson refuses a schema that is not JSON-safe before the provider (coração/legado)", async () => {
+    const circular: Record<string, unknown> = { type: "object" };
+    circular["self"] = circular;
+    for (const schema of [
+      circular,
+      { type: "object", properties: { n: { default: Number.NaN } } },
+      { type: "object", properties: { n: { default: 10n } } },
+      { type: "object", validate: () => true },
+      { type: undefined },
+      { type: "object", created: new Date(0) },
+    ]) {
+      await expect(
+        client.generateJson({
+          modelConfigKey: { model: "test-model" },
+          contents,
+          schema: schema as never,
+          abortSignal: abortController.signal,
+          promptId: "p",
+          role: LlmRole.UTILITY_TOOL,
+        }),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    expect(mockGenerateContent).not.toHaveBeenCalled();
+  });
+
+  it("refuses empty or malformed system instruction entries before the provider (coração/legado)", async () => {
+    for (const systemInstruction of [
+      [],
+      [null],
+      ["raw"],
+      {},
+      [{ text: "ok" }, null],
+    ]) {
+      await expect(
+        client.generateContent({
+          modelConfigKey: { model: "test-model" },
+          contents,
+          systemInstruction: systemInstruction as never,
+          abortSignal: abortController.signal,
+          promptId: "p",
+          role: LlmRole.UTILITY_TOOL,
+        }),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    expect(mockGenerateContent).not.toHaveBeenCalled();
+  });
 });

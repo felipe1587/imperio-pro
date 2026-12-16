@@ -8,6 +8,9 @@ import { describe, it, expect, vi } from "vitest";
 import {
   LegacyAuthType,
   LegacyAuthValues,
+  assertLegacyApiVersion,
+  legacyVertexEnvKeyConflict,
+  mergeLegacyHeaders,
   buildLegacyGoogleHeaders,
   buildLegacyHeaders,
   buildLegacyVsCodeUserAgent,
@@ -662,5 +665,90 @@ describe("legacyGoogleEnv regressions (frente B)", () => {
   it("auth value tables are frozen", () => {
     expect(Object.isFrozen(LegacyAuthValues)).toBe(true);
     expect(Object.isFrozen(LegacyAuthType)).toBe(true);
+  });
+});
+
+describe("legacyGoogleEnv regressions (coração/legado)", () => {
+  it("keeps a __proto__ header as data and refuses non-object header records", () => {
+    const merged = mergeLegacyHeaders({ ["__proto__"]: "kept" });
+    expect(Object.prototype.hasOwnProperty.call(merged, "__proto__")).toBe(
+      true,
+    );
+    expect(merged["__proto__"]).toBe("kept");
+    expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
+    // A string/array custom-headers value used to become index
+    // headers (`0: a`) sent to the legacy endpoint.
+    expect(() => mergeLegacyHeaders("ab" as never)).toThrow(/fail-closed/);
+    expect(() => mergeLegacyHeaders(["a"] as never)).toThrow(/fail-closed/);
+  });
+
+  it("refuses non-string runtime values at every adapter boundary", async () => {
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "gemini-api-key",
+        apiKey: 42 as never,
+        getEnv: () => undefined,
+        loadApiKey: async () => null,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "gemini-api-key",
+        getEnv: () => undefined,
+        loadApiKey: async () => 42 as never,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    // RegExp.test coerced 123 into a passing API version.
+    expect(() => assertLegacyApiVersion(123 as never)).toThrow(/fail-closed/);
+    expect(() =>
+      resolveLegacyBaseUrl({
+        authKind: "gemini-api-key",
+        baseUrl: 42 as never,
+        env: {},
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() => resolveLegacyCustomHeadersEnv(42 as never, {})).toThrow(
+      /fail-closed/,
+    );
+    expect(() =>
+      legacyBearerAuthorizationHeaders({
+        authKind: "gemini-api-key",
+        apiKey: "bad key",
+        authMechanism: "bearer",
+      }),
+    ).toThrow(/fail-closed/);
+    expect(
+      legacyBearerAuthorizationHeaders({
+        authKind: "gemini-api-key",
+        apiKey: "  key  ",
+        authMechanism: "bearer",
+      }),
+    ).toEqual({ Authorization: "Bearer key" });
+  });
+
+  it("detects exactly the env combination where the SDK would substitute the Gemini key for Vertex ADC", () => {
+    expect(legacyVertexEnvKeyConflict({ GEMINI_API_KEY: "k" })).toBe(true);
+    // GOOGLE_API_KEY wins over the Gemini key in the SDK.
+    expect(
+      legacyVertexEnvKeyConflict({
+        GEMINI_API_KEY: "k",
+        GOOGLE_API_KEY: "g",
+      }),
+    ).toBe(false);
+    // Project/location makes the SDK discard the env key (ADC).
+    expect(
+      legacyVertexEnvKeyConflict({
+        GEMINI_API_KEY: "k",
+        GOOGLE_CLOUD_PROJECT: "proj",
+      }),
+    ).toBe(false);
+    expect(
+      legacyVertexEnvKeyConflict({
+        GEMINI_API_KEY: "k",
+        GOOGLE_CLOUD_LOCATION: "us",
+      }),
+    ).toBe(false);
+    expect(legacyVertexEnvKeyConflict({})).toBe(false);
+    expect(legacyVertexEnvKeyConflict({ GEMINI_API_KEY: "  " })).toBe(false);
   });
 });

@@ -87,3 +87,34 @@ describe('createLegacyCodeAssistContentGenerator regressions (frente B)', () => 
     expect(createCodeAssistContentGenerator).not.toHaveBeenCalled();
   });
 });
+
+describe('createLegacyCodeAssistContentGenerator regressions (coração/legado)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('refuses a non-string session ID and array config/headers before delegating', async () => {
+    await expect(
+      createLegacyCodeAssistContentGenerator(
+        { headers: {} },
+        'oauth-personal' as never,
+        config,
+        42 as never,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      createLegacyCodeAssistContentGenerator(
+        { headers: {} },
+        'oauth-personal' as never,
+        [] as never,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    // Array headers used to become index headers via Object.entries.
+    await expect(
+      createLegacyCodeAssistContentGenerator(
+        { headers: ['a'] as never },
+        'oauth-personal' as never,
+        config,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(createCodeAssistContentGenerator).not.toHaveBeenCalled();
+  });
+});

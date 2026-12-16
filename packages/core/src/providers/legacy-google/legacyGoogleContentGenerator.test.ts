@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GoogleGenAI } from '@google/genai';
 import { createLegacyGoogleContentGenerator } from './legacyGoogleContentGenerator.js';
 
@@ -177,5 +177,53 @@ describe('createLegacyGoogleContentGenerator regressions (frente B)', () => {
     expect(GoogleGenAI).toHaveBeenCalledWith(
       expect.objectContaining({ httpOptions: { headers: {} } }),
     );
+  });
+});
+
+describe('createLegacyContentGenerator regressions (coração/legado)', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('refuses Vertex with no key when the SDK would substitute the Gemini env key for ADC', () => {
+    vi.stubEnv('GEMINI_API_KEY', 'gemini-key');
+    vi.stubEnv('GOOGLE_API_KEY', '');
+    vi.stubEnv('GOOGLE_CLOUD_PROJECT', '');
+    vi.stubEnv('GOOGLE_CLOUD_LOCATION', '');
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'vertex-ai',
+        httpOptions: { headers: {} },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'vertex-ai',
+        apiKey: '',
+        httpOptions: { headers: {} },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+  });
+
+  it('still constructs Vertex ADC when project/location or explicit credentials make the SDK discard the env key', () => {
+    vi.mocked(GoogleGenAI).mockImplementation(
+      () => ({ models: {} }) as never,
+    );
+    vi.stubEnv('GEMINI_API_KEY', 'gemini-key');
+    vi.stubEnv('GOOGLE_API_KEY', '');
+    vi.stubEnv('GOOGLE_CLOUD_PROJECT', 'proj');
+    vi.stubEnv('GOOGLE_CLOUD_LOCATION', 'us');
+    createLegacyGoogleContentGenerator({
+      authKind: 'vertex-ai',
+      httpOptions: { headers: {} },
+    });
+    vi.stubEnv('GOOGLE_CLOUD_PROJECT', '');
+    vi.stubEnv('GOOGLE_CLOUD_LOCATION', '');
+    createLegacyGoogleContentGenerator({
+      authKind: 'vertex-ai',
+      httpOptions: { headers: {} },
+      googleAuthOptions: { credentials: { client_email: 'a@b' } },
+    });
+    expect(GoogleGenAI).toHaveBeenCalledTimes(2);
   });
 });

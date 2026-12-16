@@ -31,13 +31,20 @@ function validateTurn(turn: HistoryTurn): void {
     typeof turn.id !== "string" ||
     // A padded ID (" turn-1 ") is a different anchor spelling than
     // the same ID unpadded; storing both makes identity ambiguous.
+    // Control characters inside an ID (a newline from a bad import)
+    // corrupt every log/graph line the anchor is written to.
     !turn.id ||
     turn.id !== turn.id.trim() ||
+    /[\0-\x1f\x7f]/.test(turn.id) ||
     !turn.content ||
     typeof turn.content !== "object" ||
     Array.isArray(turn.content) ||
     (turn.content.role !== undefined &&
-      (typeof turn.content.role !== "string" || !turn.content.role.trim())) ||
+      (typeof turn.content.role !== "string" ||
+        // Same spelling rule as the ID: a padded or multi-word role
+        // (" user ", "user model") is not a role any provider
+        // recognizes, and storing it defers the failure to send time.
+        !/^\S+$/.test(turn.content.role))) ||
     (turn.content.parts !== undefined &&
       (!Array.isArray(turn.content.parts) ||
         turn.content.parts.some(

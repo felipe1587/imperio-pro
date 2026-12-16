@@ -277,3 +277,45 @@ describe("contentGenerator heart (neutral surface)", () => {
     }).toThrow();
   });
 });
+
+describe("contentGenerator regressions (coração/legado)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("IMPERIO_PROVIDER", "");
+  });
+
+  it("refuses a malformed or non-http(s) proxy without echoing it", async () => {
+    for (const proxy of [
+      "not a url",
+      "socks5://user:secret@proxy.example.com:1080",
+      42,
+    ]) {
+      const failure = await createContentGenerator(
+        {
+          apiKey: "key",
+          authType: AuthType.LEGACY_API_KEY,
+          proxy: proxy as never,
+        },
+        mockConfig,
+      ).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(Error);
+      expect((failure as Error).message).toMatch(/fail-closed/);
+      expect((failure as Error).message).not.toContain("secret");
+    }
+    expect(createLegacyContentGenerator).not.toHaveBeenCalled();
+  });
+
+  it("the Império local double implements the whole generator surface", async () => {
+    const generator = await createContentGenerator(
+      { authType: AuthType.USE_IMPERIO_LOCAL },
+      mockConfig,
+    );
+    // Stream/count/embed through the heart used to crash on the
+    // double, which only implemented generateContent.
+    expect(() => generator.countTokens({} as never)).not.toThrow();
+    expect(() => generator.embedContent({} as never)).not.toThrow();
+    expect(() =>
+      generator.generateContentStream({} as never, "p", "utility" as never),
+    ).not.toThrow();
+  });
+});

@@ -224,8 +224,15 @@ export function registerContentGeneratorTestDoubles(
     resolveModel: vi.fn((model: string) => model),
   }));
   vi.doMock("../providers/imperio/imperioLocalContentGenerator.js", () => ({
+    // Whole ContentGenerator surface, same rule as the doubles
+    // above: a local double with only generateContent made
+    // stream/count/embed calls through the heart crash in tests
+    // for a reason that had nothing to do with the heart.
     createImperioLocalContentGenerator: vi.fn(() => ({
       generateContent: vi.fn(),
+      generateContentStream: vi.fn(),
+      countTokens: vi.fn(),
+      embedContent: vi.fn(),
     })),
     ImperioLocalContentGenerator: ImperioLocalContentGeneratorDouble,
   }));

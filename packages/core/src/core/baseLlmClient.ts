@@ -69,6 +69,53 @@ export type ImperioSystemInstruction =
 const DEFAULT_MAX_ATTEMPTS = 5;
 
 /**
+ * A JSON schema is JSON: values JSON cannot represent (circular
+ * references, BigInt, functions, `undefined`, NaN/Infinity, class
+ * instances like Date) were previously handed to the provider,
+ * where serialization silently dropped or rewrote them (`NaN` →
+ * `null`, functions/`undefined` omitted) — the model then answered
+ * against a different schema than the caller declared, or the call
+ * crashed downstream with a serialization error far from the bug.
+ */
+function assertJsonSchema(schema: Record<string, unknown>): void {
+  const seen = new Set<object>();
+  const visit = (value: unknown): boolean => {
+    if (
+      value === null ||
+      typeof value === "string" ||
+      typeof value === "boolean"
+    ) {
+      return true;
+    }
+    if (typeof value === "number") {
+      return Number.isFinite(value);
+    }
+    if (typeof value !== "object" || seen.has(value)) {
+      return false;
+    }
+    seen.add(value);
+    try {
+      if (Array.isArray(value)) {
+        return value.every(visit);
+      }
+      const prototype: unknown = Object.getPrototypeOf(value);
+      if (prototype !== Object.prototype && prototype !== null) {
+        return false;
+      }
+      return Object.values(value).every(visit);
+    } finally {
+      seen.delete(value);
+    }
+  };
+  if (!visit(schema)) {
+    throw new Error(
+      "generateJson received a JSON schema that is not JSON-safe " +
+        "(fail-closed).",
+    );
+  }
+}
+
+/**
  * One contents check for every entry point: a non-array (a bare
  * string has a length too) or a list carrying null/non-object
  * entries is a caller bug that previously travelled to the provider
@@ -199,6 +246,7 @@ export class BaseLlmClient {
         "generateJson received a non-object JSON schema (fail-closed).",
       );
     }
+    assertJsonSchema(schema);
     if (abortSignal?.aborted) {
       throw abortSignal.reason ?? new Error("Aborted");
     }
@@ -469,10 +517,30 @@ export class BaseLlmClient {
 
     if (
       systemInstruction !== undefined &&
-      typeof systemInstruction !== "string" &&
-      (typeof systemInstruction !== "object" || systemInstruction === null)
+      typeof systemInstruction !== "string"
     ) {
-      throw new Error("Received a malformed system instruction (fail-closed).");
+      // An empty array/object or an array carrying null/primitive
+      // entries travelled to the provider as a system instruction
+      // that says nothing (or crashes there); refuse it here, where
+      // the caller bug is. A part/content object must carry at
+      // least one field.
+      const entries = Array.isArray(systemInstruction)
+        ? systemInstruction
+        : [systemInstruction];
+      if (
+        entries.length === 0 ||
+        entries.some(
+          (entry) =>
+            !entry ||
+            typeof entry !== "object" ||
+            Array.isArray(entry) ||
+            Object.keys(entry).length === 0,
+        )
+      ) {
+        throw new Error(
+          "Received a malformed system instruction (fail-closed).",
+        );
+      }
     }
 
     const {

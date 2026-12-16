@@ -156,6 +156,12 @@ function checkedCredential(
   if (candidate === undefined || candidate === null) {
     return undefined;
   }
+  if (typeof candidate !== "string") {
+    // Runtime callers bypassing the type (settings JSON, a keychain
+    // double) crashed on `.trim()` with a bare TypeError; refuse with
+    // the same fail-closed contract as every other credential check.
+    throw new Error(`Refusing to use a non-string ${label} (fail-closed).`);
+  }
   const trimmed = candidate.trim();
   if (!trimmed) {
     return undefined;
@@ -401,6 +407,9 @@ export function resolveLegacyBaseUrl(options: {
     );
   }
   const env = options.env ?? process.env;
+  if (options.baseUrl !== undefined && typeof options.baseUrl !== "string") {
+    throw new Error("Invalid custom base URL (fail-closed).");
+  }
   const explicit = options.baseUrl?.trim();
   if (explicit) {
     return validateBaseUrl(explicit);
@@ -452,10 +461,15 @@ export function legacyApiKeyAuthMechanism(env: EnvLike = process.env): string {
  * The one API-version shape check, shared by the env reader below
  * and direct adapter construction: the version becomes a path
  * segment in the SDK endpoint, so separators/traversal in it would
- * rewrite the endpoint. Never echoes the value.
+ * rewrite the endpoint. A non-string runtime value is refused too:
+ * `RegExp.test` coerced `123` to a passing version and handed the
+ * number itself to the SDK. Never echoes the value.
  */
 export function assertLegacyApiVersion(apiVersion: string): string {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(apiVersion)) {
+  if (
+    typeof apiVersion !== "string" ||
+    !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(apiVersion)
+  ) {
     throw new Error("Invalid legacy API version (fail-closed).");
   }
   return apiVersion;
@@ -479,6 +493,9 @@ export function resolveLegacyCustomHeadersEnv(
   canonicalValue: string | undefined,
   env: EnvLike = process.env,
 ): string | undefined {
+  if (canonicalValue !== undefined && typeof canonicalValue !== "string") {
+    throw new Error("Invalid custom headers value (fail-closed).");
+  }
   const canonical = canonicalValue?.trim();
   if (canonical) {
     return canonical;
@@ -497,12 +514,24 @@ export function legacyBearerAuthorizationHeaders(options: {
 }): Record<string, string> {
   const { authKind, apiKey, authMechanism } = options;
   if (
+    typeof authMechanism !== "string" ||
+    (apiKey !== undefined &&
+      (typeof apiKey !== "string" || /\s/.test(apiKey.trim())))
+  ) {
+    // A malformed mechanism/key crashed on `.trim()` or was
+    // interpolated into the Authorization header verbatim.
+    throw new Error(
+      "Refusing to build a bearer header from a malformed legacy " +
+        "auth mechanism or API key (fail-closed).",
+    );
+  }
+  if (
     authMechanism.trim().toLowerCase() === "bearer" &&
     (authKind === LegacyAuthValues.LEGACY_API_KEY ||
       authKind === LegacyAuthValues.LEGACY_CLOUD_AI) &&
-    apiKey
+    apiKey?.trim()
   ) {
-    return { Authorization: `Bearer ${apiKey}` };
+    return { Authorization: `Bearer ${apiKey.trim()}` };
   }
   return {};
 }
@@ -525,6 +554,15 @@ export function mergeLegacyHeaders(
   for (const record of records) {
     if (!record) {
       continue;
+    }
+    if (typeof record !== "object" || Array.isArray(record)) {
+      // A string/array custom-headers value (settings JSON) used to
+      // become index headers (`0: a`, `1: b`) sent to the legacy
+      // endpoint instead of being refused as malformed config.
+      throw new Error(
+        "Refusing to send headers from a non-object header record " +
+          "(fail-closed).",
+      );
     }
     for (const [name, value] of Object.entries(record)) {
       if (!HEADER_NAME.test(name)) {
@@ -552,7 +590,15 @@ export function mergeLegacyHeaders(
         delete merged[previous];
       }
       seenByLowerName.set(lower, name);
-      merged[name] = value;
+      // defineProperty, not assignment: `__proto__` is a valid header
+      // token, and `merged["__proto__"] = value` on a plain object
+      // silently dropped the header instead of storing it.
+      Object.defineProperty(merged, name, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
   }
   return merged;
@@ -653,6 +699,29 @@ export function hasLegacyCloudShellEnvSignal(
   env: EnvLike = process.env,
 ): boolean {
   return envIsTrue(env, "CLOUD_SHELL");
+}
+
+/**
+ * True when constructing the legacy SDK for Vertex with no explicit
+ * key would let the SDK itself pick up the Gemini API key from the
+ * environment: the SDK reads `GOOGLE_API_KEY || GEMINI_API_KEY` when
+ * `apiKey` is undefined, and only discards that env key when a
+ * project/location env signal is present (ADC) or `GOOGLE_API_KEY`
+ * wins over the Gemini key. In the remaining case — Gemini key set,
+ * no Google key, no project/location — a Vertex/ADC setup silently
+ * ran on the Gemini credential in Vertex express mode, a different
+ * credential than the operator selected. The adapter refuses that
+ * combination instead of handing `undefined` to the SDK.
+ */
+export function legacyVertexEnvKeyConflict(
+  env: EnvLike = process.env,
+): boolean {
+  return Boolean(
+    envValue(env, "GEMINI_API_KEY") &&
+      !envValue(env, "GOOGLE_API_KEY") &&
+      !envValue(env, "GOOGLE_CLOUD_PROJECT") &&
+      !envValue(env, "GOOGLE_CLOUD_LOCATION"),
+  );
 }
 
 /** Code Assist auth kinds (OAuth personal / compute ADC), by enum value. */

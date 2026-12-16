@@ -140,3 +140,53 @@ describe("imperioNaming frente A cycle-2 regressions", () => {
     expect(() => contextFilenameCandidates("CTX\n.md")).toThrow(/fail-closed/);
   });
 });
+
+describe("imperioNaming audit cycle-3 regressions", () => {
+  it("inherited settings keys do not resurrect the legacy spelling", () => {
+    // Regression: resolveRespectIgnore read through the prototype
+    // chain, unlike getImperioEnv's own-property rule.
+    const inherited = Object.create({ respectGeminiIgnore: true });
+    expect(resolveRespectIgnore(inherited)).toBeUndefined();
+    const inheritedNew = Object.create({ respectImperioIgnore: false });
+    inheritedNew.respectGeminiIgnore = true;
+    expect(resolveRespectIgnore(inheritedNew)).toBe(true);
+  });
+
+  it("malformed settings fail closed instead of resolving to unset", () => {
+    expect(() => resolveRespectIgnore(null as never)).toThrow(/fail-closed/);
+    expect(() => resolveRespectIgnore([] as never)).toThrow(/fail-closed/);
+    expect(() => resolveRespectIgnore("x" as never)).toThrow(/fail-closed/);
+    expect(resolveRespectIgnore(undefined)).toBeUndefined();
+  });
+
+  it("refuses whitespace-padded credentials, canonical and legacy", () => {
+    expect(() =>
+      getImperioEnv("IMPERIO_API_KEY", {
+        IMPERIO_API_KEY: " novo ",
+        GEMINI_API_KEY: "legado",
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      getImperioEnv("IMPERIO_API_KEY", { GEMINI_API_KEY: "legado\n" }),
+    ).toThrow(/fail-closed/);
+    // Generic env values may legitimately contain spaces (paths).
+    expect(getImperioEnv("IMPERIO_HOME", { IMPERIO_HOME: "/home/a b" })).toBe(
+      "/home/a b",
+    );
+  });
+
+  it("refuses a padded env name instead of silently missing the alias", () => {
+    expect(() =>
+      getImperioEnv(" IMPERIO_API_KEY ", { GEMINI_API_KEY: "legado" }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses directory spellings as custom context filename", () => {
+    expect(() => contextFilenameCandidates(".")).toThrow(/fail-closed/);
+    expect(() => contextFilenameCandidates("..")).toThrow(/fail-closed/);
+    expect(() => contextFilenameCandidates("docs/")).toThrow(/fail-closed/);
+    expect(contextFilenameCandidates("docs/CONTEXTO.md")).toEqual([
+      "docs/CONTEXTO.md",
+    ]);
+  });
+});

@@ -384,3 +384,26 @@ describe("ApiKeyCredentialStorage save proof (frente B)", () => {
     await expect(saveApiKey("new-key")).rejects.toThrow("keychain locked");
   });
 });
+
+describe("ApiKeyCredentialStorage regressions (coração/legado)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetApiKeyCacheForTesting();
+  });
+
+  it("a load that fails after a save completes re-reads instead of returning stale null", async () => {
+    let rejectLoad: (error: Error) => void = () => undefined;
+    getCredentialsMock.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectLoad = reject;
+        }),
+    );
+    const loadPromise = loadApiKey();
+    getCredentialsMock.mockResolvedValue(storedKey("new-key"));
+    setCredentialsMock.mockResolvedValue(undefined);
+    await saveApiKey("new-key");
+    rejectLoad(new Error("keychain unavailable"));
+    await expect(loadPromise).resolves.toBe("new-key");
+  });
+});

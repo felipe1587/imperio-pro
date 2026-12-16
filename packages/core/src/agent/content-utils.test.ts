@@ -440,3 +440,32 @@ describe("content-utils regressions (frente B)", () => {
     ]);
   });
 });
+
+describe("content-utils regressions (coração/legado)", () => {
+  it("preserves a malformed media facet next to a valid text facet instead of dropping it", () => {
+    const result = imperioPartsToContentParts([
+      {
+        text: "see attached",
+        inlineData: { data: 42, mimeType: "image/png" },
+        fileData: { mimeType: "application/pdf" },
+      },
+    ] as never);
+    expect(result).toHaveLength(3);
+    expect(result[0]).toEqual({ type: "text", text: "see attached" });
+    for (const part of result.slice(1)) {
+      expect(part.type).toBe("text");
+      expect(part._meta).toEqual({ partType: "unknown" });
+    }
+  });
+
+  it("does not classify text by a non-boolean thought flag", () => {
+    // The string "false" (JSON round-trip) is truthy: it used to
+    // turn plain text into a thought part.
+    const result = imperioPartsToContentParts([
+      { text: "hello", thought: "false" },
+    ] as never);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.type).toBe("text");
+    expect(result[0]?._meta).toEqual({ partType: "unknown" });
+  });
+});

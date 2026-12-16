@@ -346,7 +346,37 @@ export async function createContentGenerator(
         httpOptions.baseUrl = baseUrl;
       }
 
+      if (config.proxy !== undefined && typeof config.proxy !== "string") {
+        throw new Error(
+          "Error creating contentGenerator: proxy must be a string " +
+            "(fail-closed).",
+        );
+      }
       const proxyUrl = config.proxy?.trim();
+      if (proxyUrl) {
+        // Validate before handing it to a proxy agent: a malformed
+        // or non-http(s) proxy previously failed inside the agent
+        // with an error that could echo the proxy URL — which may
+        // carry credentials. Never echo the value here.
+        let parsedProxy: URL;
+        try {
+          parsedProxy = new URL(proxyUrl);
+        } catch {
+          throw new Error(
+            "Error creating contentGenerator: invalid proxy URL " +
+              "(fail-closed).",
+          );
+        }
+        if (
+          parsedProxy.protocol !== "http:" &&
+          parsedProxy.protocol !== "https:"
+        ) {
+          throw new Error(
+            "Error creating contentGenerator: proxy URL scheme must " +
+              "be http or https (fail-closed).",
+          );
+        }
+      }
       const proxyAgent = proxyUrl
         ? // URL schemes are case-insensitive; "HTTP://…" is still a
           // plain-http destination and needs the http proxy agent.

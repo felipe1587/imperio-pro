@@ -394,3 +394,55 @@ describe("imperioTypes frente A cycle-2 regressions", () => {
     }
   });
 });
+
+describe("imperioTypes provider-local audit regressions", () => {
+  it("refuses calls/results riding the wrong role", () => {
+    // Regression: a function call in a user content was replayed
+    // as a model invocation; a result in an assistant content
+    // fabricated the outcome it claimed to report.
+    expect(() =>
+      imperioMessagesFromContent("user", [
+        { functionCall: { name: "ler", args: {} } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioMessagesFromContent("system", [
+        { functionCall: { name: "ler", args: {} } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioMessagesFromContent("model", [
+        { functionResponse: { name: "ler", response: "ok" } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioMessagesFromContent("system", [
+        { functionResponse: { name: "ler", response: "ok" } },
+      ]),
+    ).toThrow(/fail-closed/);
+    // The legitimate spellings keep converting.
+    expect(
+      imperioMessagesFromContent("function", [
+        { functionResponse: { name: "ler", response: "ok" } },
+      ]),
+    ).toEqual([{ role: "tool", content: "ok", toolName: "ler" }]);
+  });
+
+  it("refuses symbol-keyed part fields and non-index array keys", () => {
+    // Regressions: a symbol-keyed part field was invisible to the
+    // unknown-field check, and "4294967295" passed the array-key
+    // check while JSON.stringify dropped it.
+    const part: Record<string | symbol, unknown> = { text: "oi" };
+    part[Symbol("segredo")] = "some";
+    expect(() => imperioTextFromParts([part as never], "user")).toThrow(
+      /fail-closed/,
+    );
+    const withExtra = [1] as unknown[] & Record<string, unknown>;
+    withExtra["4294967295"] = "some";
+    expect(() =>
+      imperioToolCallsFromParts([
+        { functionCall: { name: "ler", args: { v: withExtra } } } as never,
+      ]),
+    ).toThrow(/fail-closed/);
+  });
+});
