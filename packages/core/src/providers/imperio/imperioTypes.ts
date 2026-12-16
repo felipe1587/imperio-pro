@@ -283,7 +283,21 @@ export interface ImperioEmbedContentResponse {
 }
 
 export type ImperioUserTierId = string;
-export type ImperioPaidTier = string;
+export interface ImperioPaidTier {
+  id?: ImperioUserTierId;
+  name?: string;
+  description?: string;
+  userDefinedCloudaicompanionProject?: boolean | null;
+  isDefault?: boolean;
+  privacyNotice?: { showNotice?: boolean; noticeText?: string };
+  hasAcceptedTos?: boolean;
+  hasOnboardedPreviously?: boolean;
+  availableCredits?: Array<{
+    available?: number;
+    currency?: string;
+    [key: string]: unknown;
+  }>;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
