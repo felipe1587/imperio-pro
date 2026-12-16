@@ -27,7 +27,7 @@ import {
 import { ToolErrorType } from './tool-error.js';
 import { buildFilePathArgsPattern } from '../policy/utils.js';
 
-import type { PartListUnion } from '@google/genai';
+import type { ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
 import {
   processSingleFileContent,
   getSpecificMimeType,
