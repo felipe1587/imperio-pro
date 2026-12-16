@@ -12,7 +12,7 @@ import type {
   ImperioEmbedContentResponse as EmbedContentResponse,
   ImperioEmbedContentParameters as EmbedContentParameters,
   ImperioUserTierId as UserTierId,
-  ImperioPaidTier as GeminiUserTier,
+  ImperioPaidTier,
 } from '../providers/imperio/imperioTypes.js';
 import { type ContentGenerator } from './contentGenerator.js';
 import type { LlmRole } from '../telemetry/llmRole.js';
@@ -38,7 +38,7 @@ export class ModelMappingContentGenerator implements ContentGenerator {
     return this.wrapped.userTierName;
   }
 
-  get paidTier(): GeminiUserTier | undefined {
+  get paidTier(): ImperioPaidTier | undefined {
     return this.wrapped.paidTier;
   }
 
