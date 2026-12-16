@@ -19,6 +19,7 @@ import type {
   AuthType,
   ContentGenerator,
 } from '../../core/contentGenerator.js';
+import { isLegacyCodeAssistAuthType } from './legacyGoogleEnv.js';
 
 export async function createLegacyCodeAssistContentGenerator(
   httpOptions: { headers: Record<string, string> },
@@ -26,6 +27,15 @@ export async function createLegacyCodeAssistContentGenerator(
   gcConfig: Config,
   sessionId?: string,
 ): Promise<ContentGenerator> {
+  if (!isLegacyCodeAssistAuthType(authType)) {
+    // The heart gates this path, but the adapter must not start an
+    // OAuth/ADC flow for a key-based, local, or unknown auth type if
+    // a future caller forgets the gate (fail-closed).
+    throw new Error(
+      `Legacy Code Assist requires an OAuth/ADC auth type, got ` +
+        `${String(authType)} (fail-closed).`,
+    );
+  }
   return createCodeAssistContentGenerator(
     httpOptions,
     authType,

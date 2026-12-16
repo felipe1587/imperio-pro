@@ -10,16 +10,54 @@
  * knows a Vertex header, or constructs a Google endpoint lives here,
  * inside the legacy adapter — the Império heart
  * (`core/contentGenerator.ts`) only asks this module for a decision and
- * never spells the legacy contract itself. Behavior is byte-for-byte
- * the pre-extraction detection order and defaults; this is isolation,
- * not a contract change. The Império local provider reads none of this.
+ * never spells the legacy contract itself. Behavior is the
+ * pre-extraction detection order and defaults; this is isolation, not
+ * a contract change. The Império local provider reads none of this.
+ *
+ * Legacy aliases live ONLY in this adapter: the heart's `AuthType`
+ * members are neutral (`LEGACY_API_KEY`, …) and are built from
+ * `LegacyAuthValues` below, while the historical member names
+ * (`USE_GEMINI`, `LOGIN_WITH_GOOGLE`, …) and the historical function
+ * names (`detectLegacyGoogleAuthKind`, …) are exported here, and only
+ * here, for importers still migrating. Nothing outside this folder
+ * should import the alias spellings.
  */
 
+/**
+ * Single source for the persisted legacy auth values (settings
+ * contract — the strings themselves do not change). The heart spreads
+ * this into its neutral `AuthType`; do not re-declare the literals
+ * anywhere else.
+ */
+export const LegacyAuthValues = {
+  LEGACY_OAUTH_PERSONAL: "oauth-personal",
+  LEGACY_API_KEY: "gemini-api-key",
+  LEGACY_CLOUD_AI: "vertex-ai",
+  LEGACY_CLOUD_SHELL: "cloud-shell",
+  LEGACY_COMPUTE_ADC: "compute-default-credentials",
+  LEGACY_GATEWAY: "gateway",
+} as const;
+
+/**
+ * Historical `AuthType` member names, kept only in the adapter for
+ * migrating importers. New code uses the heart's neutral members,
+ * which carry exactly these values.
+ */
+export const LegacyAuthType = {
+  LOGIN_WITH_GOOGLE: LegacyAuthValues.LEGACY_OAUTH_PERSONAL,
+  USE_GEMINI: LegacyAuthValues.LEGACY_API_KEY,
+  USE_VERTEX_AI: LegacyAuthValues.LEGACY_CLOUD_AI,
+  LEGACY_CLOUD_SHELL: LegacyAuthValues.LEGACY_CLOUD_SHELL,
+  COMPUTE_ADC: LegacyAuthValues.LEGACY_COMPUTE_ADC,
+  GATEWAY: LegacyAuthValues.LEGACY_GATEWAY,
+} as const;
+
 export type LegacyGoogleAuthKind =
-  | "oauth-personal"
-  | "gemini-api-key"
-  | "vertex-ai"
-  | "gateway";
+  (typeof LegacyAuthValues)[
+    | "LEGACY_OAUTH_PERSONAL"
+    | "LEGACY_API_KEY"
+    | "LEGACY_CLOUD_AI"
+    | "LEGACY_GATEWAY"];
 
 /**
  * The key-based subset handled by the legacy adapter itself (OAuth
@@ -29,13 +67,13 @@ export type LegacyGoogleAuthKind =
  */
 export type LegacyGoogleApiKeyAuthKind = Exclude<
   LegacyGoogleAuthKind,
-  "oauth-personal"
+  typeof LegacyAuthValues.LEGACY_OAUTH_PERSONAL
 >;
 
 const LEGACY_API_KEY_AUTH_KINDS: ReadonlySet<string> = new Set([
-  "gemini-api-key",
-  "vertex-ai",
-  "gateway",
+  LegacyAuthValues.LEGACY_API_KEY,
+  LegacyAuthValues.LEGACY_CLOUD_AI,
+  LegacyAuthValues.LEGACY_GATEWAY,
 ]);
 
 /**
@@ -52,13 +90,18 @@ export function legacyApiKeyAuthKindForAuthType(
     : undefined;
 }
 
-export type VertexAiRequestType = "dedicated" | "shared";
-export type VertexAiSharedRequestType = "priority" | "flex";
+export type LegacyRoutingRequestType = "dedicated" | "shared";
+export type LegacyRoutingSharedRequestType = "priority" | "flex";
 
-export interface VertexAiRoutingConfig {
-  requestType?: VertexAiRequestType;
-  sharedRequestType?: VertexAiSharedRequestType;
+export interface LegacyRoutingConfig {
+  requestType?: LegacyRoutingRequestType;
+  sharedRequestType?: LegacyRoutingSharedRequestType;
 }
+
+/** Historical Vertex routing type names — adapter-only aliases. */
+export type VertexAiRequestType = LegacyRoutingRequestType;
+export type VertexAiSharedRequestType = LegacyRoutingSharedRequestType;
+export type VertexAiRoutingConfig = LegacyRoutingConfig;
 
 const VERTEX_AI_REQUEST_TYPE_HEADER = "X-Vertex-AI-LLM-Request-Type";
 const VERTEX_AI_SHARED_REQUEST_TYPE_HEADER =
@@ -76,38 +119,86 @@ const VERTEX_AI_EU_REP_ENDPOINT = "https://aiplatform.eu.rep.googleapis.com";
 type EnvLike = Record<string, string | undefined>;
 
 /**
+ * A blank/whitespace-only env value is "not set", never a signal: a
+ * leftover `GEMINI_API_KEY=" "` or `GOOGLE_GEMINI_BASE_URL=" "` in a
+ * shell profile previously selected a legacy auth kind whose
+ * credential/endpoint then failed (or was sent blank) downstream.
+ */
+function envValue(env: EnvLike, key: string): string | undefined {
+  const raw = env[key];
+  if (typeof raw !== "string") {
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+/**
+ * Trim a credential candidate and refuse embedded whitespace: a key
+ * with a space/control character inside is a bad paste (or a header
+ * injection attempt downstream), never a key to send verbatim. This
+ * mirrors the keychain storage rule so every entry path agrees.
+ */
+function checkedCredential(
+  candidate: string | undefined | null,
+  label: string,
+): string | undefined {
+  if (candidate === undefined || candidate === null) {
+    return undefined;
+  }
+  const trimmed = candidate.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (/\s/.test(trimmed)) {
+    throw new Error(
+      `Refusing to use a ${label} containing whitespace (fail-closed).`,
+    );
+  }
+  return trimmed;
+}
+
+/**
  * Legacy auth detection, in the original order:
  * GCA OAuth, then Vertex, then gateway base URL, then Gemini API key.
  * Returns undefined when no legacy signal is present.
  */
-export function detectLegacyGoogleAuthKind(
+export function detectLegacyAuthKind(
   env: EnvLike = process.env,
 ): LegacyGoogleAuthKind | undefined {
   if (env["GOOGLE_GENAI_USE_GCA"] === "true") {
-    return "oauth-personal";
+    return LegacyAuthValues.LEGACY_OAUTH_PERSONAL;
   }
   if (env["GOOGLE_GENAI_USE_VERTEXAI"] === "true") {
-    return "vertex-ai";
+    return LegacyAuthValues.LEGACY_CLOUD_AI;
   }
-  if (env["GOOGLE_GEMINI_BASE_URL"]) {
-    return "gateway";
+  if (envValue(env, "GOOGLE_GEMINI_BASE_URL")) {
+    return LegacyAuthValues.LEGACY_GATEWAY;
   }
-  if (env["GEMINI_API_KEY"]) {
-    return "gemini-api-key";
+  if (envValue(env, "GEMINI_API_KEY")) {
+    return LegacyAuthValues.LEGACY_API_KEY;
   }
   return undefined;
 }
 
+/** Historical name — adapter-only alias. */
+export const detectLegacyGoogleAuthKind = detectLegacyAuthKind;
+
 export interface LegacyApiKeyResolution {
   apiKey?: string;
-  vertexai: boolean;
+  useCloudMode: boolean;
 }
 
 /**
- * Resolve apiKey/vertexai for the legacy key-based auth kinds, exactly
- * as the heart did before extraction (including when the keychain
- * loader runs). Returns undefined when the kind is not key-based or
- * its required legacy credential signal is absent.
+ * Resolve apiKey/useCloudMode for the legacy key-based auth kinds, exactly
+ * as the heart did before extraction. Returns undefined when the kind
+ * is not key-based or its required legacy credential signal is absent.
+ *
+ * The keychain loader runs only for the Gemini API-key kind: Vertex
+ * never consumed it, and the gateway branch discarded the loaded value
+ * while still paying the probe — on Linux without a Secret Service
+ * (WSL/SSH/Docker/CI) that probe can block indefinitely, so a gateway
+ * setup with no key could hang on a keychain it never uses.
  */
 export async function resolveLegacyApiKeyConfig(options: {
   authKind: LegacyGoogleAuthKind | undefined;
@@ -116,42 +207,70 @@ export async function resolveLegacyApiKeyConfig(options: {
   loadApiKey: () => Promise<string | null | undefined>;
 }): Promise<LegacyApiKeyResolution | undefined> {
   const { authKind, apiKey, getEnv, loadApiKey } = options;
-  // Keychain is only probed for kinds that can consume the legacy key.
-  // Vertex/undefined must not touch it: on Linux without a Secret
-  // Service the probe can block indefinitely.
-  const needsLegacyKey =
-    authKind === "gemini-api-key" || authKind === "gateway";
-  const geminiApiKey = needsLegacyKey
-    ? apiKey || getEnv("GEMINI_API_KEY") || (await loadApiKey()) || undefined
-    : undefined;
-  const googleApiKey = getEnv("GOOGLE_API_KEY") || undefined;
+  const env = (key: string): string | undefined => {
+    const raw = getEnv(key);
+    return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
+  };
+  const explicitKey = checkedCredential(apiKey, "legacy API key");
+  const geminiApiKey =
+    authKind === LegacyAuthValues.LEGACY_API_KEY
+      ? explicitKey ||
+        checkedCredential(env("GEMINI_API_KEY"), "legacy API key") ||
+        checkedCredential(await loadApiKey(), "legacy API key")
+      : undefined;
+  const googleApiKey = checkedCredential(env("GOOGLE_API_KEY"), "legacy API key");
   const googleCloudProject =
-    getEnv("GOOGLE_CLOUD_PROJECT") ||
-    getEnv("GOOGLE_CLOUD_PROJECT_ID") ||
-    undefined;
-  const googleCloudLocation = getEnv("GOOGLE_CLOUD_LOCATION") || undefined;
+    env("GOOGLE_CLOUD_PROJECT") || env("GOOGLE_CLOUD_PROJECT_ID");
+  const googleCloudLocation = env("GOOGLE_CLOUD_LOCATION");
 
-  if (authKind === "gemini-api-key" && geminiApiKey) {
-    return { apiKey: geminiApiKey, vertexai: false };
+  if (authKind === LegacyAuthValues.LEGACY_API_KEY && geminiApiKey) {
+    return { apiKey: geminiApiKey, useCloudMode: false };
   }
   if (
-    authKind === "vertex-ai" &&
+    authKind === LegacyAuthValues.LEGACY_CLOUD_AI &&
     (googleApiKey || (googleCloudProject && googleCloudLocation))
   ) {
-    return { apiKey: googleApiKey, vertexai: true };
+    return { apiKey: googleApiKey, useCloudMode: true };
   }
-  if (authKind === "gateway") {
+  if (authKind === LegacyAuthValues.LEGACY_GATEWAY) {
     return {
-      apiKey: apiKey || getEnv("GEMINI_API_KEY") || "",
-      vertexai: false,
+      apiKey:
+        explicitKey ||
+        checkedCredential(env("GEMINI_API_KEY"), "legacy API key") ||
+        "",
+      useCloudMode: false,
     };
   }
   return undefined;
 }
 
+/**
+ * The single Vertex-mode decision for a key-based kind. A requested
+ * mode that contradicts the auth kind (Vertex routing/endpoint with a
+ * non-Vertex SDK client, or vice versa) is a caller bug: refuse it
+ * instead of silently mixing endpoint, headers and SDK mode.
+ */
+export function legacyCloudModeForAuthKind(
+  authKind: LegacyGoogleApiKeyAuthKind,
+  requested?: boolean,
+): boolean {
+  const useCloudMode = authKind === LegacyAuthValues.LEGACY_CLOUD_AI;
+  if (requested !== undefined && requested !== useCloudMode) {
+    throw new Error(
+      `Legacy auth kind "${authKind}" contradicts the requested ` +
+        `Vertex mode (${String(requested)}); refusing to mix legacy ` +
+        "endpoint, headers and SDK mode (fail-closed).",
+    );
+  }
+  return useCloudMode;
+}
+
+/** Historical name — adapter-only alias. */
+export const legacyUseVertexForAuthKind = legacyCloudModeForAuthKind;
+
 /** Vertex routing headers, only the fields the operator set. */
-export function legacyVertexRoutingHeaders(
-  routing: VertexAiRoutingConfig,
+export function legacyRoutingHeaders(
+  routing: LegacyRoutingConfig,
 ): Record<string, string> {
   const { requestType, sharedRequestType } = routing;
   return {
@@ -162,18 +281,31 @@ export function legacyVertexRoutingHeaders(
   };
 }
 
-function validateBaseUrl(baseUrl: string): void {
+/** Historical name — adapter-only alias. */
+export const legacyVertexRoutingHeaders = legacyRoutingHeaders;
+
+function validateBaseUrl(baseUrl: string): string {
+  let parsed: URL;
   try {
-    new URL(baseUrl);
+    parsed = new URL(baseUrl);
   } catch {
-    throw new Error(`Invalid custom base URL: ${baseUrl}`);
+    // Never echo the value: a malformed base URL can carry credentials
+    // or a key in its query string, and errors get logged/reported.
+    throw new Error("Invalid custom base URL (fail-closed).");
   }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(
+      `Invalid custom base URL scheme "${parsed.protocol}" (fail-closed).`,
+    );
+  }
+  return baseUrl;
 }
 
 /**
  * Legacy base URL: explicit config wins, then the legacy env override
  * for the auth kind, then the Vertex REP endpoint for us/eu locations.
- * Any URL taken from config/env is validated (fail-closed on garbage).
+ * Any URL taken from config/env is validated (fail-closed on garbage);
+ * blank values count as unset.
  */
 export function resolveLegacyBaseUrl(options: {
   authKind: LegacyGoogleAuthKind;
@@ -181,20 +313,19 @@ export function resolveLegacyBaseUrl(options: {
   env?: EnvLike;
 }): string | undefined {
   const env = options.env ?? process.env;
-  if (options.baseUrl) {
-    validateBaseUrl(options.baseUrl);
-    return options.baseUrl;
+  const explicit = options.baseUrl?.trim();
+  if (explicit) {
+    return validateBaseUrl(explicit);
   }
   const envBaseUrl =
-    options.authKind === "vertex-ai"
-      ? env["GOOGLE_VERTEX_BASE_URL"]
-      : env["GOOGLE_GEMINI_BASE_URL"];
+    options.authKind === LegacyAuthValues.LEGACY_CLOUD_AI
+      ? envValue(env, "GOOGLE_VERTEX_BASE_URL")
+      : envValue(env, "GOOGLE_GEMINI_BASE_URL");
   if (envBaseUrl) {
-    validateBaseUrl(envBaseUrl);
-    return envBaseUrl;
+    return validateBaseUrl(envBaseUrl);
   }
-  if (options.authKind === "vertex-ai") {
-    const location = env["GOOGLE_CLOUD_LOCATION"];
+  if (options.authKind === LegacyAuthValues.LEGACY_CLOUD_AI) {
+    const location = envValue(env, "GOOGLE_CLOUD_LOCATION");
     if (location === "us") {
       return VERTEX_AI_US_REP_ENDPOINT;
     }
@@ -205,23 +336,44 @@ export function resolveLegacyBaseUrl(options: {
   return undefined;
 }
 
-/** Legacy API-key auth mechanism header name, original default kept. */
+/**
+ * Legacy API-key auth mechanism header name, original default kept.
+ * The operator's spelling is normalized (`" Bearer "` works): before,
+ * anything but the exact lowercase `bearer` silently fell back to the
+ * default mechanism the operator did not select.
+ */
 export function legacyApiKeyAuthMechanism(env: EnvLike = process.env): string {
-  return env["GEMINI_API_KEY_AUTH_MECHANISM"] || "x-goog-api-key";
+  const raw = envValue(env, "GEMINI_API_KEY_AUTH_MECHANISM");
+  return raw ? raw.toLowerCase() : "x-goog-api-key";
 }
 
 /** Legacy API version override, if the operator set one. */
 export function legacyApiVersion(
   env: EnvLike = process.env,
 ): string | undefined {
-  return env["GOOGLE_GENAI_API_VERSION"];
+  return envValue(env, "GOOGLE_GENAI_API_VERSION");
+}
+
+/**
+ * Custom-headers env, dual-read: the canonical Império value the heart
+ * resolved wins; the legacy spelling is read here, in the adapter, so
+ * the heart never spells it and the fallback does not depend on the
+ * paths module dual-reading a name it does not own.
+ */
+export function resolveLegacyCustomHeadersEnv(
+  canonicalValue: string | undefined,
+  env: EnvLike = process.env,
+): string | undefined {
+  const canonical = canonicalValue?.trim();
+  if (canonical) {
+    return canonical;
+  }
+  return envValue(env, "GEMINI_CLI_CUSTOM_HEADERS");
 }
 
 /**
  * Bearer `Authorization` header for the legacy key-based kinds, only
  * when the operator selected the bearer mechanism and a key exists.
- * Spread after the base headers: it wins over a custom `Authorization`,
- * exactly as the heart's previous in-place assignment did.
  */
 export function legacyBearerAuthorizationHeaders(options: {
   authKind: LegacyGoogleApiKeyAuthKind | undefined;
@@ -230,8 +382,9 @@ export function legacyBearerAuthorizationHeaders(options: {
 }): Record<string, string> {
   const { authKind, apiKey, authMechanism } = options;
   if (
-    authMechanism === "bearer" &&
-    (authKind === "gemini-api-key" || authKind === "vertex-ai") &&
+    authMechanism.trim().toLowerCase() === "bearer" &&
+    (authKind === LegacyAuthValues.LEGACY_API_KEY ||
+      authKind === LegacyAuthValues.LEGACY_CLOUD_AI) &&
     apiKey
   ) {
     return { Authorization: `Bearer ${apiKey}` };
@@ -239,48 +392,99 @@ export function legacyBearerAuthorizationHeaders(options: {
   return {};
 }
 
+const HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+
 /**
- * Headers for a legacy key-based request, in the original precedence
- * order: base headers, then operator custom headers, then Vertex
- * routing headers (Vertex only), then the privileged-user-id header
- * (only when the caller passes an id, i.e. usage statistics enabled),
- * then the empty gateway API-key header (explicit gateway + empty key:
- * the gateway injects auth). Later entries win, as before extraction.
+ * Merge header records with HTTP semantics: names are
+ * case-insensitive, so a later `user-agent` replaces an earlier
+ * `User-Agent` instead of sending both and letting the downstream
+ * pick one arbitrarily. Names/values are validated — a CR/LF in a
+ * custom header (env/config) is header injection, refused here at
+ * the last boundary before the SDK.
  */
-export function buildLegacyGoogleHeaders(options: {
+export function mergeLegacyHeaders(
+  ...records: Array<Record<string, string> | undefined>
+): Record<string, string> {
+  const merged: Record<string, string> = {};
+  const seenByLowerName = new Map<string, string>();
+  for (const record of records) {
+    if (!record) {
+      continue;
+    }
+    for (const [name, value] of Object.entries(record)) {
+      if (!HEADER_NAME.test(name)) {
+        throw new Error(
+          `Refusing to send a header with an invalid name ` +
+            `(${JSON.stringify(name)}) (fail-closed).`,
+        );
+      }
+      if (typeof value !== "string" || /[\r\n]/.test(value)) {
+        throw new Error(
+          `Refusing to send header "${name}" with a non-string or ` +
+            "CR/LF-containing value (fail-closed).",
+        );
+      }
+      const lower = name.toLowerCase();
+      const previous = seenByLowerName.get(lower);
+      if (previous !== undefined && previous !== name) {
+        delete merged[previous];
+      }
+      seenByLowerName.set(lower, name);
+      merged[name] = value;
+    }
+  }
+  return merged;
+}
+
+/**
+ * Headers for a legacy key-based request, in precedence order: base
+ * headers, then operator custom headers, then Vertex routing headers
+ * (Vertex only), then the privileged-user-id header (only when the
+ * caller passes an id, i.e. usage statistics enabled), then the
+ * credential headers last — the bearer `Authorization` and the empty
+ * gateway API-key header (explicit gateway + empty key: the gateway
+ * injects auth) win over any custom header of the same name. Before,
+ * a config custom `Authorization` silently replaced the bearer
+ * credential the operator selected.
+ */
+export function buildLegacyHeaders(options: {
   baseHeaders: Record<string, string>;
   customHeaders?: Record<string, string>;
   authKind: LegacyGoogleApiKeyAuthKind;
-  vertexAiRouting?: VertexAiRoutingConfig;
+  routing?: LegacyRoutingConfig;
   privilegedUserId?: string;
   apiKey?: string;
+  authMechanism?: string;
 }): Record<string, string> {
   const {
     baseHeaders,
     customHeaders,
     authKind,
-    vertexAiRouting,
+    routing,
     privilegedUserId,
     apiKey,
+    authMechanism,
   } = options;
-  let headers: Record<string, string> = { ...baseHeaders };
-  if (customHeaders) {
-    headers = { ...headers, ...customHeaders };
-  }
-  if (authKind === "vertex-ai" && vertexAiRouting) {
-    headers = { ...headers, ...legacyVertexRoutingHeaders(vertexAiRouting) };
-  }
-  if (privilegedUserId !== undefined) {
-    headers = {
-      ...headers,
-      "x-gemini-api-privileged-user-id": privilegedUserId,
-    };
-  }
-  if (authKind === "gateway" && apiKey === "") {
-    headers["x-goog-api-key"] = "";
-  }
-  return headers;
+  return mergeLegacyHeaders(
+    baseHeaders,
+    customHeaders,
+    authKind === LegacyAuthValues.LEGACY_CLOUD_AI && routing
+      ? legacyRoutingHeaders(routing)
+      : undefined,
+    privilegedUserId !== undefined
+      ? { "x-gemini-api-privileged-user-id": privilegedUserId }
+      : undefined,
+    authMechanism !== undefined
+      ? legacyBearerAuthorizationHeaders({ authKind, apiKey, authMechanism })
+      : undefined,
+    authKind === LegacyAuthValues.LEGACY_GATEWAY && apiKey === ""
+      ? { "x-goog-api-key": "" }
+      : undefined,
+  );
 }
+
+/** Historical name — adapter-only alias. */
+export const buildLegacyGoogleHeaders = buildLegacyHeaders;
 
 /**
  * `googleAuthOptions` plumbing for the legacy SDK client, as an object
@@ -289,24 +493,27 @@ export function buildLegacyGoogleHeaders(options: {
  * the pre-extraction condition; otherwise `undefined` so the property
  * is absent, not empty.
  */
-export function legacyGoogleAuthOptions(options: {
+export function legacyAuthOptions(options: {
   proxyAgent?: unknown;
-  useVertex: boolean;
+  useCloudMode: boolean;
   baseUrl?: string;
 }): { googleAuthOptions: Record<string, unknown> } | undefined {
-  const { proxyAgent, useVertex, baseUrl } = options;
-  if (!(proxyAgent || (useVertex && baseUrl))) {
+  const { proxyAgent, useCloudMode, baseUrl } = options;
+  if (!(proxyAgent || (useCloudMode && baseUrl))) {
     return undefined;
   }
   return {
     googleAuthOptions: {
       clientOptions: {
         ...(proxyAgent ? { transporterOptions: { agent: proxyAgent } } : {}),
-        ...(useVertex && baseUrl ? { apiEndpoint: baseUrl } : {}),
+        ...(useCloudMode && baseUrl ? { apiEndpoint: baseUrl } : {}),
       },
     },
   };
 }
+
+/** Historical name — adapter-only alias. */
+export const legacyGoogleAuthOptions = legacyAuthOptions;
 
 /**
  * Legacy Cloud Shell env signal, exactly as the heart read it before
@@ -325,8 +532,34 @@ export function isLegacyCodeAssistAuthType(
   authType: string | undefined,
 ): boolean {
   return (
-    authType === "oauth-personal" || authType === "compute-default-credentials"
+    authType === LegacyAuthValues.LEGACY_OAUTH_PERSONAL ||
+    authType === LegacyAuthValues.LEGACY_COMPUTE_ADC
   );
+}
+
+/**
+ * Model-resolution flags the legacy contract still owns. The Config
+ * accessors are spelled here, in the adapter, so the heart passes
+ * plain booleans to model resolution and never names the legacy
+ * model accessors. Call pattern preserved exactly: the launched flag
+ * is only read when the auth kind does not already imply it, the
+ * flash-access flag is always read.
+ */
+export async function resolveLegacyModelFlags(
+  config: {
+    getGemini31Launched?: () => Promise<boolean>;
+    hasGemini35FlashGAAccess?: () => boolean;
+  },
+  authType: string | undefined,
+): Promise<{ legacyModelResolution: boolean; legacyFlashAccess: boolean }> {
+  const legacyModelResolution =
+    authType === LegacyAuthValues.LEGACY_API_KEY ||
+    authType === LegacyAuthValues.LEGACY_CLOUD_AI ||
+    ((await config.getGemini31Launched?.()) ?? false);
+  return {
+    legacyModelResolution,
+    legacyFlashAccess: config.hasGemini35FlashGAAccess?.() ?? false,
+  };
 }
 
 /**

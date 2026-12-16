@@ -6,7 +6,10 @@
 
 import { describe, it, expect, vi } from "vitest";
 import {
+  LegacyAuthType,
+  LegacyAuthValues,
   buildLegacyGoogleHeaders,
+  buildLegacyHeaders,
   buildLegacyVsCodeUserAgent,
   detectLegacyGoogleAuthKind,
   hasLegacyCloudShellEnvSignal,
@@ -14,10 +17,13 @@ import {
   legacyApiKeyAuthKindForAuthType,
   legacyApiKeyAuthMechanism,
   legacyBearerAuthorizationHeaders,
+  legacyCloudModeForAuthKind,
   legacyGoogleAuthOptions,
   legacyVertexRoutingHeaders,
   resolveLegacyApiKeyConfig,
   resolveLegacyBaseUrl,
+  resolveLegacyCustomHeadersEnv,
+  resolveLegacyModelFlags,
 } from "./legacyGoogleEnv.js";
 
 describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
@@ -54,7 +60,7 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
         getEnv: () => undefined,
         loadApiKey,
       }),
-    ).resolves.toEqual({ apiKey: "from-keychain", vertexai: false });
+    ).resolves.toEqual({ apiKey: "from-keychain", useCloudMode: false });
 
     await expect(
       resolveLegacyApiKeyConfig({
@@ -67,7 +73,7 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
               : undefined,
         loadApiKey: async () => null,
       }),
-    ).resolves.toEqual({ apiKey: undefined, vertexai: true });
+    ).resolves.toEqual({ apiKey: undefined, useCloudMode: true });
 
     await expect(
       resolveLegacyApiKeyConfig({
@@ -75,7 +81,7 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
         getEnv: () => undefined,
         loadApiKey: async () => null,
       }),
-    ).resolves.toEqual({ apiKey: "", vertexai: false });
+    ).resolves.toEqual({ apiKey: "", useCloudMode: false });
 
     await expect(
       resolveLegacyApiKeyConfig({
@@ -198,7 +204,7 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
           "x-gemini-api-privileged-user-id": "custom",
         },
         authKind: "vertex-ai",
-        vertexAiRouting: { requestType: "dedicated" },
+        routing: { requestType: "dedicated" },
         privilegedUserId: "install-1",
         apiKey: "k",
       }),
@@ -213,7 +219,7 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
       buildLegacyGoogleHeaders({
         baseHeaders: { "User-Agent": "ua" },
         authKind: "gemini-api-key",
-        vertexAiRouting: { requestType: "dedicated" },
+        routing: { requestType: "dedicated" },
         apiKey: "k",
       }),
     ).toEqual({ "User-Agent": "ua" });
@@ -239,16 +245,16 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
   it("builds googleAuthOptions only for proxy or Vertex base URL", () => {
     const agent = { fake: "agent" };
     expect(
-      legacyGoogleAuthOptions({ useVertex: false, baseUrl: undefined }),
+      legacyGoogleAuthOptions({ useCloudMode: false, baseUrl: undefined }),
     ).toBeUndefined();
     expect(
       legacyGoogleAuthOptions({
-        useVertex: false,
+        useCloudMode: false,
         baseUrl: "https://gw.example.com",
       }),
     ).toBeUndefined();
     expect(
-      legacyGoogleAuthOptions({ proxyAgent: agent, useVertex: false }),
+      legacyGoogleAuthOptions({ proxyAgent: agent, useCloudMode: false }),
     ).toEqual({
       googleAuthOptions: {
         clientOptions: { transporterOptions: { agent } },
@@ -256,7 +262,7 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
     });
     expect(
       legacyGoogleAuthOptions({
-        useVertex: true,
+        useCloudMode: true,
         baseUrl: "https://vertex.example.com",
       }),
     ).toEqual({
@@ -267,7 +273,7 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
     expect(
       legacyGoogleAuthOptions({
         proxyAgent: agent,
-        useVertex: true,
+        useCloudMode: true,
         baseUrl: "https://vertex.example.com",
       }),
     ).toEqual({
@@ -338,5 +344,187 @@ describe("legacyGoogleEnv (legacy contract isolated in the adapter)", () => {
         env: {},
       }),
     ).toContain("os_type=freebsd");
+  });
+});
+
+describe("legacyGoogleEnv regressions (frente C)", () => {
+  it("owns the persisted auth values and the historical aliases, once", () => {
+    expect(LegacyAuthValues).toEqual({
+      LEGACY_OAUTH_PERSONAL: "oauth-personal",
+      LEGACY_API_KEY: "gemini-api-key",
+      LEGACY_CLOUD_AI: "vertex-ai",
+      LEGACY_CLOUD_SHELL: "cloud-shell",
+      LEGACY_COMPUTE_ADC: "compute-default-credentials",
+      LEGACY_GATEWAY: "gateway",
+    });
+    expect(LegacyAuthType.LOGIN_WITH_GOOGLE).toBe("oauth-personal");
+    expect(LegacyAuthType.USE_GEMINI).toBe("gemini-api-key");
+    expect(LegacyAuthType.USE_VERTEX_AI).toBe("vertex-ai");
+  });
+
+  it("treats blank env signals as unset and trims credentials", async () => {
+    expect(
+      detectLegacyGoogleAuthKind({ GEMINI_API_KEY: "   " }),
+    ).toBeUndefined();
+    expect(
+      detectLegacyGoogleAuthKind({ GOOGLE_GEMINI_BASE_URL: " " }),
+    ).toBeUndefined();
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "gemini-api-key",
+        getEnv: (k) => (k === "GEMINI_API_KEY" ? "  env-key\n" : undefined),
+        loadApiKey: async () => null,
+      }),
+    ).resolves.toEqual({ apiKey: "env-key", useCloudMode: false });
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "gemini-api-key",
+        apiKey: "bad key",
+        getEnv: () => undefined,
+        loadApiKey: async () => null,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("never probes the keychain for gateway, Vertex, or unknown kinds", async () => {
+    const loadApiKey = vi.fn(async () => "from-keychain");
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "gateway",
+        getEnv: () => undefined,
+        loadApiKey,
+      }),
+    ).resolves.toEqual({ apiKey: "", useCloudMode: false });
+    expect(loadApiKey).not.toHaveBeenCalled();
+  });
+
+  it("refuses a cloud mode contradicting the auth kind", () => {
+    expect(legacyCloudModeForAuthKind("vertex-ai")).toBe(true);
+    expect(legacyCloudModeForAuthKind("gemini-api-key", false)).toBe(false);
+    expect(() => legacyCloudModeForAuthKind("gemini-api-key", true)).toThrow(
+      /contradicts/,
+    );
+    expect(() => legacyCloudModeForAuthKind("gateway", true)).toThrow(
+      /contradicts/,
+    );
+  });
+
+  it("validates base URLs without echoing them and rejects non-http schemes", () => {
+    expect(() =>
+      resolveLegacyBaseUrl({
+        authKind: "gateway",
+        baseUrl: "https://user:secret@exa mple.com/?key=abc",
+      }),
+    ).toThrow(/Invalid custom base URL \(fail-closed\)/);
+    try {
+      resolveLegacyBaseUrl({
+        authKind: "gateway",
+        baseUrl: "not a url with secret",
+      });
+    } catch (error) {
+      expect(String(error)).not.toContain("secret");
+    }
+    expect(() =>
+      resolveLegacyBaseUrl({
+        authKind: "gateway",
+        baseUrl: "file:///etc/passwd",
+      }),
+    ).toThrow(/scheme/);
+    expect(
+      resolveLegacyBaseUrl({
+        authKind: "gateway",
+        baseUrl: "  https://gw.example.com  ",
+      }),
+    ).toBe("https://gw.example.com");
+    expect(
+      resolveLegacyBaseUrl({
+        authKind: "gateway",
+        baseUrl: "   ",
+        env: { GOOGLE_GEMINI_BASE_URL: "https://env.example.com" },
+      }),
+    ).toBe("https://env.example.com");
+  });
+
+  it("normalizes the auth mechanism and dual-reads custom headers", () => {
+    expect(
+      legacyApiKeyAuthMechanism({
+        GEMINI_API_KEY_AUTH_MECHANISM: " Bearer ",
+      }),
+    ).toBe("bearer");
+    expect(resolveLegacyCustomHeadersEnv("X-A: 1", {})).toBe("X-A: 1");
+    expect(
+      resolveLegacyCustomHeadersEnv(undefined, {
+        GEMINI_CLI_CUSTOM_HEADERS: "X-B: 2",
+      }),
+    ).toBe("X-B: 2");
+    expect(
+      resolveLegacyCustomHeadersEnv("  ", {
+        GEMINI_CLI_CUSTOM_HEADERS: "X-B: 2",
+      }),
+    ).toBe("X-B: 2");
+  });
+
+  it("credential headers win last and header names de-duplicate case-insensitively", () => {
+    expect(
+      buildLegacyHeaders({
+        baseHeaders: { "User-Agent": "base", Authorization: "Bearer base" },
+        customHeaders: {
+          "user-agent": "custom",
+          authorization: "Bearer custom",
+        },
+        authKind: "gemini-api-key",
+        apiKey: "real-key",
+        authMechanism: "bearer",
+      }),
+    ).toEqual({
+      "user-agent": "custom",
+      Authorization: "Bearer real-key",
+    });
+    expect(() =>
+      buildLegacyHeaders({
+        baseHeaders: {},
+        customHeaders: { "X-Test": "ok\r\nInjected: yes" },
+        authKind: "gemini-api-key",
+        apiKey: "k",
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      buildLegacyHeaders({
+        baseHeaders: {},
+        customHeaders: { "Bad Name": "value" },
+        authKind: "gemini-api-key",
+        apiKey: "k",
+      }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("reads model flags with the original call pattern", async () => {
+    const getGemini31Launched = vi.fn(async () => true);
+    const hasGemini35FlashGAAccess = vi.fn(() => true);
+    await expect(
+      resolveLegacyModelFlags(
+        { getGemini31Launched, hasGemini35FlashGAAccess },
+        "gemini-api-key",
+      ),
+    ).resolves.toEqual({
+      legacyModelResolution: true,
+      legacyFlashAccess: true,
+    });
+    // Legacy auth kind already implies the flag: accessor not read.
+    expect(getGemini31Launched).not.toHaveBeenCalled();
+    await expect(
+      resolveLegacyModelFlags(
+        { getGemini31Launched, hasGemini35FlashGAAccess },
+        "oauth-personal",
+      ),
+    ).resolves.toEqual({
+      legacyModelResolution: true,
+      legacyFlashAccess: true,
+    });
+    expect(getGemini31Launched).toHaveBeenCalledTimes(1);
+    await expect(resolveLegacyModelFlags({}, undefined)).resolves.toEqual({
+      legacyModelResolution: false,
+      legacyFlashAccess: false,
+    });
   });
 });

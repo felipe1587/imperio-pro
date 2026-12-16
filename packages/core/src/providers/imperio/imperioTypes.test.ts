@@ -225,3 +225,96 @@ describe("imperioTypes fail-closed regressions (audit cycle)", () => {
     ).toThrow(/fail-closed/);
   });
 });
+
+describe("imperioTypes frente A regressions", () => {
+  it("refuses unknown/unsupported part fields instead of dropping them", () => {
+    // Regression: videoMetadata/mediaResolution (and typos) were
+    // ignored, silently losing content/semantics from the prompt.
+    expect(() =>
+      imperioTextFromParts(
+        [{ text: "oi", videoMetadata: { fps: 1 } } as never],
+        "user",
+      ),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioTextFromParts([{ texts: "oi" } as never], "user"),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioTextFromParts(
+        [{ text: "oi", thoughtSignature: 42 } as never],
+        "model",
+      ),
+    ).toThrow(/fail-closed/);
+    // Non-string text inside a thought part was skipped unvalidated.
+    expect(() =>
+      imperioTextFromParts(
+        [{ thought: true, text: 42 } as never, { text: "ok" }],
+        "model",
+      ),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses non-JSON values JSON.stringify would drop or rewrite", () => {
+    // Regression: nested undefined/functions vanished, NaN became
+    // null, Date became a string — replayed calls/results lied.
+    for (const args of [
+      { path: undefined },
+      { callback: () => "x" },
+      { ratio: Number.NaN },
+      { when: new Date(0) },
+      { nested: [1, undefined] },
+    ]) {
+      expect(() =>
+        imperioToolCallsFromParts([
+          { functionCall: { name: "ler", args } } as never,
+        ]),
+      ).toThrow(/fail-closed/);
+    }
+    const circular: Record<string, unknown> = {};
+    circular["self"] = circular;
+    expect(() =>
+      imperioToolResultsFromParts([
+        { functionResponse: { response: circular } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolResultsFromParts([
+        { functionResponse: { response: { total: Infinity } } },
+      ]),
+    ).toThrow(/fail-closed/);
+    // Plain JSON still converts, including null/false/0 leaves.
+    expect(
+      imperioToolCallsFromParts([
+        {
+          functionCall: {
+            name: "ler",
+            args: { a: null, b: false, c: 0, d: [1, "x"] },
+          },
+        },
+      ]),
+    ).toEqual([
+      { name: "ler", args: { a: null, b: false, c: 0, d: [1, "x"] } },
+    ]);
+  });
+
+  it("refuses padded tool names/ids and duplicate call ids", () => {
+    // Regression: " ler " matched no declaration; duplicate ids
+    // made result matching ambiguous on replay.
+    expect(() =>
+      imperioToolCallsFromParts([
+        { functionCall: { name: " ler ", args: {} } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolResultsFromParts([
+        { functionResponse: { name: " ler ", response: "ok" } },
+      ]),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      imperioToolCallsFromParts([
+        { functionCall: { name: "ler", args: {}, id: "call-1" } },
+        { functionCall: { name: "escrever", args: {}, id: "call-1" } },
+      ]),
+    ).toThrow(/duplicate/);
+  });
+});

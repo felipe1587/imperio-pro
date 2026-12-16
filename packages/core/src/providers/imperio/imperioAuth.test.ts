@@ -69,3 +69,21 @@ describe("resolveImperioAuth fail-closed regressions (audit cycle)", () => {
     expect(message).not.toContain("sk-valor-secreto-123456");
   });
 });
+
+describe("resolveImperioAuth frente A regressions", () => {
+  it("non-string IMPERIO_PROVIDER fails closed, never a raw TypeError", () => {
+    // Regression: an injected env carrying a non-string crashed in
+    // .trim() with a TypeError outside the fail-closed contract.
+    let message = "";
+    try {
+      resolveImperioAuth({ IMPERIO_PROVIDER: 42 } as never);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/fail-closed/);
+    expect(message).not.toContain("42");
+    expect(() =>
+      isImperioLocalSelected({ IMPERIO_PROVIDER: {} } as never),
+    ).toThrow(/fail-closed/);
+  });
+});

@@ -55,3 +55,73 @@ describe('createLegacyGoogleContentGenerator (legacy adapter)', () => {
     );
   });
 });
+
+describe('createLegacyGoogleContentGenerator regressions (frente C)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('passes an explicit empty gateway key so the SDK cannot fall back to an env key', () => {
+    vi.mocked(GoogleGenAI).mockImplementation(
+      () => ({ models: {} }) as never,
+    );
+    createLegacyGoogleContentGenerator({
+      authKind: 'gateway',
+      httpOptions: { headers: {}, baseUrl: 'https://gateway.example.com' },
+    });
+    expect(GoogleGenAI).toHaveBeenCalledWith(
+      expect.objectContaining({ apiKey: '', vertexai: false }),
+    );
+  });
+
+  it('refuses blank or whitespace-bearing Gemini keys', () => {
+    for (const apiKey of ['', '   ', 'bad key']) {
+      expect(() =>
+        createLegacyGoogleContentGenerator({
+          authKind: 'gemini-api-key',
+          apiKey,
+          httpOptions: { headers: {} },
+        }),
+      ).toThrow(/fail-closed/);
+    }
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unknown auth kind and contradictory cloud modes', () => {
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'bogus' as never,
+        httpOptions: { headers: {} },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'gemini-api-key',
+        apiKey: 'k',
+        useCloudMode: true,
+        httpOptions: { headers: {} },
+      }),
+    ).toThrow(/contradicts/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'vertex-ai',
+        useCloudMode: true,
+        vertexai: false,
+        httpOptions: { headers: {} },
+      }),
+    ).toThrow(/contradictory/);
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+  });
+
+  it('still accepts the historical vertexai spelling in the adapter', () => {
+    vi.mocked(GoogleGenAI).mockImplementation(
+      () => ({ models: {} }) as never,
+    );
+    createLegacyGoogleContentGenerator({
+      authKind: 'vertex-ai',
+      vertexai: true,
+      httpOptions: { headers: {} },
+    });
+    expect(GoogleGenAI).toHaveBeenCalledWith(
+      expect.objectContaining({ vertexai: true }),
+    );
+  });
+});

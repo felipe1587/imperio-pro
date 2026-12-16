@@ -19,7 +19,10 @@
  * Vertex requires an explicit key or explicit ADC/project configuration
  * (signalled by the caller having resolved `authType`); Gateway is the one
  * path where an empty key is meaningful (the gateway injects auth), and it
- * must be selected explicitly. Nothing here reads or invents credentials.
+ * must be selected explicitly — an omitted gateway key is passed to the
+ * SDK as an explicit empty string, never `undefined`, so the SDK cannot
+ * fall back to a legacy key from the environment and send it to the
+ * gateway. Nothing here reads or invents credentials.
  */
 import { GoogleGenAI } from '@google/genai';
 import type {
@@ -32,7 +35,11 @@ import type {
 } from '@google/genai';
 import type { GeminiUserTier, UserTierId } from '../../code_assist/types.js';
 import type { ContentGenerator } from '../../core/contentGenerator.js';
-import type { LegacyGoogleApiKeyAuthKind } from './legacyGoogleEnv.js';
+import {
+  LegacyAuthValues,
+  legacyCloudModeForAuthKind,
+  type LegacyGoogleApiKeyAuthKind,
+} from './legacyGoogleEnv.js';
 
 /**
  * Império-named aliases for the request/response contract the heart
@@ -60,10 +67,10 @@ export type ImperioPaidTier = GeminiUserTier;
  */
 export type LegacyGoogleAuthKind = LegacyGoogleApiKeyAuthKind;
 
-export interface LegacyGoogleConfig {
-  authKind: LegacyGoogleAuthKind;
+export interface LegacyContentGeneratorConfig {
+  authKind: LegacyGoogleApiKeyAuthKind;
   apiKey?: string;
-  vertexai?: boolean;
+  useCloudMode?: boolean;
   apiVersion?: string;
   httpOptions: {
     baseUrl?: string;
@@ -73,10 +80,62 @@ export interface LegacyGoogleConfig {
   googleAuthOptions?: Record<string, unknown>;
 }
 
-export function createLegacyGoogleContentGenerator(
+/**
+ * Historical config shape (`vertexai` spelling), adapter-only alias.
+ * Normalized in `createLegacyContentGenerator`; new code passes
+ * `useCloudMode`.
+ */
+export type LegacyGoogleConfig = Omit<
+  LegacyContentGeneratorConfig,
+  'useCloudMode'
+> & {
+  useCloudMode?: boolean;
+  /** Historical spellings, normalized below. */
+  useVertex?: boolean;
+  vertexai?: boolean;
+};
+
+const KNOWN_AUTH_KINDS: ReadonlySet<string> = new Set([
+  LegacyAuthValues.LEGACY_API_KEY,
+  LegacyAuthValues.LEGACY_CLOUD_AI,
+  LegacyAuthValues.LEGACY_GATEWAY,
+]);
+
+export function createLegacyContentGenerator(
   config: LegacyGoogleConfig,
 ): ContentGenerator {
-  if (config.authKind === 'gemini-api-key' && !config.apiKey) {
+  if (!KNOWN_AUTH_KINDS.has(config.authKind)) {
+    // A runtime auth kind we do not know must not be treated as the
+    // gateway/Vertex path by elimination.
+    throw new Error(
+      `Unsupported legacy auth kind: ${String(config.authKind)} ` +
+        '(fail-closed).',
+    );
+  }
+  const requestedModes = [
+    config.useCloudMode,
+    config.useVertex,
+    config.vertexai,
+  ].filter((mode) => mode !== undefined);
+  if (new Set(requestedModes).size > 1) {
+    throw new Error(
+      'Legacy config carries contradictory cloud-mode values ' +
+        '(fail-closed).',
+    );
+  }
+  const useVertex = legacyCloudModeForAuthKind(
+    config.authKind,
+    requestedModes[0],
+  );
+  const trimmedKey =
+    typeof config.apiKey === 'string' ? config.apiKey.trim() : config.apiKey;
+  if (typeof trimmedKey === 'string' && /\s/.test(trimmedKey)) {
+    throw new Error(
+      'Refusing to use a legacy API key containing whitespace ' +
+        '(fail-closed).',
+    );
+  }
+  if (config.authKind === LegacyAuthValues.LEGACY_API_KEY && !trimmedKey) {
     throw new Error(
       'Legacy Google provider (Gemini API key) requires an explicit ' +
         'GEMINI_API_KEY; none was provided. Refusing to start without a ' +
@@ -86,12 +145,12 @@ export function createLegacyGoogleContentGenerator(
   }
   const googleGenAI = new GoogleGenAI({
     apiKey:
-      config.authKind === 'gateway'
-        ? config.apiKey
-        : config.apiKey === ''
+      config.authKind === LegacyAuthValues.LEGACY_GATEWAY
+        ? (trimmedKey ?? '')
+        : trimmedKey === ''
           ? undefined
-          : config.apiKey,
-    vertexai: config.vertexai ?? config.authKind === 'vertex-ai',
+          : trimmedKey,
+    vertexai: useVertex,
     httpOptions: config.httpOptions,
     ...(config.apiVersion && { apiVersion: config.apiVersion }),
     ...(config.googleAuthOptions && {
@@ -104,3 +163,6 @@ export function createLegacyGoogleContentGenerator(
   return googleGenAI.models as unknown as ContentGenerator;
 }
 
+/** Historical name — adapter-only alias. */
+export const createLegacyGoogleContentGenerator =
+  createLegacyContentGenerator;

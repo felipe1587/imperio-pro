@@ -79,11 +79,30 @@ export async function readBoundedResponseText(
 ): Promise<string> {
   const label = options.label ?? "Império local provider";
   const signal = options.signal;
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+    // A NaN cap compared false against every byte count and
+    // silently removed the bound this function exists to enforce.
+    throw new Error(`${label} response size limit is invalid (fail-closed).`);
+  }
   if (signal?.aborted) {
     throw signal.reason ?? new Error(`${label} request aborted.`);
   }
   if (!response.body) {
-    const text = await response.text();
+    // Race the abort signal here too: a body-less response from a
+    // custom fetch can still stall in text(), past cancellation.
+    const text = signal
+      ? await Promise.race([
+          response.text(),
+          new Promise<never>((_resolve, reject) => {
+            signal.addEventListener(
+              "abort",
+              () =>
+                reject(signal.reason ?? new Error(`${label} request aborted.`)),
+              { once: true },
+            );
+          }),
+        ])
+      : await response.text();
     const encoded = new TextEncoder().encode(text);
     if (encoded.byteLength > maxBytes) {
       if (!options.truncate) {
@@ -98,7 +117,10 @@ export async function readBoundedResponseText(
     return text;
   }
   const reader = response.body.getReader();
-  const decoder = new TextDecoder();
+  // Fatal decoding: invalid UTF-8 used to be silently replaced
+  // with U+FFFD, corrupting answer text inside otherwise-valid
+  // JSON instead of failing closed.
+  const decoder = new TextDecoder("utf-8", { fatal: true });
   let text = "";
   let bytes = 0;
   let onAbort: (() => void) | undefined;
@@ -140,13 +162,21 @@ export async function readBoundedResponseText(
       }
       text += decoder.decode(value, { stream: true });
     }
+    // Inside the try: a truncated multi-byte sequence at end of
+    // body must surface as the fail-closed error below, and the
+    // lock must still be released.
+    text += decoder.decode();
+  } catch (error) {
+    if (error instanceof TypeError && !signal?.aborted) {
+      throw new Error(`${label} response is not valid UTF-8 (fail-closed).`);
+    }
+    throw error;
   } finally {
     if (signal && onAbort) {
       signal.removeEventListener("abort", onAbort);
     }
     reader.releaseLock();
   }
-  text += decoder.decode();
   return text;
 }
 
@@ -214,6 +244,18 @@ export function validateImperioLocalBaseUrl(
         "they would be silently dropped (fail-closed).",
     );
   }
+  if (url.pathname.startsWith("//")) {
+    // "http://127.0.0.1:11434//evil.example" (or the backslash
+    // spelling, which URL parsing normalizes the same way) has a
+    // loopback host but a protocol-relative path prefix: joining
+    // it with "/api/chat" as a relative reference resolves to
+    // evil.example, escaping the validated host entirely. No
+    // legitimate reverse-proxy prefix starts with "//".
+    throw new Error(
+      `${label} path must not start with "//"; it would escape ` +
+        "the validated host when joined (fail-closed).",
+    );
+  }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(
       `${label} must be http(s), got ${url.protocol} (fail-closed).`,
@@ -233,7 +275,43 @@ function partsToText(parts: Part[] | undefined, role: string): string {
   return imperioTextFromParts(parts, role);
 }
 
+const PART_FIELDS = [
+  "text",
+  "thought",
+  "thoughtSignature",
+  "functionCall",
+  "functionResponse",
+  "inlineData",
+  "fileData",
+  "executableCode",
+  "codeExecutionResult",
+  "mediaResolution",
+  "videoMetadata",
+] as const;
+
+/**
+ * An object carrying both Content fields (`role`/`parts`) and Part
+ * fields (`text`, `functionCall`, ...) is ambiguous: the previous
+ * shape test treated it as Content and silently discarded the
+ * Part half — e.g. `{role:"user", text:"oi"}` became an empty
+ * user message and the prompt never reached the server.
+ */
+function assertNotHybridContent(item: Record<string, unknown>): void {
+  if (!("parts" in item || "role" in item)) {
+    return;
+  }
+  const partField = PART_FIELDS.find((field) => item[field] !== undefined);
+  if (partField !== undefined) {
+    throw new Error(
+      `Império local provider received content carrying both ` +
+        `Content and Part fields ("${partField}"); refusing to ` +
+        "discard one half silently (fail-closed).",
+    );
+  }
+}
+
 function contentToMessages(content: Content): LocalWireMessage[] {
+  assertNotHybridContent(content as Record<string, unknown>);
   // Single conversion in imperioTypes (role mapping, tool calls/results,
   // fail-closed parts); here we only spell the local wire shape.
   return imperioMessagesFromContent(content.role, content.parts).map(
@@ -261,6 +339,7 @@ function systemInstructionText(system: unknown): string {
     return system.map((item) => systemInstructionText(item)).join("");
   }
   if (isRecord(system)) {
+    assertNotHybridContent(system);
     // A Content carries `parts`; a bare Part is itself one part. The
     // previous code cast both to Content, so a bare Part (or an array
     // of Parts) silently produced an empty system instruction.
@@ -360,12 +439,38 @@ function toLocalWireTools(
   request: GenerateContentParameters,
 ): Array<Record<string, unknown>> | undefined {
   const tools = request.config?.tools;
+  if (tools !== undefined && !Array.isArray(tools)) {
+    // A non-array tools value has no .length to iterate and was
+    // silently treated as "no tools offered".
+    throw new Error(
+      "Império local provider received non-array tools " + "(fail-closed).",
+    );
+  }
   if (!tools?.length) {
     return undefined;
   }
   const out: Array<Record<string, unknown>> = [];
   const seenNames = new Set<string>();
   for (const tool of tools) {
+    if (!isRecord(tool)) {
+      throw new Error(
+        "Império local provider received a malformed tool " + "(fail-closed).",
+      );
+    }
+    // A hybrid tool ({functionDeclarations, googleSearch}) passed
+    // the declarations check and the other kind was dropped.
+    const extraKind = Object.keys(tool).find(
+      (key) =>
+        key !== "functionDeclarations" &&
+        (tool as Record<string, unknown>)[key] !== undefined,
+    );
+    if (extraKind !== undefined) {
+      throw new Error(
+        `Império local provider cannot honor tool kind ` +
+          `"${extraKind}" alongside function declarations; ` +
+          "refusing to silently drop it (fail-closed).",
+      );
+    }
     const declarations = (
       tool as { functionDeclarations?: Array<Record<string, unknown>> }
     ).functionDeclarations;
@@ -380,11 +485,31 @@ function toLocalWireTools(
       );
     }
     for (const decl of declarations) {
+      if (!isRecord(decl)) {
+        throw new Error(
+          "Império local provider received a malformed tool " +
+            "declaration (fail-closed).",
+        );
+      }
       const name = decl["name"];
-      if (typeof name !== "string" || !name.trim()) {
+      if (typeof name !== "string" || !name.trim() || name !== name.trim()) {
+        // Padded names match no call the model returns, and
+        // "ler" vs " ler " evaded the duplicate check below.
         throw new Error(
           "Império local provider received a tool declaration " +
-            "without a name (fail-closed).",
+            "without an exact name (fail-closed).",
+        );
+      }
+      if (
+        decl["response"] !== undefined ||
+        decl["responseJsonSchema"] !== undefined
+      ) {
+        // The declared result schema cannot reach the local wire;
+        // dropping it lets the model produce unvalidated results.
+        throw new Error(
+          `Império local provider cannot honor a response schema ` +
+            `for tool "${name}"; refusing to silently drop it ` +
+            "(fail-closed).",
         );
       }
       if (seenNames.has(name)) {
@@ -445,7 +570,7 @@ function tokenCount(value: unknown, field: string): number {
   if (value === undefined) {
     return 0;
   }
-  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw new Error(
       `Império local provider returned invalid ${field} ` +
         `(${String(value)}); refusing to invent usage (fail-closed).`,
@@ -671,6 +796,17 @@ function toGenerateContentResponse(
       "Império local provider returned non-string thinking " + "(fail-closed).",
     );
   }
+  if (
+    message["images"] !== undefined &&
+    !(Array.isArray(message["images"]) && message["images"].length === 0)
+  ) {
+    // Image output has no spelling in the text parts built below;
+    // dropping it presented a partial answer as complete.
+    throw new Error(
+      "Império local provider returned message images it cannot " +
+        "represent; refusing to drop them silently (fail-closed).",
+    );
+  }
   // `message.thinking` is reasoning: deliberately never copied
   // into parts/text. A leading <think> block in content is the
   // same reasoning inlined; strip it on the non-streaming path
@@ -687,26 +823,40 @@ function toGenerateContentResponse(
       "Império local provider returned malformed tool_calls (fail-closed).",
     );
   }
+  const seenCallIds = new Set<string>();
   for (const call of toolCalls ?? []) {
     const fn = isRecord(call) ? call["function"] : undefined;
     const name = isRecord(fn) ? fn["name"] : undefined;
     // A nameless tool call must not be dropped: the caller would see
-    // a plain text answer where the model asked to run a tool.
-    if (typeof name !== "string" || !name.trim()) {
+    // a plain text answer where the model asked to run a tool. A
+    // padded name matches no declaration and fails routing later
+    // with no signal here.
+    if (typeof name !== "string" || !name.trim() || name !== name.trim()) {
       throw new Error(
-        "Império local provider returned a tool call without a name; " +
-          "refusing to drop it silently (fail-closed).",
+        "Império local provider returned a tool call without an " +
+          "exact name; refusing to drop or trim it silently " +
+          "(fail-closed).",
       );
     }
     const callId = isRecord(call) ? call["id"] : undefined;
     if (
       callId !== undefined &&
-      (typeof callId !== "string" || !callId.trim())
+      (typeof callId !== "string" || !callId.trim() || callId !== callId.trim())
     ) {
       throw new Error(
         `Império local provider returned a malformed id for tool ` +
           `"${name}"; refusing to drop it silently (fail-closed).`,
       );
+    }
+    if (callId !== undefined) {
+      if (seenCallIds.has(callId)) {
+        throw new Error(
+          `Império local provider returned duplicate tool call ` +
+            `id "${callId}"; refusing ambiguous result matching ` +
+            "(fail-closed).",
+        );
+      }
+      seenCallIds.add(callId);
     }
     parts.push({
       functionCall: {
@@ -716,15 +866,26 @@ function toGenerateContentResponse(
       },
     });
   }
-  if (!options.streamChunk && parts.length === 0) {
+  if (
+    !options.streamChunk &&
+    text.trim() === "" &&
+    !parts.some((part) => part.functionCall)
+  ) {
+    // Whitespace-only counted as an answer here while the
+    // streaming path already refused it as no substance.
     throw new Error(
       "Império local provider returned an empty message; refusing " +
         "to report an empty success (fail-closed).",
     );
   }
-  if (data["model"] !== undefined && typeof data["model"] !== "string") {
+  if (
+    data["model"] !== undefined &&
+    (typeof data["model"] !== "string" || !data["model"].trim())
+  ) {
+    // A blank modelVersion breaks accounting/routing downstream;
+    // absent still falls back to the requested model.
     throw new Error(
-      "Império local provider returned a non-string model (fail-closed).",
+      "Império local provider returned a blank model (fail-closed).",
     );
   }
   const promptTokens = tokenCount(
@@ -792,6 +953,10 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         );
       }
       allowRemote = rawAllowRemote === "true";
+    } else if (typeof allowRemote !== "boolean") {
+      // A truthy non-boolean ("false" from a JS caller) used to
+      // allow remote endpoints: the exact opposite of its spelling.
+      throw new Error("allowRemote must be a boolean (fail-closed).");
     }
     this.baseUrl = validateImperioLocalBaseUrl(
       config.baseUrl ??
@@ -799,17 +964,40 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         IMPERIO_LOCAL_DEFAULT_BASE_URL,
       allowRemote,
     );
+    for (const [field, value] of [
+      ["model", config.model ?? env["IMPERIO_LOCAL_MODEL"]],
+      ["embedModel", config.embedModel ?? env["IMPERIO_LOCAL_EMBED_MODEL"]],
+    ] as const) {
+      if (value !== undefined && typeof value !== "string") {
+        throw new Error(
+          `Império local provider ${field} must be a string ` +
+            "(fail-closed).",
+        );
+      }
+    }
     this.model = (config.model ?? env["IMPERIO_LOCAL_MODEL"])?.trim();
     this.embedModel = (
       config.embedModel ?? env["IMPERIO_LOCAL_EMBED_MODEL"]
     )?.trim();
+    const envTimeout = env["IMPERIO_LOCAL_TIMEOUT_MS"];
+    if (
+      config.timeoutMs === undefined &&
+      envTimeout !== undefined &&
+      envTimeout !== "" &&
+      !/^\d+$/.test(envTimeout)
+    ) {
+      // Number() also accepts "1e3", "0x10" and " 1000 ": spellings
+      // no operator documentation promises, silently reinterpreted.
+      throw new Error(
+        "IMPERIO_LOCAL_TIMEOUT_MS must be a decimal integer " +
+          "(fail-closed).",
+      );
+    }
     const timeoutRaw =
       config.timeoutMs ??
-      (env["IMPERIO_LOCAL_TIMEOUT_MS"]
-        ? Number(env["IMPERIO_LOCAL_TIMEOUT_MS"])
-        : DEFAULT_TIMEOUT_MS);
+      (envTimeout ? Number(envTimeout) : DEFAULT_TIMEOUT_MS);
     if (
-      !Number.isFinite(timeoutRaw) ||
+      !Number.isSafeInteger(timeoutRaw) ||
       timeoutRaw <= 0 ||
       timeoutRaw > MAX_TIMEOUT_MS
     ) {
@@ -887,9 +1075,13 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
   }> {
     // Preserve a path prefix in the base URL (e.g. a local reverse proxy
     // at http://127.0.0.1:11434/ollama): `new URL('/api/chat', base)`
-    // would silently drop it.
+    // would silently drop it. Join through the pathname setter,
+    // never as a relative reference: a "//host" prefix would
+    // otherwise resolve protocol-relative and leave the validated
+    // origin (validateImperioLocalBaseUrl also rejects it).
     const prefix = this.baseUrl.pathname.replace(/\/+$/, "");
-    const url = new URL(`${prefix}${path}`, this.baseUrl.origin);
+    const url = new URL(this.baseUrl);
+    url.pathname = `${prefix}${path}`;
     let serialized: string;
     try {
       serialized = JSON.stringify(body);
@@ -1024,6 +1216,22 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       "frequencyPenalty",
     );
     numericOption("seed", cfg?.seed, "seed");
+    // Values the server would silently clamp/truncate instead of
+    // honoring: a fractional topK/seed, a probability outside
+    // [0,1], a negative temperature.
+    if (
+      (cfg?.temperature !== undefined && cfg.temperature < 0) ||
+      (cfg?.topP !== undefined && (cfg.topP < 0 || cfg.topP > 1)) ||
+      (cfg?.topK !== undefined &&
+        (!Number.isSafeInteger(cfg.topK) || cfg.topK < 0)) ||
+      (cfg?.seed !== undefined && !Number.isSafeInteger(cfg.seed))
+    ) {
+      throw new Error(
+        "Império local provider received an out-of-range sampling " +
+          "option (temperature/topP/topK/seed); refusing to let " +
+          "the server clamp it silently (fail-closed).",
+      );
+    }
     if (cfg?.maxOutputTokens !== undefined) {
       if (!Number.isInteger(cfg.maxOutputTokens) || cfg.maxOutputTokens <= 0) {
         throw new Error(
@@ -1101,6 +1309,43 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           "refusing to silently omit them (fail-closed).",
       );
     }
+    // Remaining GenerateContentConfig fields the local wire cannot
+    // express were silently dropped: thinking budget/level and
+    // includeThoughts (reasoning the caller asked to see or to
+    // bound), automatic function calling (an SDK-side tool loop
+    // the caller believes is running), httpOptions (headers /
+    // baseUrl / timeout overrides), media/speech/image/routing/
+    // model-selection config, audio timestamps, and labels
+    // (attribution). Documented no-op spellings stay accepted:
+    // includeThoughts:false is what this provider already does,
+    // automaticFunctionCalling {disable:true} is its behavior,
+    // empty httpOptions/labels carry nothing to drop.
+    const thinking = cfg?.thinkingConfig;
+    const automaticCalling = cfg?.automaticFunctionCalling;
+    const unhonorable =
+      (thinking !== undefined &&
+        (thinking.includeThoughts === true ||
+          thinking.thinkingBudget !== undefined ||
+          thinking.thinkingLevel !== undefined)) ||
+      (automaticCalling !== undefined && automaticCalling.disable !== true) ||
+      (cfg?.httpOptions !== undefined &&
+        Object.keys(cfg.httpOptions).length > 0) ||
+      (cfg?.labels !== undefined && Object.keys(cfg.labels).length > 0) ||
+      (cfg?.mediaResolution !== undefined &&
+        cfg.mediaResolution !== "MEDIA_RESOLUTION_UNSPECIFIED") ||
+      cfg?.speechConfig !== undefined ||
+      cfg?.imageConfig !== undefined ||
+      cfg?.routingConfig !== undefined ||
+      cfg?.modelSelectionConfig !== undefined ||
+      cfg?.audioTimestamp === true;
+    if (unhonorable) {
+      throw new Error(
+        "Império local provider cannot honor thinkingConfig / " +
+          "automaticFunctionCalling / httpOptions / labels / " +
+          "media, speech, image, routing or model-selection " +
+          "config; refusing to silently ignore it (fail-closed).",
+      );
+    }
     if (
       cfg?.responseMimeType !== undefined &&
       cfg.responseMimeType !== "application/json" &&
@@ -1126,6 +1371,16 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       throw new Error(
         "Império local provider received a non-object response " +
           "schema (fail-closed).",
+      );
+    }
+    if (schema !== undefined && cfg?.responseMimeType === "text/plain") {
+      // Contradictory config: the schema forces structured JSON
+      // while the mime type promises plain text. Previously the
+      // schema silently won.
+      throw new Error(
+        "Império local provider received a response schema with " +
+          "responseMimeType text/plain; refusing to pick one " +
+          "silently (fail-closed).",
       );
     }
     const format =
@@ -1183,9 +1438,26 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       );
     }
     const reader = response.body.getReader();
-    const decoder = new TextDecoder();
+    // Fatal, same rule as readBoundedResponseText: invalid UTF-8
+    // must not be silently replaced inside answer text.
+    const decoder = new TextDecoder("utf-8", { fatal: true });
     const translateError = (error: unknown): unknown =>
       this.bodyReadError(error, abortSignal, posted.timeoutSignal);
+    const decodeChunk = (value?: Uint8Array): string => {
+      try {
+        return value
+          ? decoder.decode(value, { stream: true })
+          : decoder.decode();
+      } catch (error) {
+        if (error instanceof TypeError && !posted.signal.aborted) {
+          throw new Error(
+            "Império local provider stream is not valid UTF-8 " +
+              "(fail-closed).",
+          );
+        }
+        throw error;
+      }
+    };
     const generator =
       async function* (): AsyncGenerator<GenerateContentResponse> {
         let buffer = "";
@@ -1257,6 +1529,17 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         });
         aborted.catch(() => undefined);
         try {
+          if (posted.signal.aborted) {
+            // Abort/timeout landed between post() and the first
+            // next(): the listener above was registered on an
+            // already-aborted signal and will never fire, so a
+            // body not bound to the signal (custom fetch/proxy)
+            // hung past cancellation instead of failing here.
+            throw translateError(
+              posted.signal.reason ??
+                new Error("Império local provider stream aborted."),
+            );
+          }
           for (;;) {
             let result: ReadableStreamReadResult<Uint8Array>;
             try {
@@ -1272,7 +1555,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
                 "Império local provider stream exceeds size limit (fail-closed).",
               );
             }
-            buffer += decoder.decode(value, { stream: true });
+            buffer += decodeChunk(value);
             let newline: number;
             while ((newline = buffer.indexOf("\n")) >= 0) {
               const line = buffer.slice(0, newline).trim();
@@ -1283,7 +1566,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           }
           // Flush the decoder and a final NDJSON line that arrived without a
           // trailing newline; dropping it would lose the last chunk.
-          buffer += decoder.decode();
+          buffer += decodeChunk();
           const tail = buffer.trim();
           if (tail) {
             yield parseLine(tail);
@@ -1333,6 +1616,17 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       async next(
         ...args: [] | [unknown]
       ): Promise<IteratorResult<GenerateContentResponse>> {
+        if (closedBeforeStart) {
+          // return()/throw() before the first next() already
+          // closed the connection; starting the inner generator
+          // now would read from a released reader and throw
+          // instead of reporting done, breaking the iterator
+          // protocol.
+          return {
+            done: true,
+            value: undefined,
+          } as IteratorResult<GenerateContentResponse>;
+        }
         started = true;
         return inner.next(...args);
       },
@@ -1388,6 +1682,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         return c;
       }
       if (isRecord(c) && ("parts" in c || "role" in c)) {
+        assertNotHybridContent(c);
         return partsToText((c as Content).parts, "user");
       }
       if (isRecord(c)) {
@@ -1404,12 +1699,27 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           "refusing to embed nothing (fail-closed).",
       );
     }
-    if (request.config?.taskType || request.config?.title) {
-      // Both change the embedding semantics on the legacy API;
-      // the local wire protocol cannot express them.
+    const embedConfig = request.config;
+    if (
+      (embedConfig?.taskType &&
+        embedConfig.taskType !== "TASK_TYPE_UNSPECIFIED") ||
+      embedConfig?.title ||
+      embedConfig?.autoTruncate === true ||
+      (embedConfig?.mimeType !== undefined &&
+        embedConfig.mimeType !== "text/plain") ||
+      (embedConfig?.httpOptions !== undefined &&
+        Object.keys(embedConfig.httpOptions).length > 0)
+    ) {
+      // taskType/title change embedding semantics, autoTruncate
+      // asks to silently shorten over-long input, a non-text
+      // mimeType promises multimodal input, httpOptions carries
+      // headers/baseUrl overrides: none reach the local wire.
+      // TASK_TYPE_UNSPECIFIED / text/plain / autoTruncate:false
+      // are the no-op spellings and stay accepted.
       throw new Error(
-        "Império local provider cannot honor embed taskType/title; " +
-          "refusing to silently ignore them (fail-closed).",
+        "Império local provider cannot honor embed taskType/" +
+          "title/autoTruncate/mimeType/httpOptions; refusing to " +
+          "silently ignore them (fail-closed).",
       );
     }
     const outputDimensionality = request.config?.outputDimensionality;

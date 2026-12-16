@@ -45,7 +45,10 @@ export const LEGACY_IGNORE_SETTING = "respectGeminiIgnore";
  */
 export function contextFilenameCandidates(custom?: string): readonly string[] {
   if (custom && custom.trim()) {
-    return [custom];
+    // Return the trimmed spelling that was validated: a padded
+    // " CONTEXTO.md " previously passed the blank check but was
+    // then looked up verbatim, so the file was never found.
+    return [custom.trim()];
   }
   return [IMPERIO_CONTEXT_FILENAME, LEGACY_CONTEXT_FILENAME];
 }
@@ -69,20 +72,56 @@ export function configDirCandidates(): readonly string[] {
  * fallback. The legacy API key is only ever consumed by the legacy
  * Google adapter; the Império local provider reads no credential.
  */
-export const IMPERIO_ENV_ALIASES: Readonly<Record<string, string>> = {
-  IMPERIO_API_KEY: "GEMINI_API_KEY",
-};
+export const IMPERIO_ENV_ALIASES: Readonly<Record<string, string>> =
+  Object.freeze({
+    IMPERIO_API_KEY: "GEMINI_API_KEY",
+  });
 
 export function getImperioEnv(
   name: string,
   env: Record<string, string | undefined> = process.env,
 ): string | undefined {
-  const canonical = env[name];
+  // Own-property lookups only: env["toString"] on a plain object
+  // resolves through Object.prototype to a function, which was
+  // then handed back as if it were a credential value.
+  const canonical = Object.hasOwn(env, name) ? env[name] : undefined;
+  if (canonical !== undefined && typeof canonical !== "string") {
+    throw new Error(
+      `${name} is set to a non-string value (redacted, fail-closed).`,
+    );
+  }
   if (canonical !== undefined && canonical !== "") {
+    if (canonical.trim() === "") {
+      // Blank-but-set is a misconfiguration, not a credential and
+      // not "unset": returning it handed a whitespace "key" to the
+      // legacy adapter, and falling back would resurrect the
+      // legacy key the operator meant to replace. Same rule as
+      // IMPERIO_PROVIDER in providerSelection.
+      throw new Error(
+        `${name} is set but blank; refusing to use it or fall ` +
+          "back to a legacy value (fail-closed).",
+      );
+    }
     return canonical;
   }
-  const legacy = IMPERIO_ENV_ALIASES[name];
-  return legacy ? env[legacy] : undefined;
+  // Own-property lookup only: IMPERIO_ENV_ALIASES["toString"] and
+  // friends resolve through Object.prototype and are not aliases.
+  const legacy = Object.hasOwn(IMPERIO_ENV_ALIASES, name)
+    ? IMPERIO_ENV_ALIASES[name]
+    : undefined;
+  const legacyValue =
+    legacy && Object.hasOwn(env, legacy) ? env[legacy] : undefined;
+  if (
+    legacyValue !== undefined &&
+    legacyValue !== "" &&
+    legacyValue.trim() === ""
+  ) {
+    throw new Error(
+      `${legacy} is set but blank; refusing to use it as a ` +
+        "credential (fail-closed).",
+    );
+  }
+  return legacyValue === "" ? undefined : legacyValue;
 }
 
 /** Resolve a settings boolean accepting the legacy key spelling. */
@@ -95,6 +134,12 @@ export function resolveRespectIgnore(
   const current = settings[IMPERIO_IGNORE_SETTING];
   if (typeof current === "boolean") {
     return current;
+  }
+  if (current !== undefined) {
+    // Present but malformed (e.g. the string "false"): the new
+    // spelling was explicitly set, so the legacy key must not
+    // silently resurrect a value the operator replaced.
+    return undefined;
   }
   const legacy = settings[LEGACY_IGNORE_SETTING];
   return typeof legacy === "boolean" ? legacy : undefined;

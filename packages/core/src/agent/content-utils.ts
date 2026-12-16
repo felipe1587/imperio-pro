@@ -49,9 +49,16 @@ export function imperioPartsToContentParts(
   for (const part of parts) {
     if (!part || typeof part !== "object") {
       result.push(unknownPart(part));
-    } else if (typeof part.text === "string") {
+      continue;
+    }
+    // Emit every valid facet the part carries: a part with both text
+    // and inline/file data previously kept only the first facet and
+    // silently dropped the media (the mirror of the data+uri loss
+    // fixed on the way back).
+    const facets: ContentPart[] = [];
+    if (typeof part.text === "string") {
       if (part.thought) {
-        result.push({
+        facets.push({
           type: "thought",
           thought: part.text,
           ...(typeof part.thoughtSignature === "string"
@@ -59,14 +66,15 @@ export function imperioPartsToContentParts(
             : {}),
         });
       } else {
-        result.push({ type: "text", text: part.text });
+        facets.push({ type: "text", text: part.text });
       }
-    } else if (
+    }
+    if (
       part.inlineData &&
       typeof part.inlineData.data === "string" &&
       part.inlineData.data
     ) {
-      result.push({
+      facets.push({
         type: "media",
         data: part.inlineData.data,
         mimeType:
@@ -74,12 +82,13 @@ export function imperioPartsToContentParts(
             ? part.inlineData.mimeType
             : "application/octet-stream",
       });
-    } else if (
+    }
+    if (
       part.fileData &&
       typeof part.fileData.fileUri === "string" &&
       part.fileData.fileUri
     ) {
-      result.push({
+      facets.push({
         type: "media",
         uri: part.fileData.fileUri,
         mimeType:
@@ -87,10 +96,13 @@ export function imperioPartsToContentParts(
             ? part.fileData.mimeType
             : undefined,
       });
-    } else if (part.functionCall) {
-      continue; // Skip function calls, they are emitted as distinct tool_request events
-    } else if (part.functionResponse) {
-      continue; // Skip function responses, they are tied to tool_response events
+    }
+    if (facets.length > 0) {
+      result.push(...facets);
+    } else if (part.functionCall || part.functionResponse) {
+      // Skip function calls/responses, they are emitted as distinct
+      // tool_request/tool_response events.
+      continue;
     } else {
       // Fallback: serialize any unrecognized part type to text
       result.push(unknownPart(part));
@@ -109,9 +121,20 @@ export function contentPartsToImperioParts(
   for (const part of content) {
     switch (part.type) {
       case "text":
-        result.push({ text: part.text });
+        // A known variant with a malformed payload must not be cast
+        // into a part that lies about its contents; serialize it as
+        // unknown, same rule as the inbound direction.
+        result.push(
+          typeof part.text === "string"
+            ? { text: part.text }
+            : { text: safeSerialize(part) },
+        );
         break;
       case "thought":
+        if (typeof part.thought !== "string") {
+          result.push({ text: safeSerialize(part) });
+          break;
+        }
         result.push({
           text: part.thought,
           thought: true,
@@ -124,6 +147,14 @@ export function contentPartsToImperioParts(
         // Preserve both representations when both are present; the
         // previous data-wins branch silently dropped the URI.
         const media: ImperioPart = {};
+        if (
+          (part.data !== undefined && typeof part.data !== "string") ||
+          (part.uri !== undefined && typeof part.uri !== "string") ||
+          (part.mimeType !== undefined && typeof part.mimeType !== "string")
+        ) {
+          result.push({ text: safeSerialize(part) });
+          break;
+        }
         if (part.data) {
           media.inlineData = {
             data: part.data,
@@ -140,7 +171,11 @@ export function contentPartsToImperioParts(
       }
       case "reference":
         // References are converted to text for the model
-        result.push({ text: part.text });
+        result.push(
+          typeof part.text === "string"
+            ? { text: part.text }
+            : { text: safeSerialize(part) },
+        );
         break;
       default: {
         const _exhaustiveCheck: never = part;
@@ -171,7 +206,11 @@ export function buildToolResponseData(response: {
   contentLength?: number;
 }): Record<string, unknown> | undefined {
   const parts: Record<string, unknown> = {};
-  if (response.data) {
+  if (
+    response.data &&
+    typeof response.data === "object" &&
+    !Array.isArray(response.data)
+  ) {
     // defineProperty, not Object.assign: a `__proto__` key in tool
     // data must land as an own data property, not mutate the result
     // object's prototype.
@@ -184,8 +223,14 @@ export function buildToolResponseData(response: {
       });
     }
   }
-  if (response.errorType) parts["errorType"] = response.errorType;
-  if (response.outputFile) parts["outputFile"] = response.outputFile;
+  // Same rule as contentLength below: a malformed metadata field is
+  // omitted, never forwarded as a value that lies about its type.
+  if (typeof response.errorType === "string" && response.errorType) {
+    parts["errorType"] = response.errorType;
+  }
+  if (typeof response.outputFile === "string" && response.outputFile) {
+    parts["outputFile"] = response.outputFile;
+  }
   if (
     response.contentLength !== undefined &&
     Number.isInteger(response.contentLength) &&

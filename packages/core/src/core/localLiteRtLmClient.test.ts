@@ -259,3 +259,24 @@ describe("LocalLiteRtLmClient fail-closed regressions", () => {
     ).toThrow(/fail-closed/);
   });
 });
+
+describe("LocalLiteRtLmClient malformed-envelope regressions (frente C)", () => {
+  it("refuses null/non-array response envelopes as fail-closed, not TypeError", async () => {
+    for (const body of [
+      null,
+      { candidates: { content: { parts: [{ text: "{}" }] } } },
+      { candidates: [{ content: { parts: "not-an-array" } }] },
+      { candidates: [{ content: { parts: [42] } }] },
+    ]) {
+      const client = new LocalLiteRtLmClient(
+        configWith("http://127.0.0.1:9379"),
+        {
+          fetchFn: (async () => jsonResponse(body)) as typeof fetch,
+        },
+      );
+      await expect(
+        client.generateJson([{ role: "user", parts: [{ text: "oi" }] }], ""),
+      ).rejects.toThrow(/fail-closed/);
+    }
+  });
+});

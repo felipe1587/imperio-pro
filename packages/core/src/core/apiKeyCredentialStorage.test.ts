@@ -296,3 +296,51 @@ describe("ApiKeyCredentialStorage", () => {
     await expect(pendingLoad).resolves.toBeNull();
   });
 });
+
+describe("ApiKeyCredentialStorage mutation ordering (frente C)", () => {
+  it("a clear issued after a save cannot be undone by the save resolving late", async () => {
+    const events: string[] = [];
+    let resolveSet!: () => void;
+    setCredentialsMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          events.push("set-start");
+          resolveSet = () => {
+            events.push("set-end");
+            resolve();
+          };
+        }),
+    );
+    deleteCredentialsMock.mockImplementationOnce(async () => {
+      events.push("delete");
+    });
+    getCredentialsMock.mockResolvedValueOnce(null);
+
+    const saving = saveApiKey("new-key");
+    const clearing = clearApiKey();
+    // Let the save reach storage, then finish it: the clear must run
+    // strictly after, never interleaved before the write lands.
+    await vi.waitFor(() => expect(events).toEqual(["set-start"]));
+    resolveSet();
+    await saving;
+    await clearing;
+    expect(events).toEqual(["set-start", "set-end", "delete"]);
+  });
+
+  it("a failed mutation does not wedge later mutations", async () => {
+    deleteCredentialsMock.mockRejectedValueOnce(new Error("delete failed"));
+    getCredentialsMock.mockResolvedValueOnce({
+      serverName: "default-api-key",
+      token: { accessToken: "still-here", tokenType: "ApiKey" },
+      updatedAt: Date.now(),
+    });
+    await expect(clearApiKey()).rejects.toThrow("delete failed");
+    setCredentialsMock.mockResolvedValueOnce(undefined);
+    await expect(saveApiKey("next-key")).resolves.not.toThrow();
+    expect(setCredentialsMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        token: expect.objectContaining({ accessToken: "next-key" }),
+      }),
+    );
+  });
+});

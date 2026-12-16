@@ -7,6 +7,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   ImperioLocalContentGenerator,
+  readBoundedResponseText,
   validateImperioLocalBaseUrl,
 } from "./imperioLocalContentGenerator.js";
 import { resolveImperioProviderKind } from "./providerSelection.js";
@@ -1004,5 +1005,306 @@ describe("ImperioLocalContentGenerator audit-cycle regressions", () => {
     await expect(
       objectError.embedContent({ model: "m", contents: "oi" }),
     ).rejects.toThrow(/sem modelo de embed/);
+  });
+});
+
+describe("ImperioLocalContentGenerator frente A regressions", () => {
+  function genWith(fetchFn: unknown, extra: Record<string, unknown> = {}) {
+    return new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as typeof fetch,
+      ...extra,
+    });
+  }
+  const okFetch = async () =>
+    jsonResponse({ message: { content: "ok" }, done: true });
+
+  it("refuses a //host path prefix that escapes the validated loopback", () => {
+    // Regression (loopback bypass): the base URL host validated as
+    // 127.0.0.1, but joining "//evil.example" + "/api/chat" as a
+    // relative reference resolved protocol-relative to
+    // evil.example — prompts left the machine with no
+    // IMPERIO_LOCAL_ALLOW_REMOTE. The backslash spelling
+    // normalizes to the same path.
+    for (const baseUrl of [
+      "http://127.0.0.1:11434//evil.example",
+      "http://127.0.0.1:11434/\\evil.example",
+      "http://127.0.0.1:11434//evil.example/ollama",
+    ]) {
+      expect(() => validateImperioLocalBaseUrl(baseUrl, false)).toThrow(
+        /fail-closed/,
+      );
+      expect(() => genWith(okFetch, { baseUrl })).toThrow(/fail-closed/);
+    }
+    // Even with remote explicitly allowed, the configured host
+    // must be the host actually contacted.
+    expect(() =>
+      validateImperioLocalBaseUrl("https://example.com//evil.example", true),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses invalid config types instead of inverting them", () => {
+    // Regression: allowRemote: "false" (truthy string from a JS
+    // caller) allowed remote endpoints.
+    expect(() =>
+      genWith(okFetch, {
+        baseUrl: "https://example.com",
+        allowRemote: "false",
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() => genWith(okFetch, { model: 42 })).toThrow(/fail-closed/);
+    expect(() => genWith(okFetch, { timeoutMs: 1.5 })).toThrow(/fail-closed/);
+    for (const envTimeout of ["1e3", "0x10", " 1000 "]) {
+      expect(
+        () =>
+          new ImperioLocalContentGenerator({
+            env: { IMPERIO_LOCAL_TIMEOUT_MS: envTimeout },
+          }),
+      ).toThrow(/fail-closed/);
+    }
+  });
+
+  it("refuses hybrid Content+Part shapes instead of discarding the prompt", async () => {
+    // Regression: {role:"user", text:"oi"} was treated as Content
+    // with no parts — an empty message; the prompt was discarded.
+    const gen = genWith(okFetch);
+    for (const contents of [
+      [{ role: "user", text: "oi" }],
+      { role: "user", text: "oi" },
+      [{ role: "user", parts: [{ text: "a" }], text: "b" }],
+    ]) {
+      await expect(
+        gen.generateContent({ model: "m", contents } as never, "p", role),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    await expect(
+      gen.generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            systemInstruction: { parts: [{ text: "a" }], text: "b" },
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      gen.embedContent({
+        model: "m",
+        contents: [{ role: "user", text: "oi" }],
+      } as never),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses hybrid tools, response schemas and padded declarations", async () => {
+    const gen = genWith(okFetch);
+    for (const tools of [
+      [{ functionDeclarations: [{ name: "ler" }], googleSearch: {} }],
+      [
+        {
+          functionDeclarations: [{ name: "ler", response: { type: "object" } }],
+        },
+      ],
+      [{ functionDeclarations: [{ name: " ler " }] }],
+      [{ functionDeclarations: [{ name: "ler" }, { name: " ler " }] }],
+      { functionDeclarations: [{ name: "ler" }] },
+    ]) {
+      await expect(
+        gen.generateContent(
+          { model: "m", contents: "oi", config: { tools } } as never,
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+  });
+
+  it("refuses config the local wire cannot express", async () => {
+    // Regression: thinkingConfig/automaticFunctionCalling/
+    // httpOptions/labels/media-speech-image-routing config were
+    // silently dropped; the caller believed they were in effect.
+    const gen = genWith(okFetch);
+    for (const config of [
+      { thinkingConfig: { includeThoughts: true } },
+      { thinkingConfig: { thinkingBudget: 0 } },
+      { automaticFunctionCalling: {} },
+      { automaticFunctionCalling: { maximumRemoteCalls: 3 } },
+      { httpOptions: { baseUrl: "https://example.com" } },
+      { httpOptions: { headers: { "x-key": "v" } } },
+      { labels: { tenant: "a" } },
+      { mediaResolution: "MEDIA_RESOLUTION_HIGH" },
+      { speechConfig: {} },
+      { imageConfig: {} },
+      { routingConfig: {} },
+      { modelSelectionConfig: {} },
+      { audioTimestamp: true },
+      { temperature: -1 },
+      { topP: 1.5 },
+      { topK: 2.5 },
+      { seed: 1.5 },
+      {
+        responseMimeType: "text/plain",
+        responseJsonSchema: { type: "object" },
+      },
+    ]) {
+      await expect(
+        gen.generateContent(
+          { model: "m", contents: "oi", config } as never,
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    // Documented no-op spellings stay accepted.
+    await expect(
+      gen.generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            thinkingConfig: { includeThoughts: false },
+            automaticFunctionCalling: { disable: true },
+            httpOptions: {},
+            labels: {},
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).resolves.toMatchObject({ text: "ok" });
+  });
+
+  it("refuses whitespace-only answers, blank model, images, duplicate ids", async () => {
+    // Regression: whitespace-only non-streaming content was an
+    // empty success (streaming already refused it); a blank model
+    // became modelVersion ""; message images were dropped;
+    // duplicate/padded tool-call ids passed through.
+    for (const body of [
+      { message: { content: "   \n" }, done: true },
+      { model: "  ", message: { content: "ok" }, done: true },
+      { message: { content: "ok", images: ["base64"] }, done: true },
+      {
+        message: {
+          content: "",
+          tool_calls: [
+            { id: "c1", function: { name: "ler", arguments: {} } },
+            { id: "c1", function: { name: "ler", arguments: {} } },
+          ],
+        },
+        done: true,
+      },
+      {
+        message: {
+          content: "",
+          tool_calls: [{ function: { name: " ler ", arguments: {} } }],
+        },
+        done: true,
+      },
+      {
+        message: { content: "ok" },
+        done: true,
+        prompt_eval_count: 2 ** 60,
+      },
+    ]) {
+      const gen = genWith(async () => jsonResponse(body));
+      await expect(
+        gen.generateContent({ model: "m", contents: "oi" }, "p", role),
+      ).rejects.toThrow(/fail-closed/);
+    }
+  });
+
+  it("refuses invalid UTF-8 and invalid size caps in bounded reads", async () => {
+    // Regression: invalid UTF-8 became U+FFFD inside answer text;
+    // a NaN cap disabled the bound entirely.
+    const invalid = new Response(
+      new Uint8Array([0x7b, 0x22, 0x61, 0x22, 0x3a, 0x22, 0xff, 0x22, 0x7d]),
+    );
+    await expect(readBoundedResponseText(invalid, 1024)).rejects.toThrow(
+      /UTF-8.*fail-closed/,
+    );
+    await expect(
+      readBoundedResponseText(new Response("ok"), Number.NaN),
+    ).rejects.toThrow(/fail-closed/);
+    // Truncated multi-byte sequence at end of body also fails.
+    const truncated = new Response(new Uint8Array([0xc3]));
+    await expect(readBoundedResponseText(truncated, 1024)).rejects.toThrow(
+      /UTF-8.*fail-closed/,
+    );
+    // Valid multi-byte text still reads whole.
+    await expect(
+      readBoundedResponseText(new Response("olá"), 1024),
+    ).resolves.toBe("olá");
+  });
+
+  it("stream aborted before first iteration fails instead of hanging", async () => {
+    // Regression: abort between post() and the first next()
+    // registered the listener on an already-aborted signal; a
+    // body not bound to the signal hung past cancellation.
+    const controller = new AbortController();
+    const stalled = new ReadableStream({ start() {} });
+    const gen = genWith(async () => new Response(stalled));
+    const iterator = await gen.generateContentStream(
+      {
+        model: "m",
+        contents: "oi",
+        config: { abortSignal: controller.signal },
+      },
+      "p",
+      role,
+    );
+    controller.abort();
+    const outcome = await Promise.race([
+      iterator.next().then(
+        () => "resolved",
+        (error: Error) => `rejected:${error.message}`,
+      ),
+      new Promise<string>((resolve) => setTimeout(() => resolve("hung"), 1000)),
+    ]);
+    expect(outcome).toMatch(/^rejected:.*abort/i);
+  });
+
+  it("next() after return() before starting reports done, not a throw", async () => {
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode('{"message":{"content":"a"},"done":true}\n'),
+        );
+      },
+    });
+    const gen = genWith(async () => new Response(stream));
+    const iterator = await gen.generateContentStream(
+      { model: "m", contents: "oi" },
+      "p",
+      role,
+    );
+    await iterator.return(undefined as never);
+    await expect(iterator.next()).resolves.toMatchObject({ done: true });
+  });
+
+  it("embed refuses unhonorable config, accepts no-op spellings", async () => {
+    const gen = genWith(async () => jsonResponse({ embeddings: [[0.1]] }));
+    for (const config of [
+      { autoTruncate: true },
+      { mimeType: "image/png" },
+      { httpOptions: { headers: { "x-key": "v" } } },
+    ]) {
+      await expect(
+        gen.embedContent({ model: "m", contents: "oi", config } as never),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    await expect(
+      gen.embedContent({
+        model: "m",
+        contents: "oi",
+        config: {
+          taskType: "TASK_TYPE_UNSPECIFIED",
+          mimeType: "text/plain",
+          autoTruncate: false,
+        },
+      } as never),
+    ).resolves.toMatchObject({ embeddings: [{ values: [0.1] }] });
   });
 });

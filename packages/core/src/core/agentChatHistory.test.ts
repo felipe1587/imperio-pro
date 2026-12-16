@@ -144,3 +144,43 @@ describe('AgentChatHistory', () => {
     expect(history.length).toBe(3);
   });
 });
+
+describe('AgentChatHistory ownership regressions (frente C)', () => {
+  it('mutating a pushed or returned turn cannot rewrite the durable ID', () => {
+    const history = new AgentChatHistory();
+    const turn: HistoryTurn = {
+      id: 'turn-1',
+      content: { role: 'user', parts: [{ text: 'Hello' }] },
+    };
+    history.push(turn);
+    (turn as { id: string }).id = 'turn-2';
+    const leaked = history.get()[0] as { id: string };
+    leaked.id = 'turn-3';
+    history.map((mapped) => {
+      (mapped as { id: string }).id = 'turn-4';
+      return mapped.id;
+    });
+    expect(history.map((t) => t.id)).toEqual(['turn-1']);
+    // The original ID is still taken; the mutated spellings are not.
+    expect(() =>
+      history.push({ id: 'turn-1', content: { role: 'user', parts: [] } }),
+    ).toThrow(/duplicate/);
+  });
+
+  it('refuses malformed content shapes instead of storing them', () => {
+    const history = new AgentChatHistory();
+    for (const content of [
+      [],
+      { role: 42, parts: [] },
+      { role: 'user', parts: 'hello' },
+    ]) {
+      expect(() =>
+        history.push({
+          id: 'turn-x',
+          content: content as never,
+        }),
+      ).toThrow(/fail-closed/);
+    }
+    expect(history.length).toBe(0);
+  });
+});

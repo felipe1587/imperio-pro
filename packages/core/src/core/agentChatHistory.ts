@@ -32,7 +32,12 @@ function validateTurns(turns: readonly HistoryTurn[]): void {
       typeof turn.id !== 'string' ||
       !turn.id.trim() ||
       !turn.content ||
-      typeof turn.content !== 'object'
+      typeof turn.content !== 'object' ||
+      Array.isArray(turn.content) ||
+      (turn.content.role !== undefined &&
+        typeof turn.content.role !== 'string') ||
+      (turn.content.parts !== undefined &&
+        !Array.isArray(turn.content.parts))
     ) {
       throw new Error(
         'AgentChatHistory received a turn without a durable ID or ' +
@@ -58,7 +63,12 @@ export class AgentChatHistory {
 
   constructor(initialTurns: HistoryTurn[] = []) {
     validateTurns(initialTurns);
-    this.history = [...initialTurns];
+    // Copy each turn, not just the list: storing the caller's turn
+    // objects let a later `turn.id = …` rewrite the durable anchor
+    // (or duplicate it) behind validation's back. Content objects
+    // are shared by design (see getContents); the turn wrapper and
+    // its ID are owned here.
+    this.history = initialTurns.map((turn) => ({ ...turn }));
   }
 
   /**
@@ -67,7 +77,7 @@ export class AgentChatHistory {
    */
   push(turn: HistoryTurn) {
     validateTurns([...this.history, turn]);
-    this.history.push(turn);
+    this.history.push({ ...turn });
   }
 
   /**
@@ -75,7 +85,7 @@ export class AgentChatHistory {
    */
   set(turns: readonly HistoryTurn[]) {
     validateTurns(turns);
-    this.history = [...turns];
+    this.history = turns.map((turn) => ({ ...turn }));
   }
 
   clear() {
@@ -105,7 +115,7 @@ export class AgentChatHistory {
     // Copy, not the live array: this class is the strong owner, so a
     // caller mutating the returned list must not rewrite history
     // behind its back (the `readonly` type alone does not stop that).
-    return [...this.history];
+    return this.history.map((turn) => ({ ...turn }));
   }
 
   /**
@@ -118,7 +128,7 @@ export class AgentChatHistory {
   map<U>(
     callback: (value: HistoryTurn, index: number, array: HistoryTurn[]) => U,
   ): U[] {
-    return [...this.history].map(callback);
+    return this.history.map((turn) => ({ ...turn })).map(callback);
   }
 
   flatMap<U>(
@@ -128,7 +138,7 @@ export class AgentChatHistory {
       array: HistoryTurn[],
     ) => U | readonly U[],
   ): U[] {
-    return [...this.history].flatMap(callback);
+    return this.history.map((turn) => ({ ...turn })).flatMap(callback);
   }
 
   get length(): number {

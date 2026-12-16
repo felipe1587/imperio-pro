@@ -248,7 +248,31 @@ export class LocalLiteRtLmClient {
       } catch {
         throw new Error("Local LiteRT-LM returned invalid JSON (fail-closed).");
       }
-      const responseParts = data.candidates?.[0]?.content?.parts ?? [];
+      // A malformed envelope (JSON null, non-array candidates/parts)
+      // is a fail-closed protocol error, not a raw TypeError from
+      // property access on a shape the server never promised.
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error(
+          "Local LiteRT-LM returned a malformed response envelope " +
+            "(fail-closed).",
+        );
+      }
+      if (
+        data.candidates !== undefined &&
+        !Array.isArray(data.candidates)
+      ) {
+        throw new Error(
+          "Local LiteRT-LM returned non-array candidates (fail-closed).",
+        );
+      }
+      const rawParts = data.candidates?.[0]?.content?.parts;
+      if (rawParts !== undefined && !Array.isArray(rawParts)) {
+        throw new Error(
+          "Local LiteRT-LM returned non-array response parts " +
+            "(fail-closed).",
+        );
+      }
+      const responseParts = rawParts ?? [];
       for (const part of responseParts) {
         if (!part || typeof part !== "object") {
           throw new Error(

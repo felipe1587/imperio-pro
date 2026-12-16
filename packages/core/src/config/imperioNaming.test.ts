@@ -7,6 +7,7 @@
 import { describe, it, expect } from "vitest";
 import {
   IMPERIO_DIR_NAME,
+  IMPERIO_ENV_ALIASES,
   contextFilenameCandidates,
   extensionManifestCandidates,
   getImperioEnv,
@@ -61,5 +62,56 @@ describe("imperioNaming contracts (dual-read, new wins)", () => {
     expect(resolveRespectIgnore({ respectGeminiIgnore: true })).toBe(true);
     expect(resolveRespectIgnore({})).toBeUndefined();
     expect(resolveRespectIgnore(undefined)).toBeUndefined();
+  });
+});
+
+describe("imperioNaming fail-closed regressions (frente A audit)", () => {
+  it("trims a padded custom context filename instead of missing the file", () => {
+    // Regression: " CONTEXTO.md " passed the blank check but was
+    // returned verbatim, so discovery looked up the padded name.
+    expect(contextFilenameCandidates("  CONTEXTO.md  ")).toEqual([
+      "CONTEXTO.md",
+    ]);
+  });
+
+  it("refuses a blank-but-set API key instead of using or resurrecting one", () => {
+    // Regression: a whitespace IMPERIO_API_KEY was returned as the
+    // credential; a whitespace legacy key likewise.
+    expect(() =>
+      getImperioEnv("IMPERIO_API_KEY", {
+        IMPERIO_API_KEY: "   ",
+        GEMINI_API_KEY: "legado",
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      getImperioEnv("IMPERIO_API_KEY", { GEMINI_API_KEY: "  " }),
+    ).toThrow(/fail-closed/);
+    // Empty stays "unset" for compatibility, both spellings.
+    expect(
+      getImperioEnv("IMPERIO_API_KEY", {
+        IMPERIO_API_KEY: "",
+        GEMINI_API_KEY: "legado",
+      }),
+    ).toBe("legado");
+    expect(
+      getImperioEnv("IMPERIO_API_KEY", { GEMINI_API_KEY: "" }),
+    ).toBeUndefined();
+  });
+
+  it("does not resolve env aliases through Object.prototype", () => {
+    expect(getImperioEnv("toString", {})).toBeUndefined();
+    expect(getImperioEnv("constructor", {})).toBeUndefined();
+    expect(Object.isFrozen(IMPERIO_ENV_ALIASES)).toBe(true);
+  });
+
+  it("malformed new ignore setting does not resurrect the legacy key", () => {
+    // Regression: respectImperioIgnore: "false" (string) fell back
+    // to respectGeminiIgnore: true, inverting the operator intent.
+    expect(
+      resolveRespectIgnore({
+        respectImperioIgnore: "false",
+        respectGeminiIgnore: true,
+      }),
+    ).toBeUndefined();
   });
 });

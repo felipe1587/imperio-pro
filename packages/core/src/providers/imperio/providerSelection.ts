@@ -28,6 +28,17 @@ export function resolveImperioProviderKind(
   env: Record<string, string | undefined> = process.env,
 ): ImperioProviderKind | undefined {
   const rawValue = env["IMPERIO_PROVIDER"];
+  if (rawValue !== undefined && typeof rawValue !== "string") {
+    // An injected env object (not process.env) can carry a
+    // non-string; that used to crash with a raw TypeError from
+    // .trim() instead of the fail-closed contract. The value is
+    // never echoed: it could be a credential in the wrong slot.
+    throw new Error(
+      "IMPERIO_PROVIDER is set to a non-string value (redacted). " +
+        'Expected "imperio-local" or "legacy-google". Refusing to ' +
+        "fall back to a cloud provider (fail-closed).",
+    );
+  }
   const raw = rawValue?.trim().toLowerCase();
   if (!raw) {
     // Unset/empty preserves legacy detection; a whitespace-only

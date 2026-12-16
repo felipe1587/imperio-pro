@@ -332,3 +332,49 @@ describe("content-utils malformed-part regressions", () => {
     warnSpy.mockRestore();
   });
 });
+
+describe("content-utils facet regressions (frente C)", () => {
+  it("keeps text and media facets of the same part", () => {
+    const result = imperioPartsToContentParts([
+      {
+        text: "see attached",
+        inlineData: { data: "base64", mimeType: "image/png" },
+        fileData: { fileUri: "imperio://bucket/file", mimeType: "image/png" },
+      } as never,
+    ]);
+    expect(result).toEqual([
+      { type: "text", text: "see attached" },
+      { type: "media", data: "base64", mimeType: "image/png" },
+      { type: "media", uri: "imperio://bucket/file", mimeType: "image/png" },
+    ]);
+  });
+
+  it("serializes known ContentPart variants with malformed payloads", () => {
+    const content = [
+      { type: "text", text: 42 },
+      { type: "thought", thought: null },
+      { type: "media", data: 123, mimeType: "image/png" },
+      { type: "reference", text: { nested: true } },
+    ] as unknown as ContentPart[];
+    const result = contentPartsToImperioParts(content);
+    expect(result).toHaveLength(4);
+    for (const part of result) {
+      expect(typeof part.text).toBe("string");
+      expect(part.inlineData).toBeUndefined();
+    }
+  });
+
+  it("omits malformed tool-response metadata instead of forwarding it", () => {
+    expect(
+      buildToolResponseData({
+        data: ["not", "a", "record"] as never,
+        errorType: 42 as never,
+        outputFile: "" as never,
+        contentLength: 10,
+      }),
+    ).toEqual({ contentLength: 10 });
+    expect(
+      buildToolResponseData({ errorType: "", outputFile: undefined }),
+    ).toBeUndefined();
+  });
+});

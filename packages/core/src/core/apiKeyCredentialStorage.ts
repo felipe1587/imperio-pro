@@ -172,6 +172,23 @@ async function deleteStoredApiKey(): Promise<void> {
 }
 
 /**
+ * Mutations are serialized in caller order. Without this, a save
+ * whose storage write resolves after a later clear's delete+verify
+ * resurrects the cleared key while both calls report success — the
+ * epoch guard only protects loads, not mutation ordering.
+ */
+let mutationQueue: Promise<void> = Promise.resolve();
+
+function enqueueMutation<T>(operation: () => Promise<T>): Promise<T> {
+  const result = mutationQueue.catch(() => undefined).then(operation);
+  mutationQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
+/**
  * Save API key
  */
 export async function saveApiKey(
@@ -184,19 +201,27 @@ export async function saveApiKey(
       "Refusing to store a non-string API key (fail-closed).",
     );
   }
+  if (apiKey && apiKey.trim() !== "" && /\s/.test(apiKey.trim())) {
+    // Embedded whitespace/control characters mean a bad paste (or a
+    // header-injection attempt downstream); never store it verbatim.
+    // Refused before enqueueing so it cannot block or invalidate
+    // behind a legitimate mutation.
+    throw new Error(
+      "Refusing to store an API key containing whitespace " + "(fail-closed).",
+    );
+  }
+  return enqueueMutation(() => saveApiKeySerialized(apiKey));
+}
+
+async function saveApiKeySerialized(
+  apiKey: string | null | undefined,
+): Promise<void> {
   invalidateApiKeyCache();
   if (!apiKey || apiKey.trim() === "") {
     await deleteStoredApiKey();
     return;
   }
   const trimmedApiKey = apiKey.trim();
-  if (/\s/.test(trimmedApiKey)) {
-    // Embedded whitespace/control characters mean a bad paste (or a
-    // header-injection attempt downstream); never store it verbatim.
-    throw new Error(
-      "Refusing to store an API key containing whitespace " + "(fail-closed).",
-    );
-  }
 
   // Wrap API key in OAuthCredentials format as required by HybridTokenStorage
   const credentials: OAuthCredentials = {
@@ -218,5 +243,5 @@ export async function saveApiKey(
  * fail-open.
  */
 export async function clearApiKey(): Promise<void> {
-  await deleteStoredApiKey();
+  return enqueueMutation(() => deleteStoredApiKey());
 }

@@ -1146,4 +1146,42 @@ describe("BaseLlmClient fail-closed regressions", () => {
     result[0].push(0.3);
     expect(values).toEqual([0.1, 0.2]);
   });
+
+  it("pre-aborted calls spend no provider request (frente C)", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      client.generateContent({
+        modelConfigKey: { model: "test-model" },
+        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        abortSignal: controller.signal,
+        promptId: "p",
+        role: LlmRole.UTILITY_TOOL,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.countTokens({
+        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        abortSignal: controller.signal,
+      }),
+    ).rejects.toThrow();
+    expect(mockGenerateContent).not.toHaveBeenCalled();
+    expect(mockCountTokens).not.toHaveBeenCalled();
+    expect(retryWithBackoff).not.toHaveBeenCalled();
+  });
+
+  it("blank embedding/count models fail before the provider (frente C)", async () => {
+    mockConfig.getEmbeddingModel.mockReturnValue("  ");
+    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
+      /fail-closed/,
+    );
+    expect(mockEmbedContent).not.toHaveBeenCalled();
+    mockConfig.getActiveModel.mockReturnValue("");
+    await expect(
+      client.countTokens({
+        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    expect(mockCountTokens).not.toHaveBeenCalled();
+  });
 });

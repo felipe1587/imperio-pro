@@ -246,8 +246,15 @@ export class BaseLlmClient {
           "(fail-closed).",
       );
     }
+    const embeddingModel = this.config.getEmbeddingModel();
+    if (typeof embeddingModel !== "string" || !embeddingModel.trim()) {
+      throw new Error(
+        "generateEmbedding has no embedding model configured " +
+          "(fail-closed).",
+      );
+    }
     const embedModelParams: EmbedContentParameters = {
-      model: this.config.getEmbeddingModel(),
+      model: embeddingModel,
       contents: texts,
     };
 
@@ -319,10 +326,18 @@ export class BaseLlmClient {
       // is a caller bug, not a real zero-token count.
       throw new Error("countTokens received empty contents (fail-closed).");
     }
+    if (options.abortSignal?.aborted) {
+      throw options.abortSignal.reason ?? new Error("Aborted");
+    }
     const model = options.modelConfigKey
       ? this.config.modelConfigService.getResolvedConfig(options.modelConfigKey)
           .model
       : this.config.getActiveModel();
+    if (typeof model !== "string" || !model.trim()) {
+      throw new Error(
+        "countTokens has no model configured (fail-closed).",
+      );
+    }
     const result = await this.contentGenerator.countTokens({
       model,
       // Boundary cast: the ContentGenerator contract still expects the
@@ -402,6 +417,11 @@ export class BaseLlmClient {
       additionalProperties,
     } = options;
 
+    // A caller that already cancelled must not spend a provider
+    // request or a sticky availability attempt.
+    if (abortSignal?.aborted) {
+      throw abortSignal.reason ?? new Error("Aborted");
+    }
     // Validate the caller's budget before model selection consumes a
     // sticky availability attempt, and even when availability would
     // override it: an invalid budget is a caller bug, not a value to

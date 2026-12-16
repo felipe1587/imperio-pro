@@ -97,6 +97,90 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Tool arguments and results cross a JSON wire. `JSON.stringify`
+ * silently rewrites values it cannot represent — `undefined` and
+ * functions vanish from objects, `NaN`/`Infinity` become `null`,
+ * a `Date` becomes a string via `toJSON` — so replaying such a
+ * call/result would misrepresent what actually happened. Only
+ * plain JSON values pass, checked once here for both extractors.
+ */
+function assertJsonValue(
+  value: unknown,
+  label: string,
+  seen: Set<object> = new Set(),
+): void {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "boolean"
+  ) {
+    return;
+  }
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return;
+  }
+  if (Array.isArray(value)) {
+    if (seen.has(value)) {
+      throw new Error(
+        `Império provider received circular ${label}; it is not ` +
+          "JSON-serializable (fail-closed).",
+      );
+    }
+    seen.add(value);
+    for (let index = 0; index < value.length; index++) {
+      if (!(index in value)) {
+        throw new Error(
+          `Império provider received a sparse array in ${label}; ` +
+            "refusing to rewrite holes as null (fail-closed).",
+        );
+      }
+      assertJsonValue(value[index], label, seen);
+    }
+    seen.delete(value);
+    return;
+  }
+  if (isRecord(value)) {
+    const prototype: unknown = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new Error(
+        `Império provider received a non-plain object in ${label}; ` +
+          "refusing to let JSON serialization rewrite it " +
+          "(fail-closed).",
+      );
+    }
+    if (seen.has(value)) {
+      throw new Error(
+        `Império provider received circular ${label}; it is not ` +
+          "JSON-serializable (fail-closed).",
+      );
+    }
+    seen.add(value);
+    for (const nested of Object.values(value)) {
+      assertJsonValue(nested, label, seen);
+    }
+    seen.delete(value);
+    return;
+  }
+  throw new Error(
+    `Império provider received a non-JSON value in ${label}; ` +
+      "refusing to let JSON serialization drop or rewrite it " +
+      "(fail-closed).",
+  );
+}
+
+/**
+ * A padded name (" ler ") passes a non-blank check but then
+ * matches no declared tool, so routing fails downstream with no
+ * signal here. Names/ids are exact identifiers: refuse padding
+ * instead of trimming silently or passing it through.
+ */
+function isExactName(value: unknown): value is string {
+  return (
+    typeof value === "string" && value.trim() !== "" && value === value.trim()
+  );
+}
+
+/**
  * Shared shape gate for every part extractor. A non-array `parts`
  * (e.g. a string) must not be iterated element-by-element and
  * silently yield nothing, and a present-but-malformed field
@@ -106,6 +190,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * an empty-string code part was silently dropped. `null` stays
  * "absent" for serialized-history compatibility.
  */
+const KNOWN_PART_FIELDS = new Set([
+  "text",
+  "thought",
+  "thoughtSignature",
+  "functionCall",
+  "functionResponse",
+  "inlineData",
+  "fileData",
+  "executableCode",
+  "codeExecutionResult",
+]);
+
 function checkedParts(
   parts: readonly ImperioPartLike[] | undefined,
 ): readonly ImperioPartLike[] {
@@ -123,6 +219,39 @@ function checkedParts(
       throw new Error(
         "Império provider received a malformed content part; " +
           "refusing to guess (fail-closed).",
+      );
+    }
+    // A field outside the known vocabulary (legacy `videoMetadata`
+    // / `mediaResolution`, or a typo like `texts`) carries content
+    // or semantics this conversion cannot express; ignoring it
+    // silently dropped that content from the prompt.
+    for (const field of Object.keys(part)) {
+      if (
+        !KNOWN_PART_FIELDS.has(field) &&
+        (part as Record<string, unknown>)[field] !== undefined
+      ) {
+        throw new Error(
+          `Império provider received an unsupported content part ` +
+            `field "${field}"; refusing to silently drop it ` +
+            "(fail-closed).",
+        );
+      }
+    }
+    if (part.text !== undefined && typeof part.text !== "string") {
+      // Checked here, not only in the text extractor: a thought
+      // part with non-string text was skipped before validation.
+      throw new Error(
+        "Império provider received a non-string text part; " +
+          "refusing to coerce it (fail-closed).",
+      );
+    }
+    if (
+      part.thoughtSignature !== undefined &&
+      typeof part.thoughtSignature !== "string"
+    ) {
+      throw new Error(
+        "Império provider received a non-string thoughtSignature; " +
+          "refusing to drop it silently (fail-closed).",
       );
     }
     if (part.thought !== undefined && typeof part.thought !== "boolean") {
@@ -184,13 +313,8 @@ export function imperioTextFromParts(
       continue;
     }
     if (part.text !== undefined) {
-      if (typeof part.text !== "string") {
-        throw new Error(
-          `Império provider received a non-string text part ` +
-            `(role=${role}); refusing to coerce it (fail-closed).`,
-        );
-      }
-      texts.push(part.text);
+      // String-ness is enforced once in checkedParts.
+      texts.push(part.text as string);
     }
     // Tool call/response and thought-signature parts carry no prompt text.
   }
@@ -208,6 +332,7 @@ export function imperioToolCallsFromParts(
   parts: readonly ImperioPartLike[] | undefined,
 ): ImperioToolCall[] {
   const calls: ImperioToolCall[] = [];
+  const seenIds = new Set<string>();
   for (const part of checkedParts(parts)) {
     if (!part.functionCall) {
       continue;
@@ -222,10 +347,11 @@ export function imperioToolCallsFromParts(
       );
     }
     const name = part.functionCall.name;
-    if (typeof name !== "string" || !name.trim()) {
+    if (!isExactName(name)) {
       throw new Error(
-        "Império provider received a function call without a name; " +
-          "refusing to drop it silently (fail-closed).",
+        "Império provider received a function call without an " +
+          "exact name; refusing to drop or trim it silently " +
+          "(fail-closed).",
       );
     }
     const args = part.functionCall.args;
@@ -235,12 +361,27 @@ export function imperioToolCallsFromParts(
           `"${name}"; refusing to replace them with {} (fail-closed).`,
       );
     }
+    if (args !== undefined) {
+      assertJsonValue(args, `arguments for tool "${name}"`);
+    }
     const id = part.functionCall.id;
-    if (id !== undefined && (typeof id !== "string" || !id.trim())) {
+    if (id !== undefined && !isExactName(id)) {
       throw new Error(
         `Império provider received a malformed id for tool ` +
           `"${name}"; refusing to drop it silently (fail-closed).`,
       );
+    }
+    if (id !== undefined) {
+      // Duplicate ids make result matching ambiguous: two calls
+      // would claim the same result slot on replay.
+      if (seenIds.has(id)) {
+        throw new Error(
+          `Império provider received duplicate tool call id ` +
+            `"${id}"; refusing ambiguous result matching ` +
+            "(fail-closed).",
+        );
+      }
+      seenIds.add(id);
     }
     calls.push({ name, args: args ?? {}, ...(id ? { id } : {}) });
   }
@@ -283,28 +424,16 @@ export function imperioToolResultsFromParts(
     if (typeof response === "string") {
       content = response;
     } else {
-      let serialized: string | undefined;
-      try {
-        serialized = JSON.stringify(response);
-      } catch {
-        serialized = undefined;
-      }
-      // JSON.stringify returns undefined (not a throw) for
-      // functions/symbols; that used to become a tool message
-      // whose content silently vanished from the wire body.
-      if (typeof serialized !== "string") {
-        throw new Error(
-          "Império provider received a tool result that is not " +
-            "JSON-serializable; refusing to drop it (fail-closed).",
-        );
-      }
-      content = serialized;
+      // Reject anything JSON.stringify would drop or rewrite
+      // (nested undefined/functions, NaN, Date/toJSON, cycles)
+      // instead of replaying a corrupted result. This also
+      // covers the top-level function/symbol case, where
+      // stringify returns undefined and the content vanished.
+      assertJsonValue(response, "a tool result");
+      content = JSON.stringify(response) as string;
     }
     const toolName = part.functionResponse.name;
-    if (
-      toolName !== undefined &&
-      (typeof toolName !== "string" || !toolName.trim())
-    ) {
+    if (toolName !== undefined && !isExactName(toolName)) {
       throw new Error(
         "Império provider received a tool result with a " +
           "malformed tool name; refusing to drop it silently " +

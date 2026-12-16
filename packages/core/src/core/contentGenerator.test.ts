@@ -4,1643 +4,305 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+/**
+ * Heart tests: only the neutral surface — Império local selection,
+ * fake/recording wrappers, unsupported-auth refusal, and delegation
+ * to the legacy adapter (mocked at its barrel). Legacy auth kinds,
+ * env names and SDK assertions live with their owner in the legacy
+ * adapter's delegation test file.
+ * Runtime dependencies absent from the partial tree are
+ * factory-mocked at their existing import paths; when each module
+ * lands, drop its factory mock and re-run.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  createContentGenerator,
   AuthType,
+  createContentGenerator,
   createContentGeneratorConfig,
   getAuthTypeFromEnv,
   type ContentGenerator,
-} from './contentGenerator.js';
-import { createCodeAssistContentGenerator } from '../code_assist/codeAssist.js';
-import { GoogleGenAI } from '@google/genai';
-import { HttpProxyAgent } from 'http-proxy-agent';
-import { HttpsProxyAgent } from 'https-proxy-agent';
-import type { Config } from '../config/config.js';
-import { LoggingContentGenerator } from './loggingContentGenerator.js';
-import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
-import { loadApiKey } from './apiKeyCredentialStorage.js';
-import { FakeContentGenerator } from './fakeContentGenerator.js';
-import { RecordingContentGenerator } from './recordingContentGenerator.js';
-import { resetVersionCache } from '../utils/version.js';
-import type { LlmRole } from '../telemetry/llmRole.js';
-import { ImperioLocalContentGenerator } from '../providers/imperio/imperioLocalContentGenerator.js';
+} from "./contentGenerator.js";
+import type { Config } from "../config/config.js";
+import { FakeContentGenerator } from "./fakeContentGenerator.js";
+import { LoggingContentGenerator } from "./loggingContentGenerator.js";
+import { RecordingContentGenerator } from "./recordingContentGenerator.js";
+import {
+  createLegacyContentGenerator,
+  detectLegacyAuthKind,
+  legacyApiKeyAuthKindForAuthType,
+  resolveLegacyApiKeyConfig,
+} from "../providers/legacy-google/index.js";
 
-vi.mock('../code_assist/codeAssist.js');
-vi.mock('@google/genai');
-vi.mock('./apiKeyCredentialStorage.js', () => ({
-  loadApiKey: vi.fn(),
+vi.mock("../ide/detect-ide.js", () => ({
+  isCloudShell: vi.fn(() => false),
+}));
+vi.mock("./apiKeyCredentialStorage.js", () => ({
+  loadApiKey: vi.fn(async () => null),
+}));
+vi.mock("./fakeContentGenerator.js", () => ({
+  FakeContentGenerator: class {
+    static fromFile = vi.fn();
+  },
+}));
+vi.mock("./loggingContentGenerator.js", () => ({
+  LoggingContentGenerator: class {
+    constructor(
+      public inner: unknown,
+      public config: unknown,
+    ) {}
+  },
+}));
+vi.mock("./modelMappingContentGenerator.js", () => ({
+  ModelMappingContentGenerator: class {
+    constructor(
+      public inner: unknown,
+      public getMappings: unknown,
+    ) {}
+  },
+}));
+vi.mock("./recordingContentGenerator.js", () => ({
+  RecordingContentGenerator: class {
+    constructor(
+      public inner: unknown,
+      public path: unknown,
+    ) {}
+  },
+}));
+vi.mock("../utils/installationManager.js", () => ({
+  InstallationManager: class {
+    getInstallationId() {
+      return "install-1";
+    }
+  },
+}));
+vi.mock("../utils/customHeaderUtils.js", () => ({
+  parseCustomHeaders: vi.fn(() => ({})),
+}));
+vi.mock("../utils/surface.js", () => ({
+  determineSurface: vi.fn(() => "terminal"),
+}));
+vi.mock("../config/models.js", () => ({
+  getBackendModelMappings: vi.fn(() => ({})),
+}));
+vi.mock("../utils/paths.js", () => ({
+  getImperioProEnv: vi.fn((key: string) => process.env[key]),
+}));
+vi.mock("../../index.js", () => ({
+  getVersion: vi.fn(async () => "0.0.0"),
+  resolveModel: vi.fn((model: string) => model),
+}));
+vi.mock("../providers/imperio/imperioLocalContentGenerator.js", () => ({
+  createImperioLocalContentGenerator: vi.fn(() => ({
+    generateContent: vi.fn(),
+  })),
+}));
+// Adapter double: auth values are neutral stand-ins — the real
+// persisted values are asserted in the adapter's own tests.
+vi.mock("../providers/legacy-google/index.js", () => ({
+  LegacyAuthValues: {
+    LEGACY_OAUTH_PERSONAL: "legacy-oauth-kind",
+    LEGACY_API_KEY: "legacy-api-key-kind",
+    LEGACY_CLOUD_AI: "legacy-cloud-kind",
+    LEGACY_CLOUD_SHELL: "legacy-cloud-shell-kind",
+    LEGACY_COMPUTE_ADC: "legacy-compute-kind",
+    LEGACY_GATEWAY: "gateway",
+  },
+  buildLegacyHeaders: vi.fn(
+    (options: { baseHeaders: Record<string, string> }) => ({
+      ...options.baseHeaders,
+    }),
+  ),
+  buildLegacyVsCodeUserAgent: vi.fn(() => "legacy-vscode-ua"),
+  createLegacyCodeAssistContentGenerator: vi.fn(async () => ({
+    generateContent: vi.fn(),
+  })),
+  createLegacyContentGenerator: vi.fn(() => ({
+    generateContent: vi.fn(),
+  })),
+  detectLegacyAuthKind: vi.fn(() => undefined),
+  hasLegacyCloudShellEnvSignal: vi.fn(() => false),
+  isLegacyCodeAssistAuthType: vi.fn(
+    (authType: string | undefined) =>
+      authType === "legacy-oauth-kind" ||
+      authType === "legacy-compute-kind",
+  ),
+  legacyApiKeyAuthKindForAuthType: vi.fn((authType: string | undefined) =>
+    authType === "legacy-api-key-kind" ||
+    authType === "legacy-cloud-kind" ||
+    authType === "gateway"
+      ? authType
+      : undefined,
+  ),
+  legacyApiKeyAuthMechanism: vi.fn(() => "x-legacy-api-key"),
+  legacyApiVersion: vi.fn(() => undefined),
+  legacyAuthOptions: vi.fn(() => undefined),
+  legacyCloudModeForAuthKind: vi.fn(
+    (authKind: string, requested?: boolean) => {
+      const expected = authKind === "legacy-cloud-kind";
+      if (requested !== undefined && requested !== expected) {
+        throw new Error("legacy mode contradicts auth kind (fail-closed)");
+      }
+      return expected;
+    },
+  ),
+  mergeLegacyHeaders: vi.fn(
+    (
+      base: Record<string, string>,
+      custom?: Record<string, string>,
+    ) => ({ ...base, ...custom }),
+  ),
+  resolveLegacyApiKeyConfig: vi.fn(async () => undefined),
+  resolveLegacyBaseUrl: vi.fn(
+    (options: { baseUrl?: string }) => options.baseUrl,
+  ),
+  resolveLegacyCustomHeadersEnv: vi.fn(
+    (canonical: string | undefined) => canonical,
+  ),
+  resolveLegacyModelFlags: vi.fn(async () => ({
+    legacyModelResolution: false,
+    legacyFlashAccess: false,
+  })),
 }));
 
-vi.mock('./fakeContentGenerator.js');
-
 const mockConfig = {
-  getModel: vi.fn().mockReturnValue('gemini-pro'),
+  getModel: vi.fn().mockReturnValue("imperio-model"),
   getProxy: vi.fn().mockReturnValue(undefined),
-  getUsageStatisticsEnabled: vi.fn().mockReturnValue(true),
+  getUsageStatisticsEnabled: vi.fn().mockReturnValue(false),
   getClientName: vi.fn().mockReturnValue(undefined),
-  getTelemetryLogPromptsEnabled: vi.fn().mockReturnValue(true),
-  getTelemetryTracesEnabled: vi.fn().mockReturnValue(true),
-  getSessionId: vi.fn().mockReturnValue('test-session-id'),
-  refreshUserQuotaIfStale: vi.fn().mockResolvedValue(undefined),
-  setLatestApiRequest: vi.fn(),
-  getContentGeneratorConfig: vi.fn().mockReturnValue({}),
-  isInteractive: vi.fn().mockReturnValue(false),
-  getExperiments: vi.fn().mockReturnValue(undefined),
 } as unknown as Config;
 
-describe('getAuthTypeFromEnv', () => {
+describe("contentGenerator heart (neutral surface)", () => {
   beforeEach(() => {
-    vi.stubEnv('GEMINI_API_KEY', '');
-    vi.stubEnv('IMPERIO_PROVIDER', '');
+    vi.clearAllMocks();
+    vi.stubEnv("IMPERIO_PROVIDER", "");
+    vi.mocked(detectLegacyAuthKind).mockReturnValue(undefined);
+    vi.mocked(resolveLegacyApiKeyConfig).mockResolvedValue(undefined);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it('should detect LOGIN_WITH_GOOGLE when GOOGLE_GENAI_USE_GCA is true', () => {
-    vi.stubEnv('GOOGLE_GENAI_USE_GCA', 'true');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.LOGIN_WITH_GOOGLE);
+  it("selects the Império local provider explicitly, with no legacy detection", () => {
+    vi.stubEnv("IMPERIO_PROVIDER", "imperio-local");
+    expect(getAuthTypeFromEnv()).toBe(AuthType.USE_IMPERIO_LOCAL);
+    expect(detectLegacyAuthKind).not.toHaveBeenCalled();
   });
 
-  it('should detect USE_VERTEX_AI when GOOGLE_GENAI_USE_VERTEXAI is true', () => {
-    vi.stubEnv('GOOGLE_GENAI_USE_VERTEXAI', 'true');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.USE_VERTEX_AI);
+  it("throws on an unknown IMPERIO_PROVIDER instead of falling back (fail-closed)", () => {
+    vi.stubEnv("IMPERIO_PROVIDER", "whatever");
+    expect(() => getAuthTypeFromEnv()).toThrow(/fail-closed/);
   });
 
-  it('should detect GATEWAY when GOOGLE_GEMINI_BASE_URL is present', () => {
-    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', 'https://gateway.example.com');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.GATEWAY);
-  });
-
-  it('should detect USE_GEMINI when GEMINI_API_KEY is present', () => {
-    vi.stubEnv('GEMINI_API_KEY', 'fake-key');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.USE_GEMINI);
-  });
-
-  it('should detect COMPUTE_ADC when CLOUD_SHELL is true', () => {
-    vi.stubEnv('CLOUD_SHELL', 'true');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.COMPUTE_ADC);
-  });
-
-  it('should return undefined when no matching env variables are set', () => {
+  it("returns undefined when nothing is selected or detected", () => {
     expect(getAuthTypeFromEnv()).toBeUndefined();
   });
 
-  it('should detect USE_IMPERIO_LOCAL when IMPERIO_PROVIDER=imperio-local, even with a Gemini key present', () => {
-    vi.stubEnv('IMPERIO_PROVIDER', 'imperio-local');
-    vi.stubEnv('GEMINI_API_KEY', 'fake-key');
-    expect(getAuthTypeFromEnv()).toBe(AuthType.USE_IMPERIO_LOCAL);
-  });
-
-  it('should throw on unknown IMPERIO_PROVIDER instead of falling back to Google (fail-closed)', () => {
-    vi.stubEnv('IMPERIO_PROVIDER', 'whatever');
-    expect(() => getAuthTypeFromEnv()).toThrow(/fail-closed/);
-  });
-});
-
-describe('createContentGenerator', () => {
-  beforeEach(() => {
-    resetVersionCache();
-    vi.clearAllMocks();
-    vi.stubEnv('ANTIGRAVITY_CLI_ALIAS', '');
-    vi.stubEnv('GOOGLE_CLOUD_LOCATION', '');
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it('should create a FakeContentGenerator', async () => {
-    const mockGenerator = {} as unknown as ContentGenerator;
-    vi.mocked(FakeContentGenerator.fromFile).mockResolvedValue(
-      mockGenerator as never,
-    );
-    const fakeResponsesFile = 'fake/responses.yaml';
-    const mockConfigWithFake = {
-      fakeResponses: fakeResponsesFile,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-    const generator = await createContentGenerator(
-      {
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfigWithFake,
-    );
-    expect(FakeContentGenerator.fromFile).toHaveBeenCalledWith(
-      fakeResponsesFile,
-    );
-    expect(generator).toEqual(
-      new LoggingContentGenerator(mockGenerator, mockConfigWithFake),
-    );
-  });
-
-  it('should create the Império local provider without any credential', async () => {
+  it("creates the Império local provider without touching the legacy adapter", async () => {
     const generator = await createContentGenerator(
       { authType: AuthType.USE_IMPERIO_LOCAL },
       mockConfig,
     );
     expect(generator).toBeInstanceOf(LoggingContentGenerator);
-    expect(GoogleGenAI).not.toHaveBeenCalled();
-    expect(ImperioLocalContentGenerator).toBeDefined();
+    expect(createLegacyContentGenerator).not.toHaveBeenCalled();
+    expect(legacyApiKeyAuthKindForAuthType).not.toHaveBeenCalled();
   });
 
-  it('should create a RecordingContentGenerator', async () => {
-    const fakeResponsesFile = 'fake/responses.yaml';
-    const recordResponsesFile = 'record/responses.yaml';
-    const mockConfigWithRecordResponses = {
-      fakeResponses: fakeResponsesFile,
-      recordResponses: recordResponsesFile,
+  it("creates a fake generator when fake responses are configured", async () => {
+    const mockGenerator = {} as unknown as ContentGenerator;
+    vi.mocked(FakeContentGenerator.fromFile).mockResolvedValue(
+      mockGenerator as never,
+    );
+    const configWithFake = {
+      fakeResponses: "fake/responses.yaml",
       getClientName: vi.fn().mockReturnValue(undefined),
     } as unknown as Config;
     const generator = await createContentGenerator(
-      {
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfigWithRecordResponses,
+      { authType: AuthType.USE_IMPERIO_LOCAL },
+      configWithFake,
+    );
+    expect(FakeContentGenerator.fromFile).toHaveBeenCalledWith(
+      "fake/responses.yaml",
+    );
+    expect(generator).toEqual(
+      new LoggingContentGenerator(mockGenerator, configWithFake),
+    );
+  });
+
+  it("wraps the generator for recording when configured", async () => {
+    const mockGenerator = {} as unknown as ContentGenerator;
+    vi.mocked(FakeContentGenerator.fromFile).mockResolvedValue(
+      mockGenerator as never,
+    );
+    const configWithRecording = {
+      fakeResponses: "fake/responses.yaml",
+      recordResponses: "record/responses.yaml",
+      getClientName: vi.fn().mockReturnValue(undefined),
+    } as unknown as Config;
+    const generator = await createContentGenerator(
+      { authType: AuthType.USE_IMPERIO_LOCAL },
+      configWithRecording,
     );
     expect(generator).toBeInstanceOf(RecordingContentGenerator);
   });
 
-  it('should create a CodeAssistContentGenerator when AuthType is LOGIN_WITH_GOOGLE', async () => {
-    const mockGenerator = {} as unknown as ContentGenerator;
-    vi.mocked(createCodeAssistContentGenerator).mockResolvedValue(
-      mockGenerator as never,
-    );
-    const generator = await createContentGenerator(
-      {
-        authType: AuthType.LOGIN_WITH_GOOGLE,
-      },
-      mockConfig,
-    );
-    expect(createCodeAssistContentGenerator).toHaveBeenCalled();
-    expect(generator).toEqual(
-      new LoggingContentGenerator(
-        new ModelMappingContentGenerator(mockGenerator, expect.any(Function)),
-        mockConfig,
-      ),
-    );
-  });
-
-  it('should create a CodeAssistContentGenerator when AuthType is COMPUTE_ADC', async () => {
-    const mockGenerator = {} as unknown as ContentGenerator;
-    vi.mocked(createCodeAssistContentGenerator).mockResolvedValue(
-      mockGenerator as never,
-    );
-    const generator = await createContentGenerator(
-      {
-        authType: AuthType.COMPUTE_ADC,
-      },
-      mockConfig,
-    );
-    expect(createCodeAssistContentGenerator).toHaveBeenCalled();
-    expect(generator).toEqual(
-      new LoggingContentGenerator(
-        new ModelMappingContentGenerator(mockGenerator, expect.any(Function)),
-        mockConfig,
-      ),
-    );
-  });
-
-  it('should create a GoogleGenAI content generator', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => true,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    // Set a fixed version for testing
-    vi.stubEnv('CLI_VERSION', '1.2.3');
-    vi.stubEnv('TERM_PROGRAM', 'iTerm.app');
-    vi.stubEnv('VSCODE_PID', '');
-    vi.stubEnv('GITHUB_SHA', '');
-    vi.stubEnv('IMPERIO_PRO_SURFACE', '');
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    const generator = await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: false,
-      httpOptions: expect.objectContaining({
-        headers: expect.objectContaining({
-          'User-Agent': expect.stringMatching(
-            /ImperioPro\/1\.2\.3\/gemini-pro \(.*; .*; terminal\)/,
-          ),
-        }),
-      }),
-    });
-    expect(generator).toEqual(
-      new LoggingContentGenerator(
-        new ModelMappingContentGenerator(
-          mockGenerator.models,
-          expect.any(Function),
-        ),
-        mockConfig,
-      ),
-    );
-  });
-
-  it('should use standard User-Agent for a2a-server running outside VS Code', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => true,
-      getClientName: vi.fn().mockReturnValue('a2a-server'),
-    } as unknown as Config;
-
-    // Set a fixed version for testing
-    vi.stubEnv('CLI_VERSION', '1.2.3');
-    vi.stubEnv('TERM_PROGRAM', 'iTerm.app');
-    vi.stubEnv('VSCODE_PID', '');
-    vi.stubEnv('GITHUB_SHA', '');
-    vi.stubEnv('IMPERIO_PRO_SURFACE', '');
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    await createContentGenerator(
-      { apiKey: 'test-api-key', authType: AuthType.USE_GEMINI },
-      mockConfig,
-      undefined,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        httpOptions: expect.objectContaining({
-          headers: expect.objectContaining({
-            'User-Agent': expect.stringMatching(
-              /ImperioPro-a2a-server\/1\.2\.3\/gemini-pro \(.*; .*; terminal\)/,
-            ),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should include unified User-Agent for a2a-server (VS Code Agent Mode)', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => true,
-      getClientName: vi.fn().mockReturnValue('a2a-server'),
-    } as unknown as Config;
-
-    // Set a fixed version for testing
-    vi.stubEnv('CLI_VERSION', '1.2.3');
-    // Mock the environment variable that the VS Code extension host would provide to the a2a-server process
-    vi.stubEnv('VSCODE_PID', '12345');
-    vi.stubEnv('TERM_PROGRAM', 'vscode');
-    vi.stubEnv('TERM_PROGRAM_VERSION', '1.85.0');
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    await createContentGenerator(
-      { apiKey: 'test-api-key', authType: AuthType.USE_GEMINI },
-      mockConfig,
-      undefined,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        httpOptions: expect.objectContaining({
-          headers: expect.objectContaining({
-            'User-Agent': expect.stringMatching(
-              /CloudCodeVSCode\/1\.2\.3 \(aidev_client; os_type=.*; os_version=.*; arch=.*; host_path=VSCode\/1\.85\.0; proxy_client=geminicli\)/,
-            ),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should include clientName prefix in User-Agent when specified (non-VSCode)', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => true,
-      getClientName: vi.fn().mockReturnValue('my-client'),
-    } as unknown as Config;
-
-    // Set a fixed version for testing
-    vi.stubEnv('CLI_VERSION', '1.2.3');
-    vi.stubEnv('TERM_PROGRAM', 'iTerm.app');
-    vi.stubEnv('VSCODE_PID', '');
-    vi.stubEnv('GITHUB_SHA', '');
-    vi.stubEnv('IMPERIO_PRO_SURFACE', '');
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    await createContentGenerator(
-      { apiKey: 'test-api-key', authType: AuthType.USE_GEMINI },
-      mockConfig,
-      undefined,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        httpOptions: expect.objectContaining({
-          headers: expect.objectContaining({
-            'User-Agent': expect.stringMatching(
-              /ImperioPro-my-client\/1\.2\.3\/gemini-pro \(.*; .*; terminal\)/,
-            ),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should allow custom headers to override User-Agent', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => true,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    vi.stubEnv('GEMINI_CLI_CUSTOM_HEADERS', 'User-Agent:MyCustomUA');
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    await createContentGenerator(
-      { apiKey: 'test-api-key', authType: AuthType.USE_GEMINI },
-      mockConfig,
-      undefined,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        httpOptions: expect.objectContaining({
-          headers: expect.objectContaining({
-            'User-Agent': 'MyCustomUA',
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should include custom headers from GEMINI_CLI_CUSTOM_HEADERS for Code Assist requests', async () => {
-    const mockGenerator = {} as unknown as ContentGenerator;
-    vi.mocked(createCodeAssistContentGenerator).mockResolvedValue(
-      mockGenerator as never,
-    );
-    vi.stubEnv(
-      'GEMINI_CLI_CUSTOM_HEADERS',
-      'X-Test-Header: test-value, Another-Header: another value',
-    );
-
-    await createContentGenerator(
-      {
-        authType: AuthType.LOGIN_WITH_GOOGLE,
-      },
-      mockConfig,
-    );
-
-    expect(createCodeAssistContentGenerator).toHaveBeenCalledWith(
-      {
-        headers: expect.objectContaining({
-          'User-Agent': expect.any(String),
-          'X-Test-Header': 'test-value',
-          'Another-Header': 'another value',
-        }),
-      },
-      AuthType.LOGIN_WITH_GOOGLE,
-      mockConfig,
-      undefined,
-    );
-  });
-
-  it('should include custom headers from GEMINI_CLI_CUSTOM_HEADERS for GoogleGenAI requests without inferring auth mechanism', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv(
-      'GEMINI_CLI_CUSTOM_HEADERS',
-      'X-Test-Header: test, Another: value',
-    );
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: false,
-      httpOptions: expect.objectContaining({
-        headers: expect.objectContaining({
-          'User-Agent': expect.any(String),
-          'X-Test-Header': 'test',
-          Another: 'value',
-        }),
-      }),
-    });
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.not.objectContaining({
-        httpOptions: expect.objectContaining({
-          headers: expect.objectContaining({
-            Authorization: expect.any(String),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should include Vertex AI routing headers for Vertex AI requests', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-        vertexAiRouting: {
-          requestType: 'shared',
-          sharedRequestType: 'priority',
-        },
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        httpOptions: expect.objectContaining({
-          headers: expect.objectContaining({
-            'X-Vertex-AI-LLM-Request-Type': 'shared',
-            'X-Vertex-AI-LLM-Shared-Request-Type': 'priority',
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should use US REP endpoint for Vertex AI when location is us and no baseUrl is provided', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    vi.stubEnv('GOOGLE_CLOUD_LOCATION', 'us');
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        googleAuthOptions: expect.objectContaining({
-          clientOptions: expect.objectContaining({
-            apiEndpoint: 'https://aiplatform.us.rep.googleapis.com',
-          }),
-        }),
-        httpOptions: expect.objectContaining({
-          baseUrl: 'https://aiplatform.us.rep.googleapis.com',
-        }),
-      }),
-    );
-  });
-
-  it('should use EU REP endpoint for Vertex AI when location is eu and no baseUrl is provided', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    vi.stubEnv('GOOGLE_CLOUD_LOCATION', 'eu');
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        googleAuthOptions: expect.objectContaining({
-          clientOptions: expect.objectContaining({
-            apiEndpoint: 'https://aiplatform.eu.rep.googleapis.com',
-          }),
-        }),
-        httpOptions: expect.objectContaining({
-          baseUrl: 'https://aiplatform.eu.rep.googleapis.com',
-        }),
-      }),
-    );
-  });
-
-  it('should inject HttpsProxyAgent into googleAuthOptions when proxy URL uses https://', async () => {
-    const mockConfigWithProxy = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue('https://proxy.example.com:8080'),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator);
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-        proxy: 'https://proxy.example.com:8080',
-      },
-      mockConfigWithProxy,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        googleAuthOptions: expect.objectContaining({
-          clientOptions: expect.objectContaining({
-            transporterOptions: expect.objectContaining({
-              agent: expect.any(HttpsProxyAgent),
-            }),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should still use HttpsProxyAgent for HTTPS destinations even when proxy URL uses http://', async () => {
-    const mockConfigWithProxy = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue('http://proxy.example.com:8080'),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator);
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-        proxy: 'http://proxy.example.com:8080',
-      },
-      mockConfigWithProxy,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        googleAuthOptions: expect.objectContaining({
-          clientOptions: expect.objectContaining({
-            transporterOptions: expect.objectContaining({
-              agent: expect.any(HttpsProxyAgent),
-            }),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should inject HttpProxyAgent when destination baseUrl uses http://', async () => {
-    const mockConfigWithProxy = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue('http://proxy.example.com:8080'),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator);
-
-    vi.stubEnv('GOOGLE_VERTEX_BASE_URL', 'http://localhost:9999');
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-        proxy: 'http://proxy.example.com:8080',
-      },
-      mockConfigWithProxy,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        googleAuthOptions: expect.objectContaining({
-          clientOptions: expect.objectContaining({
-            transporterOptions: expect.objectContaining({
-              agent: expect.any(HttpProxyAgent),
-            }),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should trim whitespace from proxy URL before instantiating agent', async () => {
-    const mockConfigWithProxy = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue('  https://proxy.example.com:8080  '),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator);
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-        proxy: '  https://proxy.example.com:8080  ',
-      },
-      mockConfigWithProxy,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        googleAuthOptions: expect.objectContaining({
-          clientOptions: expect.objectContaining({
-            transporterOptions: expect.objectContaining({
-              agent: expect.any(HttpsProxyAgent),
-            }),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should not include googleAuthOptions when no proxy is configured', async () => {
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator);
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-      },
-      mockConfig,
-    );
-
-    const callArg = vi.mocked(GoogleGenAI).mock.calls[0][0] as Record<
-      string,
-      unknown
-    >;
-    expect(callArg).not.toHaveProperty('googleAuthOptions');
-  });
-
-  it('should pass api key as Authorization Header when GEMINI_API_KEY_AUTH_MECHANISM is set to bearer', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GEMINI_API_KEY_AUTH_MECHANISM', 'bearer');
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: false,
-      httpOptions: expect.objectContaining({
-        headers: expect.objectContaining({
-          'User-Agent': expect.any(String),
-          Authorization: 'Bearer test-api-key',
-        }),
-      }),
-    });
-  });
-
-  it('should not pass api key as Authorization Header when GEMINI_API_KEY_AUTH_MECHANISM is not set (default behavior)', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    // GEMINI_API_KEY_AUTH_MECHANISM is not stubbed, so it will be undefined, triggering default 'x-goog-api-key'
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: false,
-      httpOptions: expect.objectContaining({
-        headers: expect.objectContaining({
-          'User-Agent': expect.any(String),
-        }),
-      }),
-    });
-    // Explicitly assert that Authorization header is NOT present
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.not.objectContaining({
-        httpOptions: expect.objectContaining({
-          headers: expect.objectContaining({
-            Authorization: expect.any(String),
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should create a GoogleGenAI content generator with client install id logging disabled', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    const generator = await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: false,
-      httpOptions: expect.objectContaining({
-        headers: {
-          'User-Agent': expect.any(String),
-        },
-      }),
-    });
-    expect(generator).toEqual(
-      new LoggingContentGenerator(
-        new ModelMappingContentGenerator(
-          mockGenerator.models,
-          expect.any(Function),
-        ),
-        mockConfig,
-      ),
-    );
-  });
-
-  it('should pass apiVersion to GoogleGenAI when GOOGLE_GENAI_API_VERSION is set', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GOOGLE_GENAI_API_VERSION', 'v1');
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: false,
-      httpOptions: expect.objectContaining({
-        headers: expect.objectContaining({
-          'User-Agent': expect.any(String),
-        }),
-      }),
-      apiVersion: 'v1',
-    });
-  });
-
-  it('should not include apiVersion when GOOGLE_GENAI_API_VERSION is not set', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: false,
-      httpOptions: expect.objectContaining({
-        headers: expect.objectContaining({
-          'User-Agent': expect.any(String),
-        }),
-      }),
-    });
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.not.objectContaining({
-        apiVersion: expect.any(String),
-      }),
-    );
-  });
-
-  it('should not include apiVersion when GOOGLE_GENAI_API_VERSION is an empty string', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GOOGLE_GENAI_API_VERSION', '');
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: false,
-      httpOptions: expect.objectContaining({
-        headers: expect.objectContaining({
-          'User-Agent': expect.any(String),
-        }),
-      }),
-    });
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.not.objectContaining({
-        apiVersion: expect.any(String),
-      }),
-    );
-  });
-
-  it('should pass apiVersion for Vertex AI when GOOGLE_GENAI_API_VERSION is set', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GOOGLE_GENAI_API_VERSION', 'v1alpha');
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith({
-      apiKey: 'test-api-key',
-      vertexai: true,
-      httpOptions: expect.objectContaining({
-        headers: expect.objectContaining({
-          'User-Agent': expect.any(String),
-        }),
-      }),
-      apiVersion: 'v1alpha',
-    });
-  });
-
-  it('should pass baseUrl to GoogleGenAI when GOOGLE_GEMINI_BASE_URL is set', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', 'https://gemini.test.local');
-    vi.stubEnv('GEMINI_API_KEY', 'test-api-key');
-
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_GEMINI,
-    );
-    await createContentGenerator(config, mockConfig);
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        apiKey: 'test-api-key',
-        vertexai: false,
-        httpOptions: expect.objectContaining({
-          baseUrl: 'https://gemini.test.local',
-        }),
-      }),
-    );
-  });
-
-  it('should pass baseUrl to GoogleGenAI when GOOGLE_VERTEX_BASE_URL is set', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GOOGLE_VERTEX_BASE_URL', 'https://vertex.test.local');
-    vi.stubEnv('GOOGLE_CLOUD_PROJECT', 'my-project');
-    vi.stubEnv('GOOGLE_CLOUD_LOCATION', 'us-central1');
-
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_VERTEX_AI,
-    );
-    await createContentGenerator(config, mockConfig);
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        apiKey: undefined,
-        vertexai: true,
-        httpOptions: expect.objectContaining({
-          baseUrl: 'https://vertex.test.local',
-        }),
-      }),
-    );
-  });
-
-  it('should prefer GOOGLE_VERTEX_BASE_URL when authType is USE_VERTEX_AI without inferred vertex credentials', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', 'https://gemini.test.local');
-    vi.stubEnv('GOOGLE_VERTEX_BASE_URL', 'https://vertex.test.local');
-
-    await createContentGenerator(
-      {
-        authType: AuthType.USE_VERTEX_AI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        apiKey: undefined,
-        vertexai: true,
-        httpOptions: expect.objectContaining({
-          baseUrl: 'https://vertex.test.local',
-        }),
-      }),
-    );
-  });
-
-  it('should inject apiEndpoint into googleAuthOptions.clientOptions when GOOGLE_VERTEX_BASE_URL is set', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GOOGLE_VERTEX_BASE_URL', 'https://vertex.test.local');
-
-    await createContentGenerator(
-      {
-        authType: AuthType.USE_VERTEX_AI,
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        googleAuthOptions: expect.objectContaining({
-          clientOptions: expect.objectContaining({
-            apiEndpoint: 'https://vertex.test.local',
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should prefer an explicit baseUrl over GOOGLE_GEMINI_BASE_URL', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', 'https://env.test.local');
-    vi.stubEnv('GEMINI_API_KEY', 'test-api-key');
-
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_GEMINI,
-      undefined,
-      'https://explicit.test.local',
-    );
-    await createContentGenerator(config, mockConfig);
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        httpOptions: expect.objectContaining({
-          baseUrl: 'https://explicit.test.local',
-        }),
-      }),
-    );
-  });
-
-  it('should allow localhost baseUrl overrides over http', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-        baseUrl: 'http://127.0.0.1:8080',
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        httpOptions: expect.objectContaining({
-          baseUrl: 'http://127.0.0.1:8080',
-        }),
-      }),
-    );
-  });
-
-  it('should reject invalid custom baseUrl values', async () => {
-    await expect(
-      createContentGenerator(
-        {
-          apiKey: 'test-api-key',
-          authType: AuthType.USE_GEMINI,
-          baseUrl: 'not-a-url',
-        },
-        mockConfig,
-      ),
-    ).rejects.toThrow('Invalid custom base URL: not-a-url');
-  });
-
-  it('should set empty x-goog-api-key header for GATEWAY auth when apiKey is empty string', async () => {
-    const mockConfig = {
-      getModel: vi.fn().mockReturnValue('gemini-pro'),
-      getProxy: vi.fn().mockReturnValue(undefined),
-      getUsageStatisticsEnabled: () => false,
-      getClientName: vi.fn().mockReturnValue(undefined),
-    } as unknown as Config;
-
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    await createContentGenerator(
-      {
-        apiKey: '',
-        authType: AuthType.GATEWAY,
-        baseUrl: 'https://gateway.test.local',
-      },
-      mockConfig,
-    );
-
-    expect(GoogleGenAI).toHaveBeenCalledWith(
-      expect.objectContaining({
-        apiKey: '',
-        httpOptions: expect.objectContaining({
-          headers: expect.objectContaining({
-            'x-goog-api-key': '',
-          }),
-        }),
-      }),
-    );
-  });
-
-  it('should not apply model mapping for Vertex AI', async () => {
-    const mockModels = {
-      generateContent: vi.fn().mockResolvedValue({}),
-    };
-    const mockGenerator = {
-      models: mockModels,
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    const generator = await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_VERTEX_AI,
-        vertexai: true,
-      },
-      mockConfig,
-    );
-
-    await generator.generateContent(
-      {
-        model: 'gemini-3-flash',
-        contents: [],
-      },
-      'prompt-id',
-      'user' as LlmRole,
-    );
-
-    expect(mockModels.generateContent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'gemini-3-flash',
-      }),
-      'prompt-id',
-      'user',
-    );
-  });
-
-  it('should not apply model mapping for Gemini API', async () => {
-    const mockModels = {
-      generateContent: vi.fn().mockResolvedValue({}),
-    };
-    const mockGenerator = {
-      models: mockModels,
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    const generator = await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.USE_GEMINI,
-      },
-      mockConfig,
-    );
-
-    await generator.generateContent(
-      {
-        model: 'gemini-3-flash',
-        contents: [],
-      },
-      'prompt-id',
-      'user' as LlmRole,
-    );
-
-    expect(mockModels.generateContent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'gemini-3-flash',
-      }),
-      'prompt-id',
-      'user',
-    );
-  });
-
-  it('should not apply model mapping for GATEWAY', async () => {
-    const mockModels = {
-      generateContent: vi.fn().mockResolvedValue({}),
-    };
-    const mockGenerator = {
-      models: mockModels,
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator as never);
-
-    const generator = await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        authType: AuthType.GATEWAY,
-      },
-      mockConfig,
-    );
-
-    await generator.generateContent(
-      {
-        model: 'gemini-3.5-flash',
-        contents: [],
-      },
-      'prompt-id',
-      'user' as LlmRole,
-    );
-
-    expect(mockModels.generateContent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'gemini-3.5-flash',
-      }),
-      'prompt-id',
-      'user',
-    );
-  });
-
-  it('should apply model mapping for LOGIN_WITH_GOOGLE', async () => {
-    const mockInnerGenerator = {
-      generateContent: vi.fn().mockResolvedValue({}),
-    } as unknown as ContentGenerator;
-    vi.mocked(createCodeAssistContentGenerator).mockResolvedValue(
-      mockInnerGenerator as never,
-    );
-
-    const generator = await createContentGenerator(
-      {
-        authType: AuthType.LOGIN_WITH_GOOGLE,
-      },
-      mockConfig,
-    );
-
-    await generator.generateContent(
-      {
-        model: 'gemini-3.5-flash',
-        contents: [],
-      },
-      'prompt-id',
-      'user' as LlmRole,
-    );
-
-    expect(mockInnerGenerator.generateContent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'gemini-3-flash',
-      }),
-      'prompt-id',
-      'user',
-    );
-  });
-
-  it('should apply model mapping for COMPUTE_ADC', async () => {
-    const mockInnerGenerator = {
-      generateContent: vi.fn().mockResolvedValue({}),
-    } as unknown as ContentGenerator;
-    vi.mocked(createCodeAssistContentGenerator).mockResolvedValue(
-      mockInnerGenerator as never,
-    );
-
-    const generator = await createContentGenerator(
-      {
-        authType: AuthType.COMPUTE_ADC,
-      },
-      mockConfig,
-    );
-
-    await generator.generateContent(
-      {
-        model: 'gemini-3.5-flash',
-        contents: [],
-      },
-      'prompt-id',
-      'user' as LlmRole,
-    );
-
-    expect(mockInnerGenerator.generateContent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'gemini-3-flash',
-      }),
-      'prompt-id',
-      'user',
-    );
-  });
-});
-
-describe('createContentGeneratorConfig', () => {
-  const mockConfig = {
-    getModel: vi.fn().mockReturnValue('gemini-pro'),
-    setModel: vi.fn(),
-    flashFallbackHandler: vi.fn(),
-    getProxy: vi.fn(),
-    getClientName: vi.fn().mockReturnValue(undefined),
-  } as unknown as Config;
-
-  beforeEach(() => {
-    // Reset modules to re-evaluate imports and environment variables
-    vi.resetModules();
-    vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it('should configure for Gemini using GEMINI_API_KEY when set', async () => {
-    vi.stubEnv('GEMINI_API_KEY', 'env-gemini-key');
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_GEMINI,
-    );
-    expect(config.apiKey).toBe('env-gemini-key');
-    expect(config.vertexai).toBe(false);
-  });
-
-  it('should not configure for Gemini if GEMINI_API_KEY is empty', async () => {
-    vi.stubEnv('GEMINI_API_KEY', '');
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_GEMINI,
-    );
-    expect(config.apiKey).toBeUndefined();
-    expect(config.vertexai).toBeUndefined();
-  });
-
-  it('should not configure for Gemini if GEMINI_API_KEY is not set and storage is empty', async () => {
-    vi.stubEnv('GEMINI_API_KEY', '');
-    vi.mocked(loadApiKey).mockResolvedValue(null);
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_GEMINI,
-    );
-    expect(config.apiKey).toBeUndefined();
-    expect(config.vertexai).toBeUndefined();
-  });
-
-  it('should configure for Vertex AI using GOOGLE_API_KEY when set', async () => {
-    vi.stubEnv('GOOGLE_API_KEY', 'env-google-key');
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_VERTEX_AI,
-    );
-    expect(config.apiKey).toBe('env-google-key');
-    expect(config.vertexai).toBe(true);
-  });
-
-  it('should include Vertex AI routing settings in content generator config', async () => {
-    vi.stubEnv('GOOGLE_API_KEY', 'env-google-key');
-    const vertexAiRouting = {
-      requestType: 'shared' as const,
-      sharedRequestType: 'priority' as const,
-    };
-
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_VERTEX_AI,
-      undefined,
-      undefined,
-      undefined,
-      vertexAiRouting,
-    );
-
-    expect(config.vertexAiRouting).toEqual(vertexAiRouting);
-  });
-
-  it('should configure for Vertex AI using GCP project and location when set', async () => {
-    vi.stubEnv('GOOGLE_API_KEY', undefined);
-    vi.stubEnv('GOOGLE_CLOUD_PROJECT', 'env-gcp-project');
-    vi.stubEnv('GOOGLE_CLOUD_LOCATION', 'env-gcp-location');
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_VERTEX_AI,
-    );
-    expect(config.vertexai).toBe(true);
-    expect(config.apiKey).toBeUndefined();
-  });
-
-  it('should not configure for Vertex AI if required env vars are empty', async () => {
-    vi.stubEnv('GOOGLE_API_KEY', '');
-    vi.stubEnv('GOOGLE_CLOUD_PROJECT', '');
-    vi.stubEnv('GOOGLE_CLOUD_LOCATION', '');
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.USE_VERTEX_AI,
-    );
-    expect(config.apiKey).toBeUndefined();
-    expect(config.vertexai).toBeUndefined();
-  });
-  it('should configure for GATEWAY using provided apiKey if available', async () => {
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.GATEWAY,
-      'custom-gateway-key',
-    );
-    expect(config.apiKey).toBe('custom-gateway-key');
-    expect(config.vertexai).toBe(false);
-  });
-
-  it('should configure for GATEWAY using GEMINI_API_KEY from environment if set', async () => {
-    vi.stubEnv('GEMINI_API_KEY', 'env-gateway-key');
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.GATEWAY,
-    );
-    expect(config.apiKey).toBe('env-gateway-key');
-    expect(config.vertexai).toBe(false);
-  });
-
-  it('should configure for GATEWAY using empty string if no apiKey is provided', async () => {
-    vi.stubEnv('GEMINI_API_KEY', '');
-    const config = await createContentGeneratorConfig(
-      mockConfig,
-      AuthType.GATEWAY,
-    );
-    expect(config.apiKey).toBe('');
-    expect(config.vertexai).toBe(false);
-  });
-});
-
-describe('contentGenerator heart regressions', () => {
-  beforeEach(() => {
-    resetVersionCache();
-    vi.clearAllMocks();
-    vi.stubEnv('ANTIGRAVITY_CLI_ALIAS', '');
-    vi.stubEnv('GOOGLE_CLOUD_LOCATION', '');
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it('applies config custom headers on the Code Assist path too', async () => {
-    const mockGenerator = {} as unknown as ContentGenerator;
-    vi.mocked(createCodeAssistContentGenerator).mockResolvedValue(
-      mockGenerator as never,
-    );
-    await createContentGenerator(
-      {
-        authType: AuthType.LOGIN_WITH_GOOGLE,
-        customHeaders: { 'X-Config-Header': 'from-config' },
-      },
-      mockConfig,
-    );
-    expect(createCodeAssistContentGenerator).toHaveBeenCalledWith(
-      {
-        headers: expect.objectContaining({
-          'X-Config-Header': 'from-config',
-        }),
-      },
-      AuthType.LOGIN_WITH_GOOGLE,
-      mockConfig,
-      undefined,
-    );
-  });
-
-  it('refuses an unsupported authType before model resolution', async () => {
+  it("refuses an unsupported authType before model resolution", async () => {
     await expect(
       createContentGenerator(
         { authType: AuthType.LEGACY_CLOUD_SHELL },
         mockConfig,
       ),
-    ).rejects.toThrow(/Unsupported authType: cloud-shell/);
+    ).rejects.toThrow(/Unsupported authType: legacy-cloud-shell-kind/);
     expect(mockConfig.getModel).not.toHaveBeenCalled();
     await expect(createContentGenerator({}, mockConfig)).rejects.toThrow(
       /Unsupported authType: undefined/,
     );
   });
 
-  it('refuses an unknown authType in createContentGeneratorConfig', async () => {
+  it("refuses an unknown authType in createContentGeneratorConfig", async () => {
     await expect(
-      createContentGeneratorConfig(mockConfig, 'bogus-auth' as AuthType),
+      createContentGeneratorConfig(mockConfig, "bogus-auth" as AuthType),
     ).rejects.toThrow(/Unsupported authType: bogus-auth/);
   });
 
-  it('uses HttpProxyAgent for an uppercase HTTP destination', async () => {
-    const mockGenerator = {
-      models: {},
-    } as unknown as GoogleGenAI;
-    vi.mocked(GoogleGenAI).mockImplementation(() => mockGenerator);
+  it("local config never resolves a legacy credential", async () => {
+    const config = await createContentGeneratorConfig(
+      mockConfig,
+      AuthType.USE_IMPERIO_LOCAL,
+    );
+    expect(config.apiKey).toBeUndefined();
+    expect(resolveLegacyApiKeyConfig).not.toHaveBeenCalled();
+  });
+
+  it("delegates legacy config resolution and namespaces legacy options", async () => {
+    vi.mocked(resolveLegacyApiKeyConfig).mockResolvedValue({
+      apiKey: "resolved-key",
+      useCloudMode: true,
+    });
+    const routing = { requestType: "shared" as const };
+    const config = await createContentGeneratorConfig(
+      mockConfig,
+      AuthType.LEGACY_CLOUD_AI,
+      undefined,
+      undefined,
+      undefined,
+      routing,
+    );
+    expect(config.apiKey).toBe("resolved-key");
+    expect(config.legacy).toEqual({ useCloudMode: true, routing });
+  });
+
+  it("delegates legacy construction to the adapter exactly once", async () => {
     await createContentGenerator(
-      {
-        apiKey: 'test-api-key',
-        vertexai: true,
-        authType: AuthType.USE_VERTEX_AI,
-        baseUrl: 'HTTP://localhost:9999',
-        proxy: 'http://proxy.example.com:8080',
-      },
+      { apiKey: "key", authType: AuthType.LEGACY_API_KEY },
       mockConfig,
     );
-    expect(GoogleGenAI).toHaveBeenCalledWith(
+    expect(createLegacyContentGenerator).toHaveBeenCalledTimes(1);
+    expect(createLegacyContentGenerator).toHaveBeenCalledWith(
       expect.objectContaining({
-        googleAuthOptions: expect.objectContaining({
-          clientOptions: expect.objectContaining({
-            transporterOptions: expect.objectContaining({
-              agent: expect.any(HttpProxyAgent),
-            }),
-          }),
-        }),
+        authKind: AuthType.LEGACY_API_KEY,
+        apiKey: "key",
+        useCloudMode: false,
       }),
     );
   });
