@@ -124,6 +124,11 @@ type EnvLike = Record<string, string | undefined>;
  * credential/endpoint then failed (or was sent blank) downstream.
  */
 function envValue(env: EnvLike, key: string): string | undefined {
+  if (!env || typeof env !== "object" || Array.isArray(env)) {
+    // A non-object env (runtime caller) crashed on the index read
+    // or silently detected nothing; refuse it (fail-closed).
+    throw new Error("Legacy env must be an object (fail-closed).");
+  }
   const raw = env[key];
   if (typeof raw !== "string") {
     return undefined;
@@ -225,7 +230,18 @@ export async function resolveLegacyApiKeyConfig(options: {
   getEnv: (key: string) => string | undefined;
   loadApiKey: () => Promise<string | null | undefined>;
 }): Promise<LegacyApiKeyResolution | undefined> {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw new Error(
+      "Legacy API key resolution requires options (fail-closed).",
+    );
+  }
   const { authKind, apiKey, getEnv, loadApiKey } = options;
+  if (typeof getEnv !== "function" || typeof loadApiKey !== "function") {
+    throw new Error(
+      "Legacy API key resolution requires getEnv/loadApiKey " +
+        "functions (fail-closed).",
+    );
+  }
   if (
     authKind !== undefined &&
     authKind !== LegacyAuthValues.LEGACY_OAUTH_PERSONAL &&
@@ -372,7 +388,10 @@ function validateBaseUrl(baseUrl: string): string {
   // Internal whitespace/control characters: `new URL` silently
   // percent-encodes some of them in the path, producing an endpoint
   // nobody configured.
-  if (/\s/.test(baseUrl)) {
+  if (/[\s\0-\x1f\x7f\\]/.test(baseUrl)) {
+    // Backslash too: WHATWG URL parsing treats it as a path
+    // separator for http(s), so the validated endpoint and the
+    // string handed to the SDK could spell different hosts/paths.
     throw new Error("Invalid custom base URL (fail-closed).");
   }
   let parsed: URL;
@@ -539,8 +558,17 @@ export function legacyBearerAuthorizationHeaders(options: {
         "auth mechanism or API key (fail-closed).",
     );
   }
+  const mechanism = authMechanism.trim().toLowerCase();
+  if (mechanism !== "bearer" && mechanism !== "x-goog-api-key") {
+    // Direct callers bypass legacyApiKeyAuthMechanism's env check:
+    // a typo'd mechanism previously produced no credential header
+    // at all instead of failing.
+    throw new Error(
+      "Unsupported legacy API key auth mechanism (fail-closed).",
+    );
+  }
   if (
-    authMechanism.trim().toLowerCase() === "bearer" &&
+    mechanism === "bearer" &&
     (authKind === LegacyAuthValues.LEGACY_API_KEY ||
       authKind === LegacyAuthValues.LEGACY_CLOUD_AI) &&
     apiKey?.trim()
@@ -693,15 +721,45 @@ export function legacyAuthOptions(options: {
   useCloudMode: boolean;
   baseUrl?: string;
 }): { googleAuthOptions: Record<string, unknown> } | undefined {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw new Error("Legacy auth options require an object (fail-closed).");
+  }
   const { proxyAgent, useCloudMode, baseUrl } = options;
-  if (!(proxyAgent || (useCloudMode && baseUrl))) {
+  if (typeof useCloudMode !== "boolean") {
+    throw new Error(
+      "Legacy auth options useCloudMode must be a boolean (fail-closed).",
+    );
+  }
+  if (
+    proxyAgent !== undefined &&
+    proxyAgent !== null &&
+    typeof proxyAgent !== "object" &&
+    typeof proxyAgent !== "function"
+  ) {
+    throw new Error(
+      "Legacy auth options proxyAgent must be an agent object " +
+        "(fail-closed).",
+    );
+  }
+  if (baseUrl !== undefined && typeof baseUrl !== "string") {
+    throw new Error("Invalid custom base URL (fail-closed).");
+  }
+  const trimmedBaseUrl = baseUrl?.trim();
+  if (useCloudMode && trimmedBaseUrl) {
+    // apiEndpoint is an endpoint the ADC client sends credentials
+    // to: same validation as every other legacy base URL.
+    validateBaseUrl(trimmedBaseUrl);
+  }
+  if (!(proxyAgent || (useCloudMode && trimmedBaseUrl))) {
     return undefined;
   }
   return {
     googleAuthOptions: {
       clientOptions: {
         ...(proxyAgent ? { transporterOptions: { agent: proxyAgent } } : {}),
-        ...(useCloudMode && baseUrl ? { apiEndpoint: baseUrl } : {}),
+        ...(useCloudMode && trimmedBaseUrl
+          ? { apiEndpoint: trimmedBaseUrl }
+          : {}),
       },
     },
   };
@@ -770,6 +828,9 @@ export async function resolveLegacyModelFlags(
   },
   authType: string | undefined,
 ): Promise<{ legacyModelResolution: boolean; legacyFlashAccess: boolean }> {
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    throw new Error("Legacy model flags require a config (fail-closed).");
+  }
   const legacyModelResolution =
     authType === LegacyAuthValues.LEGACY_API_KEY ||
     authType === LegacyAuthValues.LEGACY_CLOUD_AI ||
@@ -795,7 +856,32 @@ export function buildLegacyVsCodeUserAgent(options: {
   cloudShell?: boolean;
   env?: EnvLike;
 }): string {
+  if (!options || typeof options !== "object" || Array.isArray(options)) {
+    throw new Error(
+      "Legacy VS Code user agent requires options (fail-closed).",
+    );
+  }
   const env = options.env ?? process.env;
+  // Every interpolated field lands in a header value: control
+  // characters (a poisoned TERM_PROGRAM_VERSION) are header
+  // injection, refused here instead of at header merge time.
+  for (const field of [
+    options.version,
+    options.platform,
+    options.arch,
+    options.release,
+    envValue(env, "TERM_PROGRAM_VERSION"),
+    envValue(env, "CLOUD_SHELL_VERSION"),
+  ]) {
+    if (
+      field !== undefined &&
+      (typeof field !== "string" || /[\0-\x1f\x7f]/.test(field))
+    ) {
+      throw new Error(
+        "Legacy VS Code user agent field is malformed (fail-closed).",
+      );
+    }
+  }
   const osType =
     { darwin: "macOS", win32: "Windows", linux: "Linux" }[options.platform] ||
     options.platform;

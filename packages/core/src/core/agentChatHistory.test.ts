@@ -260,3 +260,19 @@ describe('AgentChatHistory regressions (frente B, ciclo atual)', () => {
     expect(history.length).toBe(0);
   });
 });
+
+describe('AgentChatHistory regressions (frente B, novo ciclo)', () => {
+  it('refuses a sparse parts list instead of storing a missing part', () => {
+    const parts: unknown[] = [];
+    parts.length = 2;
+    parts[1] = { text: 'hi' };
+    const history = new AgentChatHistory();
+    expect(() =>
+      history.push({
+        id: 'turn-1',
+        content: { role: 'user', parts } as never,
+      }),
+    ).toThrow(/fail-closed/);
+    expect(history.length).toBe(0);
+  });
+});

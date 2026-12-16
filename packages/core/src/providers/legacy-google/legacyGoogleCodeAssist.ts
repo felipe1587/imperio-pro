@@ -44,7 +44,14 @@ export async function createLegacyCodeAssistContentGenerator(
       'Legacy Code Assist requires a config (fail-closed).',
     );
   }
-  if (sessionId !== undefined && typeof sessionId !== 'string') {
+  if (
+    sessionId !== undefined &&
+    (typeof sessionId !== 'string' ||
+      !sessionId.trim() ||
+      /[\0-\x1f\x7f]/.test(sessionId))
+  ) {
+    // A blank/control-bearing session ID is not an identity to
+    // correlate OAuth traffic under.
     throw new Error(
       'Legacy Code Assist requires a string session ID (fail-closed).',
     );
@@ -59,6 +66,17 @@ export async function createLegacyCodeAssistContentGenerator(
       'Legacy Code Assist requires httpOptions with headers ' +
         '(fail-closed).',
     );
+  }
+  for (const key of Object.keys(httpOptions)) {
+    if (key !== 'headers') {
+      // e.g. a baseUrl the caller believed selected the endpoint:
+      // Code Assist owns its endpoint, so dropping it silently
+      // would send OAuth traffic somewhere unselected.
+      throw new Error(
+        `Unsupported legacy Code Assist httpOptions key "${key}" ` +
+          '(fail-closed).',
+      );
+    }
   }
   // Same last-boundary header validation as the key-based adapter:
   // a direct caller must not smuggle CR/LF custom headers into the

@@ -74,6 +74,21 @@ export function contextFilenameCandidates(custom?: string): readonly string[] {
         "Custom context filename is a directory spelling (fail-closed).",
       );
     }
+    if (
+      trimmed.startsWith("/") ||
+      trimmed.startsWith("\\") ||
+      /^[a-zA-Z]:/.test(trimmed) ||
+      trimmed.split(/[/\\]/).some((segment) => segment === "..")
+    ) {
+      // Absolute or parent-traversing spellings point discovery
+      // outside the workspace: a settings file shipped inside a
+      // cloned repo could name a file elsewhere on disk and have
+      // it read into the prompt. Subpaths inside the workspace
+      // ("docs/IMPERIO.md") stay legitimate.
+      throw new Error(
+        "Custom context filename escapes the workspace (fail-closed).",
+      );
+    }
     return [trimmed];
   }
   return [IMPERIO_CONTEXT_FILENAME, LEGACY_CONTEXT_FILENAME];
@@ -138,7 +153,10 @@ export function getImperioEnv(
     // (a path with spaces) is legitimate, an API key never has any.
     const credentialLike =
       Object.hasOwn(IMPERIO_ENV_ALIASES, name) ||
-      /(?:API_KEY|_KEY|_TOKEN|_SECRET|_PASSWORD)$/.test(name);
+      // Case-insensitive and bare names included: "api_key" and
+      // "TOKEN" are credentials too, while "MONKEY" (no separator
+      // before KEY) is not.
+      /(?:^|_)(?:API_KEY|KEY|TOKEN|SECRET|PASSWORD)$/i.test(name);
     if (canonical.trim() === "" || (credentialLike && /\s/.test(canonical))) {
       // Blank-but-set is a misconfiguration, not a credential and
       // not "unset": returning it handed a whitespace "key" to the

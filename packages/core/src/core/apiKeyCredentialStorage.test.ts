@@ -423,3 +423,39 @@ describe("ApiKeyCredentialStorage regressions (frente B, ciclo atual)", () => {
     await expect(loadApiKey()).resolves.toBeNull();
   });
 });
+
+describe("ApiKeyCredentialStorage regressions (frente B, novo ciclo)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetApiKeyCacheForTesting();
+  });
+
+  it("bounds epoch re-reads instead of recursing forever", async () => {
+    // Every read bumps the epoch (save/clear racing the load, or a
+    // backend doing so): the load must fail closed to null.
+    getCredentialsMock.mockImplementation(async () => {
+      resetApiKeyCacheForTesting();
+      return storedKey("stale-key");
+    });
+    await expect(loadApiKey()).resolves.toBeNull();
+    expect(getCredentialsMock.mock.calls.length).toBeLessThanOrEqual(6);
+  });
+
+  it("removes the stored key when save verification mismatches", async () => {
+    getCredentialsMock
+      .mockResolvedValueOnce(storedKey("someone-elses-key"))
+      .mockResolvedValue(null);
+    await expect(saveApiKey("new-key")).rejects.toThrow(/fail-closed/);
+    expect(deleteCredentialsMock).toHaveBeenCalledWith("default-api-key");
+    await expect(loadApiKey()).resolves.toBeNull();
+  });
+
+  it("clear refuses when a malformed credential record remains", async () => {
+    getCredentialsMock.mockResolvedValue({
+      serverName: "default-api-key",
+      token: { accessToken: 42, tokenType: "ApiKey" },
+      updatedAt: Date.now(),
+    });
+    await expect(clearApiKey()).rejects.toThrow(/fail-closed/);
+  });
+});

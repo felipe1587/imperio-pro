@@ -8,6 +8,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   ImperioLocalContentGenerator,
   readBoundedResponseText,
+  redactEchoedDetail,
   validateImperioLocalBaseUrl,
 } from "./imperioLocalContentGenerator.js";
 import { resolveImperioProviderKind } from "./providerSelection.js";
@@ -2121,5 +2122,202 @@ describe("ImperioLocalContentGenerator frente A cycle-4 regressions", () => {
     await expect(
       gen.generateContent({ model: "m", contents: "oi" }, "p", role),
     ).rejects.toThrow(/fail-closed/);
+  });
+});
+
+describe("ImperioLocalContentGenerator frente A cycle-5 regressions", () => {
+  const okBody = {
+    model: "m",
+    message: { role: "assistant", content: "olá" },
+    done: true,
+    prompt_eval_count: 1,
+    eval_count: 1,
+  };
+  const genWith = (fetchFn: unknown) =>
+    new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as typeof fetch,
+    });
+
+  it("refuses sparse input arrays instead of sending null holes", async () => {
+    // Regression: map/every skip holes, so sparse embed contents
+    // and stopSequences reached the wire as JSON null, a sparse
+    // system instruction silently lost entries, and a sparse
+    // responseModalities passed the TEXT-only check.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    const sparseEmbed: unknown[] = [];
+    sparseEmbed.length = 2;
+    sparseEmbed[1] = "texto";
+    await expect(
+      genWith(fetchFn).embedContent({
+        model: "m",
+        contents: sparseEmbed,
+      } as never),
+    ).rejects.toThrow(/fail-closed/);
+    const sparseStop: unknown[] = [];
+    sparseStop.length = 2;
+    sparseStop[1] = "FIM";
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { stopSequences: sparseStop },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    const sparseModalities: unknown[] = [];
+    sparseModalities.length = 2;
+    sparseModalities[1] = "TEXT";
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { responseModalities: sparseModalities },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    const sparseSystem: unknown[] = [];
+    sparseSystem.length = 2;
+    sparseSystem[1] = "seja breve";
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { systemInstruction: sparseSystem },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("redacts a partial echo starting at an odd offset", () => {
+    // Regression: echo windows were sampled every 2 chars, so a
+    // 20-char slice of the prompt at an odd offset in the server
+    // detail escaped redaction and reached logs.
+    const sensitive = "segredo-do-usuario-1234567890";
+    const detail = `x${sensitive.slice(0, 20)}`;
+    expect(redactEchoedDetail(detail, [sensitive])).toMatch(/redacted/);
+  });
+
+  it("refuses control characters the URL parser would strip", () => {
+    // Regression: the URL parser silently removes tab/newline
+    // anywhere in the string, so the validated host/prefix was
+    // not the spelling the operator configured.
+    expect(() =>
+      validateImperioLocalBaseUrl("http://127.0.0.1:11434/pro\txy", false),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      validateImperioLocalBaseUrl("http://127.0.0.1\n:11434", false),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses a server model name carrying control characters", async () => {
+    const gen = genWith(async () =>
+      jsonResponse({ ...okBody, model: "m\nFAKE LOG" }),
+    );
+    await expect(
+      gen.generateContent({ model: "m", contents: "oi" }, "p", role),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses done_reason on a non-final stream chunk", async () => {
+    // Regression: an intermediate chunk claiming done_reason
+    // "length" was accepted and later chunks kept arriving; the
+    // truncation signal was silently overridden by the final.
+    const lines = [
+      JSON.stringify({
+        model: "m",
+        message: { role: "assistant", content: "par" },
+        done: false,
+        done_reason: "length",
+      }),
+      JSON.stringify({
+        model: "m",
+        message: { role: "assistant", content: "cial" },
+        done: true,
+        done_reason: "stop",
+        prompt_eval_count: 1,
+        eval_count: 1,
+      }),
+    ].join("\n");
+    const gen = genWith(
+      async () =>
+        new Response(lines, {
+          status: 200,
+          headers: { "Content-Type": "application/x-ndjson" },
+        }),
+    );
+    const stream = await gen.generateContentStream(
+      { model: "m", contents: "oi" },
+      "p",
+      role,
+    );
+    await expect(
+      (async () => {
+        for await (const _chunk of stream) {
+          // drain
+        }
+      })(),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("validates embed response metadata like the chat path", async () => {
+    // Regression: embed total_duration/prompt_eval_count/
+    // created_at were allowlisted but never validated, unlike
+    // the chat envelope.
+    for (const bad of [
+      { total_duration: -1 },
+      { prompt_eval_count: 1.5 },
+      { created_at: 42 },
+    ]) {
+      const gen = genWith(async () =>
+        jsonResponse({ model: "m", embeddings: [[0.1, 0.2]], ...bad }),
+      );
+      await expect(
+        gen.embedContent({ model: "m", contents: "texto" } as never),
+      ).rejects.toThrow(/fail-closed/);
+    }
+  });
+
+  it("nested empty config: symbol fields refused, undefined accepted", async () => {
+    // Regressions: a symbol-keyed httpOptions field was dropped
+    // (Object.keys saw an empty object), while
+    // { headers: undefined } was refused even though undefined
+    // means "unset" everywhere else in this provider.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    const symbolOptions: Record<string | symbol, unknown> = {};
+    symbolOptions[Symbol("headers")] = { "x-key": "segredo" };
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { httpOptions: symbolOptions },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      genWith(fetchFn).generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: { httpOptions: { headers: undefined }, labels: {} },
+        } as never,
+        "p",
+        role,
+      ),
+    ).resolves.toMatchObject({ text: "olá" });
   });
 });

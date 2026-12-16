@@ -1375,3 +1375,91 @@ describe("BaseLlmClient regressions (frente B, ciclo atual)", () => {
     );
   });
 });
+
+describe("BaseLlmClient regressions (frente B, novo ciclo)", () => {
+  const sparse = <T,>(value: T): T[] => {
+    const list: T[] = [];
+    list.length = 2;
+    list[1] = value;
+    return list;
+  };
+
+  it("sparse contents/texts/schema are refused, not hole-skipped", async () => {
+    vi.clearAllMocks();
+    const mockConfig = {
+      getEmbeddingModel: vi.fn().mockReturnValue("test-embedding-model"),
+      getActiveModel: vi.fn().mockReturnValue("test-model"),
+      modelConfigService: {
+        getResolvedConfig: vi
+          .fn()
+          .mockImplementation(({ model }: { model: string }) =>
+            makeResolvedModelConfig(model),
+          ),
+      },
+    } as unknown as Mocked<Config>;
+    const client = new BaseLlmClient(mockContentGenerator, mockConfig);
+    const contents = sparse({ role: "user", parts: [{ text: "hi" }] });
+    await expect(
+      client.countTokens({ contents: contents as never }),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateEmbedding(sparse("hello")),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateJson({
+        modelConfigKey: { model: "test-model" },
+        contents: [{ role: "user", parts: [{ text: "hi" }] }],
+        schema: { type: "object", required: sparse("color") },
+        abortSignal: new AbortController().signal,
+        promptId: "p",
+        role: LlmRole.UTILITY_TOOL,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    expect(mockCountTokens).not.toHaveBeenCalled();
+    expect(mockEmbedContent).not.toHaveBeenCalled();
+  });
+
+  it("sparse embedding responses are refused, not returned with holes", async () => {
+    const mockConfig = {
+      getEmbeddingModel: vi.fn().mockReturnValue(" test-embedding-model "),
+    } as unknown as Mocked<Config>;
+    const client = new BaseLlmClient(mockContentGenerator, mockConfig);
+    mockEmbedContent.mockResolvedValue({
+      embeddings: sparse({ values: [0.1, 0.2] }),
+    });
+    await expect(client.generateEmbedding(["a", "b"])).rejects.toThrow(
+      /empty embedding/,
+    );
+    const sparseValues: number[] = [];
+    sparseValues.length = 2;
+    sparseValues[1] = 0.2;
+    mockEmbedContent.mockResolvedValue({
+      embeddings: [{ values: sparseValues }],
+    });
+    await expect(client.generateEmbedding(["a"])).rejects.toThrow(
+      /non-numeric embedding/,
+    );
+    // Padded configured model is trimmed before it is sent.
+    mockEmbedContent.mockResolvedValue({ embeddings: [{ values: [0.1] }] });
+    await expect(client.generateEmbedding(["a"])).resolves.toEqual([[0.1]]);
+    expect(mockEmbedContent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ model: "test-embedding-model" }),
+    );
+  });
+
+  it("padded countTokens model is trimmed before it is sent", async () => {
+    const mockConfig = {
+      getActiveModel: vi.fn().mockReturnValue("  test-model  "),
+    } as unknown as Mocked<Config>;
+    const client = new BaseLlmClient(mockContentGenerator, mockConfig);
+    mockCountTokens.mockResolvedValue({ totalTokens: 3 });
+    await expect(
+      client.countTokens({
+        contents: [{ role: "user", parts: [{ text: "hi" }] }],
+      }),
+    ).resolves.toEqual({ totalTokens: 3 });
+    expect(mockCountTokens).toHaveBeenCalledWith(
+      expect.objectContaining({ model: "test-model" }),
+    );
+  });
+});

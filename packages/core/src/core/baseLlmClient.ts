@@ -96,7 +96,15 @@ function assertJsonSchema(schema: Record<string, unknown>): void {
     seen.add(value);
     try {
       if (Array.isArray(value)) {
-        return value.every(visit);
+        // `every` skips holes: a sparse array serialized to JSON
+        // rewrites each hole to `null`, a different schema than the
+        // caller declared.
+        for (let i = 0; i < value.length; i++) {
+          if (!(i in value) || !visit(value[i])) {
+            return false;
+          }
+        }
+        return true;
       }
       const prototype: unknown = Object.getPrototypeOf(value);
       if (prototype !== Object.prototype && prototype !== null) {
@@ -122,16 +130,37 @@ function assertJsonSchema(schema: Record<string, unknown>): void {
  * and failed there, or was silently sent as-is.
  */
 function assertContents(contents: ImperioContent[], caller: string): void {
-  if (
-    !Array.isArray(contents) ||
-    contents.length === 0 ||
-    contents.some(
-      (content) =>
-        !content || typeof content !== "object" || Array.isArray(content),
-    )
-  ) {
+  // Index loop, not `some`: `some` skips holes, so a sparse contents
+  // list (`[, content]`) passed and the hole travelled to the
+  // provider as a missing turn.
+  let malformed = !Array.isArray(contents) || contents.length === 0;
+  if (!malformed) {
+    for (let i = 0; i < contents.length; i++) {
+      const content: unknown = contents[i];
+      if (
+        !(i in contents) ||
+        !content ||
+        typeof content !== "object" ||
+        Array.isArray(content)
+      ) {
+        malformed = true;
+        break;
+      }
+    }
+  }
+  if (malformed) {
     throw new Error(`${caller} received empty contents (fail-closed).`);
   }
+}
+
+/** Trim a configured/selected model name, refusing a blank one. */
+function checkedModel(model: unknown, caller: string): string {
+  if (typeof model !== "string" || !model.trim()) {
+    throw new Error(`${caller} has no model configured (fail-closed).`);
+  }
+  // A padded model name (" model ") is operator spelling, not a
+  // different model; sending it verbatim only failed downstream.
+  return model.trim();
 }
 
 /**
@@ -315,19 +344,19 @@ export class BaseLlmClient {
     if (texts.length === 0) {
       return [];
     }
-    if (texts.some((text) => typeof text !== "string" || !text.trim())) {
-      throw new Error(
-        "generateEmbedding received an empty or non-string input " +
-          "(fail-closed).",
-      );
+    // Index loop: `some` skips holes in a sparse texts list.
+    for (let i = 0; i < texts.length; i++) {
+      if (!(i in texts) || typeof texts[i] !== "string" || !texts[i].trim()) {
+        throw new Error(
+          "generateEmbedding received an empty or non-string input " +
+            "(fail-closed).",
+        );
+      }
     }
-    const embeddingModel = this.config.getEmbeddingModel();
-    if (typeof embeddingModel !== "string" || !embeddingModel.trim()) {
-      throw new Error(
-        "generateEmbedding has no embedding model configured " +
-          "(fail-closed).",
-      );
-    }
+    const embeddingModel = checkedModel(
+      this.config.getEmbeddingModel(),
+      "generateEmbedding",
+    );
     const embedModelParams: EmbedContentParameters = {
       model: embeddingModel,
       contents: texts,
@@ -350,7 +379,11 @@ export class BaseLlmClient {
     }
 
     let dimension: number | undefined;
-    return embeddings.map((embedding, index) => {
+    // Index loop: `map` skips holes, returning a sparse result whose
+    // holes read back as missing embeddings downstream.
+    const result: number[][] = [];
+    for (let index = 0; index < embeddings.length; index++) {
+      const embedding = embeddings[index];
       const values = embedding?.values;
       // Do not echo the input text into the error: errors get
       // logged/reported, and the input may be private content.
@@ -359,11 +392,20 @@ export class BaseLlmClient {
           `API returned an empty embedding for input text at index ${index}`,
         );
       }
-      if (
-        values.some(
-          (value) => typeof value !== "number" || !Number.isFinite(value),
-        )
-      ) {
+      let nonNumeric = false;
+      for (let i = 0; i < values.length; i++) {
+        // `some` skips holes; spreading a sparse values array turns
+        // each hole into `undefined` in the returned embedding.
+        if (
+          !(i in values) ||
+          typeof values[i] !== "number" ||
+          !Number.isFinite(values[i])
+        ) {
+          nonNumeric = true;
+          break;
+        }
+      }
+      if (nonNumeric) {
         throw new Error(
           `API returned a non-numeric embedding for input text at index ${index}`,
         );
@@ -380,8 +422,9 @@ export class BaseLlmClient {
       }
       // Copy: the caller must not mutate the provider response's
       // array (or vice versa) through the returned reference.
-      return [...values];
-    });
+      result.push([...values]);
+    }
+    return result;
   }
 
   private cleanJsonResponse(text: string, model: string): string {
@@ -414,13 +457,14 @@ export class BaseLlmClient {
     if (options.abortSignal?.aborted) {
       throw options.abortSignal.reason ?? new Error("Aborted");
     }
-    const model = options.modelConfigKey
-      ? this.config.modelConfigService.getResolvedConfig(options.modelConfigKey)
-          .model
-      : this.config.getActiveModel();
-    if (typeof model !== "string" || !model.trim()) {
-      throw new Error("countTokens has no model configured (fail-closed).");
-    }
+    const model = checkedModel(
+      options.modelConfigKey
+        ? this.config.modelConfigService.getResolvedConfig(
+            options.modelConfigKey,
+          ).model
+        : this.config.getActiveModel(),
+      "countTokens",
+    );
     const result = await this.contentGenerator.countTokens({
       model,
       // Boundary cast: the ContentGenerator contract still expects the
@@ -528,16 +572,21 @@ export class BaseLlmClient {
       const entries = Array.isArray(systemInstruction)
         ? systemInstruction
         : [systemInstruction];
-      if (
-        entries.length === 0 ||
-        entries.some(
-          (entry) =>
-            !entry ||
-            typeof entry !== "object" ||
-            Array.isArray(entry) ||
-            Object.keys(entry).length === 0,
-        )
-      ) {
+      let malformedInstruction = entries.length === 0;
+      for (let i = 0; !malformedInstruction && i < entries.length; i++) {
+        const entry: unknown = entries[i];
+        // Index loop: `some` skips holes in a sparse instruction list.
+        if (
+          !(i in entries) ||
+          !entry ||
+          typeof entry !== "object" ||
+          Array.isArray(entry) ||
+          Object.keys(entry).length === 0
+        ) {
+          malformedInstruction = true;
+        }
+      }
+      if (malformedInstruction) {
         throw new Error(
           "Received a malformed system instruction (fail-closed).",
         );
@@ -549,13 +598,9 @@ export class BaseLlmClient {
       config: generateContentConfig,
       maxAttempts: availabilityMaxAttempts,
     } = applyModelSelection(this.config, modelConfigKey);
-    if (typeof model !== "string" || !model.trim()) {
-      // Same rule as embedding/count models: a blank selected model
-      // is a configuration bug, not a request to spend.
-      throw new Error("No model selected for generation (fail-closed).");
-    }
-
-    let currentModel = model;
+    // Same rule as embedding/count models: a blank selected model
+    // is a configuration bug, not a request to spend.
+    let currentModel = checkedModel(model, "generateContent");
     let currentGenerateContentConfig = generateContentConfig;
 
     // Define callback to fetch context dynamically since active model may get updated during retry loop
@@ -588,10 +633,7 @@ export class BaseLlmClient {
               ...modelConfigKey,
               model: activeModel,
             });
-          if (typeof resolvedModel !== "string" || !resolvedModel.trim()) {
-            throw new Error("No model selected for generation (fail-closed).");
-          }
-          currentModel = resolvedModel;
+          currentModel = checkedModel(resolvedModel, "generateContent");
           currentGenerateContentConfig = generateContentConfig;
         }
         const finalConfig: GenerateContentConfig = {

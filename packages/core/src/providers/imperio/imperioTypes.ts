@@ -103,6 +103,68 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Shape gate for caller-supplied arrays. `map`/`every`/`some` skip
+ * holes, so a sparse array reached the wire as JSON `null` entries
+ * (embed/LiteRT contents, stop sequences) or passed a check it
+ * never faced (response modalities); extra named/symbol properties
+ * and getter/non-enumerable elements are dropped or read
+ * differently by JSON serialization than by the validation that
+ * preceded it. Only dense arrays of plain data elements pass.
+ * Shared by the local provider and the LiteRT-LM client.
+ */
+export function assertImperioDenseArray(
+  value: readonly unknown[],
+  label: string,
+): void {
+  if (
+    Object.getOwnPropertySymbols(value).some(
+      (symbol) =>
+        (value as unknown as Record<symbol, unknown>)[symbol] !== undefined,
+    )
+  ) {
+    throw new Error(
+      `Império provider received a symbol-keyed property on ` +
+        `${label}; refusing to silently drop it (fail-closed).`,
+    );
+  }
+  for (const key of Object.getOwnPropertyNames(value)) {
+    if (key === "length") {
+      continue;
+    }
+    const index = Number(key);
+    if (
+      !/^(0|[1-9]\d*)$/.test(key) ||
+      index > 4294967294 ||
+      index >= value.length
+    ) {
+      if ((value as unknown as Record<string, unknown>)[key] !== undefined) {
+        throw new Error(
+          `Império provider received an extra property "${key}" on ` +
+            `${label}; refusing to silently drop it (fail-closed).`,
+        );
+      }
+      continue;
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+      throw new Error(
+        `Império provider received a non-enumerable or getter ` +
+          `element in ${label}; refusing to let serialization ` +
+          "read a different value (fail-closed).",
+      );
+    }
+  }
+  for (let index = 0; index < value.length; index++) {
+    if (!(index in value)) {
+      throw new Error(
+        `Império provider received a sparse array in ${label}; ` +
+          "refusing to rewrite holes as null (fail-closed).",
+      );
+    }
+  }
+}
+
+/**
  * Tool arguments and results cross a JSON wire. `JSON.stringify`
  * silently rewrites values it cannot represent — `undefined` and
  * functions vanish from objects, `NaN`/`Infinity` become `null`,
@@ -135,19 +197,41 @@ export function assertImperioJsonValue(
     return;
   }
   if (typeof value === "number" && Number.isFinite(value)) {
+    if (Object.is(value, -0)) {
+      // JSON.stringify(-0) is "0": the replayed call/result
+      // would carry a different number than the one invoked.
+      throw new Error(
+        `Império provider received -0 in ${label}; refusing to ` +
+          "let JSON serialization rewrite it as 0 (fail-closed).",
+      );
+    }
     return;
   }
   if (Array.isArray(value)) {
+    // An Array subclass can carry a toJSON that rewrites the
+    // whole value during serialization (the plain-object branch
+    // already refuses non-plain prototypes; arrays did not).
+    if (Object.getPrototypeOf(value) !== Array.prototype) {
+      throw new Error(
+        `Império provider received a non-plain array in ${label}; ` +
+          "refusing to let JSON serialization rewrite it " +
+          "(fail-closed).",
+      );
+    }
     // Symbol keys and extra named properties vanish in
     // JSON.stringify, so the replayed value would silently
     // differ from the one that was actually invoked.
+    // getOwnPropertyNames, not keys: a non-enumerable extra
+    // property is dropped just as silently.
     if (
       Object.getOwnPropertySymbols(value).length > 0 ||
-      Object.keys(value).some(
-        // "4294967295" spells a number but is not an array index
-        // (max 2^32-2): JSON.stringify drops it like any extra
-        // named property, so the replayed value silently differed.
-        (key) => !/^(0|[1-9]\d*)$/.test(key) || Number(key) > 4294967294,
+      Object.getOwnPropertyNames(value).some(
+        (key) =>
+          key !== "length" &&
+          // "4294967295" spells a number but is not an array index
+          // (max 2^32-2): JSON.stringify drops it like any extra
+          // named property, so the replayed value silently differed.
+          (!/^(0|[1-9]\d*)$/.test(key) || Number(key) > 4294967294),
       )
     ) {
       throw new Error(
@@ -173,11 +257,13 @@ export function assertImperioJsonValue(
       // serialization time, so the replayed call/result would
       // differ from the one that was validated.
       const descriptor = Object.getOwnPropertyDescriptor(value, index);
-      if (!descriptor || !("value" in descriptor)) {
+      if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+        // Non-enumerable elements serialize as null, getter
+        // elements read one value here and another later.
         throw new Error(
-          `Império provider received a getter element in ` +
-            `${label}; refusing to let serialization read a ` +
-            "different value (fail-closed).",
+          `Império provider received a non-enumerable or getter ` +
+            `element in ${label}; refusing to let serialization ` +
+            "drop or rewrite it (fail-closed).",
         );
       }
       assertImperioJsonValue(descriptor.value, label, seen, depth + 1);
@@ -292,6 +378,7 @@ function checkedParts(
         "refusing to guess (fail-closed).",
     );
   }
+  assertImperioDenseArray(parts, "content parts");
   for (const part of parts) {
     if (!isRecord(part)) {
       throw new Error(
@@ -315,7 +402,9 @@ function checkedParts(
     // / `mediaResolution`, or a typo like `texts`) carries content
     // or semantics this conversion cannot express; ignoring it
     // silently dropped that content from the prompt.
-    for (const field of Object.keys(part)) {
+    // getOwnPropertyNames, not keys: a non-enumerable unknown
+    // field is dropped just as silently.
+    for (const field of Object.getOwnPropertyNames(part)) {
       if (
         !KNOWN_PART_FIELDS.has(field) &&
         (part as Record<string, unknown>)[field] !== undefined
@@ -327,7 +416,7 @@ function checkedParts(
         );
       }
     }
-    if (part.text !== undefined && typeof part.text !== "string") {
+    if (part["text"] !== undefined && typeof part["text"] !== "string") {
       // Checked here, not only in the text extractor: a thought
       // part with non-string text was skipped before validation.
       throw new Error(
@@ -336,15 +425,15 @@ function checkedParts(
       );
     }
     if (
-      part.thoughtSignature !== undefined &&
-      typeof part.thoughtSignature !== "string"
+      part["thoughtSignature"] !== undefined &&
+      typeof part["thoughtSignature"] !== "string"
     ) {
       throw new Error(
         "Império provider received a non-string thoughtSignature; " +
           "refusing to drop it silently (fail-closed).",
       );
     }
-    if (part.thought !== undefined && typeof part.thought !== "boolean") {
+    if (part["thought"] !== undefined && typeof part["thought"] !== "boolean") {
       throw new Error(
         "Império provider received a non-boolean thought flag; " +
           "refusing to risk leaking reasoning as prompt text " +
@@ -367,7 +456,7 @@ function checkedParts(
         );
       }
     }
-    if (part.functionCall && part.functionResponse) {
+    if (part["functionCall"] && part["functionResponse"]) {
       // One part cannot be both an invocation and its result;
       // converting both would fabricate a call/result pair.
       throw new Error(
@@ -390,7 +479,21 @@ function checkedParts(
       if (!isRecord(value)) {
         continue;
       }
-      for (const key of Object.keys(value)) {
+      // Symbol-keyed and non-enumerable unknown fields are
+      // invisible to Object.keys and were dropped silently,
+      // unlike at the part level above.
+      if (
+        Object.getOwnPropertySymbols(value).some(
+          (symbol) =>
+            (value as unknown as Record<symbol, unknown>)[symbol] !== undefined,
+        )
+      ) {
+        throw new Error(
+          `Império provider received a symbol-keyed ${field} ` +
+            "field; refusing to silently drop it (fail-closed).",
+        );
+      }
+      for (const key of Object.getOwnPropertyNames(value)) {
         if (!known.has(key) && value[key] !== undefined) {
           throw new Error(
             `Império provider received an unsupported ${field} ` +
@@ -610,6 +713,14 @@ export function imperioMessagesFromContent(
   role: string | undefined,
   parts: readonly ImperioPartLike[] | undefined,
 ): ImperioChatMessage[] {
+  if (role !== undefined && typeof role !== "string") {
+    // A non-string role (42, {} from serialized history) crashed
+    // raw inside the unknown-role echo instead of failing closed.
+    throw new Error(
+      "Império provider received a non-string content role; " +
+        "refusing to treat it as user (fail-closed).",
+    );
+  }
   let imperioRole: ImperioChatRole;
   if (role === undefined || role === "user") {
     imperioRole = "user";

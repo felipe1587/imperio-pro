@@ -509,3 +509,36 @@ describe("content-utils regressions (frente B, ciclo atual)", () => {
     ]);
   });
 });
+
+describe("content-utils regressions (frente B, novo ciclo)", () => {
+  it("malformed function facets are preserved as unknown, not skipped", () => {
+    const result = imperioPartsToContentParts([
+      { functionCall: "not-an-object" },
+      { functionResponse: ["not", "an", "object"] },
+      { functionCall: { name: "tool", args: {} } },
+    ] as never);
+    expect(result).toHaveLength(2);
+    for (const part of result) {
+      expect(part._meta).toEqual({ partType: "unknown" });
+    }
+  });
+
+  it("orphan thoughtSignature on plain text is preserved, not dropped", () => {
+    const result = imperioPartsToContentParts([
+      { text: "hello", thoughtSignature: "sig-1" },
+    ] as never);
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual({ type: "text", text: "hello" });
+    expect(result[1]?._meta).toEqual({ partType: "unknown" });
+    expect(result[1]?.type === "text" && result[1].text).toContain("sig-1");
+  });
+
+  it("whitespace-only tool metadata is omitted, padded values trimmed", () => {
+    expect(
+      buildToolResponseData({ errorType: "   ", outputFile: " \t " }),
+    ).toBeUndefined();
+    expect(
+      buildToolResponseData({ errorType: "  E_TOOL ", outputFile: " out.txt " }),
+    ).toEqual({ errorType: "E_TOOL", outputFile: "out.txt" });
+  });
+});

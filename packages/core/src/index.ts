@@ -90,7 +90,13 @@ export * from "./code_assist/types.js";
 export * from "./code_assist/telemetry.js";
 export * from "./code_assist/admin/admin_controls.js";
 export * from "./code_assist/admin/mcpUtils.js";
-export * from "./core/apiKeyCredentialStorage.js";
+// Named exports only: `resetApiKeyCacheForTesting` is @internal
+// test isolation and must not ride the public API surface.
+export {
+  loadApiKey,
+  saveApiKey,
+  clearApiKey,
+} from "./core/apiKeyCredentialStorage.js";
 
 // Export utilities
 export * from "./utils/fetch.js";

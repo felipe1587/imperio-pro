@@ -118,3 +118,28 @@ describe('createLegacyCodeAssistContentGenerator regressions (coração/legado)'
     expect(createCodeAssistContentGenerator).not.toHaveBeenCalled();
   });
 });
+
+describe('createLegacyCodeAssistContentGenerator regressions (frente B, novo ciclo)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('refuses blank/control session IDs and unknown httpOptions keys', async () => {
+    for (const sessionId of ['', '   ', 'sess\nion']) {
+      await expect(
+        createLegacyCodeAssistContentGenerator(
+          { headers: {} },
+          'oauth-personal' as never,
+          config,
+          sessionId,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    await expect(
+      createLegacyCodeAssistContentGenerator(
+        { headers: {}, baseUrl: 'https://example.com' } as never,
+        'oauth-personal' as never,
+        config,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(createCodeAssistContentGenerator).not.toHaveBeenCalled();
+  });
+});

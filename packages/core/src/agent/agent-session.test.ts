@@ -490,3 +490,107 @@ describe('AgentSession', () => {
     });
   });
 });
+
+describe('AgentSession regressions (frente B)', () => {
+  const baseProtocol = () => ({
+    events: [] as AgentEvent[],
+    send: async () => ({ streamId: null }),
+    subscribe: () => () => undefined,
+    abort: async () => undefined,
+  });
+
+  it('refuses a malformed protocol at construction', () => {
+    expect(() => new AgentSession(null as never)).toThrow(/fail-closed/);
+    expect(
+      () => new AgentSession({ ...baseProtocol(), send: undefined } as never),
+    ).toThrow(/fail-closed/);
+    expect(
+      () => new AgentSession({ ...baseProtocol(), events: 'x' } as never),
+    ).toThrow(/fail-closed/);
+  });
+
+  it('refuses a blank or non-string streamId from send (fail-closed)', async () => {
+    for (const streamId of ['', '   ', 42, undefined]) {
+      const session = new AgentSession({
+        ...baseProtocol(),
+        send: async () => ({ streamId }) as never,
+      });
+      await expect(session.send({ update: { title: 't' } })).rejects.toThrow(
+        /fail-closed/,
+      );
+    }
+  });
+
+  it('events returns a copy, not the protocol live list', () => {
+    const protocol = new MockAgentProtocol();
+    const session = new AgentSession(protocol);
+    const snapshot = session.events as AgentEvent[];
+    snapshot.push({ id: 'x' } as AgentEvent);
+    expect(session.events).toHaveLength(0);
+    expect(protocol.events).toHaveLength(0);
+  });
+
+  it('refuses disagreeing eventId + streamId selectors', async () => {
+    const protocol = new MockAgentProtocol([
+      {
+        id: 'e-1',
+        timestamp: '2026-01-01T00:00:00.000Z',
+        streamId: 'stream-1',
+        type: 'agent_start',
+      } as AgentEvent,
+    ]);
+    const session = new AgentSession(protocol);
+    const iterator = session
+      .stream({ eventId: 'e-1', streamId: 'stream-2' })
+      [Symbol.asyncIterator]();
+    await expect(iterator.next()).rejects.toThrow(/fail-closed/);
+  });
+
+  it('refuses malformed stream options instead of waiting forever', async () => {
+    const session = new AgentSession(new MockAgentProtocol());
+    await expect(
+      session.stream({ streamId: '' })[Symbol.asyncIterator]().next(),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      session.stream(null as never)[Symbol.asyncIterator]().next(),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it('does not yield an event twice when it lands in both snapshot and early buffer', async () => {
+    // Emits agent_start+agent_end into history AND to the subscriber
+    // on first history read — the subscribe/snapshot race window.
+    const history: AgentEvent[] = [];
+    let callback: ((event: AgentEvent) => void) | undefined;
+    let raced = false;
+    const protocol = {
+      get events() {
+        if (!raced) {
+          raced = true;
+          for (const type of ['agent_start', 'agent_end'] as const) {
+            const event = {
+              id: `race-${type}`,
+              timestamp: '2026-01-01T00:00:00.000Z',
+              streamId: 'stream-race',
+              type,
+            } as AgentEvent;
+            history.push(event);
+            callback?.(event);
+          }
+        }
+        return history;
+      },
+      send: async () => ({ streamId: null }),
+      subscribe: (cb: (event: AgentEvent) => void) => {
+        callback = cb;
+        return () => undefined;
+      },
+      abort: async () => undefined,
+    };
+    const session = new AgentSession(protocol as never);
+    const streamed: AgentEvent[] = [];
+    for await (const event of session.stream({ streamId: 'stream-race' })) {
+      streamed.push(event);
+    }
+    expect(streamed.map((e) => e.type)).toEqual(['agent_start', 'agent_end']);
+  });
+});

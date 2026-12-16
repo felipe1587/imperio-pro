@@ -73,6 +73,17 @@ export function imperioPartsToContentParts(
         });
       } else if (part.thought === undefined || part.thought === false) {
         facets.push({ type: "text", text: part.text });
+        if (
+          typeof part.thoughtSignature === "string" &&
+          part.thoughtSignature.trim()
+        ) {
+          // A signature on a non-thought part has no facet to ride
+          // on; preserve it as unknown instead of dropping the one
+          // field thought-continuity checks key off.
+          facets.push(
+            unknownPart({ thoughtSignature: part.thoughtSignature }),
+          );
+        }
       } else {
         // A non-boolean thought flag (the string "false" from a JSON
         // round-trip is truthy) must not classify the text either
@@ -127,9 +138,18 @@ export function imperioPartsToContentParts(
     }
     if (facets.length > 0) {
       result.push(...facets);
-    } else if (part.functionCall || part.functionResponse) {
+    } else if (
+      (part.functionCall &&
+        typeof part.functionCall === "object" &&
+        !Array.isArray(part.functionCall)) ||
+      (part.functionResponse &&
+        typeof part.functionResponse === "object" &&
+        !Array.isArray(part.functionResponse))
+    ) {
       // Skip function calls/responses, they are emitted as distinct
-      // tool_request/tool_response events.
+      // tool_request/tool_response events. A malformed (non-object)
+      // function facet is not a tool event anyone emitted, so it
+      // falls through to unknown instead of vanishing.
       continue;
     } else {
       // Fallback: serialize any unrecognized part type to text
@@ -284,11 +304,13 @@ export function buildToolResponseData(response: {
   }
   // Same rule as contentLength below: a malformed metadata field is
   // omitted, never forwarded as a value that lies about its type.
-  if (typeof response.errorType === "string" && response.errorType) {
-    parts["errorType"] = response.errorType;
+  // Whitespace-only is empty (same rule as every other field here):
+  // it previously forwarded a metadata value that says nothing.
+  if (typeof response.errorType === "string" && response.errorType.trim()) {
+    parts["errorType"] = response.errorType.trim();
   }
-  if (typeof response.outputFile === "string" && response.outputFile) {
-    parts["outputFile"] = response.outputFile;
+  if (typeof response.outputFile === "string" && response.outputFile.trim()) {
+    parts["outputFile"] = response.outputFile.trim();
   }
   if (
     response.contentLength !== undefined &&

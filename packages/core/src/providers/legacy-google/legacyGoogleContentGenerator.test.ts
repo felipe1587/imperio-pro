@@ -310,3 +310,100 @@ describe('createLegacyContentGenerator regressions (frente B, ciclo atual)', () 
     expect(GoogleGenAI).not.toHaveBeenCalled();
   });
 });
+
+describe('createLegacyContentGenerator regressions (frente B, novo ciclo)', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('refuses every credential-selecting googleAuthOptions field next to a key', () => {
+    for (const googleAuthOptions of [
+      { keyFile: '/path/to/key.json' },
+      { keyFilename: '/path/to/key.json' },
+      { authClient: {} },
+      { apiKey: 'nested-key' },
+      { clientOptions: { credentials: { client_email: 'a@b' } } },
+      { clientOptions: { apiKey: 'nested-key' } },
+    ]) {
+      expect(() =>
+        createLegacyGoogleContentGenerator({
+          authKind: 'vertex-ai',
+          apiKey: 'explicit-key',
+          httpOptions: { headers: {} },
+          googleAuthOptions,
+        }),
+      ).toThrow(/fail-closed/);
+      expect(() =>
+        createLegacyGoogleContentGenerator({
+          authKind: 'gemini-api-key',
+          apiKey: 'explicit-key',
+          httpOptions: { headers: {} },
+          googleAuthOptions,
+        }),
+      ).toThrow(/fail-closed/);
+    }
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+  });
+
+  it('keyFile does not exempt Vertex from the env Gemini key conflict', () => {
+    // Only `credentials` makes the SDK discard an env key; with
+    // keyFile the env Gemini key would win silently.
+    vi.stubEnv('GEMINI_API_KEY', 'gemini-key');
+    vi.stubEnv('GOOGLE_API_KEY', '');
+    vi.stubEnv('GOOGLE_CLOUD_PROJECT', '');
+    vi.stubEnv('GOOGLE_CLOUD_LOCATION', '');
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'vertex-ai',
+        httpOptions: { headers: {} },
+        googleAuthOptions: { keyFile: '/path/to/key.json' },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+  });
+
+  it('refuses unknown config/httpOptions keys instead of dropping them', () => {
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'vertex-ai',
+        httpOptions: { headers: {} },
+        project: 'my-project',
+      } as never),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'gemini-api-key',
+        apiKey: 'key',
+        httpOptions: { headers: {}, timeout: 1000 },
+      } as never),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator(null as never),
+    ).toThrow(/fail-closed/);
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+  });
+
+  it('refuses an empty apiVersion and copies googleAuthOptions', () => {
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        authKind: 'gemini-api-key',
+        apiKey: 'key',
+        apiVersion: '',
+        httpOptions: { headers: {} },
+      }),
+    ).toThrow(/fail-closed/);
+    vi.mocked(GoogleGenAI).mockImplementation(
+      () => ({ models: {} }) as never,
+    );
+    const googleAuthOptions = { clientOptions: { apiEndpoint: 'x' } };
+    createLegacyGoogleContentGenerator({
+      authKind: 'vertex-ai',
+      httpOptions: { headers: {} },
+      googleAuthOptions,
+    });
+    const passed = vi.mocked(GoogleGenAI).mock.calls[0]?.[0] as {
+      googleAuthOptions?: unknown;
+    };
+    expect(passed.googleAuthOptions).toEqual(googleAuthOptions);
+    expect(passed.googleAuthOptions).not.toBe(googleAuthOptions);
+  });
+});

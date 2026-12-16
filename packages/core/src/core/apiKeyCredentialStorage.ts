@@ -55,15 +55,30 @@ export function resetApiKeyCacheForTesting() {
   apiKeyCache.clear();
 }
 
-async function fetchApiKey(epochAtStart: number): Promise<string | null> {
+const MAX_EPOCH_REREADS = 5;
+
+async function fetchApiKey(
+  epochAtStart: number,
+  rereads = 0,
+): Promise<string | null> {
   try {
     const credentials = await storage.getCredentials(DEFAULT_API_KEY_ENTRY);
     if (epochAtStart !== credentialEpoch) {
       // Saved/cleared while this read was in flight: whatever it
       // fetched is stale by definition. Re-read the current state
       // directly (the cache entry is this very promise, so going
-      // through loadApiKey() would deadlock on itself).
-      return fetchApiKey(credentialEpoch);
+      // through loadApiKey() would deadlock on itself). Bounded: a
+      // backend (or caller) bumping the epoch on every read made
+      // this recurse forever instead of failing closed to no key.
+      if (rereads >= MAX_EPOCH_REREADS) {
+        apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
+        debugLogger.error(
+          "API key kept changing while loading; refusing to return " +
+            "a stale key (fail-closed).",
+        );
+        return null;
+      }
+      return fetchApiKey(credentialEpoch, rereads + 1);
     }
 
     const accessToken = credentials?.token?.accessToken;
@@ -104,8 +119,17 @@ async function fetchApiKey(epochAtStart: number): Promise<string | null> {
       // Saved/cleared while this read was in flight and then it
       // failed: returning null here handed the caller a stale
       // "no key" after the save had already completed. Re-read the
-      // current state, exactly as the success path above does.
-      return fetchApiKey(credentialEpoch);
+      // current state, exactly as the success path above does,
+      // with the same bound.
+      if (rereads >= MAX_EPOCH_REREADS) {
+        apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
+        debugLogger.error(
+          "API key kept changing while loading; refusing to return " +
+            "a stale key (fail-closed).",
+        );
+        return null;
+      }
+      return fetchApiKey(credentialEpoch, rereads + 1);
     }
     // Log other errors but don't crash, just return null so user can re-enter key.
     // Do not cache the failure: a transient keychain error must not
@@ -162,7 +186,16 @@ async function deleteStoredApiKey(): Promise<void> {
     const remainingToken = (
       remaining as { token?: { accessToken?: unknown } } | null
     )?.token?.accessToken;
-    if (typeof remainingToken === "string" && remainingToken.trim()) {
+    if (
+      // A remaining record whose token is present but malformed
+      // (non-string) is still a stored credential we cannot prove
+      // gone; only an absent/blank token proves the clear.
+      (remaining !== null &&
+        remaining !== undefined &&
+        typeof remaining !== "object") ||
+      (remainingToken !== undefined &&
+        !(typeof remainingToken === "string" && !remainingToken.trim()))
+    ) {
       throw deleteFailed
         ? deleteError
         : new Error(
@@ -252,6 +285,15 @@ async function saveApiKeySerialized(
   try {
     stored = await storage.getCredentials(DEFAULT_API_KEY_ENTRY);
   } catch (verifyError: unknown) {
+    // The write may have landed even though verification failed:
+    // remove whatever is stored so a failed save does not leave a
+    // live key the caller believes was never saved.
+    await deleteStoredApiKey().catch((deleteError: unknown) => {
+      debugLogger.error(
+        "Failed to remove API key after unverifiable save:",
+        deleteError,
+      );
+    });
     invalidateApiKeyCache();
     throw verifyError;
   }
@@ -262,6 +304,14 @@ async function saveApiKeySerialized(
     typeof storedToken !== "string" ||
     storedToken.trim() !== trimmedApiKey
   ) {
+    // Same rule: a mismatched stored key must not stay loadable
+    // behind a save that reported failure.
+    await deleteStoredApiKey().catch((deleteError: unknown) => {
+      debugLogger.error(
+        "Failed to remove API key after mismatched save:",
+        deleteError,
+      );
+    });
     invalidateApiKeyCache();
     throw new Error(
       "API key was not stored as written; refusing to report a " +

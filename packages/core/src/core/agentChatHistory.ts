@@ -48,16 +48,33 @@ function validateTurn(turn: HistoryTurn): void {
         // is one "word" to it), which the ID rule already refuses.
         !/^[^\s\0-\x1f\x7f]+$/.test(turn.content.role))) ||
     (turn.content.parts !== undefined &&
-      (!Array.isArray(turn.content.parts) ||
-        turn.content.parts.some(
-          (part) => !part || typeof part !== "object" || Array.isArray(part),
-        )))
+      !isDensePartList(turn.content.parts))
   ) {
     throw new Error(
       "AgentChatHistory received a turn without a durable ID or " +
         "content; refusing to store it (fail-closed).",
     );
   }
+}
+
+function isDensePartList(parts: unknown): boolean {
+  if (!Array.isArray(parts)) {
+    return false;
+  }
+  // Index loop: `some` skips holes, so a sparse parts list stored a
+  // missing part that serializes as `null` later.
+  for (let i = 0; i < parts.length; i++) {
+    const part: unknown = parts[i];
+    if (
+      !(i in parts) ||
+      !part ||
+      typeof part !== "object" ||
+      Array.isArray(part)
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function validateTurns(turns: readonly HistoryTurn[]): Set<string> {

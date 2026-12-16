@@ -795,3 +795,85 @@ describe("legacyGoogleEnv regressions (frente B, ciclo atual)", () => {
     ).toThrow(/fail-closed/);
   });
 });
+
+describe("legacyGoogleEnv regressions (frente B, novo ciclo)", () => {
+  it("refuses a typo'd bearer mechanism from direct callers", () => {
+    expect(() =>
+      legacyBearerAuthorizationHeaders({
+        authKind: "gemini-api-key",
+        apiKey: "key",
+        authMechanism: "bearrer",
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      buildLegacyHeaders({
+        baseHeaders: {},
+        authKind: "gemini-api-key",
+        apiKey: "key",
+        authMechanism: "basic",
+      }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses backslash/control characters in a base URL", () => {
+    for (const baseUrl of [
+      "https://example.com\\@evil.example.com",
+      "https://example.com/\u0000path",
+      "https://example.com/\u007f",
+    ]) {
+      expect(() =>
+        resolveLegacyBaseUrl({ authKind: "gemini-api-key", baseUrl }),
+      ).toThrow(/fail-closed/);
+    }
+  });
+
+  it("validates legacyAuthOptions shape and Vertex apiEndpoint", () => {
+    expect(() =>
+      legacyGoogleAuthOptions({ useCloudMode: "yes" as never }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      legacyGoogleAuthOptions({
+        useCloudMode: true,
+        baseUrl: "https://user:pass@example.com",
+      }),
+    ).toThrow(/fail-closed/);
+    expect(
+      legacyGoogleAuthOptions({
+        useCloudMode: true,
+        baseUrl: " https://example.com ",
+      }),
+    ).toEqual({
+      googleAuthOptions: {
+        clientOptions: { apiEndpoint: "https://example.com" },
+      },
+    });
+  });
+
+  it("refuses control characters in VS Code user-agent fields", () => {
+    expect(() =>
+      buildLegacyVsCodeUserAgent({
+        version: "1.0.0",
+        platform: "linux",
+        arch: "x64",
+        release: "6.0",
+        env: { TERM_PROGRAM_VERSION: "1.0\r\nX-Injected: 1" },
+      }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses malformed env/options instead of crashing or detecting nothing", async () => {
+    expect(() => detectLegacyGoogleAuthKind(null as never)).toThrow(
+      /fail-closed/,
+    );
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "gemini-api-key",
+        getEnv: undefined as never,
+        loadApiKey: async () => null,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      resolveLegacyModelFlags(null as never, "gemini-api-key"),
+    ).rejects.toThrow(/fail-closed/);
+  });
+});

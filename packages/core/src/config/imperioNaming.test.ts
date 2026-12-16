@@ -190,3 +190,45 @@ describe("imperioNaming audit cycle-3 regressions", () => {
     ]);
   });
 });
+
+describe("imperioNaming frente A cycle-5 regressions", () => {
+  it("refuses absolute/traversal custom context filenames", () => {
+    // Regression: only "." / ".." / trailing-slash spellings were
+    // refused, so a workspace settings file could point context
+    // discovery outside the workspace ("../segredo.md",
+    // "/etc/passwd") and that file would be read into the prompt.
+    for (const bad of [
+      "../CONTEXTO.md",
+      "docs/../../CONTEXTO.md",
+      "..\\CONTEXTO.md",
+      "/etc/passwd",
+      "\\windows\\win.ini",
+      "C:\\segredo.md",
+      "C:/segredo.md",
+    ]) {
+      expect(() => contextFilenameCandidates(bad)).toThrow(/fail-closed/);
+    }
+    // Subpaths inside the workspace stay legitimate.
+    expect(contextFilenameCandidates("docs/CONTEXTO.md")).toEqual([
+      "docs/CONTEXTO.md",
+    ]);
+    expect(contextFilenameCandidates("./CONTEXTO.md")).toEqual([
+      "./CONTEXTO.md",
+    ]);
+  });
+
+  it("treats lowercase/bare credential env names as credentials", () => {
+    // Regression: the credential-name test was case-sensitive and
+    // required an underscore prefix, so a whitespace-padded value
+    // under "api_key" / "TOKEN" was handed over as a credential.
+    expect(() => getImperioEnv("api_key", { api_key: " chave " })).toThrow(
+      /fail-closed/,
+    );
+    expect(() => getImperioEnv("TOKEN", { TOKEN: "a b" })).toThrow(
+      /fail-closed/,
+    );
+    // A generic name merely ending in the letters KEY is not a
+    // credential and may legitimately contain spaces.
+    expect(getImperioEnv("MONKEY", { MONKEY: "a b" })).toBe("a b");
+  });
+});

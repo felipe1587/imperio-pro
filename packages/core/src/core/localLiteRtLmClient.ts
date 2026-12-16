@@ -13,6 +13,7 @@ import {
   validateLocalFetchResponse,
 } from "../providers/imperio/imperioLocalContentGenerator.js";
 import {
+  assertImperioDenseArray,
   imperioTextFromParts,
   type ImperioPartLike,
 } from "../providers/imperio/imperioTypes.js";
@@ -37,6 +38,46 @@ export interface LocalLiteRtLmClientDeps {
   /** Injectable for tests; defaults to global fetch. */
   fetchFn?: typeof fetch;
   timeoutMs?: number;
+}
+
+/**
+ * A blocked safety rating beside an otherwise complete answer
+ * means the server flagged the prompt/answer; presenting the
+ * surviving text as the classification hid that signal. The
+ * envelope/part fields were already allowlisted; candidate,
+ * content and promptFeedback fields were dropped silently.
+ */
+function assertNoBlockedSafetyRatings(value: unknown, label: string): void {
+  if (value === undefined) {
+    return;
+  }
+  if (!Array.isArray(value)) {
+    throw new Error(
+      `Local LiteRT-LM returned malformed ${label} safetyRatings ` +
+        "(fail-closed).",
+    );
+  }
+  for (const rating of value) {
+    if (!rating || typeof rating !== "object" || Array.isArray(rating)) {
+      throw new Error(
+        `Local LiteRT-LM returned malformed ${label} safetyRatings ` +
+          "(fail-closed).",
+      );
+    }
+    const blocked = (rating as Record<string, unknown>)["blocked"];
+    if (blocked !== undefined && typeof blocked !== "boolean") {
+      throw new Error(
+        `Local LiteRT-LM returned malformed ${label} safetyRatings ` +
+          "(fail-closed).",
+      );
+    }
+    if (blocked === true) {
+      throw new Error(
+        `Local LiteRT-LM returned a blocked ${label} safety ` +
+          "rating (fail-closed).",
+      );
+    }
+  }
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -181,6 +222,9 @@ export class LocalLiteRtLmClient {
     if (!Array.isArray(contents) || contents.length === 0) {
       throw new Error("Local LiteRT-LM received empty contents (fail-closed).");
     }
+    // map() below skips holes: a sparse contents array reached
+    // the wire as JSON null entries.
+    assertImperioDenseArray(contents, "Local LiteRT-LM contents");
     if (
       typeof systemInstruction !== "string" ||
       (reminder !== undefined && typeof reminder !== "string")
@@ -444,6 +488,20 @@ export class LocalLiteRtLmClient {
               "(fail-closed).",
           );
         }
+        for (const key of Object.keys(data.promptFeedback)) {
+          if (
+            !["blockReason", "blockReasonMessage", "safetyRatings"].includes(
+              key,
+            ) &&
+            (data.promptFeedback as Record<string, unknown>)[key] !== undefined
+          ) {
+            throw new Error(
+              `Local LiteRT-LM returned an unsupported ` +
+                `promptFeedback field "${key}"; refusing to drop ` +
+                "it silently (fail-closed).",
+            );
+          }
+        }
         const blockReason = (data.promptFeedback as Record<string, unknown>)[
           "blockReason"
         ];
@@ -455,6 +513,10 @@ export class LocalLiteRtLmClient {
               "(fail-closed).",
           );
         }
+        assertNoBlockedSafetyRatings(
+          (data.promptFeedback as Record<string, unknown>)["safetyRatings"],
+          "promptFeedback",
+        );
       }
       if (data.candidates !== undefined && !Array.isArray(data.candidates)) {
         throw new Error(
@@ -490,6 +552,63 @@ export class LocalLiteRtLmClient {
           "Local LiteRT-LM returned malformed candidate content " +
             "(fail-closed).",
         );
+      }
+      if (candidate !== undefined) {
+        const candidateRecord = candidate as Record<string, unknown>;
+        for (const key of Object.keys(candidateRecord)) {
+          if (
+            ![
+              "content",
+              "finishReason",
+              "finishMessage",
+              "index",
+              "safetyRatings",
+              "citationMetadata",
+              "groundingMetadata",
+              "urlContextMetadata",
+              "avgLogprobs",
+              "logprobsResult",
+              "tokenCount",
+            ].includes(key) &&
+            candidateRecord[key] !== undefined
+          ) {
+            throw new Error(
+              `Local LiteRT-LM returned an unsupported candidate ` +
+                `field "${key}"; refusing to drop it silently ` +
+                "(fail-closed).",
+            );
+          }
+        }
+        if (
+          candidateRecord["index"] !== undefined &&
+          candidateRecord["index"] !== 0
+        ) {
+          // One candidate was required; a lone candidate claiming
+          // a later index is not the first/only answer.
+          throw new Error(
+            "Local LiteRT-LM returned a candidate with a non-zero " +
+              "index where one JSON object was required (fail-closed).",
+          );
+        }
+        assertNoBlockedSafetyRatings(
+          candidateRecord["safetyRatings"],
+          "candidate",
+        );
+        if (candidate.content !== undefined) {
+          for (const key of Object.keys(candidate.content)) {
+            if (
+              key !== "role" &&
+              key !== "parts" &&
+              (candidate.content as Record<string, unknown>)[key] !== undefined
+            ) {
+              throw new Error(
+                `Local LiteRT-LM returned an unsupported candidate ` +
+                  `content field "${key}"; refusing to drop it ` +
+                  "silently (fail-closed).",
+              );
+            }
+          }
+        }
       }
       if (
         candidate?.finishReason !== undefined &&

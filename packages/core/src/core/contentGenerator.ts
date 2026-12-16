@@ -166,11 +166,27 @@ export async function createContentGeneratorConfig(
       `Error creating contentGeneratorConfig: Unsupported authType: ${authType}`,
     );
   }
+  if (baseUrl !== undefined && typeof baseUrl !== "string") {
+    throw new Error(
+      "Error creating contentGeneratorConfig: baseUrl must be a " +
+        "string (fail-closed).",
+    );
+  }
   const contentGeneratorConfig: ContentGeneratorConfig = {
     authType,
     proxy: config?.getProxy(),
-    baseUrl,
-    customHeaders,
+    // Blank is unset (the legacy resolver already treats it so);
+    // storing it verbatim left a config that looked endpoint-pinned
+    // while resolving to the default endpoint.
+    baseUrl: baseUrl?.trim() ? baseUrl.trim() : undefined,
+    // Validated copy: a malformed custom-headers value (settings
+    // JSON array/string) was carried into the config and only
+    // refused on some paths — the local path never looked at it —
+    // and later caller mutation rewrote the stored config.
+    customHeaders:
+      customHeaders !== undefined
+        ? mergeLegacyHeaders(customHeaders)
+        : undefined,
     ...(legacyRouting ? { legacy: { routing: legacyRouting } } : {}),
   };
 
@@ -215,6 +231,18 @@ export async function createContentGenerator(
   gcConfig: Config,
   sessionId?: string,
 ): Promise<ContentGenerator> {
+  if (!config || typeof config !== "object" || Array.isArray(config)) {
+    throw new Error(
+      "Error creating contentGenerator: config must be an object " +
+        "(fail-closed).",
+    );
+  }
+  if (!gcConfig || typeof gcConfig !== "object" || Array.isArray(gcConfig)) {
+    throw new Error(
+      "Error creating contentGenerator: gcConfig must be an object " +
+        "(fail-closed).",
+    );
+  }
   const generator = await (async () => {
     if (gcConfig.fakeResponsesNonStrict) {
       const fakeGenerator = await FakeContentGenerator.fromFile(
@@ -374,6 +402,20 @@ export async function createContentGenerator(
           throw new Error(
             "Error creating contentGenerator: proxy URL scheme must " +
               "be http or https (fail-closed).",
+          );
+        }
+        if (
+          /[\s\0-\x1f\x7f\\]/.test(proxyUrl) ||
+          parsedProxy.search ||
+          parsedProxy.hash
+        ) {
+          // A proxy URL is scheme://[credentials@]host[:port]: a
+          // query/fragment/backslash is silently reinterpreted by
+          // URL parsing, so the proxy actually used may not be the
+          // one configured. Never echo the value (credentials).
+          throw new Error(
+            "Error creating contentGenerator: invalid proxy URL " +
+              "(fail-closed).",
           );
         }
       }

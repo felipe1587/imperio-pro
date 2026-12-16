@@ -113,9 +113,40 @@ const KNOWN_AUTH_KINDS: ReadonlySet<string> = new Set([
   LegacyAuthValues.LEGACY_GATEWAY,
 ]);
 
+const KNOWN_CONFIG_KEYS: ReadonlySet<string> = new Set([
+  'authKind',
+  'apiKey',
+  'useCloudMode',
+  'useVertex',
+  'vertexai',
+  'apiVersion',
+  'httpOptions',
+  'googleAuthOptions',
+]);
+const KNOWN_HTTP_OPTION_KEYS: ReadonlySet<string> = new Set([
+  'baseUrl',
+  'headers',
+]);
+
 export function createLegacyContentGenerator(
   config: LegacyGoogleConfig,
 ): ContentGenerator {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new Error(
+      'Legacy content generator requires a config object (fail-closed).',
+    );
+  }
+  // Unknown keys were silently dropped on the way to the SDK: a
+  // caller passing SDK-shaped `project`/`location` (or httpOptions
+  // `timeout`/`extraBody`) believed it had selected that project /
+  // endpoint behavior while ADC/env defaults were used instead.
+  for (const key of Object.keys(config)) {
+    if (!KNOWN_CONFIG_KEYS.has(key)) {
+      throw new Error(
+        `Unsupported legacy config key "${key}" (fail-closed).`,
+      );
+    }
+  }
   if (!KNOWN_AUTH_KINDS.has(config.authKind)) {
     // A runtime auth kind we do not know must not be treated as the
     // gateway/Vertex path by elimination.
@@ -164,9 +195,33 @@ export function createLegacyContentGenerator(
       'Legacy googleAuthOptions must be an object (fail-closed).',
     );
   }
+  // Every google-auth-library field that selects a credential, not
+  // only `credentials`: `keyFile`/`keyFilename`/`authClient`/nested
+  // `apiKey` (also under `clientOptions`) were silently ignored
+  // whenever a top-level API key was present (the SDK's NodeAuth
+  // returns early on apiKey), so the credential the caller selected
+  // was dropped without a word.
+  const authOptions = config.googleAuthOptions as
+    | {
+        credentials?: unknown;
+        keyFile?: unknown;
+        keyFilename?: unknown;
+        authClient?: unknown;
+        apiKey?: unknown;
+        clientOptions?: { credentials?: unknown; apiKey?: unknown };
+      }
+    | undefined;
+  const hasExplicitCredential = Boolean(
+    authOptions?.credentials ||
+      authOptions?.keyFile ||
+      authOptions?.keyFilename ||
+      authOptions?.authClient ||
+      authOptions?.apiKey ||
+      authOptions?.clientOptions?.credentials ||
+      authOptions?.clientOptions?.apiKey,
+  );
   if (
-    (config.googleAuthOptions as { credentials?: unknown } | undefined)
-      ?.credentials &&
+    hasExplicitCredential &&
     (config.authKind !== LegacyAuthValues.LEGACY_CLOUD_AI || trimmedKey)
   ) {
     // Contradictory credential selection: with Vertex the SDK
@@ -192,13 +247,15 @@ export function createLegacyContentGenerator(
   if (
     config.authKind === LegacyAuthValues.LEGACY_CLOUD_AI &&
     !trimmedKey &&
-    // Explicit credentials make the SDK discard any env key (ADC
-    // wins); without them, a Gemini key in the environment would be
-    // picked up by the SDK itself for Vertex — see
-    // legacyVertexEnvKeyConflict. Passing an empty key instead
-    // would break ADC, so the ambiguous combination is refused.
-    !(config.googleAuthOptions as { credentials?: unknown } | undefined)
-      ?.credentials &&
+    // Explicit `credentials` make the SDK discard any env key (ADC
+    // wins) — that exemption is credentials-only in the SDK:
+    // keyFile/authClient/nested apiKey do NOT discard an env Gemini
+    // key, which then wins over them silently. Without credentials,
+    // a Gemini key in the environment would be picked up by the SDK
+    // itself for Vertex — see legacyVertexEnvKeyConflict. Passing
+    // an empty key instead would break ADC, so the ambiguous
+    // combination is refused.
+    !authOptions?.credentials &&
     legacyVertexEnvKeyConflict()
   ) {
     throw new Error(
@@ -218,6 +275,13 @@ export function createLegacyContentGenerator(
       'Legacy content generator requires httpOptions with headers ' +
         '(fail-closed).',
     );
+  }
+  for (const key of Object.keys(config.httpOptions)) {
+    if (!KNOWN_HTTP_OPTION_KEYS.has(key)) {
+      throw new Error(
+        `Unsupported legacy httpOptions key "${key}" (fail-closed).`,
+      );
+    }
   }
   // Last boundary before the SDK, for direct adapter callers who
   // bypass the heart: headers are validated/de-duplicated and the
@@ -249,11 +313,16 @@ export function createLegacyContentGenerator(
           : trimmedKey,
     vertexai: useVertex,
     httpOptions,
-    ...(config.apiVersion && {
+    // `!== undefined`, not truthiness: an empty apiVersion was
+    // silently dropped instead of refused by the shape check.
+    ...(config.apiVersion !== undefined && {
       apiVersion: assertLegacyApiVersion(config.apiVersion),
     }),
     ...(config.googleAuthOptions && {
-      googleAuthOptions: config.googleAuthOptions,
+      // Copy: the SDK/auth library mutates this object in place
+      // (it writes `scopes` onto it), which must not rewrite the
+      // caller's config.
+      googleAuthOptions: { ...config.googleAuthOptions },
     }),
   } as ConstructorParameters<typeof GoogleGenAI>[0]);
   // `models` already satisfies the ContentGenerator surface (generateContent,

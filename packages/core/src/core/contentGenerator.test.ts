@@ -319,3 +319,65 @@ describe("contentGenerator regressions (coração/legado)", () => {
     ).not.toThrow();
   });
 });
+
+describe("contentGenerator regressions (frente B, novo ciclo)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("IMPERIO_PROVIDER", "");
+  });
+
+  it("refuses proxy URLs with query/fragment/whitespace without echoing them", async () => {
+    for (const proxy of [
+      "http://user:secret@proxy.example.com:8080?x=1",
+      "http://user:secret@proxy.example.com:8080#frag",
+      "http://proxy .example.com:8080",
+    ]) {
+      const failure = await createContentGenerator(
+        {
+          apiKey: "key",
+          authType: AuthType.LEGACY_API_KEY,
+          proxy,
+        },
+        mockConfig,
+      ).catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(Error);
+      expect((failure as Error).message).toMatch(/fail-closed/);
+      expect((failure as Error).message).not.toContain("secret");
+    }
+    expect(createLegacyContentGenerator).not.toHaveBeenCalled();
+  });
+
+  it("normalizes blank baseUrl and copies customHeaders in config", async () => {
+    const customHeaders = { "X-Test": "1" };
+    const config = await createContentGeneratorConfig(
+      mockConfig,
+      AuthType.USE_IMPERIO_LOCAL,
+      undefined,
+      "   ",
+      customHeaders,
+    );
+    expect(config.baseUrl).toBeUndefined();
+    customHeaders["X-Test"] = "mutated";
+    expect(config.customHeaders).toEqual({ "X-Test": "1" });
+    await expect(
+      createContentGeneratorConfig(
+        mockConfig,
+        AuthType.USE_IMPERIO_LOCAL,
+        undefined,
+        42 as never,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses null config/gcConfig instead of crashing", async () => {
+    await expect(
+      createContentGenerator(null as never, mockConfig),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      createContentGenerator(
+        { authType: AuthType.USE_IMPERIO_LOCAL },
+        null as never,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
+});

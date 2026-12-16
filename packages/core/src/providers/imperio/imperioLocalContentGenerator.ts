@@ -39,6 +39,7 @@ import type {
 } from "@google/genai";
 import type { ContentGenerator } from "../../core/contentGenerator.js";
 import {
+  assertImperioDenseArray,
   assertImperioJsonValue,
   imperioMessagesFromContent,
   imperioTextFromParts,
@@ -88,6 +89,22 @@ function assertOnlyKeys(
   }
 }
 
+/**
+ * True when a nested config object carries anything defined.
+ * `Object.keys(...).length` missed symbol-keyed fields (a
+ * symbol `headers` was dropped as "empty httpOptions") and
+ * counted `{ headers: undefined }` as set, even though
+ * undefined means "unset" everywhere else in this provider.
+ */
+function hasDefinedFields(record: Record<string, unknown>): boolean {
+  return (
+    Object.keys(record).some((key) => record[key] !== undefined) ||
+    Object.getOwnPropertySymbols(record).some(
+      (symbol) => (record as Record<symbol, unknown>)[symbol] !== undefined,
+    )
+  );
+}
+
 /** Every string in a request body, for echo redaction below. */
 function collectBodyStrings(value: unknown, out: string[] = []): string[] {
   if (typeof value === "string") {
@@ -127,9 +144,10 @@ export function redactEchoedDetail(
   if (out.length >= 20) {
     // Partial echo: the detail carries a slice of a request
     // string, not the whole value. Any shared 20-char window
-    // (sampled every 2 chars) means the detail is an echo.
+    // means the detail is an echo; sampling every 2 chars let a
+    // slice starting at an odd offset escape redaction.
     const windows: string[] = [];
-    for (let index = 0; index + 20 <= out.length; index += 2) {
+    for (let index = 0; index + 20 <= out.length; index += 1) {
       windows.push(out.slice(index, index + 20));
     }
     const echoed = sensitive.some(
@@ -457,6 +475,15 @@ export function validateImperioLocalBaseUrl(
       `Invalid ${label}: not a valid URL (value redacted, fail-closed).`,
     );
   }
+  if (/[\u0000-\u001f\u007f]/.test(baseUrl)) {
+    // The URL parser silently strips tab/newline anywhere in
+    // the string (and percent-encodes other control chars), so
+    // the validated host/prefix was not the spelling configured.
+    throw new Error(
+      `Invalid ${label}: contains control characters ` +
+        "(value redacted, fail-closed).",
+    );
+  }
   let url: URL;
   try {
     url = new URL(baseUrl);
@@ -631,6 +658,7 @@ function systemInstructionText(system: unknown, depth = 0): string {
     return system;
   }
   if (Array.isArray(system)) {
+    assertImperioDenseArray(system, "the system instruction");
     return system
       .map((item) => systemInstructionText(item, depth + 1))
       .join("");
@@ -691,6 +719,7 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
       contentMessages.push({ role: "user", content: contents });
     }
   } else if (Array.isArray(contents)) {
+    assertImperioDenseArray(contents, "request contents");
     for (const item of contents) {
       if (typeof item === "string") {
         if (item) {
@@ -794,6 +823,9 @@ function toLocalWireTools(
       "Império local provider received non-array tools " + "(fail-closed).",
     );
   }
+  if (tools !== undefined) {
+    assertImperioDenseArray(tools, "request tools");
+  }
   if (!tools?.length) {
     return undefined;
   }
@@ -825,6 +857,9 @@ function toLocalWireTools(
     // A tool kind the local wire protocol cannot express (search,
     // code execution, ...) must not be silently dropped: the model
     // would answer as if the tool had never been offered.
+    if (Array.isArray(declarations)) {
+      assertImperioDenseArray(declarations, "tool declarations");
+    }
     if (!Array.isArray(declarations) || declarations.length === 0) {
       throw new Error(
         "Império local provider only supports function-declaration " +
@@ -1183,7 +1218,29 @@ function toGenerateContentResponse(
         "(fail-closed).",
     );
   }
+  if (
+    data["created_at"] !== undefined &&
+    typeof data["created_at"] !== "string"
+  ) {
+    throw new Error(
+      "Império local provider returned non-string created_at " +
+        "(fail-closed).",
+    );
+  }
   const doneReason = data["done_reason"];
+  if (
+    options.streamChunk &&
+    data["done"] !== true &&
+    doneReason !== undefined
+  ) {
+    // done_reason is terminal metadata: an intermediate chunk
+    // claiming "length" followed by more chunks had its
+    // truncation signal silently overridden by the final chunk.
+    throw new Error(
+      "Império local provider stream sent done_reason before " +
+        "done=true (fail-closed).",
+    );
+  }
   if (
     doneReason !== undefined &&
     doneReason !== "stop" &&
@@ -1326,17 +1383,13 @@ function toGenerateContentResponse(
         "to report an empty success (fail-closed).",
     );
   }
-  if (
-    data["model"] !== undefined &&
-    (typeof data["model"] !== "string" ||
-      !data["model"].trim() ||
-      data["model"] !== data["model"].trim())
-  ) {
-    // A blank or padded modelVersion breaks accounting/routing
-    // downstream; absent still falls back to the requested model.
+  if (data["model"] !== undefined && !isImperioExactName(data["model"])) {
+    // A blank, padded or control-carrying modelVersion breaks
+    // accounting/routing downstream and injects line breaks
+    // into logs; absent still falls back to the requested model.
     throw new Error(
-      "Império local provider returned a blank or padded model " +
-        "(fail-closed).",
+      "Império local provider returned a blank, padded or " +
+        "control-carrying model (fail-closed).",
     );
   }
   const isFinal = !options.streamChunk || data["done"] === true;
@@ -1848,6 +1901,9 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
             "(fail-closed).",
         );
       }
+      if (value !== undefined) {
+        assertImperioDenseArray(value, field);
+      }
     }
     for (const [field, value] of [
       ["thinkingConfig", cfg?.thinkingConfig],
@@ -1928,6 +1984,14 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       throw new Error(
         "Império local provider received non-array " +
           "allowedFunctionNames (fail-closed).",
+      );
+    }
+    if (
+      cfg?.toolConfig?.functionCallingConfig?.allowedFunctionNames !== undefined
+    ) {
+      assertImperioDenseArray(
+        cfg.toolConfig.functionCallingConfig.allowedFunctionNames,
+        "allowedFunctionNames",
       );
     }
     const options: Record<string, unknown> = {};
@@ -2026,7 +2090,9 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       functionCalling?.streamFunctionCallArguments === true ||
       (cfg?.toolConfig?.retrievalConfig !== undefined &&
         (!isRecord(cfg.toolConfig.retrievalConfig) ||
-          Object.keys(cfg.toolConfig.retrievalConfig).length > 0))
+          hasDefinedFields(
+            cfg.toolConfig.retrievalConfig as Record<string, unknown>,
+          )))
     ) {
       throw new Error(
         "Império local provider cannot honor toolConfig " +
@@ -2084,8 +2150,9 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           automaticCalling.maximumRemoteCalls !== undefined ||
           automaticCalling.ignoreCallHistory !== undefined)) ||
       (cfg?.httpOptions !== undefined &&
-        Object.keys(cfg.httpOptions).length > 0) ||
-      (cfg?.labels !== undefined && Object.keys(cfg.labels).length > 0) ||
+        hasDefinedFields(cfg.httpOptions as Record<string, unknown>)) ||
+      (cfg?.labels !== undefined &&
+        hasDefinedFields(cfg.labels as Record<string, unknown>)) ||
       (cfg?.mediaResolution !== undefined &&
         cfg.mediaResolution !== "MEDIA_RESOLUTION_UNSPECIFIED") ||
       cfg?.speechConfig !== undefined ||
@@ -2580,6 +2647,9 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     }
     assertImperioAbortSignal(request.config?.abortSignal);
     const model = this.resolveEmbedModel(request.model);
+    if (Array.isArray(request.contents)) {
+      assertImperioDenseArray(request.contents, "embed contents");
+    }
     const rawContents = Array.isArray(request.contents)
       ? request.contents
       : [request.contents];
@@ -2635,7 +2705,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       (embedConfig?.mimeType !== undefined &&
         embedConfig.mimeType !== "text/plain") ||
       (embedConfig?.httpOptions !== undefined &&
-        Object.keys(embedConfig.httpOptions).length > 0)
+        hasDefinedFields(embedConfig.httpOptions as Record<string, unknown>))
     ) {
       // taskType/title change embedding semantics, autoTruncate
       // asks to silently shorten over-long input, a non-text
@@ -2701,15 +2771,37 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       ]),
       "the local provider embed response",
     );
+    if (data["model"] !== undefined && !isImperioExactName(data["model"])) {
+      throw new Error(
+        "Império local provider embed returned a blank, padded " +
+          "or control-carrying model (fail-closed).",
+      );
+    }
+    // Embed metadata was allowlisted but never validated, unlike
+    // the chat envelope: a negative duration, fractional token
+    // count or non-string created_at was dropped silently.
+    for (const field of ["total_duration", "load_duration"]) {
+      const value = data[field];
+      if (
+        value !== undefined &&
+        (typeof value !== "number" || !Number.isFinite(value) || value < 0)
+      ) {
+        throw new Error(
+          `Império local provider embed returned invalid ${field} ` +
+            "(fail-closed).",
+        );
+      }
+    }
+    if (data["prompt_eval_count"] !== undefined) {
+      tokenCount(data["prompt_eval_count"], "prompt_eval_count", false);
+    }
     if (
-      data["model"] !== undefined &&
-      (typeof data["model"] !== "string" ||
-        !data["model"].trim() ||
-        data["model"] !== data["model"].trim())
+      data["created_at"] !== undefined &&
+      typeof data["created_at"] !== "string"
     ) {
       throw new Error(
-        "Império local provider embed returned a blank or " +
-          "padded model (fail-closed).",
+        "Império local provider embed returned non-string " +
+          "created_at (fail-closed).",
       );
     }
     const embedError = serverErrorDetail(data["error"]);

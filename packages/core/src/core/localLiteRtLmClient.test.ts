@@ -611,3 +611,104 @@ describe("LocalLiteRtLmClient frente A cycle-4 regressions", () => {
     });
   });
 });
+
+describe("LocalLiteRtLmClient frente A cycle-5 regressions", () => {
+  const okBody = {
+    candidates: [
+      {
+        finishReason: "STOP",
+        content: { role: "model", parts: [{ text: '{"route":"local"}' }] },
+      },
+    ],
+  };
+  const clientWith = (fetchFn: unknown) =>
+    new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379"), {
+      fetchFn: fetchFn as typeof fetch,
+    });
+
+  it("refuses sparse contents instead of sending null holes", async () => {
+    // Regression: contents.map skips holes, so a sparse array
+    // reached the wire as JSON null entries the classifier then
+    // answered about (or rejected far from the cause).
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    const sparse: unknown[] = [];
+    sparse.length = 2;
+    sparse[1] = { role: "user", parts: [{ text: "oi" }] };
+    await expect(
+      clientWith(fetchFn).generateJson(sparse as never, ""),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses unknown candidate/content fields and blocked ratings", async () => {
+    // Regressions: the envelope and part fields were allowlisted
+    // but candidate/content fields were dropped silently, and a
+    // blocked safety rating beside STOP was presented as the
+    // classification.
+    const user = [{ role: "user", parts: [{ text: "classifique" }] }];
+    for (const body of [
+      {
+        candidates: [
+          {
+            finishReason: "STOP",
+            futureField: true,
+            content: { role: "model", parts: [{ text: "{}" }] },
+          },
+        ],
+      },
+      {
+        candidates: [
+          {
+            finishReason: "STOP",
+            index: 1,
+            content: { role: "model", parts: [{ text: "{}" }] },
+          },
+        ],
+      },
+      {
+        candidates: [
+          {
+            finishReason: "STOP",
+            safetyRatings: [{ category: "X", blocked: true }],
+            content: { role: "model", parts: [{ text: "{}" }] },
+          },
+        ],
+      },
+      {
+        promptFeedback: { safetyRatings: [{ category: "X", blocked: true }] },
+        ...okBody,
+      },
+      {
+        candidates: [
+          {
+            finishReason: "STOP",
+            content: {
+              role: "model",
+              parts: [{ text: "{}" }],
+              futureField: true,
+            },
+          },
+        ],
+      },
+    ]) {
+      await expect(
+        clientWith(async () => jsonResponse(body)).generateJson(user, ""),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    // Known benign candidate metadata stays accepted.
+    await expect(
+      clientWith(async () =>
+        jsonResponse({
+          candidates: [
+            {
+              finishReason: "STOP",
+              index: 0,
+              safetyRatings: [{ category: "X", blocked: false }],
+              content: { role: "model", parts: [{ text: "{}" }] },
+            },
+          ],
+        }),
+      ).generateJson(user, ""),
+    ).resolves.toEqual({});
+  });
+});
