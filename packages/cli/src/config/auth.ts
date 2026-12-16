@@ -11,6 +11,12 @@ export async function validateAuthMethod(
   authMethod: string,
 ): Promise<string | null> {
   loadEnvironment(loadSettings().merged, process.cwd());
+  // The Império local provider requires no API key or Google OAuth.
+  // Keep it separate from every legacy credential validation branch.
+  if (authMethod === AuthType.USE_IMPERIO_LOCAL) {
+    return null;
+  }
+
   if (
     authMethod === AuthType.LOGIN_WITH_GOOGLE ||
     authMethod === AuthType.COMPUTE_ADC
