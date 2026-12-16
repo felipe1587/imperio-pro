@@ -2739,15 +2739,138 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
   }
 
   async countTokens(
-    _request: CountTokensParameters,
+    request: CountTokensParameters,
   ): Promise<CountTokensResponse> {
-    // The local server exposes no exact tokenizer count. Estimating would
-    // silently corrupt context accounting, so this fails closed until a
-    // real local tokenizer lands (Phase 2).
-    throw new Error(
-      "Império local provider does not support exact countTokens yet; " +
-        "refusing to estimate (fail-closed).",
+    if (!request || typeof request !== "object" || Array.isArray(request)) {
+      throw new Error(
+        "Império local provider received a malformed countTokens request " +
+          "(fail-closed).",
+      );
+    }
+
+    // Reuse the same content-to-chat conversion as generation. This ensures
+    // the count is for the model-rendered conversation (including the
+    // server's chat template), not a character-based approximation.
+    const { model, body, abortSignal } = this.chatBody(
+      request as unknown as GenerateContentParameters,
+      false,
     );
+    if (body.messages.length === 0) {
+      throw new Error(
+        "Império local provider cannot count an empty prompt (fail-closed).",
+      );
+    }
+
+    // Ollama's public API reports the model tokenizer's prompt_eval_count on
+    // /api/chat, but does not expose a stable public tokenize endpoint. A
+    // zero-token generation budget is not reliable across supported
+    // Ollama/runner versions; cap the probe at exactly one deterministic
+    // token instead. No tools are sent, the generated token is discarded,
+    // and the returned count is exclusively the server's prompt count.
+    const countBody = {
+      ...body,
+      stream: false,
+      options: {
+        ...(body.options ?? {}),
+        temperature: 0,
+        num_predict: 1,
+      },
+    };
+    const posted = await this.post("/api/chat", countBody, abortSignal);
+    const data = await this.readJson<unknown>(posted, abortSignal);
+    if (!isRecord(data)) {
+      throw new Error(
+        "Império local provider returned a malformed countTokens response " +
+          "(fail-closed).",
+      );
+    }
+    const detail = serverErrorDetail(data["error"]);
+    if (detail !== undefined) {
+      throw new Error(
+        "Império local provider countTokens error: " +
+          redactEchoedDetail(detail, collectBodyStrings(countBody)) +
+          " (fail-closed).",
+      );
+    }
+    assertOnlyKeys(
+      data,
+      new Set([
+        "model",
+        "created_at",
+        "message",
+        "done",
+        "done_reason",
+        "total_duration",
+        "load_duration",
+        "prompt_eval_count",
+        "prompt_eval_cached_count",
+        "prompt_eval_duration",
+        "eval_count",
+        "eval_duration",
+        "_debug_info",
+        "error",
+      ]),
+      "the local countTokens response",
+    );
+    if (data["done"] !== true) {
+      throw new Error(
+        "Império local provider countTokens returned an incomplete response " +
+          "(fail-closed).",
+      );
+    }
+    const promptTokens = data["prompt_eval_count"];
+    if (
+      !Number.isSafeInteger(promptTokens) ||
+      (promptTokens as number) < 0
+    ) {
+      throw new Error(
+        "Império local provider countTokens response carries no valid " +
+          "prompt_eval_count; refusing to estimate (fail-closed).",
+      );
+    }
+    const generatedTokens = data["eval_count"];
+    if (
+      !Number.isSafeInteger(generatedTokens) ||
+      (generatedTokens as number) < 0 ||
+      (generatedTokens as number) > 1
+    ) {
+      throw new Error(
+        "Império local provider countTokens exceeded its one-token probe " +
+          "budget; refusing an unbounded counting request (fail-closed).",
+      );
+    }
+    const message = data["message"];
+    if (!isRecord(message)) {
+      throw new Error(
+        "Império local provider countTokens response has no assistant " +
+          "message (fail-closed).",
+      );
+    }
+    assertOnlyKeys(
+      message,
+      new Set(["role", "content", "thinking", "tool_calls", "images"]),
+      "the local countTokens assistant message",
+    );
+    if (
+      (message["role"] !== undefined && message["role"] !== "assistant") ||
+      (message["content"] !== undefined &&
+        typeof message["content"] !== "string") ||
+      (message["tool_calls"] !== undefined &&
+        (!Array.isArray(message["tool_calls"]) ||
+          message["tool_calls"].length > 0)) ||
+      (message["images"] !== undefined &&
+        (!Array.isArray(message["images"]) || message["images"].length > 0))
+    ) {
+      throw new Error(
+        "Império local provider countTokens returned an unsupported " +
+          "assistant response (fail-closed).",
+      );
+    }
+
+    // CountTokensResponse is kept structurally compatible with the public
+    // generator contract. The only reported value is the server-measured
+    // input token count; the probe's generated token is never included.
+    return { totalTokens: promptTokens as number } as CountTokensResponse;
   }
 
   async embedContent(
