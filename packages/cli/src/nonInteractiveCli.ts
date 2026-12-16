@@ -14,7 +14,7 @@ import { isSlashCommand } from './ui/utils/commandUtils.js';
 import type { LoadedSettings } from './config/settings.js';
 import {
   convertSessionToClientHistory,
-  GeminiEventType,
+  ImperioEventType,
   FatalInputError,
   FatalCancellationError,
   promptIdContext,
@@ -365,7 +365,7 @@ export async function runNonInteractive(
             handleCancellationError(config);
           }
 
-          if (event.type === GeminiEventType.Content) {
+          if (event.type === ImperioEventType.Content) {
             const isRaw =
               config.getRawOutput() || config.getAcceptRawOutputRisk();
             const output = isRaw ? event.value : stripAnsi(event.value);
@@ -384,7 +384,7 @@ export async function runNonInteractive(
                 textOutput.write(output);
               }
             }
-          } else if (event.type === GeminiEventType.ToolCallRequest) {
+          } else if (event.type === ImperioEventType.ToolCallRequest) {
             if (streamFormatter) {
               streamFormatter.emitEvent({
                 type: JsonStreamEventType.TOOL_USE,
@@ -395,7 +395,7 @@ export async function runNonInteractive(
               });
             }
             toolCallRequests.push(event.value);
-          } else if (event.type === GeminiEventType.LoopDetected) {
+          } else if (event.type === ImperioEventType.LoopDetected) {
             const message = 'Loop detected, stopping execution';
             if (streamFormatter) {
               streamFormatter.emitEvent({
@@ -406,7 +406,7 @@ export async function runNonInteractive(
               });
             }
             warnings.push(message);
-          } else if (event.type === GeminiEventType.MaxSessionTurns) {
+          } else if (event.type === ImperioEventType.MaxSessionTurns) {
             const message = 'Maximum session turns exceeded';
             if (streamFormatter) {
               streamFormatter.emitEvent({
@@ -417,9 +417,9 @@ export async function runNonInteractive(
               });
             }
             warnings.push(message);
-          } else if (event.type === GeminiEventType.Error) {
+          } else if (event.type === ImperioEventType.Error) {
             throw event.value.error;
-          } else if (event.type === GeminiEventType.AgentExecutionStopped) {
+          } else if (event.type === ImperioEventType.AgentExecutionStopped) {
             const stopMessage = `Agent execution stopped: ${event.value.systemMessage?.trim() || event.value.reason}`;
             if (config.getOutputFormat() === OutputFormat.TEXT) {
               process.stderr.write(`${stopMessage}\n`);
@@ -453,9 +453,9 @@ export async function runNonInteractive(
               textOutput.ensureTrailingNewline(); // Ensure a final newline
             }
             return;
-          } else if (event.type === GeminiEventType.UserCancelled) {
+          } else if (event.type === ImperioEventType.UserCancelled) {
             throw new FatalCancellationError('Operation cancelled.');
-          } else if (event.type === GeminiEventType.AgentExecutionBlocked) {
+          } else if (event.type === ImperioEventType.AgentExecutionBlocked) {
             const blockMessage = `Agent execution blocked: ${event.value.systemMessage?.trim() || event.value.reason}`;
             if (config.getOutputFormat() === OutputFormat.TEXT) {
               process.stderr.write(`[WARNING] ${blockMessage}\n`);
@@ -468,7 +468,7 @@ export async function runNonInteractive(
               });
             }
             warnings.push(blockMessage);
-          } else if (event.type === GeminiEventType.InvalidStream) {
+          } else if (event.type === ImperioEventType.InvalidStream) {
             const eventValue = event.value;
             if (eventValue?.type === 'NO_RESPONSE_TEXT') {
               invalidStreamError = TRUE_EMPTY_RESPONSE_MESSAGE;
