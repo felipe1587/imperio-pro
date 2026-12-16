@@ -9,6 +9,11 @@ import type { ContentGenerator, AuthType } from "./contentGenerator.js";
 import type {
   ImperioContent,
   ImperioPartLike,
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioGenerateContentConfig as GenerateContentConfig,
+  ImperioEmbedContentParameters as EmbedContentParameters,
+  ImperioCountTokensParameters as CountTokensParameters,
 } from "../providers/imperio/imperioTypes.js";
 import { handleFallback } from "../fallback/handler.js";
 import { getResponseText } from "../utils/partUtils.js";
@@ -33,31 +38,11 @@ import {
 } from "../availability/policyHelpers.js";
 
 /**
- * Heart migration: this file imports no legacy provider SDK type. Contents
- * and parts use the Império-owned vocabulary (`ImperioContent` /
- * `ImperioPartLike` from imperioTypes.ts; legacy content objects remain
- * structurally assignable). The request/response/config shapes have no
- * Império-owned equivalent yet because the `ContentGenerator` contract
- * still carries the legacy shapes at its boundary, so they are kept as
- * compatibility aliases derived from that contract instead of importing
- * the SDK here or duplicating a second request/response model. When the
- * contract itself migrates, these aliases follow it automatically.
+ * Core request/response aliases point directly to the provider-neutral
+ * Império contract. The legacy Google adapter is responsible for translating
+ * these structural shapes at its boundary; the agent/client layer does not
+ * import SDK declarations or define a parallel message model.
  */
-export type GenerateContentParameters = Parameters<
-  ContentGenerator["generateContent"]
->[0];
-export type GenerateContentResponse = Awaited<
-  ReturnType<ContentGenerator["generateContent"]>
->;
-export type GenerateContentConfig = NonNullable<
-  GenerateContentParameters["config"]
->;
-export type EmbedContentParameters = Parameters<
-  ContentGenerator["embedContent"]
->[0];
-export type CountTokensParameters = Parameters<
-  ContentGenerator["countTokens"]
->[0];
 
 /** System instruction in Império-owned shapes (legacy parts assignable). */
 export type ImperioSystemInstruction =
