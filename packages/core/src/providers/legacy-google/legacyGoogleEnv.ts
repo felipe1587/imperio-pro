@@ -29,35 +29,34 @@
  * this into its neutral `AuthType`; do not re-declare the literals
  * anywhere else.
  */
-export const LegacyAuthValues = {
+export const LegacyAuthValues = Object.freeze({
   LEGACY_OAUTH_PERSONAL: "oauth-personal",
   LEGACY_API_KEY: "gemini-api-key",
   LEGACY_CLOUD_AI: "vertex-ai",
   LEGACY_CLOUD_SHELL: "cloud-shell",
   LEGACY_COMPUTE_ADC: "compute-default-credentials",
   LEGACY_GATEWAY: "gateway",
-} as const;
+} as const);
 
 /**
  * Historical `AuthType` member names, kept only in the adapter for
  * migrating importers. New code uses the heart's neutral members,
  * which carry exactly these values.
  */
-export const LegacyAuthType = {
+export const LegacyAuthType = Object.freeze({
   LOGIN_WITH_GOOGLE: LegacyAuthValues.LEGACY_OAUTH_PERSONAL,
   USE_GEMINI: LegacyAuthValues.LEGACY_API_KEY,
   USE_VERTEX_AI: LegacyAuthValues.LEGACY_CLOUD_AI,
   LEGACY_CLOUD_SHELL: LegacyAuthValues.LEGACY_CLOUD_SHELL,
   COMPUTE_ADC: LegacyAuthValues.LEGACY_COMPUTE_ADC,
   GATEWAY: LegacyAuthValues.LEGACY_GATEWAY,
-} as const;
+} as const);
 
-export type LegacyGoogleAuthKind =
-  (typeof LegacyAuthValues)[
-    | "LEGACY_OAUTH_PERSONAL"
-    | "LEGACY_API_KEY"
-    | "LEGACY_CLOUD_AI"
-    | "LEGACY_GATEWAY"];
+export type LegacyGoogleAuthKind = (typeof LegacyAuthValues)[
+  | "LEGACY_OAUTH_PERSONAL"
+  | "LEGACY_API_KEY"
+  | "LEGACY_CLOUD_AI"
+  | "LEGACY_GATEWAY"];
 
 /**
  * The key-based subset handled by the legacy adapter itself (OAuth
@@ -134,6 +133,17 @@ function envValue(env: EnvLike, key: string): string | undefined {
 }
 
 /**
+ * Boolean env signal: only `true` counts (the original contract —
+ * `1`/`yes` never selected anything), but case/ surrounding space
+ * are operator spelling, not a different decision. Before,
+ * `GOOGLE_GENAI_USE_VERTEXAI=TRUE` with a Gemini key present
+ * silently selected the API-key provider instead of Vertex.
+ */
+function envIsTrue(env: EnvLike, key: string): boolean {
+  return envValue(env, key)?.toLowerCase() === "true";
+}
+
+/**
  * Trim a credential candidate and refuse embedded whitespace: a key
  * with a space/control character inside is a bad paste (or a header
  * injection attempt downstream), never a key to send verbatim. This
@@ -166,10 +176,10 @@ function checkedCredential(
 export function detectLegacyAuthKind(
   env: EnvLike = process.env,
 ): LegacyGoogleAuthKind | undefined {
-  if (env["GOOGLE_GENAI_USE_GCA"] === "true") {
+  if (envIsTrue(env, "GOOGLE_GENAI_USE_GCA")) {
     return LegacyAuthValues.LEGACY_OAUTH_PERSONAL;
   }
-  if (env["GOOGLE_GENAI_USE_VERTEXAI"] === "true") {
+  if (envIsTrue(env, "GOOGLE_GENAI_USE_VERTEXAI")) {
     return LegacyAuthValues.LEGACY_CLOUD_AI;
   }
   if (envValue(env, "GOOGLE_GEMINI_BASE_URL")) {
@@ -207,18 +217,41 @@ export async function resolveLegacyApiKeyConfig(options: {
   loadApiKey: () => Promise<string | null | undefined>;
 }): Promise<LegacyApiKeyResolution | undefined> {
   const { authKind, apiKey, getEnv, loadApiKey } = options;
+  if (
+    authKind !== undefined &&
+    authKind !== LegacyAuthValues.LEGACY_OAUTH_PERSONAL &&
+    !LEGACY_API_KEY_AUTH_KINDS.has(authKind)
+  ) {
+    // A runtime kind we do not know is a caller bug, not "no
+    // credential signal": returning undefined here let it travel
+    // into a config that only failed at generator creation.
+    throw new Error(
+      `Unsupported legacy auth kind: ${String(authKind)} (fail-closed).`,
+    );
+  }
   const env = (key: string): string | undefined => {
     const raw = getEnv(key);
     return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
   };
-  const explicitKey = checkedCredential(apiKey, "legacy API key");
+  // Only a key-based kind consumes the explicit key; checking it for
+  // OAuth/unknown kinds refused a credential nobody was going to use.
+  const explicitKey =
+    authKind !== undefined && LEGACY_API_KEY_AUTH_KINDS.has(authKind)
+      ? checkedCredential(apiKey, "legacy API key")
+      : undefined;
   const geminiApiKey =
     authKind === LegacyAuthValues.LEGACY_API_KEY
       ? explicitKey ||
         checkedCredential(env("GEMINI_API_KEY"), "legacy API key") ||
         checkedCredential(await loadApiKey(), "legacy API key")
       : undefined;
-  const googleApiKey = checkedCredential(env("GOOGLE_API_KEY"), "legacy API key");
+  // GOOGLE_API_KEY is a Vertex-only signal: reading/checking it for
+  // the other kinds let a malformed leftover value break Gemini
+  // API-key and gateway setups that never consume it.
+  const googleApiKey =
+    authKind === LegacyAuthValues.LEGACY_CLOUD_AI
+      ? checkedCredential(env("GOOGLE_API_KEY"), "legacy API key")
+      : undefined;
   const googleCloudProject =
     env("GOOGLE_CLOUD_PROJECT") || env("GOOGLE_CLOUD_PROJECT_ID");
   const googleCloudLocation = env("GOOGLE_CLOUD_LOCATION");
@@ -228,9 +261,12 @@ export async function resolveLegacyApiKeyConfig(options: {
   }
   if (
     authKind === LegacyAuthValues.LEGACY_CLOUD_AI &&
-    (googleApiKey || (googleCloudProject && googleCloudLocation))
+    (explicitKey || googleApiKey || (googleCloudProject && googleCloudLocation))
   ) {
-    return { apiKey: googleApiKey, useCloudMode: true };
+    // An explicitly passed key wins for Vertex too: before, it was
+    // silently dropped and the env key (or ADC) was used instead —
+    // a different credential than the operator selected.
+    return { apiKey: explicitKey || googleApiKey, useCloudMode: true };
   }
   if (authKind === LegacyAuthValues.LEGACY_GATEWAY) {
     return {
@@ -254,6 +290,11 @@ export function legacyCloudModeForAuthKind(
   authKind: LegacyGoogleApiKeyAuthKind,
   requested?: boolean,
 ): boolean {
+  if (!LEGACY_API_KEY_AUTH_KINDS.has(authKind)) {
+    throw new Error(
+      `Unsupported legacy auth kind: ${String(authKind)} (fail-closed).`,
+    );
+  }
   const useCloudMode = authKind === LegacyAuthValues.LEGACY_CLOUD_AI;
   if (requested !== undefined && requested !== useCloudMode) {
     throw new Error(
@@ -273,6 +314,29 @@ export function legacyRoutingHeaders(
   routing: LegacyRoutingConfig,
 ): Record<string, string> {
   const { requestType, sharedRequestType } = routing;
+  // Runtime values bypass the union types (settings JSON): a bogus
+  // routing value must fail here instead of being sent to Vertex as
+  // a header the server then rejects or, worse, ignores.
+  if (
+    requestType !== undefined &&
+    requestType !== "dedicated" &&
+    requestType !== "shared"
+  ) {
+    throw new Error(
+      `Unsupported legacy routing requestType: ${String(requestType)} ` +
+        "(fail-closed).",
+    );
+  }
+  if (
+    sharedRequestType !== undefined &&
+    sharedRequestType !== "priority" &&
+    sharedRequestType !== "flex"
+  ) {
+    throw new Error(
+      `Unsupported legacy routing sharedRequestType: ` +
+        `${String(sharedRequestType)} (fail-closed).`,
+    );
+  }
   return {
     ...(requestType ? { [VERTEX_AI_REQUEST_TYPE_HEADER]: requestType } : {}),
     ...(sharedRequestType
@@ -285,6 +349,12 @@ export function legacyRoutingHeaders(
 export const legacyVertexRoutingHeaders = legacyRoutingHeaders;
 
 function validateBaseUrl(baseUrl: string): string {
+  // Internal whitespace/control characters: `new URL` silently
+  // percent-encodes some of them in the path, producing an endpoint
+  // nobody configured.
+  if (/\s/.test(baseUrl)) {
+    throw new Error("Invalid custom base URL (fail-closed).");
+  }
   let parsed: URL;
   try {
     parsed = new URL(baseUrl);
@@ -298,6 +368,16 @@ function validateBaseUrl(baseUrl: string): string {
       `Invalid custom base URL scheme "${parsed.protocol}" (fail-closed).`,
     );
   }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    // A base URL is an endpoint prefix the SDK appends paths to:
+    // embedded credentials would travel (and be logged) with every
+    // request, and a query/fragment corrupts the appended path.
+    // Credentials belong in the credential channel, not the URL.
+    throw new Error(
+      "Invalid custom base URL: credentials, query and fragment are " +
+        "not allowed in a base URL (fail-closed).",
+    );
+  }
   return baseUrl;
 }
 
@@ -308,10 +388,18 @@ function validateBaseUrl(baseUrl: string): string {
  * blank values count as unset.
  */
 export function resolveLegacyBaseUrl(options: {
-  authKind: LegacyGoogleAuthKind;
+  authKind: LegacyGoogleApiKeyAuthKind;
   baseUrl?: string;
   env?: EnvLike;
 }): string | undefined {
+  if (!LEGACY_API_KEY_AUTH_KINDS.has(options.authKind)) {
+    // OAuth/unknown kinds have no key-based endpoint to resolve;
+    // treating them as the Gemini branch picked the wrong env name.
+    throw new Error(
+      `Unsupported legacy auth kind: ${String(options.authKind)} ` +
+        "(fail-closed).",
+    );
+  }
   const env = options.env ?? process.env;
   const explicit = options.baseUrl?.trim();
   if (explicit) {
@@ -344,14 +432,41 @@ export function resolveLegacyBaseUrl(options: {
  */
 export function legacyApiKeyAuthMechanism(env: EnvLike = process.env): string {
   const raw = envValue(env, "GEMINI_API_KEY_AUTH_MECHANISM");
-  return raw ? raw.toLowerCase() : "x-goog-api-key";
+  if (!raw) {
+    return "x-goog-api-key";
+  }
+  const mechanism = raw.toLowerCase();
+  if (mechanism !== "bearer" && mechanism !== "x-goog-api-key") {
+    // Only these two mechanisms exist in this contract; anything
+    // else (a typo like "bearrer") previously fell back silently to
+    // the default the operator did not select.
+    throw new Error(
+      `Unsupported GEMINI_API_KEY_AUTH_MECHANISM: ${mechanism} ` +
+        '(expected "bearer" or "x-goog-api-key") (fail-closed).',
+    );
+  }
+  return mechanism;
+}
+
+/**
+ * The one API-version shape check, shared by the env reader below
+ * and direct adapter construction: the version becomes a path
+ * segment in the SDK endpoint, so separators/traversal in it would
+ * rewrite the endpoint. Never echoes the value.
+ */
+export function assertLegacyApiVersion(apiVersion: string): string {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(apiVersion)) {
+    throw new Error("Invalid legacy API version (fail-closed).");
+  }
+  return apiVersion;
 }
 
 /** Legacy API version override, if the operator set one. */
 export function legacyApiVersion(
   env: EnvLike = process.env,
 ): string | undefined {
-  return envValue(env, "GOOGLE_GENAI_API_VERSION");
+  const raw = envValue(env, "GOOGLE_GENAI_API_VERSION");
+  return raw ? assertLegacyApiVersion(raw) : undefined;
 }
 
 /**
@@ -418,10 +533,17 @@ export function mergeLegacyHeaders(
             `(${JSON.stringify(name)}) (fail-closed).`,
         );
       }
-      if (typeof value !== "string" || /[\r\n]/.test(value)) {
+      if (
+        typeof value !== "string" ||
+        // CR/LF is header injection; the other C0 controls and DEL
+        // are equally unsendable and previously reached the SDK,
+        // which failed later with a far less clear error. Tab is
+        // the one control character HTTP allows in a field value.
+        /[\0-\x08\x0a-\x1f\x7f]/.test(value)
+      ) {
         throw new Error(
           `Refusing to send header "${name}" with a non-string or ` +
-            "CR/LF-containing value (fail-closed).",
+            "control-character-containing value (fail-closed).",
         );
       }
       const lower = name.toLowerCase();
@@ -465,14 +587,20 @@ export function buildLegacyHeaders(options: {
     apiKey,
     authMechanism,
   } = options;
+  if (!LEGACY_API_KEY_AUTH_KINDS.has(authKind)) {
+    throw new Error(
+      `Unsupported legacy auth kind: ${String(authKind)} (fail-closed).`,
+    );
+  }
   return mergeLegacyHeaders(
     baseHeaders,
     customHeaders,
     authKind === LegacyAuthValues.LEGACY_CLOUD_AI && routing
       ? legacyRoutingHeaders(routing)
       : undefined,
-    privilegedUserId !== undefined
-      ? { "x-gemini-api-privileged-user-id": privilegedUserId }
+    // A blank installation id is "no id", not an empty header to send.
+    privilegedUserId?.trim()
+      ? { "x-gemini-api-privileged-user-id": privilegedUserId.trim() }
       : undefined,
     authMechanism !== undefined
       ? legacyBearerAuthorizationHeaders({ authKind, apiKey, authMechanism })
@@ -524,7 +652,7 @@ export const legacyGoogleAuthOptions = legacyAuthOptions;
 export function hasLegacyCloudShellEnvSignal(
   env: EnvLike = process.env,
 ): boolean {
-  return env["CLOUD_SHELL"] === "true";
+  return envIsTrue(env, "CLOUD_SHELL");
 }
 
 /** Code Assist auth kinds (OAuth personal / compute ADC), by enum value. */
@@ -555,10 +683,12 @@ export async function resolveLegacyModelFlags(
   const legacyModelResolution =
     authType === LegacyAuthValues.LEGACY_API_KEY ||
     authType === LegacyAuthValues.LEGACY_CLOUD_AI ||
-    ((await config.getGemini31Launched?.()) ?? false);
+    Boolean(await config.getGemini31Launched?.());
   return {
     legacyModelResolution,
-    legacyFlashAccess: config.hasGemini35FlashGAAccess?.() ?? false,
+    // Coerced: a runtime accessor returning a truthy non-boolean
+    // must not leak that value into model resolution as a "flag".
+    legacyFlashAccess: Boolean(config.hasGemini35FlashGAAccess?.()),
   };
 }
 

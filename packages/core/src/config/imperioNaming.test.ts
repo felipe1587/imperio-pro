@@ -115,3 +115,28 @@ describe("imperioNaming fail-closed regressions (frente A audit)", () => {
     ).toBeUndefined();
   });
 });
+
+describe("imperioNaming frente A cycle-2 regressions", () => {
+  it("refuses a non-string legacy env value instead of crashing/returning it", () => {
+    // Regression: the canonical value was type-checked but the
+    // legacy fallback was not: 42 crashed on .trim() (or was
+    // handed back as a credential).
+    expect(() =>
+      getImperioEnv("IMPERIO_API_KEY", {
+        GEMINI_API_KEY: 42,
+      } as never),
+    ).toThrow(/fail-closed/);
+    expect(() => getImperioEnv("IMPERIO_API_KEY", null as never)).toThrow(
+      /fail-closed/,
+    );
+    expect(() => getImperioEnv(42 as never, {})).toThrow(/fail-closed/);
+  });
+
+  it("refuses non-string or control-char custom context filenames", () => {
+    expect(() => contextFilenameCandidates(42 as never)).toThrow(/fail-closed/);
+    expect(() => contextFilenameCandidates("CTX\u0000.md")).toThrow(
+      /fail-closed/,
+    );
+    expect(() => contextFilenameCandidates("CTX\n.md")).toThrow(/fail-closed/);
+  });
+});

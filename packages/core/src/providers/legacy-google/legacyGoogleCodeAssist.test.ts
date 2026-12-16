@@ -58,3 +58,32 @@ describe('createLegacyCodeAssistContentGenerator (legacy adapter)', () => {
     expect(createCodeAssistContentGenerator).not.toHaveBeenCalled();
   });
 });
+
+describe('createLegacyCodeAssistContentGenerator regressions (frente B)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('refuses CR/LF headers and missing config/headers before delegating', async () => {
+    await expect(
+      createLegacyCodeAssistContentGenerator(
+        { headers: { 'X-Test': 'ok\r\nInjected: yes' } },
+        'oauth-personal' as never,
+        config,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      createLegacyCodeAssistContentGenerator(
+        { headers: {} },
+        'oauth-personal' as never,
+        undefined as never,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      createLegacyCodeAssistContentGenerator(
+        {} as never,
+        'oauth-personal' as never,
+        config,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(createCodeAssistContentGenerator).not.toHaveBeenCalled();
+  });
+});

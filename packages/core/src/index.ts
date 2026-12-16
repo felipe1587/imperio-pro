@@ -40,7 +40,26 @@ export * from "./providers/imperio/imperioLocalContentGenerator.js";
 export * from "./providers/imperio/providerSelection.js";
 export * from "./providers/imperio/imperioTypes.js";
 export * from "./providers/imperio/imperioAuth.js";
-export * from "./providers/legacy-google/legacyGoogleContentGenerator.js";
+// Legacy adapter: only the neutral contract is public. Historical
+// alias names (createLegacyGoogleContentGenerator, LegacyGoogleAuthKind,
+// LegacyGoogleConfig) stay inside the adapter folder, their sole owner.
+export {
+  createLegacyContentGenerator,
+  type ImperioCountTokensParameters,
+  type ImperioCountTokensResponse,
+  type ImperioEmbedContentParameters,
+  type ImperioEmbedContentResponse,
+  type ImperioGenerateContentParameters,
+  type ImperioGenerateContentResponse,
+  type ImperioPaidTier,
+  type ImperioUserTierId,
+  type LegacyContentGeneratorConfig,
+  // Historical content type names, via the adapter (their sole
+  // owner) — this index never imports the legacy SDK directly.
+  type Content,
+  type Part,
+  type FunctionCall,
+} from "./providers/legacy-google/legacyGoogleContentGenerator.js";
 export * from "./config/imperioNaming.js";
 export * from "./core/fakeContentGenerator.js";
 export * from "./core/loggingContentGenerator.js";
@@ -75,7 +94,6 @@ export * from "./core/apiKeyCredentialStorage.js";
 
 // Export utilities
 export * from "./utils/fetch.js";
-export { homedir, tmpdir } from "./utils/paths.js";
 export * from "./utils/paths.js";
 export * from "./utils/checks.js";
 export * from "./utils/headless.js";
@@ -131,7 +149,6 @@ export * from "./utils/extensionLoader.js";
 export * from "./utils/package.js";
 export * from "./utils/version.js";
 export * from "./utils/checkpointUtils.js";
-export * from "./utils/secure-browser-launcher.js";
 export * from "./utils/apiConversionUtils.js";
 export * from "./utils/channel.js";
 export * from "./utils/constants.js";
@@ -306,9 +323,6 @@ export * from "./services/worktreeService.js";
 
 // Export voice utilities
 export * from "./voice/responseFormatter.js";
-
-// Export types from @google/genai
-export type { Content, Part, FunctionCall } from "@google/genai";
 
 // Export context types and profiles
 export * from "./context/types.js";

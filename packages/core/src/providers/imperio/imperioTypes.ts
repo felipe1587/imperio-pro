@@ -31,6 +31,8 @@ export interface ImperioChatMessage {
   toolCalls?: ImperioToolCall[];
   /** For `tool` messages: which tool produced this result. */
   toolName?: string;
+  /** For `tool` messages: id of the call this result answers. */
+  toolCallId?: string;
 }
 
 export interface ImperioToolDefinition {
@@ -66,7 +68,11 @@ export interface ImperioPartLike {
   thought?: unknown;
   thoughtSignature?: unknown;
   functionCall?: { name?: unknown; args?: unknown; id?: unknown } | null;
-  functionResponse?: { name?: unknown; response?: unknown } | null;
+  functionResponse?: {
+    name?: unknown;
+    response?: unknown;
+    id?: unknown;
+  } | null;
   inlineData?: { data?: unknown; mimeType?: unknown } | null;
   fileData?: { fileUri?: unknown; mimeType?: unknown } | null;
   executableCode?: unknown;
@@ -104,7 +110,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * call/result would misrepresent what actually happened. Only
  * plain JSON values pass, checked once here for both extractors.
  */
-function assertJsonValue(
+export function assertImperioJsonValue(
   value: unknown,
   label: string,
   seen: Set<object> = new Set(),
@@ -120,6 +126,18 @@ function assertJsonValue(
     return;
   }
   if (Array.isArray(value)) {
+    // Symbol keys and extra named properties vanish in
+    // JSON.stringify, so the replayed value would silently
+    // differ from the one that was actually invoked.
+    if (
+      Object.getOwnPropertySymbols(value).length > 0 ||
+      Object.keys(value).some((key) => !/^(0|[1-9]\d*)$/.test(key))
+    ) {
+      throw new Error(
+        `Império provider received a non-JSON property in ${label}; ` +
+          "refusing to let JSON serialization drop it (fail-closed).",
+      );
+    }
     if (seen.has(value)) {
       throw new Error(
         `Império provider received circular ${label}; it is not ` +
@@ -134,12 +152,19 @@ function assertJsonValue(
             "refusing to rewrite holes as null (fail-closed).",
         );
       }
-      assertJsonValue(value[index], label, seen);
+      assertImperioJsonValue(value[index], label, seen);
     }
     seen.delete(value);
     return;
   }
   if (isRecord(value)) {
+    if (Object.getOwnPropertySymbols(value).length > 0) {
+      throw new Error(
+        `Império provider received a symbol-keyed property in ` +
+          `${label}; refusing to let JSON serialization drop it ` +
+          "(fail-closed).",
+      );
+    }
     const prototype: unknown = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) {
       throw new Error(
@@ -156,7 +181,7 @@ function assertJsonValue(
     }
     seen.add(value);
     for (const nested of Object.values(value)) {
-      assertJsonValue(nested, label, seen);
+      assertImperioJsonValue(nested, label, seen);
     }
     seen.delete(value);
     return;
@@ -277,6 +302,39 @@ function checkedParts(
         );
       }
     }
+    if (part.functionCall && part.functionResponse) {
+      // One part cannot be both an invocation and its result;
+      // converting both would fabricate a call/result pair.
+      throw new Error(
+        "Império provider received a part carrying both a " +
+          "function call and a function response; refusing to " +
+          "guess (fail-closed).",
+      );
+    }
+    // Fields inside a call/result that this conversion cannot
+    // express were silently dropped: a partial/streamed call
+    // (partialArgs/willContinue) replayed as a finished
+    // invocation, and a result's media parts, continuation and
+    // scheduling vanished. Only the convertible vocabulary
+    // passes; anything else (including typos) fails closed.
+    for (const [field, known] of [
+      ["functionCall", new Set(["name", "args", "id"])],
+      ["functionResponse", new Set(["name", "response", "id"])],
+    ] as const) {
+      const value = part[field];
+      if (!isRecord(value)) {
+        continue;
+      }
+      for (const key of Object.keys(value)) {
+        if (!known.has(key) && value[key] !== undefined) {
+          throw new Error(
+            `Império provider received an unsupported ${field} ` +
+              `field "${key}"; refusing to silently drop it ` +
+              "(fail-closed).",
+          );
+        }
+      }
+    }
   }
   return parts;
 }
@@ -362,7 +420,7 @@ export function imperioToolCallsFromParts(
       );
     }
     if (args !== undefined) {
-      assertJsonValue(args, `arguments for tool "${name}"`);
+      assertImperioJsonValue(args, `arguments for tool "${name}"`);
     }
     const id = part.functionCall.id;
     if (id !== undefined && !isExactName(id)) {
@@ -429,7 +487,7 @@ export function imperioToolResultsFromParts(
       // instead of replaying a corrupted result. This also
       // covers the top-level function/symbol case, where
       // stringify returns undefined and the content vanished.
-      assertJsonValue(response, "a tool result");
+      assertImperioJsonValue(response, "a tool result");
       content = JSON.stringify(response) as string;
     }
     const toolName = part.functionResponse.name;
@@ -440,10 +498,19 @@ export function imperioToolResultsFromParts(
           "(fail-closed).",
       );
     }
+    const toolCallId = part.functionResponse.id;
+    if (toolCallId !== undefined && !isExactName(toolCallId)) {
+      throw new Error(
+        "Império provider received a tool result with a " +
+          "malformed call id; refusing to drop it silently " +
+          "(fail-closed).",
+      );
+    }
     messages.push({
       role: "tool",
       content,
       ...(toolName ? { toolName } : {}),
+      ...(toolCallId ? { toolCallId } : {}),
     });
   }
   return messages;

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioContent } from '../providers/imperio/imperioTypes.js';
+import type { ImperioContent } from "../providers/imperio/imperioTypes.js";
 
 /**
  * A durable wrapper for Império content that carries a stable ID.
@@ -24,34 +24,52 @@ export interface HistoryTurn {
  * or duplicated ID makes the context-graph anchor ambiguous, so it is
  * refused (fail-closed) instead of being stored and mis-anchored later.
  */
-function validateTurns(turns: readonly HistoryTurn[]): void {
+function validateTurn(turn: HistoryTurn): void {
+  if (
+    !turn ||
+    typeof turn !== "object" ||
+    typeof turn.id !== "string" ||
+    // A padded ID (" turn-1 ") is a different anchor spelling than
+    // the same ID unpadded; storing both makes identity ambiguous.
+    !turn.id ||
+    turn.id !== turn.id.trim() ||
+    !turn.content ||
+    typeof turn.content !== "object" ||
+    Array.isArray(turn.content) ||
+    (turn.content.role !== undefined &&
+      (typeof turn.content.role !== "string" || !turn.content.role.trim())) ||
+    (turn.content.parts !== undefined &&
+      (!Array.isArray(turn.content.parts) ||
+        turn.content.parts.some(
+          (part) => !part || typeof part !== "object" || Array.isArray(part),
+        )))
+  ) {
+    throw new Error(
+      "AgentChatHistory received a turn without a durable ID or " +
+        "content; refusing to store it (fail-closed).",
+    );
+  }
+}
+
+function validateTurns(turns: readonly HistoryTurn[]): Set<string> {
+  if (!Array.isArray(turns)) {
+    throw new Error(
+      "AgentChatHistory received a non-array history; refusing to " +
+        "store it (fail-closed).",
+    );
+  }
   const seen = new Set<string>();
   for (const turn of turns) {
-    if (
-      !turn ||
-      typeof turn.id !== 'string' ||
-      !turn.id.trim() ||
-      !turn.content ||
-      typeof turn.content !== 'object' ||
-      Array.isArray(turn.content) ||
-      (turn.content.role !== undefined &&
-        typeof turn.content.role !== 'string') ||
-      (turn.content.parts !== undefined &&
-        !Array.isArray(turn.content.parts))
-    ) {
-      throw new Error(
-        'AgentChatHistory received a turn without a durable ID or ' +
-          'content; refusing to store it (fail-closed).',
-      );
-    }
+    validateTurn(turn);
     if (seen.has(turn.id)) {
       throw new Error(
         `AgentChatHistory received duplicate turn ID "${turn.id}"; ` +
-          'refusing to store an ambiguous history anchor (fail-closed).',
+          "refusing to store an ambiguous history anchor (fail-closed).",
       );
     }
     seen.add(turn.id);
   }
+  return seen;
 }
 
 /**
@@ -60,9 +78,15 @@ function validateTurns(turns: readonly HistoryTurn[]): void {
  */
 export class AgentChatHistory {
   private history: HistoryTurn[] = [];
+  /**
+   * IDs currently stored, kept in step with `history` so `push`
+   * validates one turn instead of rescanning the whole history
+   * (previously O(n) per push, O(n²) over a long session).
+   */
+  private ids = new Set<string>();
 
   constructor(initialTurns: HistoryTurn[] = []) {
-    validateTurns(initialTurns);
+    this.ids = validateTurns(initialTurns);
     // Copy each turn, not just the list: storing the caller's turn
     // objects let a later `turn.id = …` rewrite the durable anchor
     // (or duplicate it) behind validation's back. Content objects
@@ -76,7 +100,14 @@ export class AgentChatHistory {
    * Every turn must have a durable ID, usually provided by the ChatRecordingService.
    */
   push(turn: HistoryTurn) {
-    validateTurns([...this.history, turn]);
+    validateTurn(turn);
+    if (this.ids.has(turn.id)) {
+      throw new Error(
+        `AgentChatHistory received duplicate turn ID "${turn.id}"; ` +
+          "refusing to store an ambiguous history anchor (fail-closed).",
+      );
+    }
+    this.ids.add(turn.id);
     this.history.push({ ...turn });
   }
 
@@ -84,12 +115,13 @@ export class AgentChatHistory {
    * Overwrites the entire history with a new list of turns.
    */
   set(turns: readonly HistoryTurn[]) {
-    validateTurns(turns);
+    this.ids = validateTurns(turns);
     this.history = turns.map((turn) => ({ ...turn }));
   }
 
   clear() {
     this.history = [];
+    this.ids.clear();
   }
 
   /**
@@ -107,6 +139,11 @@ export class AgentChatHistory {
       );
     }
     if (length >= 0 && length <= this.history.length) {
+      // Rolled-back IDs are released: re-adding a turn after a
+      // failed stream reuses its ID legitimately.
+      for (const removed of this.history.slice(length)) {
+        this.ids.delete(removed.id);
+      }
       this.history = this.history.slice(0, length);
     }
   }

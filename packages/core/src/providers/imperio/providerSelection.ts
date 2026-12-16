@@ -27,6 +27,13 @@ const LEGACY_ALIASES = new Set(["legacy-google", "gemini", "google", "vertex"]);
 export function resolveImperioProviderKind(
   env: Record<string, string | undefined> = process.env,
 ): ImperioProviderKind | undefined {
+  if (!env || typeof env !== "object" || Array.isArray(env)) {
+    throw new Error(
+      "IMPERIO_PROVIDER cannot be resolved from a non-object env " +
+        "(redacted). Refusing to fall back to a cloud provider " +
+        "(fail-closed).",
+    );
+  }
   const rawValue = env["IMPERIO_PROVIDER"];
   if (rawValue !== undefined && typeof rawValue !== "string") {
     // An injected env object (not process.env) can carry a

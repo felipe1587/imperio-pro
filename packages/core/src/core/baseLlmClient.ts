@@ -69,6 +69,25 @@ export type ImperioSystemInstruction =
 const DEFAULT_MAX_ATTEMPTS = 5;
 
 /**
+ * One contents check for every entry point: a non-array (a bare
+ * string has a length too) or a list carrying null/non-object
+ * entries is a caller bug that previously travelled to the provider
+ * and failed there, or was silently sent as-is.
+ */
+function assertContents(contents: ImperioContent[], caller: string): void {
+  if (
+    !Array.isArray(contents) ||
+    contents.length === 0 ||
+    contents.some(
+      (content) =>
+        !content || typeof content !== "object" || Array.isArray(content),
+    )
+  ) {
+    throw new Error(`${caller} received empty contents (fail-closed).`);
+  }
+}
+
+/**
  * Options for the generateJson utility function.
  */
 export interface GenerateJsonOptions {
@@ -171,17 +190,20 @@ export class BaseLlmClient {
       maxAttempts,
     } = options;
 
-    const { model } =
-      this.config.modelConfigService.getResolvedConfig(modelConfigKey);
-
-    if (!contents?.length) {
-      throw new Error("generateJson received empty contents (fail-closed).");
-    }
+    // Validate before resolving the model: a caller bug (or an
+    // already-cancelled call) must not spend model resolution, and
+    // a resolution failure must not mask the validation error.
+    assertContents(contents, "generateJson");
     if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
       throw new Error(
         "generateJson received a non-object JSON schema (fail-closed).",
       );
     }
+    if (abortSignal?.aborted) {
+      throw abortSignal.reason ?? new Error("Aborted");
+    }
+    const { model } =
+      this.config.modelConfigService.getResolvedConfig(modelConfigKey);
     const shouldRetryOnContent = (response: GenerateContentResponse) => {
       const text = getResponseText(response)?.trim();
       if (!text) {
@@ -237,7 +259,12 @@ export class BaseLlmClient {
   }
 
   async generateEmbedding(texts: string[]): Promise<number[][]> {
-    if (!texts || texts.length === 0) {
+    if (!Array.isArray(texts)) {
+      throw new Error(
+        "generateEmbedding received a non-array input (fail-closed).",
+      );
+    }
+    if (texts.length === 0) {
       return [];
     }
     if (texts.some((text) => typeof text !== "string" || !text.trim())) {
@@ -273,11 +300,12 @@ export class BaseLlmClient {
       );
     }
 
+    let dimension: number | undefined;
     return embedContentResponse.embeddings.map((embedding, index) => {
-      const values = embedding.values;
+      const values = embedding?.values;
       // Do not echo the input text into the error: errors get
       // logged/reported, and the input may be private content.
-      if (!values || values.length === 0) {
+      if (!Array.isArray(values) || values.length === 0) {
         throw new Error(
           `API returned an empty embedding for input text at index ${index}`,
         );
@@ -289,6 +317,16 @@ export class BaseLlmClient {
       ) {
         throw new Error(
           `API returned a non-numeric embedding for input text at index ${index}`,
+        );
+      }
+      // One model, one dimension: a mixed-dimension batch would
+      // corrupt any vector store it lands in.
+      if (dimension === undefined) {
+        dimension = values.length;
+      } else if (values.length !== dimension) {
+        throw new Error(
+          `API returned an embedding with mismatched dimension for ` +
+            `input text at index ${index}`,
         );
       }
       // Copy: the caller must not mutate the provider response's
@@ -321,11 +359,9 @@ export class BaseLlmClient {
   async countTokens(
     options: CountTokenOptions,
   ): Promise<{ totalTokens: number }> {
-    if (!options.contents?.length) {
-      // Same rule as generateJson/generateContent: an empty request
-      // is a caller bug, not a real zero-token count.
-      throw new Error("countTokens received empty contents (fail-closed).");
-    }
+    // Same rule as generateJson/generateContent: an empty request
+    // is a caller bug, not a real zero-token count.
+    assertContents(options.contents, "countTokens");
     if (options.abortSignal?.aborted) {
       throw options.abortSignal.reason ?? new Error("Aborted");
     }
@@ -334,9 +370,7 @@ export class BaseLlmClient {
           .model
       : this.config.getActiveModel();
     if (typeof model !== "string" || !model.trim()) {
-      throw new Error(
-        "countTokens has no model configured (fail-closed).",
-      );
+      throw new Error("countTokens has no model configured (fail-closed).");
     }
     const result = await this.contentGenerator.countTokens({
       model,
@@ -378,9 +412,7 @@ export class BaseLlmClient {
       maxAttempts,
     } = options;
 
-    if (!contents?.length) {
-      throw new Error("generateContent received empty contents (fail-closed).");
-    }
+    assertContents(contents, "generateContent");
     const shouldRetryOnContent = (response: GenerateContentResponse) => {
       const text = getResponseText(response)?.trim();
       return !text; // Retry on empty response
@@ -435,11 +467,24 @@ export class BaseLlmClient {
       );
     }
 
+    if (
+      systemInstruction !== undefined &&
+      typeof systemInstruction !== "string" &&
+      (typeof systemInstruction !== "object" || systemInstruction === null)
+    ) {
+      throw new Error("Received a malformed system instruction (fail-closed).");
+    }
+
     const {
       model,
       config: generateContentConfig,
       maxAttempts: availabilityMaxAttempts,
     } = applyModelSelection(this.config, modelConfigKey);
+    if (typeof model !== "string" || !model.trim()) {
+      // Same rule as embedding/count models: a blank selected model
+      // is a configuration bug, not a request to spend.
+      throw new Error("No model selected for generation (fail-closed).");
+    }
 
     let currentModel = model;
     let currentGenerateContentConfig = generateContentConfig;
@@ -474,6 +519,9 @@ export class BaseLlmClient {
               ...modelConfigKey,
               model: activeModel,
             });
+          if (typeof resolvedModel !== "string" || !resolvedModel.trim()) {
+            throw new Error("No model selected for generation (fail-closed).");
+          }
           currentModel = resolvedModel;
           currentGenerateContentConfig = generateContentConfig;
         }
@@ -575,7 +623,11 @@ export class BaseLlmClient {
         // Original error is rethrown below.
       }
 
-      throw new Error(`Failed to generate content: ${getErrorMessage(error)}`);
+      // Keep the original error as `cause`: wrapping by message
+      // alone destroyed the stack/type callers need to diagnose.
+      throw new Error(`Failed to generate content: ${getErrorMessage(error)}`, {
+        cause: error,
+      });
     }
   }
 }

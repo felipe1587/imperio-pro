@@ -163,19 +163,24 @@ describe("contentPartsToImperioParts", () => {
 
   it("converts media ContentParts with uri to fileData", () => {
     const content: ContentPart[] = [
-      { type: "media", uri: "imperio://bucket/file", mimeType: "application/pdf" },
+      {
+        type: "media",
+        uri: "imperio://bucket/file",
+        mimeType: "application/pdf",
+      },
     ];
     expect(contentPartsToImperioParts(content)).toEqual([
       {
-        fileData: { fileUri: "imperio://bucket/file", mimeType: "application/pdf" },
+        fileData: {
+          fileUri: "imperio://bucket/file",
+          mimeType: "application/pdf",
+        },
       },
     ]);
   });
 
   it("converts reference ContentParts to text", () => {
-    const content: ContentPart[] = [
-      { type: "reference", text: "@file.ts" },
-    ];
+    const content: ContentPart[] = [{ type: "reference", text: "@file.ts" }];
     expect(contentPartsToImperioParts(content)).toEqual([{ text: "@file.ts" }]);
   });
 
@@ -184,16 +189,12 @@ describe("contentPartsToImperioParts", () => {
   });
 
   it("skips media parts with no data or uri", () => {
-    const content: ContentPart[] = [
-      { type: "media", mimeType: "image/png" },
-    ];
+    const content: ContentPart[] = [{ type: "media", mimeType: "image/png" }];
     expect(contentPartsToImperioParts(content)).toEqual([]);
   });
 
   it("defaults mimeType for media with data but no mimeType", () => {
-    const content: ContentPart[] = [
-      { type: "media", data: "base64data" },
-    ];
+    const content: ContentPart[] = [{ type: "media", data: "base64data" }];
     const result = contentPartsToImperioParts(content);
     expect(result).toEqual([
       {
@@ -255,9 +256,9 @@ describe("buildToolResponseData", () => {
     >;
     const result = buildToolResponseData({ data });
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
-    expect(
-      Object.prototype.hasOwnProperty.call(result, "__proto__"),
-    ).toBe(true);
+    expect(Object.prototype.hasOwnProperty.call(result, "__proto__")).toBe(
+      true,
+    );
     expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
   });
 
@@ -376,5 +377,66 @@ describe("content-utils facet regressions (frente C)", () => {
     expect(
       buildToolResponseData({ errorType: "", outputFile: undefined }),
     ).toBeUndefined();
+  });
+});
+
+describe("content-utils regressions (frente B)", () => {
+  it("serializes null/non-object entries on the way back instead of crashing", () => {
+    const result = contentPartsToImperioParts([
+      null,
+      undefined,
+      "raw",
+      { type: "text", text: "ok" },
+    ] as never);
+    expect(result).toHaveLength(4);
+    expect(result[3]).toEqual({ text: "ok" });
+    for (const part of result.slice(0, 3)) {
+      expect(typeof part.text).toBe("string");
+    }
+    expect(() => contentPartsToImperioParts(null as never)).toThrow(
+      /fail-closed/,
+    );
+    expect(() => imperioPartsToContentParts(null as never)).toThrow(
+      /fail-closed/,
+    );
+  });
+
+  it("reserved metadata keys in tool data cannot bypass validation", () => {
+    expect(
+      buildToolResponseData({
+        data: { errorType: 42, outputFile: 7, contentLength: -3, keep: 1 },
+      } as never),
+    ).toEqual({ keep: 1 });
+    expect(
+      buildToolResponseData({
+        data: { errorType: "from-data" },
+        errorType: "validated",
+      }),
+    ).toEqual({ errorType: "validated" });
+    expect(buildToolResponseData(null as never)).toBeUndefined();
+  });
+
+  it("empty mimeType/signature normalize instead of lying about the part", () => {
+    expect(
+      imperioPartsToContentParts([
+        { inlineData: { data: "base64", mimeType: "" } },
+        { fileData: { fileUri: "imperio://f", mimeType: "" } },
+        { text: "t", thought: true, thoughtSignature: "" },
+      ] as never),
+    ).toEqual([
+      { type: "media", data: "base64", mimeType: "application/octet-stream" },
+      { type: "media", uri: "imperio://f", mimeType: undefined },
+      { type: "thought", thought: "t" },
+    ]);
+    expect(
+      contentPartsToImperioParts([
+        { type: "media", data: "base64", uri: "imperio://f", mimeType: "" },
+      ]),
+    ).toEqual([
+      {
+        inlineData: { data: "base64", mimeType: "application/octet-stream" },
+        fileData: { fileUri: "imperio://f", mimeType: undefined },
+      },
+    ]);
   });
 });

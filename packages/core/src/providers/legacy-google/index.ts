@@ -14,3 +14,12 @@
 export * from './legacyGoogleEnv.js';
 export * from './legacyGoogleContentGenerator.js';
 export * from './legacyGoogleCodeAssist.js';
+/**
+ * `LegacyGoogleAuthKind` is spelled by two adapter modules with
+ * different unions (env: every legacy kind incl. OAuth;
+ * content-generator: the key-based subset, kept there as a
+ * historical module-local alias). The barrel resolves the name to
+ * the env union — the broader, original one — instead of leaving
+ * an ambiguous re-export (TS2308) for importers to trip on.
+ */
+export type { LegacyGoogleAuthKind } from './legacyGoogleEnv.js';

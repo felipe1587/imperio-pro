@@ -318,3 +318,79 @@ describe("imperioTypes frente A regressions", () => {
     ).toThrow(/duplicate/);
   });
 });
+
+describe("imperioTypes frente A cycle-2 regressions", () => {
+  it("refuses partial/streamed function calls instead of replaying them complete", () => {
+    // Regression: partialArgs/willContinue were silently dropped and
+    // an incomplete call was replayed as a finished invocation.
+    for (const functionCall of [
+      { name: "ler", args: {}, partialArgs: [{ jsonPath: "$.x" }] },
+      { name: "ler", args: {}, willContinue: true },
+      { name: "ler", args: {}, willContinue: false },
+      { name: "ler", args: {}, typoField: 1 },
+    ]) {
+      expect(() =>
+        imperioToolCallsFromParts([{ functionCall } as never]),
+      ).toThrow(/fail-closed/);
+    }
+  });
+
+  it("refuses function-response media/scheduling instead of dropping it", () => {
+    // Regression: parts (media), willContinue and scheduling were
+    // silently discarded; the model saw a plain text result.
+    for (const functionResponse of [
+      { name: "ler", response: "ok", parts: [{ inlineData: { data: "x" } }] },
+      { name: "ler", response: "ok", willContinue: true },
+      { name: "ler", response: "ok", scheduling: "WHEN_IDLE" },
+      { name: "ler", response: "ok", typoField: 1 },
+    ]) {
+      expect(() =>
+        imperioToolResultsFromParts([{ functionResponse } as never]),
+      ).toThrow(/fail-closed/);
+    }
+  });
+
+  it("preserves the function-response call id for result matching", () => {
+    expect(
+      imperioToolResultsFromParts([
+        { functionResponse: { name: "ler", response: "ok", id: "call-1" } },
+      ]),
+    ).toEqual([
+      { role: "tool", content: "ok", toolName: "ler", toolCallId: "call-1" },
+    ]);
+    expect(() =>
+      imperioToolResultsFromParts([
+        {
+          functionResponse: { name: "ler", response: "ok", id: " call-1 " },
+        },
+      ]),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses a part carrying both a call and a result", () => {
+    expect(() =>
+      imperioMessagesFromContent("user", [
+        {
+          functionCall: { name: "ler", args: {} },
+          functionResponse: { name: "ler", response: "ok" },
+        },
+      ]),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses JSON values with symbol keys or extra array properties", () => {
+    // Regression: JSON.stringify silently drops both, so the
+    // replayed arguments differed from what was actually invoked.
+    const withSymbol: Record<string | symbol, unknown> = { a: 1 };
+    withSymbol[Symbol("segredo")] = 2;
+    const withExtra = [1, 2] as unknown[] & { extra?: string };
+    withExtra.extra = "some";
+    for (const args of [{ v: withSymbol }, { v: withExtra }]) {
+      expect(() =>
+        imperioToolCallsFromParts([
+          { functionCall: { name: "ler", args } } as never,
+        ]),
+      ).toThrow(/fail-closed/);
+    }
+  });
+});

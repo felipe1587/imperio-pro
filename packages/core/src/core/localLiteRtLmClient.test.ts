@@ -241,9 +241,9 @@ describe("LocalLiteRtLmClient fail-closed regressions", () => {
       configWith("http://127.0.0.1:9379"),
       { fetchFn: fetchFn as unknown as typeof fetch },
     );
-    await expect(
-      client.generateJson([null] as never, ""),
-    ).rejects.toThrow(/fail-closed/);
+    await expect(client.generateJson([null] as never, "")).rejects.toThrow(
+      /fail-closed/,
+    );
     await expect(
       client.generateJson(
         [{ role: "user", parts: [{ text: "oi" }] }],
@@ -277,6 +277,172 @@ describe("LocalLiteRtLmClient malformed-envelope regressions (frente C)", () => 
       await expect(
         client.generateJson([{ role: "user", parts: [{ text: "oi" }] }], ""),
       ).rejects.toThrow(/fail-closed/);
+    }
+  });
+});
+
+describe("LocalLiteRtLmClient frente A cycle-2 regressions", () => {
+  const user = [{ role: "user", parts: [{ text: "classifique" }] }];
+  const okFetch = () =>
+    vi.fn(async () =>
+      jsonResponse({
+        candidates: [{ content: { parts: [{ text: "{}" }] } }],
+      }),
+    );
+
+  it("refuses timeouts it would silently clamp, and non-function fetchFn", () => {
+    expect(
+      () =>
+        new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379"), {
+          timeoutMs: 600_001,
+        }),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379"), {
+          timeoutMs: 1.5,
+        }),
+    ).toThrow(/fail-closed/);
+    expect(
+      () =>
+        new LocalLiteRtLmClient(configWith("http://127.0.0.1:9379"), {
+          fetchFn: "x" as never,
+        }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("refuses whitespace-only content and a malformed abortSignal", async () => {
+    const fetchFn = okFetch();
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: fetchFn as unknown as typeof fetch },
+    );
+    await expect(
+      client.generateJson([{ role: "user", parts: [{ text: "   " }] }], ""),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateJson(user, "", undefined, "cancel" as never),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("aborts a stalled response body instead of hanging past cancellation", async () => {
+    // Regression: body reads were not bound to the abort/timeout
+    // signal, so a stalled body hung past caller cancellation
+    // when the fetch implementation did not bind it either.
+    const stalled = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start() {
+            // never enqueues, never closes
+          },
+        }),
+      );
+    const controller = new AbortController();
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      {
+        fetchFn: (async () => stalled()) as typeof fetch,
+        timeoutMs: 60_000,
+      },
+    );
+    const pending = client.generateJson(user, "", undefined, controller.signal);
+    controller.abort(new Error("cancelado pelo chamador"));
+    await expect(pending).rejects.toThrow(/cancelado pelo chamador/);
+  });
+
+  it("does not mask cancellation as an HTTP error from a stalled error body", async () => {
+    const controller = new AbortController();
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      {
+        fetchFn: (async () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start() {
+                // never enqueues, never closes
+              },
+            }),
+            { status: 503 },
+          )) as typeof fetch,
+        timeoutMs: 60_000,
+      },
+    );
+    const pending = client.generateJson(user, "", undefined, controller.signal);
+    controller.abort(new Error("cancelado pelo chamador"));
+    await expect(pending).rejects.toThrow(/cancelado pelo chamador/);
+  });
+
+  it("refuses a response that landed on another origin", async () => {
+    const fetchFn = async () => {
+      const response = jsonResponse({
+        candidates: [{ content: { parts: [{ text: "{}" }] } }],
+      });
+      Object.defineProperty(response, "url", {
+        value: "https://evil.example/v1beta",
+      });
+      return response;
+    };
+    const client = new LocalLiteRtLmClient(
+      configWith("http://127.0.0.1:9379"),
+      { fetchFn: fetchFn as typeof fetch },
+    );
+    await expect(client.generateJson(user, "")).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses ambiguous/truncated classifier envelopes", async () => {
+    // Regressions: extra candidates, a non-STOP finishReason, a
+    // non-model role, media parts and a non-boolean thought flag
+    // (reasoning joined into the answer) were all silently
+    // accepted or dropped; an error envelope beside candidates too.
+    for (const body of [
+      {
+        candidates: [
+          { content: { parts: [{ text: "{}" }] } },
+          { content: { parts: [{ text: '{"outro":1}' }] } },
+        ],
+      },
+      {
+        candidates: [
+          {
+            finishReason: "MAX_TOKENS",
+            content: { parts: [{ text: "{}" }] },
+          },
+        ],
+      },
+      {
+        candidates: [{ content: { role: "user", parts: [{ text: "{}" }] } }],
+      },
+      {
+        candidates: [
+          {
+            content: {
+              parts: [{ text: "{}", inlineData: { data: "x" } }],
+            },
+          },
+        ],
+      },
+      {
+        candidates: [
+          {
+            content: {
+              parts: [{ text: "pensando", thought: "true" }, { text: "{}" }],
+            },
+          },
+        ],
+      },
+      {
+        error: { message: "down" },
+        candidates: [{ content: { parts: [{ text: "{}" }] } }],
+      },
+    ]) {
+      const client = new LocalLiteRtLmClient(
+        configWith("http://127.0.0.1:9379"),
+        { fetchFn: (async () => jsonResponse(body)) as typeof fetch },
+      );
+      await expect(client.generateJson(user, "")).rejects.toThrow(
+        /fail-closed/,
+      );
     }
   });
 });

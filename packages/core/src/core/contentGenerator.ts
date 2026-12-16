@@ -101,11 +101,11 @@ export interface ContentGenerator {
  * `AuthType.USE_IMPERIO_LOCAL`; every legacy value is consumed only on
  * the legacy path, never by the Império local provider.
  */
-export const AuthType = {
+export const AuthType = Object.freeze({
   ...LegacyAuthValues,
   /** Império local provider: no credential, loopback model server. */
   USE_IMPERIO_LOCAL: "imperio-local",
-} as const;
+} as const);
 export type AuthType = (typeof AuthType)[keyof typeof AuthType];
 
 /**
@@ -127,7 +127,8 @@ export function getAuthTypeFromEnv(): AuthType | undefined {
   }
   if (
     hasLegacyCloudShellEnvSignal() ||
-    getImperioProEnv("IMPERIO_PRO_USE_COMPUTE_ADC") === "true"
+    getImperioProEnv("IMPERIO_PRO_USE_COMPUTE_ADC")?.trim().toLowerCase() ===
+      "true"
   ) {
     return AuthType.LEGACY_COMPUTE_ADC;
   }
@@ -157,10 +158,7 @@ export async function createContentGeneratorConfig(
   customHeaders?: Record<string, string>,
   legacyRouting?: LegacyRoutingConfig,
 ): Promise<ContentGeneratorConfig> {
-  if (
-    authType !== undefined &&
-    !Object.values(AuthType).includes(authType)
-  ) {
+  if (authType !== undefined && !Object.values(AuthType).includes(authType)) {
     // A persisted/runtime auth type we do not know must fail here,
     // not be carried into a config that only fails at generator
     // creation (or, worse, be treated as "no credential needed").

@@ -87,3 +87,12 @@ describe("resolveImperioAuth frente A regressions", () => {
     ).toThrow(/fail-closed/);
   });
 });
+
+describe("imperioAuth frente A cycle-2 regressions", () => {
+  it("refuses a non-object env instead of crashing with a raw TypeError", () => {
+    expect(() => resolveImperioAuth(null as never)).toThrow(/fail-closed/);
+    expect(() => isImperioLocalSelected("local" as never)).toThrow(
+      /fail-closed/,
+    );
+  });
+});

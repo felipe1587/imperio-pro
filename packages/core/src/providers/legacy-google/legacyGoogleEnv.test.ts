@@ -16,8 +16,10 @@ import {
   isLegacyCodeAssistAuthType,
   legacyApiKeyAuthKindForAuthType,
   legacyApiKeyAuthMechanism,
+  legacyApiVersion,
   legacyBearerAuthorizationHeaders,
   legacyCloudModeForAuthKind,
+  legacyRoutingHeaders,
   legacyGoogleAuthOptions,
   legacyVertexRoutingHeaders,
   resolveLegacyApiKeyConfig,
@@ -526,5 +528,139 @@ describe("legacyGoogleEnv regressions (frente C)", () => {
       legacyModelResolution: false,
       legacyFlashAccess: false,
     });
+  });
+});
+
+describe("legacyGoogleEnv regressions (frente B)", () => {
+  it("boolean env signals accept case/space spelling, still only true", () => {
+    expect(
+      detectLegacyGoogleAuthKind({
+        GOOGLE_GENAI_USE_VERTEXAI: " TRUE ",
+        GEMINI_API_KEY: "k",
+      }),
+    ).toBe("vertex-ai");
+    expect(detectLegacyGoogleAuthKind({ GOOGLE_GENAI_USE_GCA: "True" })).toBe(
+      "oauth-personal",
+    );
+    expect(hasLegacyCloudShellEnvSignal({ CLOUD_SHELL: " true " })).toBe(true);
+    expect(
+      detectLegacyGoogleAuthKind({
+        GOOGLE_GENAI_USE_VERTEXAI: "1",
+        GEMINI_API_KEY: "k",
+      }),
+    ).toBe("gemini-api-key");
+  });
+
+  it("explicit Vertex key wins; malformed unused GOOGLE_API_KEY is ignored", async () => {
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "vertex-ai",
+        apiKey: "explicit-key",
+        getEnv: (k) => (k === "GOOGLE_API_KEY" ? "env-key" : undefined),
+        loadApiKey: async () => null,
+      }),
+    ).resolves.toEqual({ apiKey: "explicit-key", useCloudMode: true });
+    // GOOGLE_API_KEY is Vertex-only: a malformed leftover must not
+    // break the Gemini API-key kind that never consumes it.
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "gemini-api-key",
+        getEnv: (k) =>
+          k === "GEMINI_API_KEY"
+            ? "gemini-key"
+            : k === "GOOGLE_API_KEY"
+              ? "bad key"
+              : undefined,
+        loadApiKey: async () => null,
+      }),
+    ).resolves.toEqual({ apiKey: "gemini-key", useCloudMode: false });
+  });
+
+  it("unknown auth kinds fail at every adapter boundary", async () => {
+    await expect(
+      resolveLegacyApiKeyConfig({
+        authKind: "bogus" as never,
+        getEnv: () => undefined,
+        loadApiKey: async () => null,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    expect(() => legacyCloudModeForAuthKind("bogus" as never)).toThrow(
+      /fail-closed/,
+    );
+    expect(() =>
+      resolveLegacyBaseUrl({ authKind: "oauth-personal" as never, env: {} }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      buildLegacyHeaders({ baseHeaders: {}, authKind: "bogus" as never }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("routing values, auth mechanism and API version are validated", () => {
+    expect(() =>
+      legacyRoutingHeaders({ requestType: "bogus" as never }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      legacyRoutingHeaders({ sharedRequestType: "urgent" as never }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      legacyApiKeyAuthMechanism({ GEMINI_API_KEY_AUTH_MECHANISM: "bearrer" }),
+    ).toThrow(/fail-closed/);
+    expect(
+      legacyApiKeyAuthMechanism({
+        GEMINI_API_KEY_AUTH_MECHANISM: " X-Goog-Api-Key ",
+      }),
+    ).toBe("x-goog-api-key");
+    expect(legacyApiVersion({ GOOGLE_GENAI_API_VERSION: "v1beta" })).toBe(
+      "v1beta",
+    );
+    expect(() =>
+      legacyApiVersion({ GOOGLE_GENAI_API_VERSION: "../v1" }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      legacyApiVersion({ GOOGLE_GENAI_API_VERSION: "v1/models" }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("base URLs refuse embedded credentials, query, fragment, spaces", () => {
+    for (const baseUrl of [
+      "https://user:secret@gw.example.com",
+      "https://gw.example.com/?key=abc",
+      "https://gw.example.com/#frag",
+      "https://gw.example.com/a b",
+    ]) {
+      expect(() =>
+        resolveLegacyBaseUrl({ authKind: "gateway", baseUrl }),
+      ).toThrow(/fail-closed/);
+    }
+    expect(
+      resolveLegacyBaseUrl({
+        authKind: "gateway",
+        baseUrl: "https://gw.example.com/prefix",
+      }),
+    ).toBe("https://gw.example.com/prefix");
+  });
+
+  it("blank privileged id sends no header; control chars are refused", () => {
+    expect(
+      buildLegacyHeaders({
+        baseHeaders: {},
+        authKind: "gemini-api-key",
+        privilegedUserId: "   ",
+        apiKey: "k",
+      }),
+    ).toEqual({});
+    expect(() =>
+      buildLegacyHeaders({
+        baseHeaders: {},
+        customHeaders: { "X-Test": "ok\u0000bad" },
+        authKind: "gemini-api-key",
+        apiKey: "k",
+      }),
+    ).toThrow(/fail-closed/);
+  });
+
+  it("auth value tables are frozen", () => {
+    expect(Object.isFrozen(LegacyAuthValues)).toBe(true);
+    expect(Object.isFrozen(LegacyAuthType)).toBe(true);
   });
 });

@@ -19,7 +19,10 @@ import type {
   AuthType,
   ContentGenerator,
 } from '../../core/contentGenerator.js';
-import { isLegacyCodeAssistAuthType } from './legacyGoogleEnv.js';
+import {
+  isLegacyCodeAssistAuthType,
+  mergeLegacyHeaders,
+} from './legacyGoogleEnv.js';
 
 export async function createLegacyCodeAssistContentGenerator(
   httpOptions: { headers: Record<string, string> },
@@ -36,8 +39,27 @@ export async function createLegacyCodeAssistContentGenerator(
         `${String(authType)} (fail-closed).`,
     );
   }
+  if (!gcConfig || typeof gcConfig !== 'object') {
+    throw new Error(
+      'Legacy Code Assist requires a config (fail-closed).',
+    );
+  }
+  if (
+    !httpOptions ||
+    typeof httpOptions !== 'object' ||
+    !httpOptions.headers ||
+    typeof httpOptions.headers !== 'object'
+  ) {
+    throw new Error(
+      'Legacy Code Assist requires httpOptions with headers ' +
+        '(fail-closed).',
+    );
+  }
+  // Same last-boundary header validation as the key-based adapter:
+  // a direct caller must not smuggle CR/LF custom headers into the
+  // OAuth/ADC request by bypassing the heart's merge.
   return createCodeAssistContentGenerator(
-    httpOptions,
+    { headers: mergeLegacyHeaders(httpOptions.headers) },
     authType,
     gcConfig,
     sessionId,

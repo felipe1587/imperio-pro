@@ -12,6 +12,12 @@ import {
   resetApiKeyCacheForTesting,
 } from "./apiKeyCredentialStorage.js";
 
+const storedKey = (accessToken: string) => ({
+  serverName: "default-api-key",
+  token: { accessToken, tokenType: "ApiKey" },
+  updatedAt: Date.now(),
+});
+
 const getCredentialsMock = vi.hoisted(() => vi.fn());
 const setCredentialsMock = vi.hoisted(() => vi.fn());
 const deleteCredentialsMock = vi.hoisted(() => vi.fn());
@@ -120,6 +126,8 @@ describe("ApiKeyCredentialStorage", () => {
     await loadApiKey();
     expect(getCredentialsMock).toHaveBeenCalledTimes(1);
 
+    // Save proves the write by reading it back.
+    getCredentialsMock.mockResolvedValueOnce(storedKey("new-key"));
     await saveApiKey("new-key");
     expect(setCredentialsMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -141,7 +149,8 @@ describe("ApiKeyCredentialStorage", () => {
     });
 
     await loadApiKey();
-    expect(getCredentialsMock).toHaveBeenCalledTimes(2); // Should have fetched again
+    // load + save verification + load again
+    expect(getCredentialsMock).toHaveBeenCalledTimes(3);
   });
 
   it("should propagate a storage failure when saving a real key", async () => {
@@ -212,6 +221,7 @@ describe("ApiKeyCredentialStorage", () => {
   });
 
   it("trims a saved key and refuses keys with embedded whitespace", async () => {
+    getCredentialsMock.mockResolvedValueOnce(storedKey("new-key"));
     await saveApiKey("  new-key  ");
     expect(setCredentialsMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -263,9 +273,9 @@ describe("ApiKeyCredentialStorage", () => {
     });
     await expect(loadApiKey()).resolves.toBeNull();
 
-    await expect(
-      saveApiKey(42 as unknown as string),
-    ).rejects.toThrow(/fail-closed/);
+    await expect(saveApiKey(42 as unknown as string)).rejects.toThrow(
+      /fail-closed/,
+    );
     expect(setCredentialsMock).not.toHaveBeenCalled();
     expect(deleteCredentialsMock).not.toHaveBeenCalled();
   });
@@ -314,6 +324,8 @@ describe("ApiKeyCredentialStorage mutation ordering (frente C)", () => {
     deleteCredentialsMock.mockImplementationOnce(async () => {
       events.push("delete");
     });
+    // Save verification read, then clear verification read.
+    getCredentialsMock.mockResolvedValueOnce(storedKey("new-key"));
     getCredentialsMock.mockResolvedValueOnce(null);
 
     const saving = saveApiKey("new-key");
@@ -336,11 +348,39 @@ describe("ApiKeyCredentialStorage mutation ordering (frente C)", () => {
     });
     await expect(clearApiKey()).rejects.toThrow("delete failed");
     setCredentialsMock.mockResolvedValueOnce(undefined);
+    getCredentialsMock.mockResolvedValueOnce(storedKey("next-key"));
     await expect(saveApiKey("next-key")).resolves.not.toThrow();
     expect(setCredentialsMock).toHaveBeenCalledWith(
       expect.objectContaining({
         token: expect.objectContaining({ accessToken: "next-key" }),
       }),
     );
+  });
+});
+
+describe("ApiKeyCredentialStorage save proof (frente B)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetApiKeyCacheForTesting();
+  });
+
+  it("rejects a save whose readback is missing or different", async () => {
+    getCredentialsMock.mockResolvedValueOnce(null);
+    await expect(saveApiKey("new-key")).rejects.toThrow(/fail-closed/);
+
+    getCredentialsMock.mockResolvedValueOnce(storedKey("old-key"));
+    await expect(saveApiKey("new-key")).rejects.toThrow(/fail-closed/);
+
+    getCredentialsMock.mockResolvedValueOnce({
+      serverName: "default-api-key",
+      token: { accessToken: "new-key", tokenType: "Bearer" },
+      updatedAt: Date.now(),
+    });
+    await expect(saveApiKey("new-key")).rejects.toThrow(/fail-closed/);
+  });
+
+  it("rejects a save that cannot be verified", async () => {
+    getCredentialsMock.mockRejectedValueOnce(new Error("keychain locked"));
+    await expect(saveApiKey("new-key")).rejects.toThrow("keychain locked");
   });
 });

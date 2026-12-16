@@ -10,22 +10,27 @@
  * to the legacy adapter (mocked at its barrel). Legacy auth kinds,
  * env names and SDK assertions live with their owner in the legacy
  * adapter's delegation test file.
- * Runtime dependencies absent from the partial tree are
- * factory-mocked at their existing import paths; when each module
- * lands, drop its factory mock and re-run.
+ * Runtime dependencies absent from the partial tree are doubled by
+ * the shared test support (`contentGenerator.test-support.ts`, the
+ * same doubles the delegation suite uses — not a second copy here),
+ * so the heart is imported dynamically after registering them.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  AuthType,
-  createContentGenerator,
-  createContentGeneratorConfig,
-  getAuthTypeFromEnv,
-  type ContentGenerator,
-} from "./contentGenerator.js";
+  describe,
+  it,
+  expect,
+  vi,
+  beforeAll,
+  beforeEach,
+  afterEach,
+} from "vitest";
 import type { Config } from "../config/config.js";
-import { FakeContentGenerator } from "./fakeContentGenerator.js";
-import { LoggingContentGenerator } from "./loggingContentGenerator.js";
-import { RecordingContentGenerator } from "./recordingContentGenerator.js";
+import {
+  FakeContentGeneratorDouble as FakeContentGenerator,
+  LoggingContentGeneratorDouble as LoggingContentGenerator,
+  RecordingContentGeneratorDouble as RecordingContentGenerator,
+  registerContentGeneratorTestDoubles,
+} from "./contentGenerator.test-support.js";
 import {
   createLegacyContentGenerator,
   detectLegacyAuthKind,
@@ -33,69 +38,28 @@ import {
   resolveLegacyApiKeyConfig,
 } from "../providers/legacy-google/index.js";
 
-vi.mock("../ide/detect-ide.js", () => ({
-  isCloudShell: vi.fn(() => false),
-}));
-vi.mock("./apiKeyCredentialStorage.js", () => ({
-  loadApiKey: vi.fn(async () => null),
-}));
-vi.mock("./fakeContentGenerator.js", () => ({
-  FakeContentGenerator: class {
-    static fromFile = vi.fn();
-  },
-}));
-vi.mock("./loggingContentGenerator.js", () => ({
-  LoggingContentGenerator: class {
-    constructor(
-      public inner: unknown,
-      public config: unknown,
-    ) {}
-  },
-}));
-vi.mock("./modelMappingContentGenerator.js", () => ({
-  ModelMappingContentGenerator: class {
-    constructor(
-      public inner: unknown,
-      public getMappings: unknown,
-    ) {}
-  },
-}));
-vi.mock("./recordingContentGenerator.js", () => ({
-  RecordingContentGenerator: class {
-    constructor(
-      public inner: unknown,
-      public path: unknown,
-    ) {}
-  },
-}));
-vi.mock("../utils/installationManager.js", () => ({
-  InstallationManager: class {
-    getInstallationId() {
-      return "install-1";
-    }
-  },
-}));
-vi.mock("../utils/customHeaderUtils.js", () => ({
-  parseCustomHeaders: vi.fn(() => ({})),
-}));
-vi.mock("../utils/surface.js", () => ({
-  determineSurface: vi.fn(() => "terminal"),
-}));
-vi.mock("../config/models.js", () => ({
-  getBackendModelMappings: vi.fn(() => ({})),
-}));
-vi.mock("../utils/paths.js", () => ({
-  getImperioProEnv: vi.fn((key: string) => process.env[key]),
-}));
-vi.mock("../../index.js", () => ({
-  getVersion: vi.fn(async () => "0.0.0"),
-  resolveModel: vi.fn((model: string) => model),
-}));
-vi.mock("../providers/imperio/imperioLocalContentGenerator.js", () => ({
-  createImperioLocalContentGenerator: vi.fn(() => ({
-    generateContent: vi.fn(),
-  })),
-}));
+type Heart = typeof import("./contentGenerator.js");
+// Type-only imports are erased: they do not load the heart before
+// the doubles are registered.
+import type {
+  AuthType as AuthTypeValue,
+  ContentGenerator,
+} from "./contentGenerator.js";
+
+let AuthType: Heart["AuthType"];
+let createContentGenerator: Heart["createContentGenerator"];
+let createContentGeneratorConfig: Heart["createContentGeneratorConfig"];
+let getAuthTypeFromEnv: Heart["getAuthTypeFromEnv"];
+
+beforeAll(async () => {
+  registerContentGeneratorTestDoubles();
+  const heart = await import("./contentGenerator.js");
+  AuthType = heart.AuthType;
+  createContentGenerator = heart.createContentGenerator;
+  createContentGeneratorConfig = heart.createContentGeneratorConfig;
+  getAuthTypeFromEnv = heart.getAuthTypeFromEnv;
+});
+
 // Adapter double: auth values are neutral stand-ins — the real
 // persisted values are asserted in the adapter's own tests.
 vi.mock("../providers/legacy-google/index.js", () => ({
@@ -123,8 +87,7 @@ vi.mock("../providers/legacy-google/index.js", () => ({
   hasLegacyCloudShellEnvSignal: vi.fn(() => false),
   isLegacyCodeAssistAuthType: vi.fn(
     (authType: string | undefined) =>
-      authType === "legacy-oauth-kind" ||
-      authType === "legacy-compute-kind",
+      authType === "legacy-oauth-kind" || authType === "legacy-compute-kind",
   ),
   legacyApiKeyAuthKindForAuthType: vi.fn((authType: string | undefined) =>
     authType === "legacy-api-key-kind" ||
@@ -136,20 +99,18 @@ vi.mock("../providers/legacy-google/index.js", () => ({
   legacyApiKeyAuthMechanism: vi.fn(() => "x-legacy-api-key"),
   legacyApiVersion: vi.fn(() => undefined),
   legacyAuthOptions: vi.fn(() => undefined),
-  legacyCloudModeForAuthKind: vi.fn(
-    (authKind: string, requested?: boolean) => {
-      const expected = authKind === "legacy-cloud-kind";
-      if (requested !== undefined && requested !== expected) {
-        throw new Error("legacy mode contradicts auth kind (fail-closed)");
-      }
-      return expected;
-    },
-  ),
+  legacyCloudModeForAuthKind: vi.fn((authKind: string, requested?: boolean) => {
+    const expected = authKind === "legacy-cloud-kind";
+    if (requested !== undefined && requested !== expected) {
+      throw new Error("legacy mode contradicts auth kind (fail-closed)");
+    }
+    return expected;
+  }),
   mergeLegacyHeaders: vi.fn(
-    (
-      base: Record<string, string>,
-      custom?: Record<string, string>,
-    ) => ({ ...base, ...custom }),
+    (base: Record<string, string>, custom?: Record<string, string>) => ({
+      ...base,
+      ...custom,
+    }),
   ),
   resolveLegacyApiKeyConfig: vi.fn(async () => undefined),
   resolveLegacyBaseUrl: vi.fn(
@@ -261,7 +222,7 @@ describe("contentGenerator heart (neutral surface)", () => {
 
   it("refuses an unknown authType in createContentGeneratorConfig", async () => {
     await expect(
-      createContentGeneratorConfig(mockConfig, "bogus-auth" as AuthType),
+      createContentGeneratorConfig(mockConfig, "bogus-auth" as AuthTypeValue),
     ).rejects.toThrow(/Unsupported authType: bogus-auth/);
   });
 
@@ -305,5 +266,14 @@ describe("contentGenerator heart (neutral surface)", () => {
         useCloudMode: false,
       }),
     );
+  });
+
+  it("normalizes the compute-ADC env signal and freezes AuthType (frente B)", () => {
+    vi.stubEnv("IMPERIO_PRO_USE_COMPUTE_ADC", " TRUE ");
+    expect(getAuthTypeFromEnv()).toBe(AuthType.LEGACY_COMPUTE_ADC);
+    expect(Object.isFrozen(AuthType)).toBe(true);
+    expect(() => {
+      (AuthType as Record<string, string>)["USE_IMPERIO_LOCAL"] = "x";
+    }).toThrow();
   });
 });

@@ -184,3 +184,39 @@ describe('AgentChatHistory ownership regressions (frente C)', () => {
     expect(history.length).toBe(0);
   });
 });
+
+describe('AgentChatHistory regressions (frente B)', () => {
+  it('refuses padded IDs, blank roles, malformed parts and non-array histories', () => {
+    const history = new AgentChatHistory();
+    for (const turn of [
+      { id: ' turn-1 ', content: { role: 'user', parts: [] } },
+      { id: 'turn-1', content: { role: '  ', parts: [] } },
+      { id: 'turn-1', content: { role: 'user', parts: [null] } },
+      { id: 'turn-1', content: { role: 'user', parts: [['x']] } },
+    ]) {
+      expect(() => history.push(turn as never)).toThrow(/fail-closed/);
+    }
+    expect(() => history.set(null as never)).toThrow(/fail-closed/);
+    expect(() => new AgentChatHistory(null as never)).toThrow(/fail-closed/);
+    expect(history.length).toBe(0);
+  });
+
+  it('rollback and clear release IDs for legitimate reuse', () => {
+    const history = new AgentChatHistory();
+    history.push({ id: 'turn-1', content: { role: 'user', parts: [] } });
+    history.push({ id: 'turn-2', content: { role: 'model', parts: [] } });
+    history.rollback(1);
+    // turn-2 was rolled back (failed stream): its ID is free again,
+    // turn-1 is still taken.
+    history.push({ id: 'turn-2', content: { role: 'model', parts: [] } });
+    expect(() =>
+      history.push({ id: 'turn-1', content: { role: 'user', parts: [] } }),
+    ).toThrow(/duplicate/);
+    history.clear();
+    history.push({ id: 'turn-1', content: { role: 'user', parts: [] } });
+    expect(history.length).toBe(1);
+    history.set([{ id: 'turn-9', content: { role: 'user', parts: [] } }]);
+    history.push({ id: 'turn-1', content: { role: 'user', parts: [] } });
+    expect(history.map((t) => t.id)).toEqual(['turn-9', 'turn-1']);
+  });
+});

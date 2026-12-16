@@ -45,6 +45,11 @@ function unknownPart(part: unknown): ContentPart {
 export function imperioPartsToContentParts(
   parts: ImperioPartLike[],
 ): ContentPart[] {
+  if (!Array.isArray(parts)) {
+    throw new Error(
+      "imperioPartsToContentParts received a non-array (fail-closed).",
+    );
+  }
   const result: ContentPart[] = [];
   for (const part of parts) {
     if (!part || typeof part !== "object") {
@@ -61,7 +66,7 @@ export function imperioPartsToContentParts(
         facets.push({
           type: "thought",
           thought: part.text,
-          ...(typeof part.thoughtSignature === "string"
+          ...(typeof part.thoughtSignature === "string" && part.thoughtSignature
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
@@ -78,7 +83,8 @@ export function imperioPartsToContentParts(
         type: "media",
         data: part.inlineData.data,
         mimeType:
-          typeof part.inlineData.mimeType === "string"
+          typeof part.inlineData.mimeType === "string" &&
+          part.inlineData.mimeType
             ? part.inlineData.mimeType
             : "application/octet-stream",
       });
@@ -92,7 +98,7 @@ export function imperioPartsToContentParts(
         type: "media",
         uri: part.fileData.fileUri,
         mimeType:
-          typeof part.fileData.mimeType === "string"
+          typeof part.fileData.mimeType === "string" && part.fileData.mimeType
             ? part.fileData.mimeType
             : undefined,
       });
@@ -117,8 +123,19 @@ export function imperioPartsToContentParts(
 export function contentPartsToImperioParts(
   content: ContentPart[],
 ): ImperioPart[] {
+  if (!Array.isArray(content)) {
+    throw new Error(
+      "contentPartsToImperioParts received a non-array (fail-closed).",
+    );
+  }
   const result: ImperioPart[] = [];
   for (const part of content) {
+    if (!part || typeof part !== "object") {
+      // Symmetric with the inbound direction: a malformed entry is
+      // serialized as unknown text, not a TypeError on `.type`.
+      result.push({ text: safeSerialize(part) });
+      continue;
+    }
     switch (part.type) {
       case "text":
         // A known variant with a malformed payload must not be cast
@@ -138,7 +155,7 @@ export function contentPartsToImperioParts(
         result.push({
           text: part.thought,
           thought: true,
-          ...(typeof part.thoughtSignature === "string"
+          ...(typeof part.thoughtSignature === "string" && part.thoughtSignature
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
@@ -158,11 +175,14 @@ export function contentPartsToImperioParts(
         if (part.data) {
           media.inlineData = {
             data: part.data,
-            mimeType: part.mimeType ?? "application/octet-stream",
+            mimeType: part.mimeType || "application/octet-stream",
           };
         }
         if (part.uri) {
-          media.fileData = { fileUri: part.uri, mimeType: part.mimeType };
+          media.fileData = {
+            fileUri: part.uri,
+            mimeType: part.mimeType || undefined,
+          };
         }
         if (media.inlineData || media.fileData) {
           result.push(media);
@@ -205,6 +225,9 @@ export function buildToolResponseData(response: {
   outputFile?: string;
   contentLength?: number;
 }): Record<string, unknown> | undefined {
+  if (!response || typeof response !== "object") {
+    return undefined;
+  }
   const parts: Record<string, unknown> = {};
   if (
     response.data &&
@@ -213,8 +236,17 @@ export function buildToolResponseData(response: {
   ) {
     // defineProperty, not Object.assign: a `__proto__` key in tool
     // data must land as an own data property, not mutate the result
-    // object's prototype.
+    // object's prototype. The reserved metadata keys are skipped
+    // here: only the validated fields below may set them, so a
+    // malformed `data.errorType` cannot bypass that validation.
     for (const [key, value] of Object.entries(response.data)) {
+      if (
+        key === "errorType" ||
+        key === "outputFile" ||
+        key === "contentLength"
+      ) {
+        continue;
+      }
       Object.defineProperty(parts, key, {
         value,
         enumerable: true,

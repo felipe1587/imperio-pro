@@ -37,7 +37,10 @@ import type { GeminiUserTier, UserTierId } from '../../code_assist/types.js';
 import type { ContentGenerator } from '../../core/contentGenerator.js';
 import {
   LegacyAuthValues,
+  assertLegacyApiVersion,
   legacyCloudModeForAuthKind,
+  mergeLegacyHeaders,
+  resolveLegacyBaseUrl,
   type LegacyGoogleApiKeyAuthKind,
 } from './legacyGoogleEnv.js';
 
@@ -59,6 +62,12 @@ export type ImperioEmbedContentParameters = EmbedContentParameters;
 export type ImperioEmbedContentResponse = EmbedContentResponse;
 export type ImperioUserTierId = UserTierId;
 export type ImperioPaidTier = GeminiUserTier;
+
+/**
+ * Historical public type names, re-exported only from this adapter
+ * so the package index never imports the legacy SDK directly.
+ */
+export type { Content, Part, FunctionCall } from '@google/genai';
 
 /**
  * Historical export name, kept for existing importers. The union itself
@@ -127,8 +136,12 @@ export function createLegacyContentGenerator(
     config.authKind,
     requestedModes[0],
   );
-  const trimmedKey =
-    typeof config.apiKey === 'string' ? config.apiKey.trim() : config.apiKey;
+  if (config.apiKey !== undefined && typeof config.apiKey !== 'string') {
+    throw new Error(
+      'Refusing to use a non-string legacy API key (fail-closed).',
+    );
+  }
+  const trimmedKey = config.apiKey?.trim();
   if (typeof trimmedKey === 'string' && /\s/.test(trimmedKey)) {
     throw new Error(
       'Refusing to use a legacy API key containing whitespace ' +
@@ -143,6 +156,32 @@ export function createLegacyContentGenerator(
         'use the local provider instead.',
     );
   }
+  if (
+    !config.httpOptions ||
+    typeof config.httpOptions !== 'object' ||
+    !config.httpOptions.headers ||
+    typeof config.httpOptions.headers !== 'object'
+  ) {
+    throw new Error(
+      'Legacy content generator requires httpOptions with headers ' +
+        '(fail-closed).',
+    );
+  }
+  // Last boundary before the SDK, for direct adapter callers who
+  // bypass the heart: headers are validated/de-duplicated and the
+  // base URL is checked by the same single validators the heart
+  // path uses (env is emptied so no env fallback sneaks in here —
+  // resolution already happened upstream). A blank base URL is
+  // omitted, not passed to the SDK as an empty endpoint.
+  const validatedBaseUrl = resolveLegacyBaseUrl({
+    authKind: config.authKind,
+    baseUrl: config.httpOptions.baseUrl,
+    env: {},
+  });
+  const httpOptions = {
+    headers: mergeLegacyHeaders(config.httpOptions.headers),
+    ...(validatedBaseUrl ? { baseUrl: validatedBaseUrl } : {}),
+  };
   const googleGenAI = new GoogleGenAI({
     apiKey:
       config.authKind === LegacyAuthValues.LEGACY_GATEWAY
@@ -151,8 +190,10 @@ export function createLegacyContentGenerator(
           ? undefined
           : trimmedKey,
     vertexai: useVertex,
-    httpOptions: config.httpOptions,
-    ...(config.apiVersion && { apiVersion: config.apiVersion }),
+    httpOptions,
+    ...(config.apiVersion && {
+      apiVersion: assertLegacyApiVersion(config.apiVersion),
+    }),
     ...(config.googleAuthOptions && {
       googleAuthOptions: config.googleAuthOptions,
     }),

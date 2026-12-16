@@ -1185,3 +1185,127 @@ describe("BaseLlmClient fail-closed regressions", () => {
     expect(mockCountTokens).not.toHaveBeenCalled();
   });
 });
+
+describe("BaseLlmClient regressions (frente B)", () => {
+  let client: BaseLlmClient;
+  let mockConfig: Mocked<Config>;
+  const abortController = new AbortController();
+  const contents = [{ role: "user", parts: [{ text: "oi" }] }];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getErrorMessage).mockImplementation((e) =>
+      e instanceof Error ? e.message : String(e),
+    );
+    mockConfig = {
+      getContentGeneratorConfig: vi
+        .fn()
+        .mockReturnValue({ authType: "imperio-local" }),
+      getEmbeddingModel: vi.fn().mockReturnValue("test-embedding-model"),
+      isInteractive: vi.fn().mockReturnValue(false),
+      modelConfigService: {
+        getResolvedConfig: vi
+          .fn()
+          .mockImplementation(({ model }) => makeResolvedModelConfig(model)),
+      } as unknown as ModelConfigService,
+      getModelAvailabilityService: vi
+        .fn()
+        .mockReturnValue(createAvailabilityServiceMock()),
+      getRetryFetchErrors: vi.fn().mockReturnValue(true),
+      getActiveModel: vi.fn().mockReturnValue("test-model"),
+    } as unknown as Mocked<Config>;
+    client = new BaseLlmClient(mockContentGenerator, mockConfig);
+  });
+
+  it("refuses non-array contents and non-array embedding input", async () => {
+    await expect(
+      client.generateContent({
+        modelConfigKey: { model: "test-model" },
+        contents: "oi" as never,
+        abortSignal: abortController.signal,
+        promptId: "p",
+        role: LlmRole.UTILITY_TOOL,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.countTokens({ contents: [null] as never }),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(client.generateEmbedding("oi" as never)).rejects.toThrow(
+      /fail-closed/,
+    );
+    expect(mockGenerateContent).not.toHaveBeenCalled();
+    expect(mockCountTokens).not.toHaveBeenCalled();
+    expect(mockEmbedContent).not.toHaveBeenCalled();
+  });
+
+  it("generateJson validates before resolving the model", async () => {
+    await expect(
+      client.generateJson({
+        modelConfigKey: { model: "test-model" },
+        contents,
+        schema: [] as never,
+        abortSignal: abortController.signal,
+        promptId: "p",
+        role: LlmRole.UTILITY_TOOL,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    expect(
+      mockConfig.modelConfigService.getResolvedConfig,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("refuses null embedding entries and mixed dimensions", async () => {
+    mockEmbedContent.mockResolvedValue({ embeddings: [null] });
+    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
+      /empty embedding/,
+    );
+    mockEmbedContent.mockResolvedValue({
+      embeddings: [{ values: [0.1, 0.2] }, { values: [0.3] }],
+    });
+    await expect(client.generateEmbedding(["a", "b"])).rejects.toThrow(
+      /mismatched dimension/,
+    );
+  });
+
+  it("refuses a blank selected model and malformed system instruction", async () => {
+    mockConfig.modelConfigService.getResolvedConfig = vi
+      .fn()
+      .mockReturnValue(makeResolvedModelConfig("  ")) as never;
+    await expect(
+      client.generateContent({
+        modelConfigKey: { model: "test-model" },
+        contents,
+        abortSignal: abortController.signal,
+        promptId: "p",
+        role: LlmRole.UTILITY_TOOL,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      client.generateContent({
+        modelConfigKey: { model: "test-model" },
+        contents,
+        systemInstruction: 42 as never,
+        abortSignal: abortController.signal,
+        promptId: "p",
+        role: LlmRole.UTILITY_TOOL,
+      }),
+    ).rejects.toThrow(/fail-closed/);
+    expect(mockGenerateContent).not.toHaveBeenCalled();
+  });
+
+  it("wrapped generation errors keep the original as cause", async () => {
+    const providerError = new Error("provider down");
+    mockGenerateContent.mockRejectedValue(providerError);
+    const failure = await client
+      .generateContent({
+        modelConfigKey: { model: "test-model" },
+        contents,
+        abortSignal: abortController.signal,
+        promptId: "p",
+        role: LlmRole.UTILITY_TOOL,
+      })
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).cause).toBe(providerError);
+  });
+});

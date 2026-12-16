@@ -39,6 +39,7 @@ import type {
 } from "@google/genai";
 import type { ContentGenerator } from "../../core/contentGenerator.js";
 import {
+  assertImperioJsonValue,
   imperioMessagesFromContent,
   imperioTextFromParts,
 } from "./imperioTypes.js";
@@ -146,6 +147,15 @@ export async function readBoundedResponseText(
         ? await Promise.race([reader.read(), aborted])
         : await reader.read();
       if (done) break;
+      if (!(value instanceof Uint8Array)) {
+        // A custom fetch/proxy stream can enqueue strings: their
+        // byteLength is undefined, bytes became NaN, and the cap
+        // this function exists to enforce never fired.
+        await reader.cancel().catch(() => undefined);
+        throw new Error(
+          `${label} response body yielded a non-byte chunk ` + "(fail-closed).",
+        );
+      }
       bytes += value.byteLength;
       if (bytes > maxBytes) {
         await reader.cancel().catch(() => undefined);
@@ -180,6 +190,75 @@ export async function readBoundedResponseText(
   return text;
 }
 
+/**
+ * A malformed abortSignal (string/object from a JS caller) used to
+ * crash raw inside AbortSignal.any, or worse, be ignored while
+ * the caller believed cancellation was wired. Shared with the
+ * LiteRT-LM client so the check exists once.
+ */
+export function assertImperioAbortSignal(
+  signal: AbortSignal | undefined,
+  label = "Império local provider",
+): void {
+  if (signal === undefined) {
+    return;
+  }
+  if (
+    !signal ||
+    typeof signal !== "object" ||
+    typeof signal.aborted !== "boolean" ||
+    typeof signal.addEventListener !== "function" ||
+    typeof signal.removeEventListener !== "function"
+  ) {
+    throw new Error(`${label} received a malformed abortSignal (fail-closed).`);
+  }
+}
+
+/**
+ * Validate what a fetch implementation handed back. Two escapes:
+ * a malformed result (`{}` from a stub/proxy) crashed deep in
+ * body handling or masqueraded as "HTTP undefined", and a final
+ * URL on another origin means a redirect left the validated
+ * host despite `redirect: "error"` (which only helps when the
+ * implementation honors it). An empty `url` is how constructed
+ * Response objects spell "unknown" and stays accepted.
+ */
+export function validateLocalFetchResponse(
+  response: Response,
+  baseUrl: URL,
+  label = "Império local provider",
+): Response {
+  if (
+    !response ||
+    typeof response !== "object" ||
+    typeof response.ok !== "boolean" ||
+    typeof response.status !== "number" ||
+    typeof response.text !== "function"
+  ) {
+    throw new Error(
+      `${label} fetch returned a malformed response (fail-closed).`,
+    );
+  }
+  if (response.url) {
+    let finalUrl: URL;
+    try {
+      finalUrl = new URL(response.url);
+    } catch {
+      throw new Error(
+        `${label} response carries a malformed final URL ` + "(fail-closed).",
+      );
+    }
+    if (finalUrl.origin !== baseUrl.origin) {
+      throw new Error(
+        `${label} response landed on ${finalUrl.origin}, outside ` +
+          `the validated origin ${baseUrl.origin}; refusing a ` +
+          "redirect escape (fail-closed).",
+      );
+    }
+  }
+  return response;
+}
+
 export interface ImperioLocalConfig {
   baseUrl?: string;
   model?: string;
@@ -196,6 +275,7 @@ interface LocalWireMessage {
   role: "system" | "user" | "assistant" | "tool";
   content: string;
   tool_name?: string;
+  tool_call_id?: string;
   tool_calls?: Array<{
     id?: string;
     function: { name: string; arguments: Record<string, unknown> };
@@ -242,6 +322,24 @@ export function validateImperioLocalBaseUrl(
     throw new Error(
       `${label} must not contain a query string or fragment; ` +
         "they would be silently dropped (fail-closed).",
+    );
+  }
+  // Dot segments in the raw path are normalized away by URL
+  // parsing before pathname is ever seen: "/proxy/../other" and
+  // "/%2e%2e" silently became a different (or no) proxy prefix,
+  // so requests went to a path the operator never configured.
+  // No legitimate reverse-proxy prefix needs one.
+  const rawPath =
+    /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*(\/[^?#]*)?/i.exec(baseUrl)?.[1] ?? "";
+  if (
+    rawPath.split("/").some((segment) => {
+      const decoded = segment.replace(/%2e/gi, ".");
+      return decoded === "." || decoded === "..";
+    })
+  ) {
+    throw new Error(
+      `${label} path must not contain dot segments; URL parsing ` +
+        "would silently rewrite the configured prefix (fail-closed).",
     );
   }
   if (url.pathname.startsWith("//")) {
@@ -319,6 +417,7 @@ function contentToMessages(content: Content): LocalWireMessage[] {
       role: message.role,
       content: message.content,
       ...(message.toolName ? { tool_name: message.toolName } : {}),
+      ...(message.toolCallId ? { tool_call_id: message.toolCallId } : {}),
       ...(message.toolCalls?.length
         ? {
             tool_calls: message.toolCalls.map((call) => ({
@@ -551,6 +650,15 @@ function toLocalWireTools(
         throw new Error(
           `Império local provider received non-object parameters ` +
             `schema for tool "${name}" (fail-closed).`,
+        );
+      }
+      if (parameters !== undefined) {
+        // NaN/Infinity would serialize to null and functions
+        // would vanish: the server would enforce a different
+        // schema than the caller declared.
+        assertImperioJsonValue(
+          parameters,
+          `parameters schema for tool "${name}"`,
         );
       }
       out.push({
@@ -935,6 +1043,28 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
   private readonly fetchFn: typeof fetch;
 
   constructor(config: ImperioLocalConfig = {}) {
+    if (!config || typeof config !== "object" || Array.isArray(config)) {
+      throw new Error(
+        "Império local provider config must be an object (fail-closed).",
+      );
+    }
+    if (
+      config.env !== undefined &&
+      (!config.env ||
+        typeof config.env !== "object" ||
+        Array.isArray(config.env))
+    ) {
+      throw new Error(
+        "Império local provider env must be an object (fail-closed).",
+      );
+    }
+    if (config.fetchFn !== undefined && typeof config.fetchFn !== "function") {
+      // Accepted here, it crashed later masquerading as
+      // "server unreachable".
+      throw new Error(
+        "Império local provider fetchFn must be a function (fail-closed).",
+      );
+    }
     const env = config.env ?? process.env;
     let allowRemote = config.allowRemote;
     if (allowRemote === undefined) {
@@ -1013,6 +1143,18 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     this.fetchFn = config.fetchFn ?? fetch;
   }
 
+  private assertModelName(model: string): string {
+    if (/[\u0000-\u001f\u007f]/.test(model)) {
+      // Control characters in a model name are a bad paste;
+      // forwarding them queries a model nobody configured.
+      throw new Error(
+        "Império local provider model contains control " +
+          "characters (fail-closed).",
+      );
+    }
+    return model;
+  }
+
   private resolveModel(requestModel?: string): string {
     // An explicitly configured empty/whitespace model is a
     // misconfiguration, not a cue to fall back to the request model.
@@ -1023,13 +1165,16 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           "pass a model in the request (fail-closed, no default invented).",
       );
     }
-    return model;
+    return this.assertModelName(model);
   }
 
   private resolveEmbedModel(requestModel?: string): string {
     // Previously an empty embedModel bypassed resolveModel entirely
     // (`"" ?? ...` keeps "") and was sent to the server as-is.
     const model = this.embedModel ?? this.resolveModel(requestModel);
+    if (model) {
+      this.assertModelName(model);
+    }
     if (!model) {
       throw new Error(
         "Império local provider has no embed model: set " +
@@ -1073,6 +1218,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     signal: AbortSignal;
     timeoutSignal: AbortSignal;
   }> {
+    assertImperioAbortSignal(abortSignal);
     // Preserve a path prefix in the base URL (e.g. a local reverse proxy
     // at http://127.0.0.1:11434/ollama): `new URL('/api/chat', base)`
     // would silently drop it. Join through the pathname setter,
@@ -1130,6 +1276,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           }. No cloud fallback is attempted (fail-closed).`,
       );
     }
+    validateLocalFetchResponse(response, this.baseUrl);
     if (!response.ok) {
       let detail = "";
       try {
@@ -1187,8 +1334,59 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
   }
 
   private chatBody(request: GenerateContentParameters, stream: boolean) {
+    if (!request || typeof request !== "object" || Array.isArray(request)) {
+      throw new Error(
+        "Império local provider received a malformed request " +
+          "(fail-closed).",
+      );
+    }
+    if (
+      request.config !== undefined &&
+      (typeof request.config !== "object" ||
+        request.config === null ||
+        Array.isArray(request.config))
+    ) {
+      // A non-object config was silently treated as "no config":
+      // every option the caller believed was set vanished.
+      throw new Error(
+        "Império local provider received non-object config " + "(fail-closed).",
+      );
+    }
     const model = this.resolveModel(request.model);
     const cfg = request.config;
+    // Shape gates for the fields checked by truthiness/length
+    // below: a string stopSequences/responseModalities crashed
+    // raw on .every, a numeric safetySettings/labels/httpOptions
+    // has no length/keys and was silently ignored, and a
+    // non-object thinking/tool config read as "nothing set".
+    for (const [field, value] of [
+      ["stopSequences", cfg?.stopSequences],
+      ["responseModalities", cfg?.responseModalities],
+      ["safetySettings", cfg?.safetySettings],
+    ] as const) {
+      if (value !== undefined && !Array.isArray(value)) {
+        throw new Error(
+          `Império local provider received non-array ${field} ` +
+            "(fail-closed).",
+        );
+      }
+    }
+    for (const [field, value] of [
+      ["thinkingConfig", cfg?.thinkingConfig],
+      ["toolConfig", cfg?.toolConfig],
+      ["functionCallingConfig", cfg?.toolConfig?.functionCallingConfig],
+      ["automaticFunctionCalling", cfg?.automaticFunctionCalling],
+      ["httpOptions", cfg?.httpOptions],
+      ["labels", cfg?.labels],
+    ] as const) {
+      if (value !== undefined && !isRecord(value)) {
+        throw new Error(
+          `Império local provider received non-object ${field} ` +
+            "(fail-closed).",
+        );
+      }
+    }
+    assertImperioAbortSignal(cfg?.abortSignal);
     const options: Record<string, unknown> = {};
     const numericOption = (
       wireName: string,
@@ -1373,6 +1571,12 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           "schema (fail-closed).",
       );
     }
+    if (schema !== undefined) {
+      // Same rule as tool parameters: serialization must not
+      // silently rewrite the declared schema (NaN -> null,
+      // functions dropped) before the server enforces it.
+      assertImperioJsonValue(schema, "the response schema");
+    }
     if (schema !== undefined && cfg?.responseMimeType === "text/plain") {
       // Contradictory config: the schema forces structured JSON
       // while the mime type promises plain text. Previously the
@@ -1465,6 +1669,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
         let sawChunk = false;
         let sawDone = false;
         let sawSubstance = false;
+        const seenStreamCallIds = new Set<string>();
         const thinkFilter = new LeadingThinkFilter();
         const parseLine = (line: string): GenerateContentResponse => {
           if (sawDone) {
@@ -1501,6 +1706,22 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
           const converted = toGenerateContentResponse(toConvert, model, {
             streamChunk: true,
           });
+          // Duplicate ids within one chunk are refused during
+          // conversion; across chunks they would make consumers
+          // execute/match the same call twice.
+          for (const call of converted.functionCalls ?? []) {
+            if (call.id === undefined) {
+              continue;
+            }
+            if (seenStreamCallIds.has(call.id)) {
+              throw new Error(
+                `Império local provider stream returned duplicate ` +
+                  `tool call id "${call.id}"; refusing ambiguous ` +
+                  "result matching (fail-closed).",
+              );
+            }
+            seenStreamCallIds.add(call.id);
+          }
           if (isRecord(chunk) && chunk["done"] === true) {
             sawDone = true;
           }
@@ -1549,6 +1770,14 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
             }
             const { done, value } = result;
             if (done) break;
+            if (!(value instanceof Uint8Array)) {
+              // Same cap bypass as readBoundedResponseText: a
+              // string chunk made bytes NaN and the limit vanish.
+              throw new Error(
+                "Império local provider stream yielded a non-byte " +
+                  "chunk (fail-closed).",
+              );
+            }
             bytes += value.byteLength;
             if (bytes > MAX_RESPONSE_BYTES) {
               throw new Error(
@@ -1673,6 +1902,21 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
   async embedContent(
     request: EmbedContentParameters,
   ): Promise<EmbedContentResponse> {
+    if (
+      !request ||
+      typeof request !== "object" ||
+      Array.isArray(request) ||
+      (request.config !== undefined &&
+        (typeof request.config !== "object" ||
+          request.config === null ||
+          Array.isArray(request.config)))
+    ) {
+      throw new Error(
+        "Império local provider received a malformed embed " +
+          "request (fail-closed).",
+      );
+    }
+    assertImperioAbortSignal(request.config?.abortSignal);
     const model = this.resolveEmbedModel(request.model);
     const rawContents = Array.isArray(request.contents)
       ? request.contents

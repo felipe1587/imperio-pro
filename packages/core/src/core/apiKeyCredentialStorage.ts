@@ -197,9 +197,7 @@ export async function saveApiKey(
   if (apiKey !== null && apiKey !== undefined && typeof apiKey !== "string") {
     // Runtime callers bypassing the type must not crash on `.trim()`
     // or, worse, be coerced into a stored credential.
-    throw new Error(
-      "Refusing to store a non-string API key (fail-closed).",
-    );
+    throw new Error("Refusing to store a non-string API key (fail-closed).");
   }
   if (apiKey && apiKey.trim() !== "" && /\s/.test(apiKey.trim())) {
     // Embedded whitespace/control characters mean a bad paste (or a
@@ -234,6 +232,31 @@ async function saveApiKeySerialized(
   };
 
   await storage.setCredentials(credentials);
+  invalidateApiKeyCache();
+  // Prove the write landed, symmetric to the delete proof: a
+  // backend whose set resolves without storing (or storing
+  // something else) previously reported a successful save while
+  // the next load returned null or the old key.
+  let stored: OAuthCredentials | null;
+  try {
+    stored = await storage.getCredentials(DEFAULT_API_KEY_ENTRY);
+  } catch (verifyError: unknown) {
+    invalidateApiKeyCache();
+    throw verifyError;
+  }
+  const storedToken = stored?.token?.accessToken;
+  if (
+    stored?.serverName !== DEFAULT_API_KEY_ENTRY ||
+    stored?.token?.tokenType !== "ApiKey" ||
+    typeof storedToken !== "string" ||
+    storedToken.trim() !== trimmedApiKey
+  ) {
+    invalidateApiKeyCache();
+    throw new Error(
+      "API key was not stored as written; refusing to report a " +
+        "successful save (fail-closed).",
+    );
+  }
   invalidateApiKeyCache();
 }
 

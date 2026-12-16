@@ -1308,3 +1308,242 @@ describe("ImperioLocalContentGenerator frente A regressions", () => {
     ).resolves.toMatchObject({ embeddings: [{ values: [0.1] }] });
   });
 });
+
+describe("ImperioLocalContentGenerator frente A cycle-2 regressions", () => {
+  const okBody = {
+    model: "m",
+    message: { role: "assistant", content: "olá" },
+    done: true,
+  };
+  const genWith = (fetchFn: unknown, extra: object = {}) =>
+    new ImperioLocalContentGenerator({
+      env: {},
+      model: "m",
+      fetchFn: fetchFn as typeof fetch,
+      ...extra,
+    });
+
+  it("refuses non-byte stream chunks that bypassed the size cap", async () => {
+    // Regression: a custom fetch/proxy stream enqueueing strings
+    // made byteLength undefined, bytes NaN, and the cap never fired.
+    const stringChunk = () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue("x".repeat(100) as never);
+            controller.close();
+          },
+        }),
+      );
+    await expect(readBoundedResponseText(stringChunk(), 10)).rejects.toThrow(
+      /fail-closed/,
+    );
+    const gen = genWith(async () => stringChunk());
+    const stream = await gen.generateContentStream(
+      { model: "m", contents: "oi" },
+      "p",
+      role,
+    );
+    await expect(async () => {
+      for await (const _chunk of stream) {
+        // drain
+      }
+    }).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses a base-URL dot-segment prefix that URL parsing silently drops", () => {
+    for (const baseUrl of [
+      "http://127.0.0.1:11434/%2e%2e",
+      "http://127.0.0.1:11434/proxy/../other",
+      "http://127.0.0.1:11434/./proxy",
+    ]) {
+      expect(() => validateImperioLocalBaseUrl(baseUrl, false)).toThrow(
+        /fail-closed/,
+      );
+    }
+    expect(
+      validateImperioLocalBaseUrl("http://127.0.0.1:11434/proxy", false)
+        .pathname,
+    ).toBe("/proxy");
+  });
+
+  it("refuses a response that landed on another origin (redirect escape)", async () => {
+    // Regression: redirect:"error" only helps if the fetch
+    // implementation honors it; a response whose final URL is
+    // off-origin was accepted as the local server's answer.
+    const fetchFn = async () => {
+      const response = jsonResponse(okBody);
+      Object.defineProperty(response, "url", {
+        value: "https://evil.example/api/chat",
+      });
+      return response;
+    };
+    await expect(
+      genWith(fetchFn).generateContent(
+        { model: "m", contents: "oi" },
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses malformed fetch results and non-function fetchFn", async () => {
+    expect(() => genWith("not-a-function")).toThrow(/fail-closed/);
+    await expect(
+      genWith(async () => ({})).generateContent(
+        { model: "m", contents: "oi" },
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
+
+  it("refuses malformed config shapes instead of crashing or ignoring them", async () => {
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    const gen = genWith(fetchFn);
+    for (const config of [
+      { stopSequences: "STOP" },
+      { responseModalities: "TEXT" },
+      { safetySettings: 42 },
+      { thinkingConfig: true },
+      { toolConfig: "none" },
+      { labels: 42 },
+      { httpOptions: 42 },
+      { abortSignal: "cancel" },
+    ]) {
+      await expect(
+        gen.generateContent(
+          { model: "m", contents: "oi", config } as never,
+          "p",
+          role,
+        ),
+      ).rejects.toThrow(/fail-closed/);
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses schemas JSON serialization would silently rewrite", async () => {
+    // Regression: NaN/Infinity became null and functions vanished
+    // inside response/tool schemas, so the server enforced a
+    // different schema than the caller declared.
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    const gen = genWith(fetchFn);
+    await expect(
+      gen.generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            responseMimeType: "application/json",
+            responseJsonSchema: { type: "number", minimum: Number.NaN },
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    await expect(
+      gen.generateContent(
+        {
+          model: "m",
+          contents: "oi",
+          config: {
+            tools: [
+              {
+                functionDeclarations: [
+                  {
+                    name: "ler",
+                    parametersJsonSchema: {
+                      type: "object",
+                      properties: { x: { default: () => 1 } },
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        } as never,
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses duplicate tool call ids across stream chunks", async () => {
+    const line = (done: boolean) =>
+      JSON.stringify({
+        model: "m",
+        message: {
+          role: "assistant",
+          content: "",
+          tool_calls: [
+            { id: "call-1", function: { name: "ler", arguments: {} } },
+          ],
+        },
+        done,
+      });
+    const fetchFn = async () =>
+      new Response(`${line(false)}\n${line(true)}\n`, {
+        headers: { "Content-Type": "application/x-ndjson" },
+      });
+    const stream = await genWith(fetchFn).generateContentStream(
+      { model: "m", contents: "oi" },
+      "p",
+      role,
+    );
+    await expect(async () => {
+      for await (const _chunk of stream) {
+        // drain
+      }
+    }).rejects.toThrow(/duplicate.*fail-closed|fail-closed/);
+  });
+
+  it("refuses a model name carrying control characters", async () => {
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    await expect(
+      genWith(fetchFn, { model: "m\u0001x" }).generateContent(
+        { model: "m", contents: "oi" },
+        "p",
+        role,
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("forwards the tool-result call id on the wire", async () => {
+    const fetchFn = vi.fn(async () => jsonResponse(okBody));
+    await genWith(fetchFn).generateContent(
+      {
+        model: "m",
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                functionResponse: {
+                  name: "ler",
+                  response: { output: "ok" },
+                  id: "call-1",
+                },
+              },
+            ],
+          },
+        ],
+      } as never,
+      "p",
+      role,
+    );
+    const [, init] = fetchFn.mock.calls[0] as unknown as [URL, RequestInit];
+    const body = JSON.parse(String(init.body)) as {
+      messages: Array<Record<string, unknown>>;
+    };
+    expect(body.messages).toContainEqual(
+      expect.objectContaining({
+        role: "tool",
+        tool_name: "ler",
+        tool_call_id: "call-1",
+      }),
+    );
+  });
+});

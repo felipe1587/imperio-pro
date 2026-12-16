@@ -44,6 +44,19 @@ export const LEGACY_IGNORE_SETTING = "respectGeminiIgnore";
  * merge new+legacy silently.
  */
 export function contextFilenameCandidates(custom?: string): readonly string[] {
+  if (custom !== undefined && typeof custom !== "string") {
+    throw new Error(
+      "Custom context filename is set to a non-string value " +
+        "(redacted, fail-closed).",
+    );
+  }
+  if (custom && /[\u0000-\u001f\u007f]/.test(custom)) {
+    // A NUL/newline in a filename is a bad paste or an injection
+    // attempt into logs/paths; no real context file carries one.
+    throw new Error(
+      "Custom context filename contains control characters " + "(fail-closed).",
+    );
+  }
   if (custom && custom.trim()) {
     // Return the trimmed spelling that was validated: a padded
     // " CONTEXTO.md " previously passed the blank check but was
@@ -81,6 +94,15 @@ export function getImperioEnv(
   name: string,
   env: Record<string, string | undefined> = process.env,
 ): string | undefined {
+  if (typeof name !== "string" || !name) {
+    throw new Error("Env name must be a non-empty string (fail-closed).");
+  }
+  if (!env || typeof env !== "object" || Array.isArray(env)) {
+    throw new Error(
+      `${name} cannot be resolved from a non-object env ` +
+        "(redacted, fail-closed).",
+    );
+  }
   // Own-property lookups only: env["toString"] on a plain object
   // resolves through Object.prototype to a function, which was
   // then handed back as if it were a credential value.
@@ -111,6 +133,14 @@ export function getImperioEnv(
     : undefined;
   const legacyValue =
     legacy && Object.hasOwn(env, legacy) ? env[legacy] : undefined;
+  if (legacyValue !== undefined && typeof legacyValue !== "string") {
+    // The canonical value was type-checked above but the legacy
+    // fallback was not: a non-string crashed on .trim() below
+    // or was handed back as if it were a credential.
+    throw new Error(
+      `${legacy} is set to a non-string value (redacted, fail-closed).`,
+    );
+  }
   if (
     legacyValue !== undefined &&
     legacyValue !== "" &&

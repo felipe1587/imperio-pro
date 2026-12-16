@@ -24,6 +24,12 @@ import type { LlmRole } from "../telemetry/llmRole.js";
 export const loadApiKeyDouble = vi.fn();
 export const resetVersionCacheDouble = vi.fn();
 
+/**
+ * Every double delegates the whole ContentGenerator surface: a
+ * double implementing only `generateContent` made stream/count/
+ * embed calls through the heart crash in tests for a reason that
+ * had nothing to do with the heart.
+ */
 export class LoggingContentGeneratorDouble {
   constructor(
     public inner: unknown,
@@ -34,6 +40,30 @@ export class LoggingContentGeneratorDouble {
       ...(args as Parameters<ContentGenerator["generateContent"]>),
     );
   }
+  generateContentStream(...args: unknown[]) {
+    return (this.inner as ContentGenerator).generateContentStream(
+      ...(args as Parameters<ContentGenerator["generateContentStream"]>),
+    );
+  }
+  countTokens(...args: unknown[]) {
+    return (this.inner as ContentGenerator).countTokens(
+      ...(args as Parameters<ContentGenerator["countTokens"]>),
+    );
+  }
+  embedContent(...args: unknown[]) {
+    return (this.inner as ContentGenerator).embedContent(
+      ...(args as Parameters<ContentGenerator["embedContent"]>),
+    );
+  }
+  get userTier() {
+    return (this.inner as ContentGenerator).userTier;
+  }
+  get userTierName() {
+    return (this.inner as ContentGenerator).userTierName;
+  }
+  get paidTier() {
+    return (this.inner as ContentGenerator).paidTier;
+  }
 }
 
 export class ModelMappingContentGeneratorDouble {
@@ -41,15 +71,40 @@ export class ModelMappingContentGeneratorDouble {
     public inner: unknown,
     public getMappings: () => Record<string, string>,
   ) {}
-  generateContent(request: { model: string }, ...rest: unknown[]) {
+  private mapped<T extends { model: string }>(request: T): T {
     const mappings = this.getMappings();
+    return { ...request, model: mappings[request.model] ?? request.model };
+  }
+  generateContent(request: { model: string }, ...rest: unknown[]) {
     return (this.inner as ContentGenerator).generateContent(
-      {
-        ...request,
-        model: mappings[request.model] ?? request.model,
-      } as never,
+      this.mapped(request) as never,
       ...(rest as [string, LlmRole]),
     );
+  }
+  generateContentStream(request: { model: string }, ...rest: unknown[]) {
+    return (this.inner as ContentGenerator).generateContentStream(
+      this.mapped(request) as never,
+      ...(rest as [string, LlmRole]),
+    );
+  }
+  countTokens(request: { model: string }) {
+    return (this.inner as ContentGenerator).countTokens(
+      this.mapped(request) as never,
+    );
+  }
+  embedContent(request: { model: string }) {
+    return (this.inner as ContentGenerator).embedContent(
+      this.mapped(request) as never,
+    );
+  }
+  get userTier() {
+    return (this.inner as ContentGenerator).userTier;
+  }
+  get userTierName() {
+    return (this.inner as ContentGenerator).userTierName;
+  }
+  get paidTier() {
+    return (this.inner as ContentGenerator).paidTier;
   }
 }
 
@@ -58,6 +113,35 @@ export class RecordingContentGeneratorDouble {
     public inner: unknown,
     public path: unknown,
   ) {}
+  generateContent(...args: unknown[]) {
+    return (this.inner as ContentGenerator).generateContent(
+      ...(args as Parameters<ContentGenerator["generateContent"]>),
+    );
+  }
+  generateContentStream(...args: unknown[]) {
+    return (this.inner as ContentGenerator).generateContentStream(
+      ...(args as Parameters<ContentGenerator["generateContentStream"]>),
+    );
+  }
+  countTokens(...args: unknown[]) {
+    return (this.inner as ContentGenerator).countTokens(
+      ...(args as Parameters<ContentGenerator["countTokens"]>),
+    );
+  }
+  embedContent(...args: unknown[]) {
+    return (this.inner as ContentGenerator).embedContent(
+      ...(args as Parameters<ContentGenerator["embedContent"]>),
+    );
+  }
+  get userTier() {
+    return (this.inner as ContentGenerator).userTier;
+  }
+  get userTierName() {
+    return (this.inner as ContentGenerator).userTierName;
+  }
+  get paidTier() {
+    return (this.inner as ContentGenerator).paidTier;
+  }
 }
 
 export class FakeContentGeneratorDouble {

@@ -60,7 +60,10 @@ let AuthType: Heart['AuthType'];
 
 beforeAll(async () => {
   registerContentGeneratorTestDoubles({
-    backendModelMappings: (_config, codeAssist) =>
+    backendModelMappings: (
+      _config,
+      codeAssist,
+    ): Record<string, string> =>
       codeAssist ? { 'gemini-3.5-flash': 'gemini-3-flash' } : {},
   });
   const heart = await import('../../core/contentGenerator.js');

@@ -6,8 +6,10 @@
 
 import type { Config } from "../config/config.js";
 import {
+  assertImperioAbortSignal,
   readBoundedResponseText,
   validateImperioLocalBaseUrl,
+  validateLocalFetchResponse,
 } from "../providers/imperio/imperioLocalContentGenerator.js";
 import {
   imperioTextFromParts,
@@ -97,15 +99,27 @@ export class LocalLiteRtLmClient {
       true,
       "local LiteRT-LM host",
     );
-    this.fetchFn = deps.fetchFn ?? fetch;
-    const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    if (deps.fetchFn !== undefined && typeof deps.fetchFn !== "function") {
       throw new Error(
-        `Invalid Local LiteRT-LM timeout: ${String(timeoutMs)} ` +
-          "(fail-closed).",
+        "Local LiteRT-LM fetchFn must be a function (fail-closed).",
       );
     }
-    this.timeoutMs = Math.min(timeoutMs, MAX_TIMEOUT_MS);
+    this.fetchFn = deps.fetchFn ?? fetch;
+    const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    if (
+      !Number.isSafeInteger(timeoutMs) ||
+      timeoutMs <= 0 ||
+      timeoutMs > MAX_TIMEOUT_MS
+    ) {
+      // Above the cap used to be silently clamped, so the
+      // configured timeout was not the timeout in effect (the
+      // Império local provider already refuses this).
+      throw new Error(
+        `Invalid Local LiteRT-LM timeout: ${String(timeoutMs)} ` +
+          `(must be 1..${MAX_TIMEOUT_MS}ms, fail-closed).`,
+      );
+    }
+    this.timeoutMs = timeoutMs;
   }
 
   /**
@@ -120,6 +134,7 @@ export class LocalLiteRtLmClient {
     reminder?: string,
     abortSignal?: AbortSignal,
   ): Promise<object> {
+    assertImperioAbortSignal(abortSignal, "Local LiteRT-LM");
     if (!Array.isArray(contents) || contents.length === 0) {
       throw new Error("Local LiteRT-LM received empty contents (fail-closed).");
     }
@@ -161,7 +176,9 @@ export class LocalLiteRtLmClient {
         }
       }
       const text = imperioTextFromParts(c.parts, role);
-      if (!text) {
+      if (!text.trim()) {
+        // Whitespace-only counted as content and the classifier
+        // answered about nothing.
         throw new Error(
           "Local LiteRT-LM received a content with no text " + "(fail-closed).",
         );
@@ -193,47 +210,93 @@ export class LocalLiteRtLmClient {
         this.baseUrl.origin,
       );
       const timeoutSignal = AbortSignal.timeout(this.timeoutMs);
-      const response = await this.fetchFn(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: wireContents,
-          ...(systemInstruction
-            ? {
-                systemInstruction: {
-                  parts: [{ text: systemInstruction }],
-                },
-              }
-            : {}),
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0,
-            maxOutputTokens: 256,
-          },
-        }),
-        redirect: "error",
-        signal: abortSignal
-          ? AbortSignal.any([timeoutSignal, abortSignal])
-          : timeoutSignal,
-      });
+      const signal = abortSignal
+        ? AbortSignal.any([timeoutSignal, abortSignal])
+        : timeoutSignal;
+      // Cancellation/timeout keep their identity through body
+      // reads; only other detail-read failures are noise.
+      const translateBodyError = (error: unknown): unknown => {
+        if (abortSignal?.aborted) {
+          return abortSignal.reason ?? error;
+        }
+        if (timeoutSignal.aborted) {
+          return new Error(
+            `Local LiteRT-LM timed out after ${this.timeoutMs}ms ` +
+              "(fail-closed).",
+          );
+        }
+        return error;
+      };
+      let response: Response;
+      try {
+        response = await this.fetchFn(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: wireContents,
+            ...(systemInstruction
+              ? {
+                  systemInstruction: {
+                    parts: [{ text: systemInstruction }],
+                  },
+                }
+              : {}),
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0,
+              maxOutputTokens: 256,
+            },
+          }),
+          redirect: "error",
+          signal,
+        });
+      } catch (error) {
+        throw translateBodyError(error);
+      }
+      validateLocalFetchResponse(response, this.baseUrl, "Local LiteRT-LM");
       if (!response.ok) {
-        const detail = (
-          await readBoundedResponseText(response, 4096, {
-            truncate: true,
-            label: "Local LiteRT-LM",
-          }).catch(() => "")
-        ).slice(0, 500);
+        let detail = "";
+        try {
+          detail = (
+            await readBoundedResponseText(response, 4096, {
+              truncate: true,
+              label: "Local LiteRT-LM",
+              // Bound to the signal: a stalled error body used
+              // to hang past cancellation/timeout when the
+              // fetch implementation did not bind it.
+              signal,
+            })
+          )
+            .replace(/[\u0000-\u001f\u007f]+/g, " ")
+            .slice(0, 500);
+        } catch (error) {
+          // Cancellation/timeout must not be masked as the HTTP
+          // status; any other detail failure is noise.
+          if (abortSignal?.aborted || timeoutSignal.aborted) {
+            throw translateBodyError(error);
+          }
+          detail = "";
+        }
         throw new Error(
           `Local LiteRT-LM error: HTTP ${response.status}` +
             `${detail ? `: ${detail}` : ""} (fail-closed).`,
         );
       }
-      const raw = await readBoundedResponseText(response, MAX_RESPONSE_BYTES, {
-        label: "Local LiteRT-LM",
-      });
+      let raw: string;
+      try {
+        raw = await readBoundedResponseText(response, MAX_RESPONSE_BYTES, {
+          label: "Local LiteRT-LM",
+          signal,
+        });
+      } catch (error) {
+        throw translateBodyError(error);
+      }
       let data: {
+        error?: unknown;
         candidates?: Array<{
+          finishReason?: unknown;
           content?: {
+            role?: unknown;
             parts?: Array<{
               text?: unknown;
               thought?: unknown;
@@ -257,15 +320,50 @@ export class LocalLiteRtLmClient {
             "(fail-closed).",
         );
       }
-      if (
-        data.candidates !== undefined &&
-        !Array.isArray(data.candidates)
-      ) {
+      if (data.error !== undefined && data.error !== null) {
+        // An error envelope beside candidates was ignored and
+        // the partial answer presented as the classification.
+        throw new Error(
+          "Local LiteRT-LM returned an error envelope (fail-closed).",
+        );
+      }
+      if (data.candidates !== undefined && !Array.isArray(data.candidates)) {
         throw new Error(
           "Local LiteRT-LM returned non-array candidates (fail-closed).",
         );
       }
-      const rawParts = data.candidates?.[0]?.content?.parts;
+      if (data.candidates !== undefined && data.candidates.length > 1) {
+        // The contract is one JSON object; silently taking the
+        // first of several candidates hides the ambiguity.
+        throw new Error(
+          "Local LiteRT-LM returned multiple candidates where one " +
+            "JSON object was required (fail-closed).",
+        );
+      }
+      const candidate = data.candidates?.[0];
+      if (
+        candidate?.finishReason !== undefined &&
+        candidate.finishReason !== "STOP"
+      ) {
+        // MAX_TOKENS/SAFETY/... is a truncated or blocked
+        // answer, even when the surviving text parses as JSON.
+        throw new Error(
+          `Local LiteRT-LM returned finishReason ` +
+            `"${String(candidate.finishReason).slice(0, 64)}" ` +
+            "instead of STOP (fail-closed).",
+        );
+      }
+      if (
+        candidate?.content?.role !== undefined &&
+        candidate.content.role !== "model"
+      ) {
+        throw new Error(
+          "Local LiteRT-LM returned a non-model content role; " +
+            "refusing to present it as the classifier answer " +
+            "(fail-closed).",
+        );
+      }
+      const rawParts = candidate?.content?.parts;
       if (rawParts !== undefined && !Array.isArray(rawParts)) {
         throw new Error(
           "Local LiteRT-LM returned non-array response parts " +
@@ -293,6 +391,29 @@ export class LocalLiteRtLmClient {
             "Local LiteRT-LM returned a non-string text part " +
               "(fail-closed).",
           );
+        }
+        if (part.thought !== undefined && typeof part.thought !== "boolean") {
+          // thought: "true" (string) slipped the !== true filter
+          // below and reasoning was joined into the answer.
+          throw new Error(
+            "Local LiteRT-LM returned a non-boolean thought flag " +
+              "(fail-closed).",
+          );
+        }
+        // Media/code/signature fields beside the text were
+        // silently dropped; the classifier contract is text only.
+        for (const field of Object.keys(part)) {
+          if (
+            field !== "text" &&
+            field !== "thought" &&
+            (part as Record<string, unknown>)[field] !== undefined
+          ) {
+            throw new Error(
+              `Local LiteRT-LM returned an unsupported response ` +
+                `part field "${field}"; refusing to drop it ` +
+                "silently (fail-closed).",
+            );
+          }
         }
       }
       // Thought parts are model reasoning, never the answer: joining

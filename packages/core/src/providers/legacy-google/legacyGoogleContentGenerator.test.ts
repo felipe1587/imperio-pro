@@ -125,3 +125,57 @@ describe('createLegacyGoogleContentGenerator regressions (frente C)', () => {
     );
   });
 });
+
+describe('createLegacyGoogleContentGenerator regressions (frente B)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('validates headers, base URL, key type and API version at the adapter boundary', () => {
+    const base = {
+      authKind: 'gemini-api-key' as const,
+      apiKey: 'k',
+      httpOptions: { headers: {} },
+    };
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        ...base,
+        httpOptions: { headers: { 'X-Test': 'ok\r\nInjected: yes' } },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        ...base,
+        httpOptions: {
+          headers: {},
+          baseUrl: 'https://user:secret@gw.example.com',
+        },
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        ...base,
+        apiKey: 42 as never,
+      }),
+    ).toThrow(/fail-closed/);
+    expect(() =>
+      createLegacyGoogleContentGenerator({
+        ...base,
+        apiVersion: '../v1',
+      }),
+    ).toThrow(/fail-closed/);
+    expect(GoogleGenAI).not.toHaveBeenCalled();
+  });
+
+  it('omits a blank base URL instead of passing an empty endpoint', () => {
+    vi.mocked(GoogleGenAI).mockImplementation(
+      () => ({ models: {} }) as never,
+    );
+    createLegacyGoogleContentGenerator({
+      authKind: 'gateway',
+      apiKey: '',
+      httpOptions: { headers: {}, baseUrl: '   ' },
+    });
+    expect(GoogleGenAI).toHaveBeenCalledWith(
+      expect.objectContaining({ httpOptions: { headers: {} } }),
+    );
+  });
+});
