@@ -1,19 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 820" role="img" aria-labelledby="title desc">
-  <title id="title">Imperio Pro — Felipe1587</title>
-  <desc id="desc">Símbolo original de raio dentro de um escudo geométrico sobre fundo escuro.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 720" role="img" aria-labelledby="title desc">
+  <title id="title">Imperio Pro — cavalo de Troia e senhor dos raios</title>
+  <desc id="desc">Um cavalo de Troia de madeira diante de uma figura demoníaca com chifres que ergue um raio dourado.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101827"/><stop offset="1" stop-color="#070b14"/></linearGradient>
-    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72f3ff"/><stop offset=".52" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d99a50"/><stop offset="1" stop-color="#754323"/></linearGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff6b4a"/><stop offset="1" stop-color="#9f1239"/></linearGradient>
     <linearGradient id="bolt" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff2ad"/><stop offset="1" stop-color="#ffb02e"/></linearGradient>
-    <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="15"/></filter>
   </defs>
-  <rect width="720" height="820" rx="76" fill="url(#bg)"/>
-  <circle cx="360" cy="325" r="220" fill="#38bdf8" opacity=".12" filter="url(#glow)"/>
-  <path d="M360 91 554 164v132c0 132-77 228-194 285-117-57-194-153-194-285V164z" fill="#101a2a" stroke="url(#metal)" stroke-width="11"/>
-  <path d="m360 130 158 60v106c0 104-57 185-158 239-101-54-158-135-158-239V190z" fill="none" stroke="#d8f7ff" stroke-opacity=".15" stroke-width="3"/>
-  <path d="m391 178-137 193h93l-20 154 139-214h-94z" fill="#ffb02e" opacity=".34" filter="url(#glow)"/>
-  <path d="m391 178-137 193h93l-20 154 139-214h-94z" fill="url(#bolt)" stroke="#fff3c4" stroke-width="5" stroke-linejoin="round"/>
-  <text x="360" y="688" fill="#f4f7fb" font-family="Inter,Arial,sans-serif" font-size="49" font-weight="800" letter-spacing="7" text-anchor="middle">IMPERIO PRO</text>
-  <path d="M223 725h274" stroke="url(#metal)" stroke-width="3" stroke-linecap="round"/>
-  <text x="360" y="770" fill="#9aabc2" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="600" letter-spacing="4" text-anchor="middle">FELIPE1587</text>
+  <rect width="900" height="720" rx="68" fill="url(#bg)"/>
+  <circle cx="626" cy="274" r="190" fill="#fb3c56" opacity=".13" filter="url(#glow)"/>
+  <circle cx="720" cy="180" r="105" fill="#ffb02e" opacity=".2" filter="url(#glow)"/>
+  <!-- Trojan horse: unmistakable horse profile, wooden body, legs, mane and wheels. -->
+  <g stroke="#3b2418" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M130 405 155 323l64-43 34-97 76 39 57-23 31 48-26 51 42 47-15 98-62 28-162-7-28 91h-45l16-98-34 95h-44l10-113z" fill="url(#wood)"/>
+    <path d="m219 280 48-45 42 31-38 55-60 28m-21 51h163m-108 76v-68m99 70v-72" fill="none"/>
+    <path d="m269 213 21-55 30 54m-13 44 24 18-19 19m-74 108 39 17 48-18" fill="none" stroke="#f0bd77" stroke-width="9"/>
+    <circle cx="169" cy="485" r="28" fill="#18202d" stroke="#d99a50"/><circle cx="358" cy="488" r="28" fill="#18202d" stroke="#d99a50"/>
+    <circle cx="342" cy="265" r="7" fill="#fff2ad" stroke="none"/>
+  </g>
+  <!-- Horned devil holding a lightning bolt. -->
+  <g stroke="#45131e" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M578 254 527 127l103 58 20-83 54 88 91-52-30 121" fill="url(#fire)"/>
+    <path d="M548 285q23-75 113-75t113 75l-20 130q-30 68-94 76-68-8-94-76z" fill="url(#fire)"/>
+    <path d="m590 313 47 17m75-17-47 17m-68 63q62 48 122 0" fill="none" stroke="#ffd2ba" stroke-width="12"/>
+    <path d="m645 458-33 90 65-15 42 84 36-126-66 18 20-51" fill="url(#bolt)" stroke="#fff2ad" stroke-width="8"/>
+    <path d="m542 367-75 54 86 27m243-81 52 54-83 27" fill="none" stroke="#d94b57" stroke-width="25"/>
+  </g>
+  <text x="450" y="648" fill="#f4f7fb" font-family="Inter,Arial,sans-serif" font-size="54" font-weight="800" letter-spacing="8" text-anchor="middle">IMPERIO PRO</text>
+  <path d="M286 675h328" stroke="#ffb02e" stroke-width="4" stroke-linecap="round"/>
 </svg>

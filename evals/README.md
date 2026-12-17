@@ -19,8 +19,8 @@ the model decide to write to disk when asked to save code?").
 
 They are also distinct from broad **industry benchmarks** (like SWE-bench).
 While benchmarks measure general capabilities across complex challenges, our
-behavioral evals focus on specific, granular behaviors relevant to the Gemini
-CLI's features.
+behavioral evals focus on specific, granular behaviors implemented by Imperio
+Pro.
 
 ### Key Characteristics
 
