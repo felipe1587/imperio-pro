@@ -1,7 +1,7 @@
 # Ignoring files
 
-This document provides an overview of the Gemini Ignore (`.geminiignore`)
-feature of Imperio Pro.
+This document explains Imperio Pro's ignore-file feature. The `.geminiignore`
+filename is retained for compatibility with existing workspaces.
 
 Imperio Pro includes the ability to automatically ignore files, similar to
 `.gitignore` (used by Git) and `.aiexclude` (used by Gemini Code Assist). Adding

@@ -169,7 +169,12 @@ for (const { label, regex } of stalePatterns) {
     if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs', 'scripts/generate-migration-audit-report.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
     let content;
     try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
-    if (regex.test(content)) hits.push(`${path.relative(root, file)} (${content.match(regex)?.length ?? 1})`);
+    regex.lastIndex = 0;
+    if (regex.test(content)) {
+      regex.lastIndex = 0;
+      hits.push(`${path.relative(root, file)} (${content.match(regex)?.length ?? 1})`);
+      regex.lastIndex = 0;
+    }
   }
   if (hits.length) add('WARN', 'references', `Found ${label}.`, hits.join('; '));
   else add('PASS', 'references', `No references to ${label}.`);
@@ -213,7 +218,7 @@ for (const file of textFiles) {
   if (['scripts/audit-imperio-migration.mjs', 'scripts/deep-migration-scan.mjs', 'scripts/generate-migration-audit-report.mjs'].includes(path.relative(root, file).replaceAll(path.sep, '/'))) continue;
   let content;
   try { content = fs.readFileSync(file, 'utf8'); } catch { continue; }
-  if (/\bEmpire Pro\b|\bempire pro\b/.test(content)) oldBrandFiles.push(path.relative(root, file));
+  if (/\bEmpire Pro\b/gi.test(content)) oldBrandFiles.push(path.relative(root, file));
 }
 if (oldBrandFiles.length) add('WARN', 'branding', `Found ${oldBrandFiles.length} files still using the old "Empire Pro" product name.`, oldBrandFiles.join(', '));
 else add('PASS', 'branding', 'No old "Empire Pro" product branding remains in source/docs/config files.');
@@ -395,10 +400,60 @@ if (/gemini-code-dev\/gemini-code-containers\/gemini-code-builder/.test(gcpBuild
   add('PASS', 'infrastructure', 'Development and release Cloud Build configs use the project-local Imperio Pro builder image.');
   add('INFO', 'infrastructure', 'First-time setup must create the us-west1 Artifact Registry repository and run .gcp/bootstrap-builder.yml; verify Cloud Build service-account permissions in Google Cloud.');
 } else add('WARN', 'infrastructure', 'Cloud Build does not use the shared Gemini builder, but a project-local builder and bootstrap configuration were not both found.');
-const legacyRobotSecret = workflows.some((file) => {
+const legacyRobotSecretWorkflows = workflows.filter((file) => {
   try { return fs.readFileSync(file, 'utf8').includes('GEMINI_CLI_ROBOT_GITHUB_PAT'); } catch { return false; }
 });
-if (legacyRobotSecret) add('INFO', 'infrastructure', 'Release automation still consumes the existing GEMINI_CLI_ROBOT_GITHUB_PAT secret name; rename only after the replacement secret is configured in GitHub.');
+if (legacyRobotSecretWorkflows.length) {
+  add(
+    'WARN',
+    'infrastructure',
+    `Legacy GitHub robot secret fallback remains in ${legacyRobotSecretWorkflows.length} workflow(s); remove it only after IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured.`,
+    legacyRobotSecretWorkflows.map((file) => path.relative(root, file)).join(', '),
+  );
+} else {
+  add('PASS', 'infrastructure', 'No workflow references the legacy GEMINI_CLI_ROBOT_GITHUB_PAT secret name.');
+}
+
+const releaseNotesPath = path.join(root, '.github/workflows/release-notes.yml');
+if (fs.existsSync(releaseNotesPath)) {
+  const releaseNotes = fs.readFileSync(releaseNotesPath, 'utf8');
+  const safeReleaseInputs = /VERSION="\$VERSION_INPUT"/.test(releaseNotes)
+    && /TIME="\$TIME_INPUT"/.test(releaseNotes)
+    && /VERSION_INPUT:\s*['"]?\$\{\{\s*github\.event\.inputs\.version/.test(releaseNotes)
+    && /TIME_INPUT:\s*['"]?\$\{\{\s*github\.event\.inputs\.time/.test(releaseNotes)
+    && /CHANGELOG_/.test(releaseNotes)
+    && /Invalid release version format/.test(releaseNotes)
+    && /Invalid release timestamp format/.test(releaseNotes);
+  if (safeReleaseInputs) add('PASS', 'security', 'Release-note workflow passes static checks for environment-based inputs, output validation, and a per-run multiline delimiter.');
+  else add('FAIL', 'security', 'Release-note workflow is missing one or more shell/output-injection safeguards.');
+  if (/output your thought process|reveal (?:your )?(?:private )?reasoning|provide (?:your )?chain.of.thought/i.test(releaseNotes)) {
+    add('FAIL', 'security', 'Release-note workflow requests private reasoning instead of an execution summary.');
+  } else {
+    add('PASS', 'security', 'Release-note workflow requests an execution summary rather than private reasoning.');
+  }
+} else add('FAIL', 'security', 'Release-note workflow is missing; cannot validate release input handling.');
+
+const ciWorkflowPath = path.join(root, '.github/workflows/ci.yml');
+if (fs.existsSync(ciWorkflowPath)) {
+  const ciWorkflow = fs.readFileSync(ciWorkflowPath, 'utf8');
+  if (/IMPERIO_PRO_LINT_TEMP_DIR/.test(ciWorkflow)
+    && !/GEMINI_LINT_TEMP_DIR/.test(ciWorkflow)) {
+    add('PASS', 'automation', 'CI uses the canonical IMPERIO_PRO_LINT_TEMP_DIR variable for the lint cache.');
+  } else {
+    add('FAIL', 'automation', 'CI should use IMPERIO_PRO_LINT_TEMP_DIR and avoid the legacy GEMINI_LINT_TEMP_DIR name.');
+  }
+} else add('FAIL', 'automation', 'CI workflow is missing; cannot validate the canonical lint environment variable.');
+
+const providerScannerPath = path.join(root, 'scripts/scan-provider-references.mjs');
+if (fs.existsSync(providerScannerPath)) {
+  const providerScanner = fs.readFileSync(providerScannerPath, 'utf8');
+  if (/label:\s*'WARN fallback para segredo legado de automação'/.test(providerScanner)
+    && /GEMINI_CLI_ROBOT_GITHUB_PAT/.test(providerScanner)) {
+    add('PASS', 'automation', 'Provider-reference scanner treats the legacy robot-secret fallback as a warning.');
+  } else {
+    add('FAIL', 'automation', 'Provider-reference scanner must warn when the legacy robot-secret fallback remains.');
+  }
+} else add('FAIL', 'automation', 'Provider-reference scanner is missing; cannot validate legacy-secret alerting.');
 
 const legacyPaths = allFiles
   .map((file) => path.relative(root, file))

@@ -100,9 +100,9 @@ Imperio Pro automatically discovers skills in the `.gemini/skills` directory.
 
 1.  Start a new session and ask a question that triggers the skill's
     description: "Can you review index.js"
-2.  Gemini identifies the request matches the `code-reviewer` description and
-    asks for permission to activate it.
-3.  Once you approve, Gemini executes the bundled script:
+2.  Imperio Pro matches the request against the `code-reviewer` description and
+    asks for permission to activate the skill.
+3.  Once you approve, Imperio Pro executes the bundled script:
     `node .gemini/skills/code-reviewer/scripts/review.js index.js`
 
 To determine whether your skill has been correctly loaded, run the command:
@@ -152,7 +152,7 @@ The `SKILL.md` file uses YAML frontmatter for metadata.
 
 - **`name`**: A unique identifier for the skill. This should match the directory
   name.
-- **`description`**: **CRITICAL.** This is how Gemini decides when to use the
+- **`description`**: **CRITICAL.** This helps Imperio Pro decide when to use the
   skill. Be specific about the tasks it handles and the keywords that should
   trigger it.
 

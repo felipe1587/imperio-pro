@@ -94,6 +94,7 @@ function classifyText(text, file) {
   if (['scripts/deep-migration-scan.mjs', 'scripts/audit-imperio-migration.mjs', 'scripts/scan-provider-references.mjs'].includes(file)) return [];
   const findings = [];
   for (const rule of rules) {
+    if (rule.id === 'legacy-secret-fallback' && !/^\.github\/workflows\/.*\.ya?ml$/i.test(file)) continue;
     rule.regex.lastIndex = 0;
     for (const match of text.matchAll(rule.regex)) {
       const before = text.slice(0, match.index);

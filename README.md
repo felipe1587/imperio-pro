@@ -256,7 +256,8 @@ imperio
 ### Using MCP Servers
 
 Configure MCP servers in `~/.gemini/settings.json` to extend Imperio Pro with
-custom tools:
+custom tools. This path is retained for compatibility with existing installations;
+workspace-level MCP settings can be stored in `.gemini/settings.json`:
 
 ```text
 > @github List my open pull requests

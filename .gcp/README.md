@@ -3,7 +3,7 @@
 The development and release build configurations use the project-local image
 `us-west1-docker.pkg.dev/$PROJECT_ID/imperio-pro/imperio-pro-code-builder:node20-docker26.1.3`.
 This keeps their builder image in the Artifact Registry project that runs the
-Cloud Build job instead of depending on the Gemini CLI project's private image.
+Cloud Build job instead of depending on an upstream private builder image.
 
 ## First-time setup
 

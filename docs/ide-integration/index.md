@@ -33,7 +33,7 @@ AI-generated code changes directly within your editor.
   - Any text you have selected (up to a 16KB limit; longer selections will be
     truncated).
 
-- **Native diffing:** When Gemini suggests code modifications, you can view the
+- **Native diffing:** When Imperio Pro suggests code modifications, you can view the
   changes directly within your IDE's native diff viewer. This lets you review,
   edit, and accept or reject the suggested changes seamlessly.
 
@@ -127,7 +127,7 @@ recently opened files it is aware of.
 
 #### Working with diffs
 
-When you ask Gemini to modify a file, it can open a diff view directly in your
+When you ask Imperio Pro to modify a file, it can open a diff view directly in your
 editor.
 
 **To accept a diff**, you can perform any of the following actions:

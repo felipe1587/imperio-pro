@@ -44,11 +44,11 @@ export const shortAsciiLogoCompactText = `
  ▝▀▀▀▀ ▀▀▀▀▀▝▀▀  ▝▀▀▝▀▀▝▀▀  ▀▀▘▀▀▘
 `;
 
-export const longAsciiLogoCompactText = `
-▗█▀▀▜▙▝█▛▀▀▌▜██▖▟██▘▜█▘▜██▖▝█▛▝█▛
-█▌     █▙▟  ▐█▝█▛▐█ ▐█ ▐█▝█▖█▌ █▌
-▜▙ ▝█▛ █▌▝ ▖▐█   ▐█ ▐█ ▐█ ▝██▌ █▌
- ▀▀▀▀▘▝▀▀▀▀▘▀▀▘  ▀▀▘▀▀▘▀▀▘ ▝▀▀▝▀▀
+export const longAsciiLogoCompactText = String.raw`
+  /\_/\       /\   /\
+ ( o.o )     /  \_/  \
+  > ^ <      \  ⚡  /
+  TROJAN      \___/
 `;
 
 export const tinyAsciiLogoCompactText = `

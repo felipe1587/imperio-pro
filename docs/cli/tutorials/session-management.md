@@ -12,7 +12,7 @@ mistakes using the rewind feature.
 ## How to resume where you left off
 
 It's common to switch context—maybe you're waiting for a build and want to work
-on a different feature. Gemini makes it easy to jump back in.
+on a different feature. Imperio Pro makes it easy to jump back in.
 
 ### Scenario: Resume the last session
 
@@ -89,7 +89,7 @@ undesired changes occurred.
 
 ### Scenario: Choosing what to revert
 
-Gemini gives you granular control over the undo process. You can choose to:
+Imperio Pro gives you granular control over the undo process. You can choose to:
 
 1.  **Rewind conversation:** Only remove the chat history. The files stay
     changed. (Useful if the code is good but the chat got off track).

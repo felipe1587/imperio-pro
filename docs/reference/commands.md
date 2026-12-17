@@ -233,8 +233,8 @@ Slash commands provide meta-level control over the CLI itself.
 
 - **Description:** To help users easily create a `GEMINI.md` file, this command
   analyzes the current directory and generates a tailored context file, making
-  it simpler for them to provide project-specific instructions to the Gemini
-  agent.
+  it simpler for them to provide project-specific instructions to the
+  Imperio Pro agent.
 
 ### `/mcp`
 
@@ -278,8 +278,7 @@ Slash commands provide meta-level control over the CLI itself.
   - **`show`**:
     - **Description:** Display the full, concatenated content of the current
       hierarchical memory that has been loaded from all `GEMINI.md` files. This
-      lets you inspect the instructional context being provided to the Gemini
-      model.
+      lets you inspect the instructional context provided to the configured model.
   - **Note:** For more details on how `GEMINI.md` files contribute to
     hierarchical memory, see the
     [CLI Configuration documentation](./configuration.md).
@@ -414,8 +413,7 @@ Slash commands provide meta-level control over the CLI itself.
 
 ### `/setup-github`
 
-- **Description:** Set up GitHub Actions to triage issues and review PRs with
-  Gemini.
+- **Description:** Set up GitHub Actions to triage issues and review PRs with Imperio Pro.
 
 ### `/skills`
 
@@ -456,8 +454,7 @@ Slash commands provide meta-level control over the CLI itself.
 
 ### `/theme`
 
-- **Description:** Open a dialog that lets you change the visual theme of Gemini
-  CLI.
+- **Description:** Open a dialog that lets you change the visual theme of Imperio Pro.
 
 ### `/tools`
 
@@ -519,7 +516,7 @@ These shortcuts apply directly to the input prompt for text manipulation.
 ## At commands (`@`)
 
 At commands are used to include the content of files or directories as part of
-your prompt to Gemini. These commands include git-aware filtering.
+your prompt to Imperio Pro. These commands include git-aware filtering.
 
 - **`@<path_to_file_or_directory>`**
 
@@ -538,8 +535,7 @@ your prompt to Gemini. These commands include git-aware filtering.
     - Spaces in paths should be escaped with a backslash (for example,
       `@My\ Documents/file.txt`).
     - The command uses the `read_many_files` tool internally. The content is
-      fetched and then inserted into your query before being sent to the Gemini
-      model.
+      fetched and then inserted into your query before being sent to the configured model.
     - **Git-aware filtering:** By default, git-ignored files (like
       `node_modules/`, `dist/`, `.env`, `.git/`) are excluded. This behavior can
       be changed via the `context.fileFiltering` settings.
@@ -553,13 +549,13 @@ your prompt to Gemini. These commands include git-aware filtering.
 
 - **`@` (Lone at symbol)**
   - **Description:** If you type a lone `@` symbol without a path, the query is
-    passed as-is to the Gemini model. This might be useful if you are
+    passed as-is to the configured model. This might be useful if you are
     specifically talking _about_ the `@` symbol in your prompt.
 
 ### Error handling for `@` commands
 
 - If the path specified after `@` is not found or is invalid, an error message
-  will be displayed, and the query might not be sent to the Gemini model, or it
+  will be displayed, and the query might not be sent to the configured model, or it
   will be sent without the file content.
 - If the `read_many_files` tool encounters an error (for example, permission
   issues), this will also be reported.
@@ -588,8 +584,8 @@ Imperio Pro.
       - While in shell mode, text you type is interpreted directly as a shell
         command.
     - **Exiting shell mode:**
-      - When exited, the UI reverts to its standard appearance and normal Gemini
-        CLI behavior resumes.
+      - When exited, the UI reverts to its standard appearance and normal Imperio Pro CLI
+        behavior resumes.
 
 - **Caution for all `!` usage:** Commands you execute in shell mode have the
   same permissions and impact as if you ran them directly in your terminal.

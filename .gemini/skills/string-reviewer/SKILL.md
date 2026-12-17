@@ -72,7 +72,7 @@ Use this checklist to audit UI strings and AI responses.
 - **Human-first:** Provide a human-readable explanation before machine error
   codes (e.g., 404, 500).
 -  **Suggested prompts:** Offer specific text for the user to copy/click like
-   “Ask Gemini: 'Explain this port error.'”
+   “Ask Imperio Pro: 'Explain this port error.'”
 
 ### Use consistent terminology
 

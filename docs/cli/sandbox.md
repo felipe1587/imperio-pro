@@ -248,8 +248,7 @@ such as Snapcraft and Rockcraft.
 
 - Linux only.
 - LXC/LXD must be installed (`snap install lxd` or `apt install lxd`).
-- A container must be created and running before starting Imperio Pro. Gemini
-  does **not** create the container automatically.
+- A container must be created and running before starting Imperio Pro. Imperio Pro does **not** create the container automatically.
 
 **Quick setup**:
 
@@ -307,7 +306,7 @@ you can disable it by setting `security.toolSandboxing` to `false` in your
 
 <!-- prettier-ignore -->
 > [!NOTE]
-> Changing the `security.toolSandboxing` setting requires a restart of Gemini
+> Changing the `security.toolSandboxing` setting requires a restart of Imperio Pro
 > CLI to take effect.
 
 ## Sandbox expansion

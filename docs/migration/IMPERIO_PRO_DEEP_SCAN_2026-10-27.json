@@ -1,0 +1,182 @@
+{
+  "mode": "read-only-deep-scan",
+  "generatedAt": "2026-10-27T03:56:22.038Z",
+  "files": {
+    "discovered": 3057,
+    "scannedText": 3023,
+    "binarySkipped": 26,
+    "oversizedSkipped": 1,
+    "unreadable": 0
+  },
+  "compatibilityInventory": {
+    "files": 738,
+    "matchingLines": 9017,
+    "status": "informational; provider APIs and compatibility identifiers are not failures"
+  },
+  "legacySecretFallback": {
+    "workflowCount": 10,
+    "workflows": [
+      ".github/workflows/chained_e2e.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/docs-audit.yml",
+      ".github/workflows/imperio-pro-bot-brain.yml",
+      ".github/workflows/release-manual.yml",
+      ".github/workflows/release-nightly.yml",
+      ".github/workflows/release-notes.yml",
+      ".github/workflows/release-patch-1-create-pr.yml",
+      ".github/workflows/release-patch-3-release.yml",
+      ".github/workflows/release-promote.yml"
+    ]
+  },
+  "counts": {
+    "FAIL": 0,
+    "WARN": 16
+  },
+  "findings": [
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/chained_e2e.yml",
+      "line": 41,
+      "excerpt": "secret: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/chained_e2e.yml",
+      "line": 124,
+      "excerpt": "token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/ci.yml",
+      "line": 47,
+      "excerpt": "secret: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/docs-audit.yml",
+      "line": 51,
+      "excerpt": "token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/imperio-pro-bot-brain.yml",
+      "line": 276,
+      "excerpt": "FALLBACK_PAT: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-manual.yml",
+      "line": 128,
+      "excerpt": "github-release-token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-nightly.yml",
+      "line": 141,
+      "excerpt": "github-release-token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-nightly.yml",
+      "line": 162,
+      "excerpt": "github-token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-notes.yml",
+      "line": 72,
+      "excerpt": "GH_TOKEN: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-notes.yml",
+      "line": 111,
+      "excerpt": "token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-patch-1-create-pr.yml",
+      "line": 87,
+      "excerpt": "GH_TOKEN: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-patch-3-release.yml",
+      "line": 195,
+      "excerpt": "github-release-token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-promote.yml",
+      "line": 260,
+      "excerpt": "github-release-token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-promote.yml",
+      "line": 334,
+      "excerpt": "github-release-token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-promote.yml",
+      "line": 408,
+      "excerpt": "GIT_PUSH_TOKEN: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    },
+    {
+      "level": "WARN",
+      "id": "legacy-secret-fallback",
+      "label": "Legacy GitHub robot secret fallback",
+      "file": ".github/workflows/release-promote.yml",
+      "line": 428,
+      "excerpt": "github-token: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'",
+      "rationale": "Keep until IMPERIO_PRO_ROBOT_GITHUB_PAT is confirmed configured in repository secrets."
+    }
+  ],
+  "exitPolicy": "advisory: exit 2 when repository enumeration fails; unreadable files are reported"
+}

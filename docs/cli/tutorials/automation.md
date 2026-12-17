@@ -58,7 +58,7 @@ git diff | imperio -p "Write a commit message for these changes"
 
 ## Use Imperio Pro output in scripts
 
-Because Gemini prints to stdout, you can chain it with other tools or save the
+Because Imperio Pro prints to stdout, you can chain it with other tools or save the
 results to a file.
 
 ### Scenario: Bulk documentation generator
@@ -213,7 +213,7 @@ wrapper that writes the message for you.
         return 1
       fi
 
-      # Ask Gemini to write the message
+      # Ask Imperio Pro to write the message
       echo "Generating commit message..."
       msg=$(echo "$diff" | imperio -p "Write a concise Conventional Commit message for this diff. Output ONLY the message.")
 
@@ -250,7 +250,7 @@ wrapper that writes the message for you.
         return
       }
 
-      # Ask Gemini to write the message
+      # Ask Imperio Pro to write the message
       Write-Host "Generating commit message..."
       $msg = $diff | imperio -p "Write a concise Conventional Commit message for this diff. Output ONLY the message."
 

@@ -3,7 +3,14 @@ name: Migration audit report
 on:
   push:
     branches:
-      - fix/migration-audit-main-20261028
+      - main
+    paths:
+      - 'scripts/**'
+      - 'package.json'
+      - '.github/workflows/migration-audit-report.yml'
+  pull_request:
+    branches:
+      - main
     paths:
       - 'scripts/**'
       - 'package.json'

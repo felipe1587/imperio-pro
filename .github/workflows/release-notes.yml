@@ -1,5 +1,5 @@
 # This workflow is triggered on every new release.
-# It uses Gemini to generate release notes and creates a PR with the changes.
+# It uses the configured model through Imperio Pro to generate release notes and creates a PR.
 name: 'Generate Release Notes'
 
 on:
@@ -44,18 +44,34 @@ jobs:
       - name: 'Get release information'
         id: 'release_info'
         run: |
-          VERSION="${{ github.event.inputs.version || github.event.release.tag_name }}"
-          TIME="${{ github.event.inputs.time || github.event.release.created_at }}"
+          # Read untrusted event fields from environment variables, not inline shell code.
+          VERSION="$VERSION_INPUT"
+          TIME="$TIME_INPUT"
 
-          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "TIME=${TIME}" >> "$GITHUB_OUTPUT"
+          # Reject output-file delimiters and unexpected characters before writing outputs.
+          if [[ ! "$VERSION" =~ ^[A-Za-z0-9._+-]{1,128}$ ]]; then
+            echo "Invalid release version format." >&2
+            exit 1
+          fi
+          if [[ ! "$TIME" =~ ^[A-Za-z0-9:TzZ+._-]{1,80}$ ]]; then
+            echo "Invalid release timestamp format." >&2
+            exit 1
+          fi
 
-          # Use a heredoc to preserve multiline release body
-          echo 'RAW_CHANGELOG<<EOF' >> "$GITHUB_OUTPUT"
-          printf "%s\n" "$BODY" >> "$GITHUB_OUTPUT"
-          echo 'EOF' >> "$GITHUB_OUTPUT"
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "TIME=$TIME" >> "$GITHUB_OUTPUT"
+
+          # Use a per-run delimiter so release text cannot terminate the output block.
+          DELIMITER="CHANGELOG_$(cat /proc/sys/kernel/random/uuid 2>/dev/null || date +%s%N)"
+          {
+            echo "RAW_CHANGELOG<<$DELIMITER"
+            printf "%s\n" "$BODY"
+            echo "$DELIMITER"
+          } >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'
+          VERSION_INPUT: '${{ github.event.inputs.version || github.event.release.tag_name }}'
+          TIME_INPUT: '${{ github.event.inputs.time || github.event.release.created_at }}'
           BODY: '${{ github.event.inputs.body || github.event.release.body }}'
 
       - name: 'Validate version'
@@ -86,7 +102,7 @@ jobs:
 
             Execute the release notes generation process using the information provided.
 
-            When you are done, please output your thought process and the steps you took for future debugging purposes.
+            When finished, provide a concise summary of the actions performed, files changed, validation results, and any remaining issues. Do not include private chain-of-thought or hidden reasoning.
 
       - name: 'Create Pull Request'
         if: "steps.validate_version.outputs.CONTINUE == 'true'"

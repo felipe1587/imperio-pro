@@ -75,13 +75,14 @@
     "release:version": "node scripts/version.js",
     "telemetry": "node scripts/telemetry.js",
     "audit:migration": "node scripts/audit-imperio-migration.mjs",
+    "audit:migration:full": "node scripts/generate-migration-audit-report.mjs",
+    "scan:migration:deep": "node scripts/deep-migration-scan.mjs",
     "scan:providers": "node scripts/scan-provider-references.mjs",
     "check:lockfile": "node scripts/check-lockfile.js",
     "clean": "node scripts/clean.js",
     "pre-commit": "node scripts/pre-commit.js",
     "imperio:ci": "node scripts/imperio-pro-ci.mjs",
-    "audit:migration:full": "node scripts/generate-migration-audit-report.mjs",
-    "scan:migration:deep": "node scripts/deep-migration-scan.mjs"
+    "migration:approve": "node scripts/approve-migration-closeout.mjs"
   },
   "overrides": {
     "ink": "npm:@jrichman/ink@6.6.9",

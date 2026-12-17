@@ -20,7 +20,7 @@ resource access.
 1.  **Discovery**: At the start of a session, Imperio Pro scans the discovery
     tiers and injects the name and description of all enabled skills into the
     system prompt.
-2.  **Activation**: When Gemini identifies a task matching a skill's
+2.  **Activation**: When Imperio Pro identifies a task matching a skill's
     description, it calls the `activate_skill` tool.
 3.  **Consent**: You will see a confirmation prompt in the UI detailing the
     skill's name, purpose, and the directory path it will gain access to.
