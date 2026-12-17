@@ -86,7 +86,7 @@ export async function createLegacyCodeAssistContentGenerator(
   const headers = mergeLegacyHeaders(httpOptions.headers);
   let createCodeAssistContentGenerator: (
     httpOptions: { headers: Record<string, string> },
-    authType: AuthType | undefined,
+    authType: AuthType,
     gcConfig: Config,
     sessionId?: string,
   ) => Promise<ContentGenerator>;

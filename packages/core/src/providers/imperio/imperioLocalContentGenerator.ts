@@ -2748,7 +2748,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     // Reuse the same content-to-chat conversion as generation. This ensures
     // the count is for the model-rendered conversation (including the
     // server's chat template), not a character-based approximation.
-    const { model, body, abortSignal } = this.chatBody(
+    const { body, abortSignal } = this.chatBody(
       request as unknown as GenerateContentParameters,
       false,
     );

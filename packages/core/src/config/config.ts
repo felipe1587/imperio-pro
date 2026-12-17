@@ -26,6 +26,8 @@ import {
   type ContentGeneratorConfig,
 } from '../core/contentGenerator.js';
 import type { LegacyRoutingConfig as VertexAiRoutingConfig } from '../providers/legacy-google/legacyGoogleEnv.js';
+/** Publicly neutral routing contract for cloud routing settings. */
+export type ImperioRoutingConfig = VertexAiRoutingConfig;
 import type { OverageStrategy } from '../billing/billing.js';
 import { PromptRegistry } from '../prompts/prompt-registry.js';
 import { ResourceRegistry } from '../resources/resource-registry.js';

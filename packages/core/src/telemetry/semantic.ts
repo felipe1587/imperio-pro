@@ -156,11 +156,15 @@ function toContent(content: ContentUnion): Content | undefined {
       parts: [toPart(content)],
     };
   } else if (Array.isArray(content)) {
-    // 2. It's an array of parts (PartUnion[])
+    // 2. Normalize a list of content entries or parts into one content.
     return {
-      parts: content.map(toPart),
+      parts: content.flatMap((item) => {
+        if (typeof item === 'string') return [toPart(item)];
+        if (isImperioContent(item)) return item.parts ?? [];
+        return [toPart(item)];
+      }),
     };
-  } else if ('parts' in content) {
+  } else if (isImperioContent(content)) {
     // 3. It's a Content object
     return content;
   } else if (isPart(content)) {
@@ -172,6 +176,10 @@ function toContent(content: ContentUnion): Content | undefined {
     // 5. Handle any other unexpected case
     return undefined;
   }
+}
+
+function isImperioContent(value: Part | Content): value is Content {
+  return 'parts' in value && Array.isArray(value.parts);
 }
 
 export function toSystemInstruction(

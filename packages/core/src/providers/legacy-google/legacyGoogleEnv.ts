@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { AuthType } from '../../core/contentGenerator.js';
+
 /**
  * Legacy Google/Gemini environment + endpoint resolution (heart
  * migration). Everything that reads a legacy Gemini/Google env name,
@@ -806,7 +808,11 @@ export function legacyVertexEnvKeyConflict(
 /** Code Assist auth kinds (OAuth personal / compute ADC), by enum value. */
 export function isLegacyCodeAssistAuthType(
   authType: string | undefined,
-): boolean {
+): authType is Extract<
+  AuthType,
+  | typeof LegacyAuthValues.LEGACY_OAUTH_PERSONAL
+  | typeof LegacyAuthValues.LEGACY_COMPUTE_ADC
+> {
   return (
     authType === LegacyAuthValues.LEGACY_OAUTH_PERSONAL ||
     authType === LegacyAuthValues.LEGACY_COMPUTE_ADC

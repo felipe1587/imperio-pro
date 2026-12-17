@@ -487,9 +487,9 @@ export function scrubPart(part: Part): Part {
     }
     if (
       'parts' in part.functionResponse &&
-      Array.isArray(part.functionResponse.parts)
+      Array.isArray(part.functionResponse['parts'])
     ) {
-      scrubbedResp['parts'] = part.functionResponse.parts.map(scrubPart);
+      scrubbedResp['parts'] = part.functionResponse['parts'].map(scrubPart);
     }
     scrubbed['functionResponse'] = scrubbedResp;
   }

@@ -405,7 +405,7 @@ export const Footer: React.FC = () => {
         if (!settings.merged.ui.showUserIdentity) break;
         if (!authType) break;
         const displayStr =
-          authType === AuthType.LOGIN_WITH_GOOGLE
+          authType === AuthType.LEGACY_OAUTH_PERSONAL
             ? (email ?? 'google')
             : authType;
         addCol(

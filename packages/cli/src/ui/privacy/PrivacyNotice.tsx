@@ -28,11 +28,11 @@ const PrivacyNoticeText = ({
   switch (authType) {
     case AuthType.USE_IMPERIO_LOCAL:
       return <LocalProviderPrivacyNotice onExit={onExit} />;
-    case AuthType.USE_GEMINI:
+    case AuthType.LEGACY_API_KEY:
       return <GeminiPrivacyNotice onExit={onExit} />;
-    case AuthType.USE_VERTEX_AI:
+    case AuthType.LEGACY_CLOUD_AI:
       return <CloudPaidPrivacyNotice onExit={onExit} />;
-    case AuthType.LOGIN_WITH_GOOGLE:
+    case AuthType.LEGACY_OAUTH_PERSONAL:
     default:
       return <CloudFreePrivacyNotice config={config} onExit={onExit} />;
   }

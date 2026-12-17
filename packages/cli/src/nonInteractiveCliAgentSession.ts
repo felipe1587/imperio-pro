@@ -36,7 +36,7 @@ import {
   ROOT_SCHEDULER_ID,
   LegacyAgentSession,
   ToolErrorType,
-  geminiPartsToContentParts,
+  imperioPartsToContentParts,
   displayContentToString,
   debugLogger,
   THINKING_ONLY_COMPRESS_SUGGESTION,
@@ -350,7 +350,7 @@ export async function runNonInteractive({
       // Start the agentic loop (runs in background)
       const { streamId } = await session.send({
         message: {
-          content: geminiPartsToContentParts(query),
+          content: imperioPartsToContentParts(query),
           displayContent: input,
         },
       });

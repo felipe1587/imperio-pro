@@ -833,7 +833,11 @@ ${toFetch.join('\n')}
       if (groundingSupports && groundingSupports.length > 0) {
         const insertions: Array<{ index: number; marker: string }> = [];
         groundingSupports.forEach((support) => {
-          if (support.segment && support.groundingChunkIndices) {
+          if (
+            support.segment &&
+            typeof support.segment.endIndex === 'number' &&
+            support.groundingChunkIndices
+          ) {
             const citationMarker = support.groundingChunkIndices
               .map((chunkIndex: number) => `[${chunkIndex + 1}]`)
               .join('');

@@ -22,6 +22,7 @@ import {
   type AnyDeclarativeTool,
   ToolConfirmationOutcome,
   Kind,
+  isTool,
 } from '../tools/tools.js';
 import {
   DiscoveredMCPTool,
@@ -259,11 +260,7 @@ export class LocalAgentExecutor<TOutput extends z.ZodTypeAny> {
       for (const toolRef of definition.toolConfig.tools) {
         if (typeof toolRef === 'string') {
           registerToolByName(toolRef);
-        } else if (
-          typeof toolRef === 'object' &&
-          'name' in toolRef &&
-          'build' in toolRef
-        ) {
+        } else if (isTool(toolRef)) {
           agentToolRegistry.registerTool(toolRef);
         }
         // Note: Raw `FunctionDeclaration` objects in the config don't need to be

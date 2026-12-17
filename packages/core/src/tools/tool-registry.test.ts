@@ -12,7 +12,6 @@ import {
   vi,
   beforeEach,
   afterEach,
-  type Mocked,
   type MockInstance,
 } from 'vitest';
 import { Config, type ConfigParameters } from '../config/config.js';
@@ -27,11 +26,7 @@ import {
 } from './tool-names.js';
 import { DiscoveredMCPTool } from './mcp-tool.js';
 import type { ImperioFunctionDeclaration as FunctionDeclaration } from '../providers/contracts/conversation.js';
-
-type CallableTool = {
-  tool: () => Promise<{ functionDeclarations: FunctionDeclaration[] }>;
-  callTool: (...args: unknown[]) => unknown;
-};
+import type { ImperioCallableTool as CallableTool } from '../providers/contracts/tooling.js';
 import { spawn } from 'node:child_process';
 
 import fs from 'node:fs';
@@ -107,14 +102,6 @@ vi.mock('./tool-names.js', async (importOriginal) => {
       return Array.from(aliases);
     },
   };
-});
-
-// Helper to create a mock CallableTool for specific test needs
-const createMockCallableTool = (
-  toolDeclarations: FunctionDeclaration[],
-): Mocked<CallableTool> => ({
-  tool: vi.fn().mockResolvedValue({ functionDeclarations: toolDeclarations }),
-  callTool: vi.fn(),
 });
 
 // Helper to create a DiscoveredMCPTool

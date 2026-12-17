@@ -22,7 +22,7 @@ import {
   type AgentOverride,
   type CustomTheme,
   type SandboxConfig,
-  type VertexAiRoutingConfig,
+  type ImperioRoutingConfig,
 } from '@imperio-pro/imperio-pro-core';
 import type { SessionRetentionSettings } from './settings.js';
 import { DEFAULT_MIN_RETENTION } from '../utils/sessionCleanup.js';
@@ -1022,7 +1022,7 @@ const SETTINGS_SCHEMA = {
         label: 'Vertex AI',
         category: 'Advanced',
         requiresRestart: true,
-        default: undefined as VertexAiRoutingConfig | undefined,
+        default: undefined as ImperioRoutingConfig | undefined,
         description: 'Vertex AI request routing settings.',
         showInDialog: false,
         properties: {
@@ -1031,7 +1031,7 @@ const SETTINGS_SCHEMA = {
             label: 'Vertex AI Request Type',
             category: 'Advanced',
             requiresRestart: true,
-            default: undefined as VertexAiRoutingConfig['requestType'],
+            default: undefined as ImperioRoutingConfig['requestType'],
             description:
               'Sets the X-Vertex-AI-LLM-Request-Type header for Vertex AI requests.',
             showInDialog: false,
@@ -1045,7 +1045,7 @@ const SETTINGS_SCHEMA = {
             label: 'Vertex AI Shared Request Type',
             category: 'Advanced',
             requiresRestart: true,
-            default: undefined as VertexAiRoutingConfig['sharedRequestType'],
+            default: undefined as ImperioRoutingConfig['sharedRequestType'],
             description:
               'Sets the X-Vertex-AI-LLM-Shared-Request-Type header for Vertex AI requests.',
             showInDialog: false,

@@ -543,8 +543,13 @@ export abstract class DeclarativeTool<
    * Adds the `wait_for_previous` parameter to the tool's schema.
    * This allows the model to explicitly control parallel vs sequential execution.
    */
-  private addWaitForPreviousParameter(schema: unknown): unknown {
-    if (!this.isParameterSchema(schema) || schema.type !== 'object') {
+  private addWaitForPreviousParameter(
+    schema: unknown,
+  ): Record<string, unknown> | undefined {
+    if (!this.isParameterSchema(schema)) {
+      return undefined;
+    }
+    if (schema.type !== 'object') {
       return schema;
     }
 

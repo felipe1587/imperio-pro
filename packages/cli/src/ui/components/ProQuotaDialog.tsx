@@ -79,7 +79,7 @@ export function ProQuotaDialog({
         value: 'retry_always' as const,
         key: 'retry_always',
       },
-      ...(authType === AuthType.LOGIN_WITH_GOOGLE && !isUltra
+      ...(authType === AuthType.LEGACY_OAUTH_PERSONAL && !isUltra
         ? [
             {
               label: 'Upgrade for higher limits',

@@ -292,8 +292,8 @@ describe('converter', () => {
         },
       };
       const genaiRes = fromGenerateContentResponse(codeAssistRes);
-      expect(genaiRes.automaticFunctionCallingHistory).toEqual(
-        codeAssistRes.response!.automaticFunctionCallingHistory,
+      expect(genaiRes['automaticFunctionCallingHistory']).toEqual(
+        codeAssistRes.response!['automaticFunctionCallingHistory'],
       );
     });
 

@@ -9,7 +9,7 @@ import {
   getErrorMessage,
   MessageSenderType,
   debugLogger,
-  geminiPartsToContentParts,
+  imperioPartsToContentParts,
   displayContentToString,
   parseThought,
   CoreToolCallStatus,
@@ -571,7 +571,7 @@ export const useAgentStream = ({
         startNewPrompt();
       }
 
-      const parts = geminiPartsToContentParts(
+      const parts = imperioPartsToContentParts(
         typeof query === 'string' ? [{ text: query }] : query,
       );
 

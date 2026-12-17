@@ -71,7 +71,7 @@ describe('ProQuotaDialog', () => {
             message="paid tier quota error"
             isTerminalQuotaError={true}
             isModelNotFoundError={false}
-            authType={AuthType.LOGIN_WITH_GOOGLE}
+            authType={AuthType.LEGACY_OAUTH_PERSONAL}
             onChoice={mockOnChoice}
           />,
         );
@@ -109,7 +109,7 @@ describe('ProQuotaDialog', () => {
             message="paid tier quota error"
             isTerminalQuotaError={true}
             isModelNotFoundError={false}
-            authType={AuthType.USE_GEMINI}
+            authType={AuthType.LEGACY_API_KEY}
             onChoice={mockOnChoice}
           />,
         );
@@ -173,7 +173,7 @@ describe('ProQuotaDialog', () => {
             message="free tier quota error"
             isTerminalQuotaError={true}
             isModelNotFoundError={false}
-            authType={AuthType.LOGIN_WITH_GOOGLE}
+            authType={AuthType.LEGACY_OAUTH_PERSONAL}
             onChoice={mockOnChoice}
           />,
         );
@@ -211,7 +211,7 @@ describe('ProQuotaDialog', () => {
             message="free tier quota error"
             isTerminalQuotaError={true}
             isModelNotFoundError={false}
-            authType={AuthType.LOGIN_WITH_GOOGLE}
+            authType={AuthType.LEGACY_OAUTH_PERSONAL}
             tierName="Gemini Advanced Ultra"
             onChoice={mockOnChoice}
           />,
@@ -316,7 +316,7 @@ describe('ProQuotaDialog', () => {
             message="You don't have access to gemini-3-pro-preview yet."
             isTerminalQuotaError={false}
             isModelNotFoundError={true}
-            authType={AuthType.LOGIN_WITH_GOOGLE}
+            authType={AuthType.LEGACY_OAUTH_PERSONAL}
             onChoice={mockOnChoice}
           />,
         );
@@ -354,7 +354,7 @@ describe('ProQuotaDialog', () => {
             message="You don't have access to gemini-3-pro-preview yet."
             isTerminalQuotaError={false}
             isModelNotFoundError={true}
-            authType={AuthType.USE_GEMINI}
+            authType={AuthType.LEGACY_API_KEY}
             onChoice={mockOnChoice}
           />,
         );

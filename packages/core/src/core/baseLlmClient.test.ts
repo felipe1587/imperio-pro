@@ -18,9 +18,9 @@ import {
 import {
   BaseLlmClient,
   type GenerateContentOptions,
-  type GenerateContentResponse,
   type GenerateJsonOptions,
 } from "./baseLlmClient.js";
+import type { ImperioGenerateContentResponse as GenerateContentResponse } from "../providers/contracts/conversation.js";
 import type { ContentGenerator } from "./contentGenerator.js";
 import type { Config } from "../config/config.js";
 import { reportError } from "../utils/errorReporting.js";
@@ -29,6 +29,7 @@ import { retryWithBackoff } from "../utils/retry.js";
 import { MalformedJsonResponseEvent, LlmRole } from "../telemetry/types.js";
 import { getErrorMessage } from "../utils/errors.js";
 import type { ModelConfigService } from "../services/modelConfigService.js";
+import { makeResolvedModelConfig } from "../services/modelConfigServiceTestUtils.js";
 
 /**
  * Heart migration, partial tree: the runtime dependencies below do not
@@ -153,18 +154,6 @@ vi.mock("../utils/retry.js", () => ({
 }));
 
 // Local stand-ins for the absent test-utils modules (see note above).
-const makeResolvedModelConfig = (
-  model: string,
-  generateContentConfigOverrides: Record<string, unknown> = {},
-) => ({
-  model,
-  generateContentConfig: {
-    temperature: 0,
-    topP: 1,
-    ...generateContentConfigOverrides,
-  },
-});
-
 interface MockAvailabilitySelection {
   selectedModel?: string;
   attempts?: number;
@@ -752,7 +741,7 @@ describe("BaseLlmClient", () => {
       });
 
       vi.spyOn(mockConfig, "getModelAvailabilityService").mockReturnValue(
-        mockAvailabilityService,
+        mockAvailabilityService as never,
       );
 
       contentOptions = {

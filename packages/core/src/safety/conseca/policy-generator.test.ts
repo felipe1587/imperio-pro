@@ -101,7 +101,7 @@ describe('policy_generator', () => {
 
     const generateContentCall = vi.mocked(mockContentGenerator.generateContent)
       .mock.calls[0];
-    const request = generateContentCall[0] as {
+    const request = generateContentCall[0] as unknown as {
       contents: Array<{ parts: Array<{ text: string }> }>;
     };
     const promptText = request.contents[0].parts[0].text;

@@ -158,7 +158,12 @@ function toVertexGenerateContentRequest(
     contents: toContents(req.contents),
     systemInstruction: maybeToContent(req.config?.systemInstruction),
     cachedContent: req.config?.cachedContent,
-    tools: req.config?.tools,
+    tools: req.config?.tools?.map((tool) => ({
+      ...tool,
+      functionDeclarations: tool.functionDeclarations
+        ? [...tool.functionDeclarations]
+        : undefined,
+    })),
     toolConfig: req.config?.toolConfig,
     labels: req.config?.labels,
     safetySettings: req.config?.safetySettings,

@@ -52,35 +52,35 @@ export function AuthDialog({
     },
     {
       label: 'Sign in with Google',
-      value: AuthType.LOGIN_WITH_GOOGLE,
-      key: AuthType.LOGIN_WITH_GOOGLE,
+      value: AuthType.LEGACY_OAUTH_PERSONAL,
+      key: AuthType.LEGACY_OAUTH_PERSONAL,
     },
     ...(process.env['CLOUD_SHELL'] === 'true'
       ? [
           {
             label: 'Use Cloud Shell user credentials',
-            value: AuthType.COMPUTE_ADC,
-            key: AuthType.COMPUTE_ADC,
+            value: AuthType.LEGACY_COMPUTE_ADC,
+            key: AuthType.LEGACY_COMPUTE_ADC,
           },
         ]
       : getImperioProEnv('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true'
         ? [
             {
               label: 'Use metadata server application default credentials',
-              value: AuthType.COMPUTE_ADC,
-              key: AuthType.COMPUTE_ADC,
+              value: AuthType.LEGACY_COMPUTE_ADC,
+              key: AuthType.LEGACY_COMPUTE_ADC,
             },
           ]
         : []),
     {
       label: 'Use Gemini API Key',
-      value: AuthType.USE_GEMINI,
-      key: AuthType.USE_GEMINI,
+      value: AuthType.LEGACY_API_KEY,
+      key: AuthType.LEGACY_API_KEY,
     },
     {
       label: 'Vertex AI',
-      value: AuthType.USE_VERTEX_AI,
-      key: AuthType.USE_VERTEX_AI,
+      value: AuthType.LEGACY_CLOUD_AI,
+      key: AuthType.LEGACY_CLOUD_AI,
     },
   ];
 
@@ -115,10 +115,10 @@ export function AuthDialog({
     }
 
     if (process.env['GEMINI_API_KEY']) {
-      return item.value === AuthType.USE_GEMINI;
+      return item.value === AuthType.LEGACY_API_KEY;
     }
 
-    return item.value === AuthType.LOGIN_WITH_GOOGLE;
+    return item.value === AuthType.LEGACY_OAUTH_PERSONAL;
   });
   if (settings.merged.security.auth.enforcedType) {
     initialAuthIndex = 0;
@@ -131,8 +131,8 @@ export function AuthDialog({
       }
       if (authType) {
         const needsRestart =
-          authType === AuthType.LOGIN_WITH_GOOGLE ||
-          (authType === AuthType.USE_VERTEX_AI &&
+          authType === AuthType.LEGACY_OAUTH_PERSONAL ||
+          (authType === AuthType.LEGACY_CLOUD_AI &&
             process.env['CLOUD_SHELL'] === 'true');
 
         if (needsRestart) {
@@ -143,8 +143,8 @@ export function AuthDialog({
 
         const currentAuthType = settings.merged.security?.auth?.selectedType;
         if (
-          authType === AuthType.LOGIN_WITH_GOOGLE ||
-          currentAuthType === AuthType.LOGIN_WITH_GOOGLE
+          authType === AuthType.LEGACY_OAUTH_PERSONAL ||
+          currentAuthType === AuthType.LEGACY_OAUTH_PERSONAL
         ) {
           try {
             await clearCachedCredentialFile();
@@ -154,7 +154,7 @@ export function AuthDialog({
               'Failed to clear cached credentials: ' +
                 (error instanceof Error ? error.message : String(error)),
             );
-            if (authType === AuthType.LOGIN_WITH_GOOGLE) {
+            if (authType === AuthType.LEGACY_OAUTH_PERSONAL) {
               return;
             }
           }
@@ -162,7 +162,7 @@ export function AuthDialog({
 
         settings.setValue(scope, 'security.auth.selectedType', authType);
         if (
-          authType === AuthType.LOGIN_WITH_GOOGLE &&
+          authType === AuthType.LEGACY_OAUTH_PERSONAL &&
           config.isBrowserLaunchSuppressed()
         ) {
           setExiting(true);
@@ -175,7 +175,7 @@ export function AuthDialog({
           return;
         }
 
-        if (authType === AuthType.USE_GEMINI) {
+        if (authType === AuthType.LEGACY_API_KEY) {
           // Always show the API key input dialog so the user can
           // explicitly enter or confirm their key, regardless of
           // whether GEMINI_API_KEY env var or a stored key exists.

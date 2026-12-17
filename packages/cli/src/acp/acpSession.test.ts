@@ -25,6 +25,7 @@ import {
   type GitService,
   InvalidStreamError,
   ImperioEventType,
+  ImperioLegacyFinishReason,
   type ServerImperioStreamEvent,
   PolicyDecision,
   MessageBusType,
@@ -260,7 +261,7 @@ describe('Session', () => {
       yield {
         type: ImperioEventType.Finished,
         value: {
-          reason: FinishReason.STOP,
+          reason: ImperioLegacyFinishReason.STOP,
           usageMetadata: {
             promptTokenCount: 120,
             candidatesTokenCount: 45,

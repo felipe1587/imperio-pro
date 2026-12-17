@@ -4905,7 +4905,7 @@ describe('ImperioChat', () => {
 
       const stripped = stripToolCallIdPrefixes(contents);
       expect(stripped[0].parts![0].functionResponse!.id).toBe('call_123');
-      expect(stripped[0].parts![0].functionResponse!.parts).toEqual([
+      expect(stripped[0].parts![0].functionResponse!['parts']).toEqual([
         { inlineData: { mimeType: 'image/png', data: 'abc' } },
       ]);
     });

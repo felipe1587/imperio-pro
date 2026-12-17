@@ -82,7 +82,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
       recordSemanticValidationError: vi.fn(),
     },
     LegacyAgentSession: original.LegacyAgentSession,
-    geminiPartsToContentParts: original.geminiPartsToContentParts,
+    imperioPartsToContentParts: original.imperioPartsToContentParts,
     coreEvents: mockCoreEvents,
     createWorkingStdio: vi.fn(() => ({
       stdout: process.stdout,

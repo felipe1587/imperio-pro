@@ -609,7 +609,7 @@ export async function main() {
       settings.setValue(
         SettingScope.User,
         'security.auth.selectedType',
-        AuthType.COMPUTE_ADC,
+        AuthType.LEGACY_COMPUTE_ADC,
       );
     }
   }
@@ -880,13 +880,13 @@ export async function main() {
       })
       .catch((e) => debugLogger.warn('LiteRT auto-start import failed:', e));
 
+    const selectedAuthType = settings.merged.security.auth.selectedType;
     if (
-      settings.merged.security.auth.selectedType ===
-        AuthType.LOGIN_WITH_GOOGLE &&
+      selectedAuthType === AuthType.LEGACY_OAUTH_PERSONAL &&
       config.isBrowserLaunchSuppressed()
     ) {
       // Do oauth before app renders to make copying the link possible.
-      await getOauthClient(settings.merged.security.auth.selectedType, config);
+      await getOauthClient(selectedAuthType, config);
     }
 
     if (config.getAcpMode()) {

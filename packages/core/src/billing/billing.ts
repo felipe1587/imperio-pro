@@ -4,11 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  AvailableCredits,
-  CreditType,
-  GeminiUserTier,
-} from '../code_assist/types.js';
+import type { CreditType } from '../code_assist/types.js';
 import {
   PREVIEW_GEMINI_MODEL,
   PREVIEW_GEMINI_3_1_MODEL,
@@ -113,14 +109,21 @@ export function buildG1Url(
  * @returns The credit amount as a number, 0 if eligible but empty, or null if not eligible
  */
 export function getG1CreditBalance(
-  tier: GeminiUserTier | null | undefined,
+  tier:
+    | {
+        availableCredits?: Array<
+          { creditType?: string; creditAmount?: string }
+        > | null;
+      }
+    | null
+    | undefined,
 ): number | null {
   if (!tier?.availableCredits) {
     return null;
   }
 
   const g1Credits = tier.availableCredits.filter(
-    (credit: AvailableCredits) => credit.creditType === G1_CREDIT_TYPE,
+    (credit) => credit.creditType === G1_CREDIT_TYPE,
   );
 
   if (g1Credits.length === 0) {

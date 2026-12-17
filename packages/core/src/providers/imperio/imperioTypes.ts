@@ -105,6 +105,7 @@ export interface ImperioPartLike {
   fileData?: { fileUri?: unknown; mimeType?: unknown } | null;
   executableCode?: unknown;
   codeExecutionResult?: unknown;
+  [key: string]: unknown;
 }
 
 /** Império-owned part shape written by our converters (no legacy SDK type). */
@@ -128,7 +129,7 @@ export interface ImperioPart {
   functionCall?: ImperioFunctionCall;
   functionResponse?: {
     name?: string;
-    response?: unknown;
+    response?: Record<string, unknown>;
     id?: string;
     [key: string]: unknown;
   };
@@ -148,7 +149,6 @@ export interface ImperioPart {
 export interface ImperioContent {
   role?: string;
   parts?: ImperioPart[];
-  [key: string]: unknown;
 }
 
 
@@ -163,7 +163,9 @@ export interface ImperioContent {
 export type ImperioContentInput =
   | string
   | ImperioContent
+  | ImperioContent[]
   | ImperioPart
+  | ImperioPart[]
   | (ImperioPart | string)[];
 
 export interface ImperioFunctionDeclaration {
@@ -182,7 +184,7 @@ export interface ImperioToolDefinitionLike {
 export interface ImperioGenerateContentConfig {
   httpOptions?: { abortSignal?: AbortSignal; [key: string]: unknown };
   abortSignal?: AbortSignal;
-  systemInstruction?: string | ImperioContent | ImperioPartLike | ImperioPartLike[];
+  systemInstruction?: string | ImperioContent | ImperioPart | ImperioPart[];
   temperature?: number;
   topP?: number;
   topK?: number;
@@ -266,7 +268,7 @@ export interface ImperioEmbedContentParameters {
 
 export interface ImperioCandidate {
   content?: ImperioContent;
-  finishReason?: string;
+  finishReason?: ImperioLegacyFinishReason;
   index?: number;
   safetyRatings?: readonly Record<string, unknown>[];
   citationMetadata?: {
@@ -344,7 +346,8 @@ export interface ImperioPaidTier {
   availableCredits?: Array<{
     available?: number;
     currency?: string;
-    [key: string]: unknown;
+    creditAmount?: string;
+    creditType?: string;
   }>;
 }
 

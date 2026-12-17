@@ -94,7 +94,7 @@ export abstract class HookTranslator {
   abstract fromHookLLMResponse(
     hookResponse: LLMResponse,
   ): GenerateContentResponse;
-  abstract toHookToolConfig(sdkToolConfig: ToolConfig): HookToolConfig;
+  abstract toHookToolConfig(sdkToolConfig?: ToolConfig): HookToolConfig;
   abstract fromHookToolConfig(hookToolConfig: HookToolConfig): ToolConfig;
 }
 
@@ -405,8 +405,8 @@ export class HookTranslatorGenAIv1 extends HookTranslator {
             candidate.finishReason as LLMResponse['candidates'][0]['finishReason'],
           index: candidate.index,
           safetyRatings: candidate.safetyRatings?.map((rating) => ({
-            category: String(rating.category || ''),
-            probability: String(rating.probability || ''),
+            category: String(rating['category'] || ''),
+            probability: String(rating['probability'] || ''),
           })),
         };
       }),
@@ -463,12 +463,12 @@ export class HookTranslatorGenAIv1 extends HookTranslator {
   /**
    * Convert genai SDK ToolConfig to stable HookToolConfig
    */
-  toHookToolConfig(sdkToolConfig: ToolConfig): HookToolConfig {
+  toHookToolConfig(sdkToolConfig?: ToolConfig): HookToolConfig {
     return {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-      mode: sdkToolConfig.functionCallingConfig?.mode as HookToolConfig['mode'],
+      mode: sdkToolConfig?.functionCallingConfig?.mode as HookToolConfig['mode'],
       allowedFunctionNames:
-        sdkToolConfig.functionCallingConfig?.allowedFunctionNames,
+        sdkToolConfig?.functionCallingConfig?.allowedFunctionNames,
     };
   }
 

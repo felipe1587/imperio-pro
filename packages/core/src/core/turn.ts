@@ -381,10 +381,10 @@ export class Turn {
             typeof resp === 'object' &&
             resp !== null &&
             'metadata' in resp &&
-            typeof resp.metadata === 'object' &&
-            resp.metadata !== null
+            typeof resp['metadata'] === 'object' &&
+            resp['metadata'] !== null
           ) {
-            const metadata = resp.metadata as {
+            const metadata = resp['metadata'] as {
               ragStatus?: string;
               snippets?: RagSnippet[];
             };

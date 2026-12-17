@@ -51,14 +51,14 @@ describe('useAuth', () => {
         merged: {
           security: {
             auth: {
-              enforcedType: AuthType.LOGIN_WITH_GOOGLE,
+              enforcedType: AuthType.LEGACY_OAUTH_PERSONAL,
             },
           },
         },
       } as LoadedSettings;
 
       const error = await validateAuthMethodWithSettings(
-        AuthType.USE_GEMINI,
+        AuthType.LEGACY_API_KEY,
         settings,
       );
       expect(error).toContain('Authentication is enforced to be oauth');
@@ -76,7 +76,7 @@ describe('useAuth', () => {
       } as LoadedSettings;
 
       const error = await validateAuthMethodWithSettings(
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         settings,
       );
       expect(error).toBeNull();
@@ -92,7 +92,7 @@ describe('useAuth', () => {
       } as LoadedSettings;
 
       const error = await validateAuthMethodWithSettings(
-        AuthType.USE_GEMINI,
+        AuthType.LEGACY_API_KEY,
         settings,
       );
       expect(error).toBeNull();
@@ -109,12 +109,12 @@ describe('useAuth', () => {
 
       mockValidateAuthMethod.mockResolvedValue('Validation Error');
       const error = await validateAuthMethodWithSettings(
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
         settings,
       );
       expect(error).toBe('Validation Error');
       expect(mockValidateAuthMethod).toHaveBeenCalledWith(
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
       );
     });
   });
@@ -151,7 +151,7 @@ describe('useAuth', () => {
 
     it('should initialize with Unauthenticated state', async () => {
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LOGIN_WITH_GOOGLE), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
       );
       // Because we defer refreshAuth, the initial state is safely caught here
       expect(result.current.authState).toBe(AuthState.Unauthenticated);
@@ -197,7 +197,7 @@ describe('useAuth', () => {
       );
 
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.USE_GEMINI), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_API_KEY), mockConfig),
       );
 
       await act(async () => {
@@ -217,7 +217,7 @@ describe('useAuth', () => {
       );
 
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.USE_GEMINI), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_API_KEY), mockConfig),
       );
 
       await act(async () => {
@@ -228,7 +228,7 @@ describe('useAuth', () => {
         deferredRefreshAuth.resolve();
       });
 
-      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.USE_GEMINI);
+      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.LEGACY_API_KEY);
       expect(result.current.authState).toBe(AuthState.Authenticated);
       expect(result.current.apiKeyDefaultValue).toBe('stored-key');
     });
@@ -237,14 +237,14 @@ describe('useAuth', () => {
       process.env['GEMINI_API_KEY'] = 'env-key';
 
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.USE_GEMINI), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_API_KEY), mockConfig),
       );
 
       await act(async () => {
         deferredRefreshAuth.resolve();
       });
 
-      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.USE_GEMINI);
+      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.LEGACY_API_KEY);
       expect(result.current.authState).toBe(AuthState.Authenticated);
       expect(result.current.apiKeyDefaultValue).toBe('env-key');
     });
@@ -253,14 +253,14 @@ describe('useAuth', () => {
       process.env['GEMINI_API_KEY'] = 'env-key';
 
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.USE_GEMINI), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_API_KEY), mockConfig),
       );
 
       await act(async () => {
         deferredRefreshAuth.resolve();
       });
 
-      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.USE_GEMINI);
+      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.LEGACY_API_KEY);
       expect(result.current.authState).toBe(AuthState.Authenticated);
       expect(result.current.apiKeyDefaultValue).toBe('env-key');
     });
@@ -268,7 +268,7 @@ describe('useAuth', () => {
     it('should set error if validation fails', async () => {
       mockValidateAuthMethod.mockResolvedValue('Validation Failed');
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LOGIN_WITH_GOOGLE), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
       );
 
       expect(result.current.authError).toBe('Validation Failed');
@@ -278,7 +278,7 @@ describe('useAuth', () => {
     it('should set error if IMPERIO_PRO_DEFAULT_AUTH_TYPE is invalid', async () => {
       process.env['IMPERIO_PRO_DEFAULT_AUTH_TYPE'] = 'INVALID_TYPE';
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LOGIN_WITH_GOOGLE), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
       );
 
       expect(result.current.authError).toContain(
@@ -289,7 +289,7 @@ describe('useAuth', () => {
 
     it('should authenticate successfully for valid auth type', async () => {
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LOGIN_WITH_GOOGLE), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
       );
 
       await act(async () => {
@@ -297,7 +297,7 @@ describe('useAuth', () => {
       });
 
       expect(mockConfig.refreshAuth).toHaveBeenCalledWith(
-        AuthType.LOGIN_WITH_GOOGLE,
+        AuthType.LEGACY_OAUTH_PERSONAL,
       );
       expect(result.current.authState).toBe(AuthState.Authenticated);
       expect(result.current.authError).toBeNull();
@@ -305,7 +305,7 @@ describe('useAuth', () => {
 
     it('should handle refreshAuth failure', async () => {
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LOGIN_WITH_GOOGLE), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
       );
 
       await act(async () => {
@@ -319,7 +319,7 @@ describe('useAuth', () => {
     it('should handle ProjectIdRequiredError without "Failed to login" prefix', async () => {
       const projectIdError = new ProjectIdRequiredError();
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LOGIN_WITH_GOOGLE), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
       );
 
       await act(async () => {
@@ -338,7 +338,7 @@ describe('useAuth', () => {
         '@imperio-pro/imperio-pro-core'
       );
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LOGIN_WITH_GOOGLE), mockConfig),
+        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
       );
 
       await act(async () => {

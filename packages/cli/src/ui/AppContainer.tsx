@@ -51,7 +51,7 @@ import {
   type IdeInfo,
   type IdeContext,
   type UserTierId,
-  type GeminiUserTier,
+  type ImperioPaidTier,
   type UserFeedbackPayload,
   type HookSystemMessagePayload,
   type AgentDefinition,
@@ -555,7 +555,7 @@ export const AppContainer = (props: AppContainerProps) => {
       ? { remaining, limit, resetTime }
       : undefined;
   });
-  const [paidTier, setPaidTier] = useState<GeminiUserTier | undefined>(
+  const [paidTier, setPaidTier] = useState<ImperioPaidTier | undefined>(
     undefined,
   );
 
@@ -973,16 +973,16 @@ export const AppContainer = (props: AppContainerProps) => {
   // TODO: Consider handling other auth types that should also skip the blocking screen
   const isAuthenticating =
     authState === AuthState.Unauthenticated &&
-    settings.merged.security.auth.selectedType !== AuthType.USE_GEMINI;
+    settings.merged.security.auth.selectedType !== AuthType.LEGACY_API_KEY;
 
   // Session browser and resume functionality
-  const isGeminiClientInitialized = config.getGeminiClient()?.isInitialized();
+  const isImperioClientInitialized = config.getGeminiClient()?.isInitialized();
 
   const { loadHistoryForResume, isResuming } = useSessionResume({
     config,
     historyManager,
     refreshStatic,
-    isGeminiClientInitialized,
+    isImperioClientInitialized,
     setQuittingMessages,
     resumedSessionData,
     isAuthenticating,
@@ -1008,7 +1008,7 @@ export const AppContainer = (props: AppContainerProps) => {
       if (authType) {
         const previousAuthType =
           config.getContentGeneratorConfig()?.authType ?? 'unknown';
-        if (authType === AuthType.LOGIN_WITH_GOOGLE) {
+        if (authType === AuthType.LEGACY_OAUTH_PERSONAL) {
           setAuthContext({ requiresRestart: true });
         } else {
           setAuthContext({});
@@ -1041,7 +1041,7 @@ export const AppContainer = (props: AppContainerProps) => {
         }
 
         if (
-          authType === AuthType.LOGIN_WITH_GOOGLE &&
+          authType === AuthType.LEGACY_OAUTH_PERSONAL &&
           config.isBrowserLaunchSuppressed()
         ) {
           writeToStdout(`
@@ -1068,7 +1068,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
 
         await saveApiKey(apiKey);
         await reloadApiKey();
-        await config.refreshAuth(AuthType.USE_GEMINI);
+        await config.refreshAuth(AuthType.LEGACY_API_KEY);
         setAuthState(AuthState.Authenticated);
       } catch (e) {
         onAuthError(
@@ -1111,7 +1111,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       // We skip validation for Gemini API key here because it might be stored
       // in the keychain, which we can't check synchronously.
       // The useAuth hook handles validation for this case.
-      if (settings.merged.security.auth.selectedType === AuthType.USE_GEMINI) {
+      if (settings.merged.security.auth.selectedType === AuthType.LEGACY_API_KEY) {
         return;
       }
 
@@ -2095,7 +2095,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
 
   const isAwaitingLoginRestart = authState === AuthState.AwaitingLoginRestart;
   const loginRestartMessage =
-    settings.merged.security.auth.selectedType === AuthType.USE_VERTEX_AI
+    settings.merged.security.auth.selectedType === AuthType.LEGACY_CLOUD_AI
       ? 'Authenticating to Vertex AI in Cloud Shell requires a restart to apply project settings.'
       : undefined;
 

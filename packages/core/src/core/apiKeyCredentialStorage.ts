@@ -82,7 +82,11 @@ async function fetchApiKey(
     }
 
     const accessToken = credentials?.token?.accessToken;
-    if (typeof accessToken !== "string" || !accessToken.trim()) {
+    if (
+      !credentials ||
+      typeof accessToken !== "string" ||
+      !accessToken.trim()
+    ) {
       return null;
     }
     // Type confusion: only a credential stored as an API key for
@@ -90,7 +94,7 @@ async function fetchApiKey(
     // somehow lands under this entry is not an API key.
     if (
       credentials.serverName !== DEFAULT_API_KEY_ENTRY ||
-      (credentials.token.tokenType !== undefined &&
+      (credentials.token?.tokenType !== undefined &&
         credentials.token.tokenType !== "ApiKey")
     ) {
       debugLogger.error(

@@ -365,7 +365,7 @@ describe('useImperioStream', () => {
       model: 'test-model',
       apiKey: 'test-key',
       vertexai: false,
-      authType: AuthType.USE_GEMINI,
+      authType: AuthType.LEGACY_API_KEY,
     })),
     getContentGenerator: vi.fn(),
     isInteractive: () => false,
@@ -2986,7 +2986,7 @@ describe('useImperioStream', () => {
     it('should call parseAndFormatApiError with the correct authType on stream initialization failure', async () => {
       // 1. Setup
       const mockError = new Error('Rate limit exceeded');
-      const mockAuthType = AuthType.LOGIN_WITH_GOOGLE;
+      const mockAuthType = AuthType.LEGACY_OAUTH_PERSONAL;
       mockParseAndFormatApiError.mockClear();
       mockSendMessageStream.mockReturnValue(
         (async function* () {

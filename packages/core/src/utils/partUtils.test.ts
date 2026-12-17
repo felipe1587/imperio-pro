@@ -153,7 +153,7 @@ describe('partUtils', () => {
           { inlineData: { mimeType: 'audio/mp3', data: '' } },
         ],
       ];
-      expect(partToString(parts as ImperioPart, verboseOptions)).toBe(
+      expect(partToString(parts as unknown as ImperioPart, verboseOptions)).toBe(
         'start middle[Function Call: func1] end[Audio: audio/mp3, 0.0 KB]',
       );
     });

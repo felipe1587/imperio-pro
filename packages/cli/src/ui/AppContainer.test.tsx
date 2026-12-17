@@ -3153,7 +3153,7 @@ describe('AppContainer State Management', () => {
     it('should render placeholder banner text for USE_GEMINI auth type', async () => {
       const config = makeFakeConfig();
       vi.spyOn(config, 'getContentGeneratorConfig').mockReturnValue({
-        authType: AuthType.USE_GEMINI,
+        authType: AuthType.LEGACY_API_KEY,
         apiKey: 'fake-key',
       });
       let unmount: () => void;
