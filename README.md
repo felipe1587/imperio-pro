@@ -6,7 +6,9 @@
 [![License](https://img.shields.io/github/license/imperio-pro/imperio-pro)](https://github.com/imperio-pro/imperio-pro/blob/main/LICENSE)
 [![View Code Wiki](https://assets.codewiki.google/readme-badge/static.svg)](https://codewiki.google/github.com/imperio-pro/imperio-pro?utm_source=badge&utm_medium=github&utm_campaign=github.com/imperio-pro/imperio-pro)
 
-![Logo original Imperio Pro — Felipe1587](docs/assets/imperio-pro-logo.svg)
+<p align="center">
+  <img src="docs/assets/imperio-pro-logo.svg" alt="Imperio Pro — AI Coding Agent" width="100%" />
+</p>
 
 Imperio Pro is an open-source AI coding agent that runs from your terminal. Its
 new local provider connects to an Ollama-compatible model server on your machine,
