@@ -96,8 +96,11 @@ vi.mock('../utils/paths.js', async (importOriginal) => {
 });
 
 describe('Storage – getGlobalSettingsPath', () => {
-  it('exposes the canonical global storage API and preserves the legacy alias', () => {
+  it('exposes canonical Imperio storage APIs and preserves deprecated aliases', () => {
     expect(Storage.getGlobalImperioProDir()).toBe(Storage.getGlobalGeminiDir());
+    expect(new Storage('/workspace').getImperioDir()).toBe(
+      new Storage('/workspace').getGeminiDir(),
+    );
   });
 
   it('returns path to ~/.imperio/settings.json', () => {

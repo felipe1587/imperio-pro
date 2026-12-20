@@ -9,8 +9,9 @@ import os from 'node:os';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { IMPERIO_DIR_NAME } from '../config/imperioNaming.js';
 
-export const IMPERIO_PRO_DIR = '.imperio';
+export const IMPERIO_PRO_DIR = IMPERIO_DIR_NAME;
 /** @deprecated Use IMPERIO_PRO_DIR. */
 export const GEMINI_DIR = IMPERIO_PRO_DIR;
 export const GOOGLE_ACCOUNTS_FILENAME = 'google_accounts.json';
