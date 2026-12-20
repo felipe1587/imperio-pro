@@ -65,7 +65,6 @@ import { maybeRequestConsentOrFail } from './extensions/consent.js';
 import { resolveEnvVarsInObject } from '../utils/envVarResolver.js';
 import { ExtensionStorage } from './extensions/storage.js';
 import {
-  EXTENSIONS_CONFIG_FILENAME,
   resolveExtensionConfigPath,
   INSTALL_METADATA_FILENAME,
   recursivelyHydrateStrings,

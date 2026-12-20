@@ -114,9 +114,7 @@ function loadExtension(extensionDir: string): ImperioProExtension | null {
 
     const installMetadata = loadInstallMetadata(extensionDir);
 
-    const contextFiles = getContextFileNames(config)
-      .map((contextFileName) => path.join(extensionDir, contextFileName))
-      .filter((contextFilePath) => fs.existsSync(contextFilePath));
+    const contextFiles = getContextFileNames(config, extensionDir);
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     return {
@@ -137,13 +135,14 @@ function loadExtension(extensionDir: string): ImperioProExtension | null {
   }
 }
 
-function getContextFileNames(config: ExtensionConfig): string[] {
-  if (!config.contextFileName) {
-    return ['GEMINI.md'];
-  } else if (!Array.isArray(config.contextFileName)) {
-    return [config.contextFileName];
+function getContextFileNames(config: ExtensionConfig, extensionDir: string): string[] {
+  if (config.contextFileName) {
+    const configuredNames = Array.isArray(config.contextFileName) ? config.contextFileName : [config.contextFileName];
+    return configuredNames.filter((name) => fs.existsSync(path.join(extensionDir, name)));
   }
-  return config.contextFileName;
+  // Canonical-first, single-file selection: never merge both generations.
+  const selected = ['IMPERIO.md', 'GEMINI.md'].find((name) => fs.existsSync(path.join(extensionDir, name)));
+  return selected ? [selected] : [];
 }
 
 export function loadInstallMetadata(

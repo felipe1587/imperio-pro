@@ -106,8 +106,9 @@ imperio extensions link <path>
 
 ## Extension format
 
-Imperio Pro loads extensions from `<home>/.gemini/extensions`. Each extension must have either `imperio-extension.json` (preferred when both
-exist) or the legacy `gemini-extension.json` file in its root directory.
+Imperio Pro loads extensions from `<home>/.imperio/extensions`. Each extension must have either `imperio-extension.json` (preferred when both
+exist) or the legacy `gemini-extension.json` file in its root directory. For
+context instructions, `IMPERIO.md` is preferred and `GEMINI.md` remains a fallback.
 
 ### `imperio-extension.json` (canonical) and `gemini-extension.json` (legacy)
 
