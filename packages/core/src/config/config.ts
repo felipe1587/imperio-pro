@@ -2983,6 +2983,10 @@ export class Config implements McpContext, AgentLoopContext {
     return this.telemetrySettings.useCliAuth ?? false;
   }
 
+  getFileFilteringRespectImperioIgnore(): boolean {
+    return this.fileFiltering.respectImperioIgnore ?? this.fileFiltering.respectGeminiIgnore;
+  }
+
   getImperioClient(): ImperioClient {
     return this.imperioClient;
   }

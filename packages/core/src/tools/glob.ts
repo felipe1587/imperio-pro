@@ -228,9 +228,11 @@ class GlobToolInvocation extends BaseToolInvocation<
             this.params?.respect_git_ignore ??
             this.config.getFileFilteringOptions().respectGitIgnore ??
             DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore,
-          respectGeminiIgnore:
+          respectImperioIgnore:
             this.params?.respect_gemini_ignore ??
+            this.config.getFileFilteringOptions().respectImperioIgnore ??
             this.config.getFileFilteringOptions().respectGeminiIgnore ??
+            DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore ??
             DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
         });
 
