@@ -47,6 +47,8 @@ export interface LSToolParams {
    */
   file_filtering_options?: {
     respect_git_ignore?: boolean;
+    respect_imperio_ignore?: boolean;
+    /** @deprecated Use respect_imperio_ignore. */
     respect_gemini_ignore?: boolean;
   };
 }
@@ -220,6 +222,7 @@ class LSToolInvocation extends BaseToolInvocation<LSToolParams, ToolResult> {
             this.config.getFileFilteringOptions().respectGitIgnore ??
             DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore,
           respectImperioIgnore:
+            this.params.file_filtering_options?.respect_imperio_ignore ??
             this.params.file_filtering_options?.respect_gemini_ignore ??
             this.config.getFileFilteringOptions().respectImperioIgnore ??
             this.config.getFileFilteringOptions().respectGeminiIgnore ??
