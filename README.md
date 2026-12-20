@@ -1,19 +1,14 @@
 # Imperio Pro
 
-[![Imperio Pro CI](https://github.com/imperio-pro/imperio-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/imperio-pro/imperio-pro/actions/workflows/ci.yml)
-[![Imperio Pro E2E (Chained)](https://github.com/imperio-pro/imperio-pro/actions/workflows/chained_e2e.yml/badge.svg)](https://github.com/imperio-pro/imperio-pro/actions/workflows/chained_e2e.yml)
-[![Version](https://img.shields.io/npm/v/@imperio-pro/imperio-pro)](https://www.npmjs.com/package/@imperio-pro/imperio-pro)
-[![License](https://img.shields.io/github/license/imperio-pro/imperio-pro)](https://github.com/imperio-pro/imperio-pro/blob/main/LICENSE)
-[![View Code Wiki](https://assets.codewiki.google/readme-badge/static.svg)](https://codewiki.google/github.com/imperio-pro/imperio-pro?utm_source=badge&utm_medium=github&utm_campaign=github.com/imperio-pro/imperio-pro)
-
 <p align="center">
-  <img src="docs/assets/imperio-pro-logo.svg" alt="Imperio Pro — AI Coding Agent" width="100%" />
+  <img src="docs/assets/imperio-pro-banner.svg" alt="Imperio Pro — AI Coding Agent. Powerful. Local. Open Source." width="100%" />
 </p>
+
+[![License](https://img.shields.io/github/license/felipe1587/imperio-pro)](https://github.com/felipe1587/imperio-pro/blob/main/LICENSE)
 
 Imperio Pro is an open-source AI coding agent that runs from your terminal. Its
 new local provider connects to an Ollama-compatible model server on your machine,
-without requiring a cloud API key. Google/Gemini authentication remains available
-only as a compatibility path while the provider migration is completed.
+without requiring a cloud API key.
 
 Learn all about Imperio Pro in our [documentation](docs/index.md).
 
@@ -55,37 +50,10 @@ npm install -g @imperio-pro/imperio-pro
 
 ## Release Channels
 
-See [Releases](docs/changelogs/index.md) for more details.
-
-### Preview
-
-New preview releases will be published each week at UTC 23:59 on Tuesdays. These
-releases will not have been fully vetted and may contain regressions or other
-outstanding issues. Please help us test and install with `preview` tag.
-
-```bash
-npm install -g @imperio-pro/imperio-pro@preview
-```
-
-### Stable
-
-- New stable releases will be published each week at UTC 20:00 on Tuesdays, this
-  will be the full promotion of last week's `preview` release + any bug fixes
-  and validations. Use `latest` tag.
-
-```bash
-npm install -g @imperio-pro/imperio-pro@latest
-```
-
-### Nightly
-
-- New releases will be published each day at UTC 00:00. This will be all changes
-  from the main branch as represented at time of release. It should be assumed
-  there are pending validations and issues. Use `nightly` tag.
-
-```bash
-npm install -g @imperio-pro/imperio-pro@nightly
-```
+No public release channel is published yet. See
+[Releases](docs/changelogs/index.md) for the changelog, and the publication
+status note above for the intended install commands once the first package
+release is published.
 
 ## 📋 Key Features
 
@@ -99,8 +67,8 @@ npm install -g @imperio-pro/imperio-pro@nightly
 
 - Automate operational tasks like querying pull requests or handling complex
   rebases
-- Use MCP servers to connect new capabilities, including
-  [media generation with Imagen, Veo or Lyria](https://github.com/GoogleCloudPlatform/vertex-ai-creative-studio/tree/main/experiments/mcp-genmedia)
+- Use MCP servers to connect new capabilities, including media generation
+  tools that you configure
 - Run non-interactively in scripts for workflow automation
 
 ## 🔐 Provider and authentication
@@ -108,7 +76,7 @@ npm install -g @imperio-pro/imperio-pro@nightly
 ### Local provider (recommended)
 
 The Império provider connects to an Ollama-compatible local model server. It
-does not read Google/Gemini credentials and does not silently fall back to a
+does not read cloud-provider credentials and does not silently fall back to a
 cloud provider if the local server is unavailable.
 
 Start your local model server, then select the provider explicitly:
@@ -124,14 +92,12 @@ The default local endpoint is `http://127.0.0.1:11434`. The model name must
 match a model available on your local server. Remote endpoints are rejected
 unless explicitly enabled with `IMPERIO_LOCAL_ALLOW_REMOTE=true`.
 
-### Legacy Google compatibility
+### Provider selection
 
-Google OAuth, Gemini API key, and Vertex AI remain in the isolated legacy
-adapter for existing users during the migration. They are not the Império local
-provider. To explicitly select the compatibility adapter, set
-`IMPERIO_PROVIDER="legacy-google"` and configure the corresponding legacy
-credentials. See the
-[authentication guide](docs/get-started/authentication.mdx) for details.
+The local provider is selected explicitly with
+`IMPERIO_PROVIDER="imperio-local"`, as shown above. See the
+[authentication guide](docs/get-started/authentication.mdx) for the full
+provider and authentication configuration.
 
 ## 🚀 Getting Started
 
@@ -190,7 +156,7 @@ imperio
 #### Analyze existing code
 
 ```bash
-git clone https://github.com/imperio-pro/imperio-pro
+git clone https://github.com/felipe1587/imperio-pro
 cd imperio-pro
 imperio
 > Give me a summary of all of the changes that went in yesterday
@@ -215,7 +181,7 @@ imperio
   (`/help`, `/chat`, etc).
 - [**Custom Commands**](docs/cli/custom-commands.md) - Create your own reusable
   commands.
-- [**Context Files (GEMINI.md)**](docs/cli/imperio-context.md) - Provide
+- [**Context Files (IMPERIO.md)**](docs/cli/imperio-context.md) - Provide
   persistent context to Imperio Pro.
 - [**Checkpointing**](docs/cli/checkpointing.md) - Save and resume
   conversations.
@@ -257,9 +223,9 @@ imperio
 
 ### Using MCP Servers
 
-Configure MCP servers in `~/.gemini/settings.json` to extend Imperio Pro with
-custom tools. This path is retained for compatibility with existing installations;
-workspace-level MCP settings can be stored in `.gemini/settings.json`:
+Configure MCP servers in `~/.imperio/settings.json` to extend Imperio Pro with
+custom tools. Workspace-level MCP settings can be stored in
+`.imperio/settings.json`:
 
 ```text
 > @github List my open pull requests
@@ -283,20 +249,15 @@ encourage the community to:
 See our [Contributing Guide](./CONTRIBUTING.md) for development setup, coding
 standards, and how to submit pull requests.
 
-Check our [Official Roadmap](https://github.com/orgs/imperio-pro/projects/11)
-for planned features and priorities.
-
 ## 📖 Resources
 
 Learn the basics.
 
 - **[Official Roadmap](./ROADMAP.md)** - See what's coming next.
 - **[Changelog](docs/changelogs/index.md)** - See recent notable updates.
-- **[NPM Package](https://www.npmjs.com/package/@imperio-pro/imperio-pro)** -
-  Package registry.
-- **[GitHub Issues](https://github.com/imperio-pro/imperio-pro/issues)** -
+- **[GitHub Issues](https://github.com/felipe1587/imperio-pro/issues)** -
   Report bugs or request features.
-- **[Security Advisories](https://github.com/imperio-pro/imperio-pro/security/advisories)** -
+- **[Security Advisories](https://github.com/felipe1587/imperio-pro/security/advisories)** -
   Security updates.
 
 ### Uninstall
@@ -310,11 +271,11 @@ See the [Uninstall Guide](docs/resources/uninstall.md) for removal instructions.
 - **Security**: [Security Policy](SECURITY.md)
 
 <p align="left">
- <a href="https://www.star-history.com/imperio-pro/imperio-pro">
+ <a href="https://www.star-history.com/felipe1587/imperio-pro">
   <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=imperio-pro/imperio-pro&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=imperio-pro/imperio-pro" />
-   <img alt="Star History Rank" src="https://api.star-history.com/badge?repo=imperio-pro/imperio-pro" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=felipe1587/imperio-pro&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=felipe1587/imperio-pro" />
+   <img alt="Star History Rank" src="https://api.star-history.com/badge?repo=felipe1587/imperio-pro" />
   </picture>
  </a>
 </p>
