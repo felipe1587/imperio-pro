@@ -87,7 +87,7 @@ class WebSearchToolInvocation extends BaseToolInvocation<
   async execute({
     abortSignal: signal,
   }: ExecuteOptions): Promise<WebSearchToolResult> {
-    const geminiClient = this.context.geminiClient;
+    const geminiClient = this.context.imperioClient ?? this.context.geminiClient;
 
     try {
       const response = await geminiClient.generateContent(

@@ -71,6 +71,7 @@ export async function scheduleAgentTools(
     promptRegistry: promptRegistry ?? config.getPromptRegistry(),
     resourceRegistry: resourceRegistry ?? config.getResourceRegistry(),
     messageBus: toolRegistry.messageBus,
+    imperioClient: config.imperioClient,
     geminiClient: config.geminiClient,
     sandboxManager: config.sandboxManager,
   };

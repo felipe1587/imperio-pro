@@ -23,7 +23,8 @@ export class ContextBuilder {
    * Builds the full context object with all available data.
    */
   buildFullContext(): SafetyCheckInput['context'] {
-    const clientHistory = this.context.geminiClient?.getHistory() || [];
+    const clientHistory =
+      (this.context.imperioClient ?? this.context.geminiClient)?.getHistory() || [];
     const history = this.convertHistoryToTurns(clientHistory);
 
     debugLogger.debug(

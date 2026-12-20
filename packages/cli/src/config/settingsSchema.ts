@@ -1488,14 +1488,24 @@ const SETTINGS_SCHEMA = {
             description: 'Respect .gitignore files when searching.',
             showInDialog: true,
           },
-          respectGeminiIgnore: {
+          respectImperioIgnore: {
             type: 'boolean',
-            label: 'Respect .geminiignore',
+            label: 'Respect .imperioignore',
             category: 'Context',
             requiresRestart: true,
             default: true,
-            description: 'Respect .geminiignore files when searching.',
+            description: 'Respect .imperioignore and legacy .geminiignore files when searching.',
             showInDialog: true,
+          },
+          respectGeminiIgnore: {
+            type: 'boolean',
+            label: 'Legacy .geminiignore compatibility',
+            category: 'Context',
+            requiresRestart: true,
+            default: true,
+            description: 'Deprecated alias. Use respectImperioIgnore.',
+            showInDialog: false,
+            ignoreInDocs: true,
           },
           enableFileWatcher: {
             type: 'boolean',
