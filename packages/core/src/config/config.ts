@@ -2987,6 +2987,11 @@ export class Config implements McpContext, AgentLoopContext {
     return this.fileFiltering.respectImperioIgnore ?? this.fileFiltering.respectGeminiIgnore;
   }
 
+  /** @deprecated Use getFileFilteringRespectImperioIgnore. */
+  getFileFilteringRespectGeminiIgnore(): boolean {
+    return this.getFileFilteringRespectImperioIgnore();
+  }
+
   getImperioClient(): ImperioClient {
     return this.imperioClient;
   }

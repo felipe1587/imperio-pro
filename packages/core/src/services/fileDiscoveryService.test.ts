@@ -69,6 +69,25 @@ describe('FileDiscoveryService', () => {
       expect(service.shouldIgnoreFile('src/index.js')).toBe(false);
     });
 
+    it('loads both canonical and legacy ignore files', async () => {
+      await createTestFile('.imperioignore', 'canonical-secret.txt');
+      await createTestFile('.geminiignore', 'legacy-secret.txt');
+      const service = new FileDiscoveryService(projectRoot);
+      expect(service.shouldIgnoreFile('canonical-secret.txt')).toBe(true);
+      expect(service.shouldIgnoreFile('legacy-secret.txt')).toBe(true);
+    });
+
+    it('prefers canonical option while accepting the legacy alias', () => {
+      const service = new FileDiscoveryService(projectRoot, {
+        respectImperioIgnore: false,
+        respectGeminiIgnore: true,
+      });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const defaults = (service as any).defaultFilterFileOptions;
+      expect(defaults.respectImperioIgnore).toBe(false);
+      expect(defaults.respectGeminiIgnore).toBe(false);
+    });
+
     it('should call applyFilterFilesOptions in constructor', () => {
       const resolveSpy = vi.spyOn(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -855,6 +855,7 @@ describe('Server Config (config.ts)', () => {
       expect(spreadContext.promptRegistry).toBeDefined();
       expect(spreadContext.resourceRegistry).toBeDefined();
       expect(spreadContext.messageBus).toBeDefined();
+      expect(spreadContext.imperioClient).toBeDefined();
       expect(spreadContext.geminiClient).toBeDefined();
       expect(spreadContext.sandboxManager).toBeDefined();
 

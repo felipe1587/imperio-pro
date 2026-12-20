@@ -1,11 +1,11 @@
 # Ignoring files
 
-This document explains Imperio Pro's ignore-file feature. The `.geminiignore`
-filename is retained for compatibility with existing workspaces.
+This document explains Imperio Pro's ignore-file feature. `.imperioignore` is
+the canonical filename; `.geminiignore` remains readable for existing workspaces.
 
 Imperio Pro includes the ability to automatically ignore files, similar to
 `.gitignore` (used by Git) and `.aiexclude` (used by Gemini Code Assist). Adding
-paths to your `.geminiignore` file will exclude them from tools that support
+paths to your `.imperioignore` file will exclude them from tools that support
 this feature, although they will still be visible to other services (such as
 Git).
 
@@ -29,19 +29,19 @@ files:
 You can update your `.geminiignore` file at any time. To apply the changes, you
 must restart your Imperio Pro session.
 
-## How to use `.geminiignore`
+## How to use `.imperioignore`
 
 To enable `.geminiignore`:
 
-1. Create a file named `.geminiignore` in the root of your project directory.
+1. Create a file named `.imperioignore` in the root of your project directory.
 
 To add a file or directory to `.geminiignore`:
 
-1. Open your `.geminiignore` file.
+1. Open your `.imperioignore` file.
 2. Add the path or file you want to ignore, for example: `/archive/` or
    `apikeys.txt`.
 
-### `.geminiignore` examples
+### `.imperioignore` examples
 
 You can use `.geminiignore` to ignore directories and files:
 
