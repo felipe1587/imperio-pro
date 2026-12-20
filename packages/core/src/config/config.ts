@@ -825,13 +825,26 @@ export class Config implements McpContext, AgentLoopContext {
   private readonly accessibility: AccessibilitySettings;
   private readonly telemetrySettings: TelemetrySettings;
   private readonly usageStatisticsEnabled: boolean;
+  private _imperioClient!: ImperioClient;
+
   /** Canonical Império runtime client. */
   get imperioClient(): ImperioClient {
-    return this.geminiClient;
+    return this._imperioClient;
+  }
+
+  set imperioClient(client: ImperioClient) {
+    this._imperioClient = client;
   }
 
   /** @deprecated Use imperioClient. */
-  geminiClient!: ImperioClient;
+  get geminiClient(): ImperioClient {
+    return this.imperioClient;
+  }
+
+  /** @deprecated Use imperioClient. */
+  set geminiClient(client: ImperioClient) {
+    this.imperioClient = client;
+  }
   sandboxManager: SandboxManager;
   private readonly _sandboxPolicyManager: SandboxPolicyManager;
   private baseLlmClient!: BaseLlmClient;
@@ -840,6 +853,8 @@ export class Config implements McpContext, AgentLoopContext {
   private readonly modelAvailabilityService: ModelAvailabilityService;
   private readonly fileFiltering: {
     respectGitIgnore: boolean;
+    respectImperioIgnore: boolean;
+    /** @deprecated Internal compatibility mirror. */
     respectGeminiIgnore: boolean;
     enableFileWatcher: boolean;
     enableRecursiveFileSearch: boolean;
@@ -1454,7 +1469,7 @@ export class Config implements McpContext, AgentLoopContext {
         );
       }
     }
-    this.geminiClient = new ImperioClient(this);
+    this.imperioClient = new ImperioClient(this);
     this.a2aClientManager = new A2AClientManager(this);
     this.modelRouterService = new ModelRouterService(this);
   }
@@ -1589,7 +1604,7 @@ export class Config implements McpContext, AgentLoopContext {
     this.memoryContextManager = new MemoryContextManager(this);
     await this.memoryContextManager.refresh();
 
-    await this.geminiClient.initialize();
+    await this.imperioClient.initialize();
     this.initialized = true;
   }
 
@@ -1615,7 +1630,7 @@ export class Config implements McpContext, AgentLoopContext {
       authMethod !== AuthType.LEGACY_API_KEY
     ) {
       // Restore the conversation history to the new client
-      this.geminiClient.stripThoughtsFromHistory();
+      this.imperioClient.stripThoughtsFromHistory();
     }
 
     // Reset availability status when switching auth (e.g. from limited key to OAuth)
@@ -1797,10 +1812,10 @@ export class Config implements McpContext, AgentLoopContext {
 
   /** @internal Backing field alias for backwards-compatibility */
   get _geminiClient(): ImperioClient {
-    return this.geminiClient;
+    return this.imperioClient;
   }
   set _geminiClient(client: ImperioClient) {
-    this.geminiClient = client;
+    this.imperioClient = client;
   }
 
   private async getSandboxForbiddenPaths(): Promise<string[]> {
@@ -1810,6 +1825,7 @@ export class Config implements McpContext, AgentLoopContext {
 
     this._sandboxForbiddenPaths = await this.getFileService().getIgnoredPaths({
       respectGitIgnore: false,
+      respectImperioIgnore: true,
       respectGeminiIgnore: true,
     });
 
@@ -2606,9 +2622,9 @@ export class Config implements McpContext, AgentLoopContext {
    */
   async refreshMcpContext(): Promise<void> {
     await this.memoryContextManager?.refresh();
-    if (this.geminiClient?.isInitialized()) {
-      await this.geminiClient.setTools();
-      this.geminiClient.updateSystemInstruction();
+    if (this.imperioClient?.isInitialized()) {
+      await this.imperioClient.setTools();
+      this.imperioClient.updateSystemInstruction();
     }
   }
 
@@ -2860,9 +2876,9 @@ export class Config implements McpContext, AgentLoopContext {
         currentMode === ApprovalMode.YOLO || mode === ApprovalMode.YOLO;
 
       if (isPlanModeTransition || isYoloModeTransition) {
-        if (this.geminiClient?.isInitialized()) {
-          this.geminiClient.clearCurrentSequenceModel();
-          this.geminiClient.setTools().catch((err) => {
+        if (this.imperioClient?.isInitialized()) {
+          this.imperioClient.clearCurrentSequenceModel();
+          this.imperioClient.setTools().catch((err) => {
             debugLogger.error('Failed to update tools', err);
           });
         }
@@ -2984,7 +3000,7 @@ export class Config implements McpContext, AgentLoopContext {
   }
 
   getFileFilteringRespectImperioIgnore(): boolean {
-    return this.fileFiltering.respectImperioIgnore ?? this.fileFiltering.respectGeminiIgnore;
+    return this.fileFiltering.respectImperioIgnore;
   }
 
   /** @deprecated Use getFileFilteringRespectImperioIgnore. */
@@ -3006,9 +3022,9 @@ export class Config implements McpContext, AgentLoopContext {
    * Whenever the user memory (GEMINI.md files) is updated.
    */
   updateSystemInstructionIfInitialized(): void {
-    const geminiClient = this.geminiClient;
-    if (geminiClient?.isInitialized()) {
-      geminiClient.updateSystemInstruction();
+    const imperioClient = this.imperioClient;
+    if (imperioClient?.isInitialized()) {
+      imperioClient.updateSystemInstruction();
     }
   }
 
@@ -3036,10 +3052,6 @@ export class Config implements McpContext, AgentLoopContext {
     return this.fileFiltering.respectGitIgnore;
   }
 
-  getFileFilteringRespectGeminiIgnore(): boolean {
-    return this.fileFiltering.respectGeminiIgnore;
-  }
-
   getCustomIgnoreFilePaths(): string[] {
     return this.fileFiltering.customIgnoreFilePaths;
   }
@@ -3047,7 +3059,8 @@ export class Config implements McpContext, AgentLoopContext {
   getFileFilteringOptions(): FileFilteringOptions {
     return {
       respectGitIgnore: this.fileFiltering.respectGitIgnore,
-      respectGeminiIgnore: this.fileFiltering.respectGeminiIgnore,
+      respectImperioIgnore: this.fileFiltering.respectImperioIgnore,
+      respectGeminiIgnore: this.fileFiltering.respectImperioIgnore,
       enableFileWatcher: this.fileFiltering.enableFileWatcher,
       maxFileCount: this.fileFiltering.maxFileCount,
       searchTimeout: this.fileFiltering.searchTimeout,
@@ -3099,7 +3112,8 @@ export class Config implements McpContext, AgentLoopContext {
     if (!this.fileDiscoveryService) {
       this.fileDiscoveryService = new FileDiscoveryService(this.targetDir, {
         respectGitIgnore: this.fileFiltering.respectGitIgnore,
-        respectGeminiIgnore: this.fileFiltering.respectGeminiIgnore,
+        respectImperioIgnore: this.fileFiltering.respectImperioIgnore,
+        respectGeminiIgnore: this.fileFiltering.respectImperioIgnore,
         customIgnoreFilePaths: this.fileFiltering.customIgnoreFilePaths,
       });
     }
@@ -4266,7 +4280,7 @@ export class Config implements McpContext, AgentLoopContext {
 
   private onAgentsRefreshed = async () => {
     // Propagate updates to the active chat session
-    const client = this.geminiClient;
+    const client = this.imperioClient;
     if (client?.isInitialized()) {
       await client.setTools();
       client.updateSystemInstruction();
@@ -4284,7 +4298,7 @@ export class Config implements McpContext, AgentLoopContext {
     this.logCurrentModeDuration(this.getApprovalMode());
     coreEvents.off(CoreEvent.AgentsRefreshed, this.onAgentsRefreshed);
     this.agentRegistry?.dispose();
-    this.geminiClient?.dispose();
+    this.imperioClient?.dispose();
     if (this.mcpClientManager) {
       await this.mcpClientManager.stop();
     }
