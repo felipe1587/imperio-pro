@@ -5,6 +5,7 @@
  */
 
 import * as path from 'node:path';
+import * as fs from 'node:fs';
 import { type VariableSchema, VARIABLE_SCHEMA } from './variableSchema.js';
 import { IMPERIO_PRO_DIR } from '@imperio-pro/imperio-pro-core';
 
@@ -19,7 +20,17 @@ const UNMARSHALL_KEY_IGNORE_LIST: Set<string> = new Set<string>([
 ]);
 
 export const EXTENSIONS_DIRECTORY_NAME = path.join(IMPERIO_PRO_DIR, 'extensions');
-export const EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
+/** Canonical manifest is preferred when present; legacy filename remains readable. */
+export const IMPERIO_EXTENSIONS_CONFIG_FILENAME = 'imperio-extension.json';
+export const LEGACY_EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
+/** @deprecated Use LEGACY_EXTENSIONS_CONFIG_FILENAME for legacy ecosystem writes. */
+export const EXTENSIONS_CONFIG_FILENAME = LEGACY_EXTENSIONS_CONFIG_FILENAME;
+
+export function resolveExtensionConfigPath(extensionDir: string): string {
+  const canonicalPath = path.join(extensionDir, IMPERIO_EXTENSIONS_CONFIG_FILENAME);
+  const legacyPath = path.join(extensionDir, LEGACY_EXTENSIONS_CONFIG_FILENAME);
+  return fs.existsSync(canonicalPath) ? canonicalPath : legacyPath;
+}
 export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
 export const EXTENSION_SETTINGS_FILENAME = '.env';
 

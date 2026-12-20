@@ -41,7 +41,7 @@ This creates a directory with the following structure:
 ```
 my-first-extension/
 ├── example.js
-├── gemini-extension.json
+├── imperio-extension.json (canonical; legacy filename is also accepted)
 └── package.json
 ```
 
@@ -49,7 +49,7 @@ my-first-extension/
 
 Your new extension contains several key files that define its behavior.
 
-### `gemini-extension.json`
+### `imperio-extension.json` (canonical) / `gemini-extension.json` (legacy)
 
 The manifest file tells Imperio Pro how to load and use your extension.
 

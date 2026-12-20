@@ -18,7 +18,10 @@ import * as path from 'node:path';
 import { logger } from '../utils/logger.js';
 
 export const EXTENSIONS_DIRECTORY_NAME = path.join(IMPERIO_PRO_DIR, 'extensions');
-export const EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
+export const IMPERIO_EXTENSIONS_CONFIG_FILENAME = 'imperio-extension.json';
+export const LEGACY_EXTENSIONS_CONFIG_FILENAME = 'gemini-extension.json';
+/** @deprecated Legacy extension ecosystem write filename. */
+export const EXTENSIONS_CONFIG_FILENAME = LEGACY_EXTENSIONS_CONFIG_FILENAME;
 export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
 
 /**
@@ -86,7 +89,11 @@ function loadExtension(extensionDir: string): ImperioProExtension | null {
     return null;
   }
 
-  const configFilePath = path.join(extensionDir, EXTENSIONS_CONFIG_FILENAME);
+  const canonicalConfigPath = path.join(extensionDir, IMPERIO_EXTENSIONS_CONFIG_FILENAME);
+  const legacyConfigPath = path.join(extensionDir, LEGACY_EXTENSIONS_CONFIG_FILENAME);
+  const configFilePath = fs.existsSync(canonicalConfigPath)
+    ? canonicalConfigPath
+    : legacyConfigPath;
   if (!fs.existsSync(configFilePath)) {
     logger.error(
       `Warning: extension directory ${extensionDir} does not contain a config file ${configFilePath}.`,

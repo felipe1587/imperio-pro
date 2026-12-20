@@ -1,7 +1,10 @@
 # Extension reference
 
-This guide covers the `imperio extensions` commands and the structure of the
-`gemini-extension.json` configuration file.
+This guide covers the `imperio extensions` commands and extension manifests.
+`imperio-extension.json` is the canonical read-precedence filename; existing
+`gemini-extension.json` manifests remain supported. The current public extension
+registry and generated examples continue to publish the legacy filename until
+the ecosystem accepts the canonical manifest.
 
 ## Manage extensions
 
@@ -103,10 +106,10 @@ imperio extensions link <path>
 
 ## Extension format
 
-Imperio Pro loads extensions from `<home>/.gemini/extensions`. Each extension
-must have a `gemini-extension.json` file in its root directory.
+Imperio Pro loads extensions from `<home>/.gemini/extensions`. Each extension must have either `imperio-extension.json` (preferred when both
+exist) or the legacy `gemini-extension.json` file in its root directory.
 
-### `gemini-extension.json`
+### `imperio-extension.json` (canonical) and `gemini-extension.json` (legacy)
 
 The manifest file defines the extension's behavior and configuration.
 
