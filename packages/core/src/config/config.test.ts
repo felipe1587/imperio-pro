@@ -865,7 +865,9 @@ describe('Server Config (config.ts)', () => {
       expect(spreadContext.promptRegistry).toBe(config.promptRegistry);
       expect(spreadContext.resourceRegistry).toBe(config.resourceRegistry);
       expect(spreadContext.messageBus).toBe(config.messageBus);
+      expect(spreadContext.imperioClient).toBe(config.imperioClient);
       expect(spreadContext.geminiClient).toBe(config.geminiClient);
+      expect(spreadContext.geminiClient).toBe(spreadContext.imperioClient);
       expect(spreadContext.sandboxManager).toBe(config.sandboxManager);
     });
 

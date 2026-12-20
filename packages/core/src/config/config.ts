@@ -825,26 +825,11 @@ export class Config implements McpContext, AgentLoopContext {
   private readonly accessibility: AccessibilitySettings;
   private readonly telemetrySettings: TelemetrySettings;
   private readonly usageStatisticsEnabled: boolean;
-  private _imperioClient!: ImperioClient;
-
   /** Canonical Império runtime client. */
-  get imperioClient(): ImperioClient {
-    return this._imperioClient;
-  }
+  imperioClient!: ImperioClient;
 
-  set imperioClient(client: ImperioClient) {
-    this._imperioClient = client;
-  }
-
-  /** @deprecated Use imperioClient. */
-  get geminiClient(): ImperioClient {
-    return this.imperioClient;
-  }
-
-  /** @deprecated Use imperioClient. */
-  set geminiClient(client: ImperioClient) {
-    this.imperioClient = client;
-  }
+  /** @deprecated Use imperioClient. Kept enumerable for object-spread compatibility. */
+  geminiClient!: ImperioClient;
   sandboxManager: SandboxManager;
   private readonly _sandboxPolicyManager: SandboxPolicyManager;
   private baseLlmClient!: BaseLlmClient;
@@ -1470,6 +1455,7 @@ export class Config implements McpContext, AgentLoopContext {
       }
     }
     this.imperioClient = new ImperioClient(this);
+    this.geminiClient = this.imperioClient;
     this.a2aClientManager = new A2AClientManager(this);
     this.modelRouterService = new ModelRouterService(this);
   }
