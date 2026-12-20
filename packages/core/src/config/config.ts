@@ -641,6 +641,8 @@ export interface ConfigParameters {
   usageStatisticsEnabled?: boolean;
   fileFiltering?: {
     respectGitIgnore?: boolean;
+    respectImperioIgnore?: boolean;
+    /** @deprecated Use respectImperioIgnore. */
     respectGeminiIgnore?: boolean;
     enableFileWatcher?: boolean;
     enableRecursiveFileSearch?: boolean;
@@ -823,6 +825,12 @@ export class Config implements McpContext, AgentLoopContext {
   private readonly accessibility: AccessibilitySettings;
   private readonly telemetrySettings: TelemetrySettings;
   private readonly usageStatisticsEnabled: boolean;
+  /** Canonical Império runtime client. */
+  get imperioClient(): ImperioClient {
+    return this.geminiClient;
+  }
+
+  /** @deprecated Use imperioClient. */
   geminiClient!: ImperioClient;
   sandboxManager: SandboxManager;
   private readonly _sandboxPolicyManager: SandboxPolicyManager;
@@ -1115,13 +1123,19 @@ export class Config implements McpContext, AgentLoopContext {
     };
     this.usageStatisticsEnabled = params.usageStatisticsEnabled ?? true;
 
+    const respectImperioIgnore =
+      params.fileFiltering?.respectImperioIgnore ??
+      params.fileFiltering?.respectGeminiIgnore ??
+      DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore ??
+      DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore;
+
     this.fileFiltering = {
       respectGitIgnore:
         params.fileFiltering?.respectGitIgnore ??
         DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore,
-      respectGeminiIgnore:
-        params.fileFiltering?.respectGeminiIgnore ??
-        DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
+      respectImperioIgnore,
+      // Keep the legacy runtime field synchronized for older consumers.
+      respectGeminiIgnore: respectImperioIgnore,
       enableFileWatcher:
         params.fileFiltering?.enableFileWatcher ??
         DEFAULT_FILE_FILTERING_OPTIONS.enableFileWatcher ??
@@ -2970,7 +2984,7 @@ export class Config implements McpContext, AgentLoopContext {
   }
 
   getImperioClient(): ImperioClient {
-    return this.geminiClient;
+    return this.imperioClient;
   }
 
   /** @deprecated Use getImperioClient */
