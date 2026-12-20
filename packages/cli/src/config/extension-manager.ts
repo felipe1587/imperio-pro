@@ -1289,13 +1289,21 @@ export async function copyExtension(
   await makeWritableRecursive(destination);
 }
 
-function getContextFileNames(config: ExtensionConfig): string[] {
-  if (!config.contextFileName) {
-    return ['GEMINI.md'];
-  } else if (!Array.isArray(config.contextFileName)) {
-    return [config.contextFileName];
+function getContextFileNames(
+  config: ExtensionConfig,
+  extensionDir: string,
+): string[] {
+  if (config.contextFileName) {
+    return Array.isArray(config.contextFileName)
+      ? config.contextFileName
+      : [config.contextFileName];
   }
-  return config.contextFileName;
+
+  // Prefer the canonical instruction file and never merge legacy content.
+  const selected = ['IMPERIO.md', 'GEMINI.md'].find((name) =>
+    fs.existsSync(path.join(extensionDir, name)),
+  );
+  return selected ? [selected] : [];
 }
 
 /**
@@ -1390,7 +1398,7 @@ export function resolveContextFilePaths(
   config: ExtensionConfig,
   effectiveExtensionPath: string,
 ): string[] {
-  return getContextFileNames(config)
+  return getContextFileNames(config, effectiveExtensionPath)
     .map((contextFileName) => {
       const validation = validateContextFilePath(
         contextFileName,
