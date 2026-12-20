@@ -322,3 +322,13 @@ See the [Uninstall Guide](docs/resources/uninstall.md) for removal instructions.
 <p align="center">
   Built by the Imperio Pro community
 </p>
+
+## 🎬 Vídeo de apresentação
+
+Assista ao vídeo de apresentação do Imperio Pro:
+
+<video controls width="100%" src="./imperio-reference%281%29-2.mp4">
+  Seu navegador não oferece suporte à reprodução de vídeo. [Abra o vídeo](./imperio-reference%281%29-2.mp4).
+</video>
+
+[📽️ Abrir vídeo MP4](./imperio-reference%281%29-2.mp4)
