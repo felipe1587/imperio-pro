@@ -19,7 +19,13 @@ on:
       - main
     paths:
       - 'scripts/**'
+      - 'packages/cli/src/config/**'
+      - 'packages/core/src/config/**'
+      - 'schemas/settings.schema.json'
+      - 'docs/reference/configuration.md'
+      - 'docs/cli/settings.md'
       - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/migration-audit-report.yml'
   workflow_dispatch:
 
