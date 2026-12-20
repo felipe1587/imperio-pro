@@ -93,7 +93,7 @@ describe('InitCommand', () => {
       vi.mocked(performInit).mockReturnValue({
         type: 'message',
         messageType: 'info',
-        content: 'GEMINI.md already exists.',
+        content: 'An IMPERIO.md or legacy GEMINI.md file already exists.',
       } as CommandActionReturn);
 
       await command.execute(context, []);
@@ -150,7 +150,7 @@ describe('InitCommand', () => {
       beforeEach(() => {
         vi.mocked(performInit).mockReturnValue({
           type: 'submit_prompt',
-          content: 'Create a new GEMINI.md file.',
+          content: 'Create a new IMPERIO.md file.',
         } as CommandActionReturn);
       });
 
@@ -158,7 +158,7 @@ describe('InitCommand', () => {
         await command.execute(context, []);
 
         expect(fs.writeFileSync).toHaveBeenCalledWith(
-          path.join(mockWorkspacePath, 'GEMINI.md'),
+          path.join(mockWorkspacePath, 'IMPERIO.md'),
           '',
           'utf8',
         );
