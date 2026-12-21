@@ -6,22 +6,31 @@
 
 import * as path from 'node:path';
 import { Storage } from '../config/storage.js';
+import {
+  contextFilenameCandidates,
+  IMPERIO_CONTEXT_FILENAME,
+} from '../config/imperioNaming.js';
 import { resolveToRealPath } from '../utils/paths.js';
 
-export const DEFAULT_CONTEXT_FILENAME = 'GEMINI.md';
+export const DEFAULT_CONTEXT_FILENAME = IMPERIO_CONTEXT_FILENAME;
 export const PROJECT_MEMORY_INDEX_FILENAME = 'MEMORY.md';
 
-// This variable will hold the currently configured filenames for GEMINI.md context files.
-// It defaults to DEFAULT_CONTEXT_FILENAME but can be extended by setGeminiMdFilename.
-let currentGeminiMdFilename: string | string[] = DEFAULT_CONTEXT_FILENAME;
+// Currently configured context filenames, in read-precedence order.
+// Defaults to the dual-read candidates (IMPERIO.md first, legacy
+// GEMINI.md still read); discovery uses the first that exists per
+// directory and never merges both. Can be extended by
+// setImperioMdFilename.
+let currentImperioMdFilename: string | string[] = [
+  ...contextFilenameCandidates(),
+];
 
 /**
  * Adds one or more filenames to the current context filenames.
  * Ensures uniqueness and maintains order.
  */
-export function setGeminiMdFilename(newFilename: string | string[]): void {
+export function setImperioMdFilename(newFilename: string | string[]): void {
   const filenames = Array.isArray(newFilename) ? newFilename : [newFilename];
-  const current = getAllGeminiMdFilenames();
+  const current = getAllImperioMdFilenames();
   const next = new Set<string>();
 
   for (const filename of filenames) {
@@ -42,9 +51,9 @@ export function setGeminiMdFilename(newFilename: string | string[]): void {
 
   const result = Array.from(next);
   if (result.length > 1) {
-    currentGeminiMdFilename = result;
+    currentImperioMdFilename = result;
   } else if (result.length === 1) {
-    currentGeminiMdFilename = result[0];
+    currentImperioMdFilename = result[0];
   }
 }
 
@@ -52,10 +61,15 @@ export function setGeminiMdFilename(newFilename: string | string[]): void {
  * Resets the context filenames to the provided value, or the default if none provided.
  * This replaces all current filenames.
  */
-export function resetGeminiMdFilename(
-  filename: string | string[] = DEFAULT_CONTEXT_FILENAME,
+export function resetImperioMdFilename(
+  filename?: string | string[],
 ): void {
-  const filenames = Array.isArray(filename) ? filename : [filename];
+  const filenames =
+    filename === undefined
+      ? [...contextFilenameCandidates()]
+      : Array.isArray(filename)
+        ? filename
+        : [filename];
   const cleaned = Array.from(
     new Set(
       filenames
@@ -65,30 +79,30 @@ export function resetGeminiMdFilename(
   );
 
   if (cleaned.length === 0) {
-    currentGeminiMdFilename = DEFAULT_CONTEXT_FILENAME;
+    currentImperioMdFilename = [...contextFilenameCandidates()];
   } else if (cleaned.length === 1) {
-    currentGeminiMdFilename = cleaned[0];
+    currentImperioMdFilename = cleaned[0];
   } else {
-    currentGeminiMdFilename = cleaned;
+    currentImperioMdFilename = cleaned;
   }
 }
 
-export function getCurrentGeminiMdFilename(): string {
-  if (Array.isArray(currentGeminiMdFilename)) {
-    return currentGeminiMdFilename[0];
+export function getCurrentImperioMdFilename(): string {
+  if (Array.isArray(currentImperioMdFilename)) {
+    return currentImperioMdFilename[0];
   }
-  return currentGeminiMdFilename;
+  return currentImperioMdFilename;
 }
 
-export function getAllGeminiMdFilenames(): string[] {
-  if (Array.isArray(currentGeminiMdFilename)) {
-    return currentGeminiMdFilename;
+export function getAllImperioMdFilenames(): string[] {
+  if (Array.isArray(currentImperioMdFilename)) {
+    return currentImperioMdFilename;
   }
-  return [currentGeminiMdFilename];
+  return [currentImperioMdFilename];
 }
 
 export function getGlobalMemoryFilePath(): string {
-  return path.join(Storage.getGlobalImperioProDir(), getCurrentGeminiMdFilename());
+  return path.join(Storage.getGlobalImperioProDir(), getCurrentImperioMdFilename());
 }
 
 export function getProjectMemoryIndexFilePath(storage: Storage): string {
@@ -97,3 +111,12 @@ export function getProjectMemoryIndexFilePath(storage: Storage): string {
     PROJECT_MEMORY_INDEX_FILENAME,
   );
 }
+
+/** @deprecated Use setImperioMdFilename. */
+export const setGeminiMdFilename = setImperioMdFilename;
+/** @deprecated Use resetImperioMdFilename. */
+export const resetGeminiMdFilename = resetImperioMdFilename;
+/** @deprecated Use getCurrentImperioMdFilename. */
+export const getCurrentGeminiMdFilename = getCurrentImperioMdFilename;
+/** @deprecated Use getAllImperioMdFilenames. */
+export const getAllGeminiMdFilenames = getAllImperioMdFilenames;

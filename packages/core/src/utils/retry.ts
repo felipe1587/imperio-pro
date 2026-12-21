@@ -9,8 +9,8 @@ import {
   TerminalQuotaError,
   RetryableQuotaError,
   ValidationRequiredError,
-  classifyGoogleError,
-} from './googleQuotaErrors.js';
+  classifyImperioError,
+} from './imperioQuotaErrors.js';
 import { delay, createAbortError } from './delay.js';
 import { debugLogger } from './debugLogger.js';
 import { getErrorStatus, ModelNotFoundError } from './httpErrors.js';
@@ -331,7 +331,7 @@ export async function retryWithBackoff<T>(
       }
       throwIfAborted();
 
-      let classifiedError = classifyGoogleError(error);
+      let classifiedError = classifyImperioError(error);
 
       const errorCode = getErrorStatus(error);
 

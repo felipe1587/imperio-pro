@@ -11,15 +11,19 @@ import type {
   OAuthClientMetadata,
   OAuthTokens,
 } from '@modelcontextprotocol/sdk/shared/auth.js';
-import { GoogleAuth } from 'google-auth-library';
+import {
+  loadGoogleAuthLibrary,
+  type LegacyGoogleAuth,
+} from '../providers/legacy-google/googleAuthLibrary.js';
 import type { MCPServerConfig } from '../config/config.js';
 import { FIVE_MIN_BUFFER_MS } from './oauth-utils.js';
 import { coreEvents } from '../utils/events.js';
 
 const ALLOWED_HOSTS = [/^.+\.googleapis\.com$/, /^(.*\.)?luci\.app$/];
 
-export class GoogleCredentialProvider implements McpAuthProvider {
-  private readonly auth: GoogleAuth;
+export class ImperioCredentialProvider implements McpAuthProvider {
+  private readonly scopes: string[];
+  private authPromise?: Promise<LegacyGoogleAuth>;
   private cachedToken?: OAuthTokens;
   private tokenExpiryTime?: number;
 
@@ -55,9 +59,16 @@ export class GoogleCredentialProvider implements McpAuthProvider {
         'Scopes must be provided in the oauth config for Google Credentials provider',
       );
     }
-    this.auth = new GoogleAuth({
-      scopes,
-    });
+    this.scopes = scopes;
+  }
+
+  private getAuth(): Promise<LegacyGoogleAuth> {
+    if (!this.authPromise) {
+      this.authPromise = loadGoogleAuthLibrary().then(
+        ({ GoogleAuth }) => new GoogleAuth({ scopes: this.scopes }),
+      );
+    }
+    return this.authPromise;
   }
 
   clientInformation(): OAuthClientInformation | undefined {
@@ -82,7 +93,7 @@ export class GoogleCredentialProvider implements McpAuthProvider {
     this.cachedToken = undefined;
     this.tokenExpiryTime = undefined;
 
-    const client = await this.auth.getClient();
+    const client = await (await this.getAuth()).getClient();
     const accessTokenResponse = await client.getAccessToken();
 
     if (!accessTokenResponse.token) {
@@ -127,8 +138,8 @@ export class GoogleCredentialProvider implements McpAuthProvider {
    * Returns the project ID used for quota.
    */
   async getQuotaProjectId(): Promise<string | undefined> {
-    const client = await this.auth.getClient();
-    return client.quotaProjectId;
+    const client = await (await this.getAuth()).getClient();
+    return client.quotaProjectId ?? undefined;
   }
 
   /**
@@ -155,3 +166,6 @@ export class GoogleCredentialProvider implements McpAuthProvider {
     return headers;
   }
 }
+
+/** @deprecated Use ImperioCredentialProvider. */
+export { ImperioCredentialProvider as GoogleCredentialProvider };

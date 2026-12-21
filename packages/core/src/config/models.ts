@@ -63,7 +63,7 @@ export const PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL =
 // TODO: set to none and const once the experiment for 3_5 flash rollut can be
 // cleaned up.
 export let PREVIEW_GEMINI_FLASH_MODEL = 'gemini-3-flash-preview';
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-pro';
+export const DEFAULT_IMPERIO_MODEL = 'gemini-2.5-pro';
 
 // Flash Tier: Base (stable GA) vs. Latest (experiment-gated GA)
 export const BASE_GEMINI_FLASH_MODEL = 'gemini-3.5-flash';
@@ -79,16 +79,16 @@ export const BASE_GEMINI_FLASH_LITE_MODEL = 'gemini-3.1-flash-lite';
 export const LATEST_GEMINI_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
 
 // Runtime active defaults (mutated when experiment flags are evaluated)
-export let DEFAULT_GEMINI_FLASH_MODEL = BASE_GEMINI_FLASH_MODEL;
-export let DEFAULT_GEMINI_FLASH_LITE_MODEL = BASE_GEMINI_FLASH_LITE_MODEL;
+export let DEFAULT_IMPERIO_FLASH_MODEL = BASE_GEMINI_FLASH_MODEL;
+export let DEFAULT_IMPERIO_FLASH_LITE_MODEL = BASE_GEMINI_FLASH_LITE_MODEL;
 
 export function setFlashModels(preview: string, defaultFlash: string) {
   PREVIEW_GEMINI_FLASH_MODEL = preview;
-  DEFAULT_GEMINI_FLASH_MODEL = defaultFlash;
+  DEFAULT_IMPERIO_FLASH_MODEL = defaultFlash;
 }
 
 export function setFlashLiteModel(defaultFlashLite: string) {
-  DEFAULT_GEMINI_FLASH_LITE_MODEL = defaultFlashLite;
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL = defaultFlashLite;
 }
 
 /**
@@ -97,11 +97,11 @@ export function setFlashLiteModel(defaultFlashLite: string) {
  */
 export function resetModelsForTesting() {
   PREVIEW_GEMINI_FLASH_MODEL = 'gemini-3-flash-preview';
-  DEFAULT_GEMINI_FLASH_MODEL = BASE_GEMINI_FLASH_MODEL;
-  DEFAULT_GEMINI_FLASH_LITE_MODEL = BASE_GEMINI_FLASH_LITE_MODEL;
+  DEFAULT_IMPERIO_FLASH_MODEL = BASE_GEMINI_FLASH_MODEL;
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL = BASE_GEMINI_FLASH_LITE_MODEL;
 }
 
-/** @deprecated Gemini 3.1 Flash Lite is now GA. Use DEFAULT_GEMINI_FLASH_LITE_MODEL. */
+/** @deprecated Gemini 3.1 Flash Lite is now GA. Use DEFAULT_IMPERIO_FLASH_LITE_MODEL. */
 export const PREVIEW_GEMINI_FLASH_LITE_MODEL = 'none';
 
 export const GEMMA_4_31B_IT_MODEL = 'gemma-4-31b-it';
@@ -113,11 +113,11 @@ export const VALID_GEMINI_MODELS = new Set([
   PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
   PREVIEW_GEMINI_FLASH_MODEL,
   PREVIEW_GEMINI_FLASH_LITE_MODEL,
-  DEFAULT_GEMINI_MODEL,
-  DEFAULT_GEMINI_FLASH_MODEL,
+  DEFAULT_IMPERIO_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_GEMINI_3_5_FLASH_MODEL,
   SECONDARY_GEMINI_3_5_FLASH_MODEL,
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   BASE_GEMINI_FLASH_MODEL,
   LATEST_GEMINI_FLASH_MODEL,
   LEGACY_CCPA_FLASH_MODEL,
@@ -166,7 +166,7 @@ export function getBackendModelMappings(
 /** @deprecated Use GEMINI_MODEL_ALIAS_AUTO instead. */
 export const PREVIEW_GEMINI_MODEL_AUTO = 'auto-gemini-3';
 /** @deprecated Use GEMINI_MODEL_ALIAS_AUTO instead. */
-export const DEFAULT_GEMINI_MODEL_AUTO = 'auto-gemini-2.5';
+export const DEFAULT_IMPERIO_MODEL_AUTO = 'auto-gemini-2.5';
 
 // Model aliases for user convenience.
 export const GEMINI_MODEL_ALIAS_AUTO = 'auto';
@@ -174,7 +174,7 @@ export const GEMINI_MODEL_ALIAS_PRO = 'pro';
 export const GEMINI_MODEL_ALIAS_FLASH = 'flash';
 export const GEMINI_MODEL_ALIAS_FLASH_LITE = 'flash-lite';
 
-export const DEFAULT_GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001';
+export const DEFAULT_IMPERIO_EMBEDDING_MODEL = 'gemini-embedding-001';
 
 // Cap the thinking at 8192 to prevent run-away thinking loops.
 export const DEFAULT_THINKING_MODE = 8192;
@@ -188,12 +188,12 @@ export function getAutoModelDescription(
     ? useGemini3_1
       ? PREVIEW_GEMINI_3_1_MODEL
       : PREVIEW_GEMINI_MODEL
-    : DEFAULT_GEMINI_MODEL;
+    : DEFAULT_IMPERIO_MODEL;
   const flashModel = hasAccessToPreview
     ? useLatestFlash
       ? LATEST_GEMINI_FLASH_MODEL
       : PREVIEW_GEMINI_FLASH_MODEL
-    : DEFAULT_GEMINI_FLASH_MODEL;
+    : DEFAULT_IMPERIO_FLASH_MODEL;
   return `Let Imperio Pro decide the best model for the task: ${getDisplayString(proModel)}, ${getDisplayString(flashModel)}`;
 }
 
@@ -252,7 +252,7 @@ export function resolveModel(
           ? LATEST_GEMINI_FLASH_MODEL
           : BASE_GEMINI_FLASH_MODEL;
       }
-      return DEFAULT_GEMINI_MODEL;
+      return DEFAULT_IMPERIO_MODEL;
     }
 
     return resolved;
@@ -263,7 +263,7 @@ export function resolveModel(
     case GEMINI_MODEL_ALIAS_AUTO:
     case GEMINI_MODEL_ALIAS_PRO: {
       if (!hasAccessToPreview) {
-        resolved = DEFAULT_GEMINI_MODEL;
+        resolved = DEFAULT_IMPERIO_MODEL;
         break;
       }
       // fallthrough
@@ -279,8 +279,8 @@ export function resolveModel(
       }
       break;
     }
-    case DEFAULT_GEMINI_MODEL_AUTO: {
-      resolved = DEFAULT_GEMINI_MODEL;
+    case DEFAULT_IMPERIO_MODEL_AUTO: {
+      resolved = DEFAULT_IMPERIO_MODEL;
       break;
     }
     case GEMINI_MODEL_ALIAS_FLASH: {
@@ -329,7 +329,7 @@ export function resolveModel(
       case PREVIEW_GEMINI_MODEL:
       case PREVIEW_GEMINI_3_1_MODEL:
       case PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL:
-        return DEFAULT_GEMINI_MODEL;
+        return DEFAULT_IMPERIO_MODEL;
       default:
         // Fallback for unknown preview models, preserving original logic.
         if (resolved.includes('flash-lite')) {
@@ -342,7 +342,7 @@ export function resolveModel(
             ? LATEST_GEMINI_FLASH_MODEL
             : BASE_GEMINI_FLASH_MODEL;
         }
-        return DEFAULT_GEMINI_MODEL;
+        return DEFAULT_IMPERIO_MODEL;
     }
   }
 
@@ -353,7 +353,7 @@ function isPromotableFlashModel(model: string): boolean {
   // Keep explicit versioned model IDs intact so callers can pin newer or older
   // Flash models. Rollout remapping only applies to known aliases/backend IDs.
   return (
-    model === DEFAULT_GEMINI_FLASH_MODEL ||
+    model === DEFAULT_IMPERIO_FLASH_MODEL ||
     model === PREVIEW_GEMINI_FLASH_MODEL ||
     model === DEFAULT_GEMINI_3_5_FLASH_MODEL ||
     model === SECONDARY_GEMINI_3_5_FLASH_MODEL ||
@@ -365,7 +365,7 @@ function isPromotableFlashModel(model: string): boolean {
 
 function isPromotableFlashLiteModel(model: string): boolean {
   return (
-    model === DEFAULT_GEMINI_FLASH_LITE_MODEL ||
+    model === DEFAULT_IMPERIO_FLASH_LITE_MODEL ||
     model === BASE_GEMINI_FLASH_LITE_MODEL ||
     model === GEMINI_MODEL_ALIAS_FLASH_LITE
   );
@@ -414,8 +414,8 @@ export function resolveClassifierModel(
 
   if (modelAlias === GEMINI_MODEL_ALIAS_FLASH) {
     if (
-      requestedModel === DEFAULT_GEMINI_MODEL_AUTO ||
-      requestedModel === DEFAULT_GEMINI_MODEL
+      requestedModel === DEFAULT_IMPERIO_MODEL_AUTO ||
+      requestedModel === DEFAULT_IMPERIO_MODEL
     ) {
       return effectiveUseLatestFlash
         ? LATEST_GEMINI_FLASH_MODEL
@@ -495,7 +495,7 @@ export function getDisplayString(
       return 'Auto';
     case PREVIEW_GEMINI_MODEL_AUTO:
       return 'Auto (Gemini 3)';
-    case DEFAULT_GEMINI_MODEL_AUTO:
+    case DEFAULT_IMPERIO_MODEL_AUTO:
       return 'Auto (Gemini 2.5)';
     case GEMMA_4_31B_IT_MODEL:
       return GEMMA_4_31B_IT_MODEL;
@@ -649,7 +649,7 @@ export function isAutoModel(
   return (
     model === GEMINI_MODEL_ALIAS_AUTO ||
     model === PREVIEW_GEMINI_MODEL_AUTO ||
-    model === DEFAULT_GEMINI_MODEL_AUTO
+    model === DEFAULT_IMPERIO_MODEL_AUTO
   );
 }
 
@@ -714,4 +714,18 @@ export function isActiveModel(
 
 export const CCPA_AI_MODEL_MAPPINGS: Record<string, string> = {
   [DEFAULT_GEMINI_3_5_FLASH_MODEL]: SECONDARY_GEMINI_3_5_FLASH_MODEL,
+};
+
+/**
+ * @deprecated Use the DEFAULT_IMPERIO_* names. Live-binding aliases kept
+ * for existing package consumers; the FLASH/FLASH_LITE defaults are
+ * mutated by the experiment-flag appliers above, so these must stay
+ * re-export aliases (a const copy would freeze the initial value).
+ */
+export {
+  DEFAULT_IMPERIO_MODEL as DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL_AUTO as DEFAULT_GEMINI_MODEL_AUTO,
+  DEFAULT_IMPERIO_FLASH_MODEL as DEFAULT_GEMINI_FLASH_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL as DEFAULT_GEMINI_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_EMBEDDING_MODEL as DEFAULT_GEMINI_EMBEDDING_MODEL,
 };

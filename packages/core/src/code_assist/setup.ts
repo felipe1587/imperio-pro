@@ -14,9 +14,11 @@ import {
   type OnboardUserRequest,
 } from './types.js';
 import { CodeAssistServer, type HttpOptions } from './server.js';
-import type { AuthClient } from 'google-auth-library';
+import type {
+  LegacyGoogleAuthClient as AuthClient,
+} from '../providers/legacy-google/googleAuthLibrary.js';
 import { ChangeAuthRequestedError } from '../utils/errors.js';
-import { ValidationRequiredError } from '../utils/googleQuotaErrors.js';
+import { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { createCache, type CacheService } from '../utils/cache.js';
 import type { Config } from '../config/config.js';

@@ -11,9 +11,9 @@ import type {
   ModelPolicyStateMap,
 } from './modelPolicy.js';
 import {
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
-  DEFAULT_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   PREVIEW_GEMINI_FLASH_MODEL,
   PREVIEW_GEMINI_MODEL,
   resolveModel,
@@ -107,11 +107,11 @@ export function getModelPolicyChain(
 
   return [
     definePolicy({
-      model: DEFAULT_GEMINI_MODEL,
+      model: DEFAULT_IMPERIO_MODEL,
       ...(isAuto ? AUTO_ROUTING_OVERRIDES : {}),
     }),
     definePolicy({
-      model: DEFAULT_GEMINI_FLASH_MODEL,
+      model: DEFAULT_IMPERIO_FLASH_MODEL,
       isLastResort: true,
       maxAttempts: 10,
     }),
@@ -125,15 +125,15 @@ export function createSingleModelChain(model: string): ModelPolicyChain {
 export function getFlashLitePolicyChain(): ModelPolicyChain {
   return [
     definePolicy({
-      model: DEFAULT_GEMINI_FLASH_LITE_MODEL,
+      model: DEFAULT_IMPERIO_FLASH_LITE_MODEL,
       actions: SILENT_ACTIONS,
     }),
     definePolicy({
-      model: DEFAULT_GEMINI_FLASH_MODEL,
+      model: DEFAULT_IMPERIO_FLASH_MODEL,
       actions: SILENT_ACTIONS,
     }),
     definePolicy({
-      model: DEFAULT_GEMINI_MODEL,
+      model: DEFAULT_IMPERIO_MODEL,
       isLastResort: true,
       actions: SILENT_ACTIONS,
     }),

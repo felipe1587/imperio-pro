@@ -14,9 +14,9 @@ import {
   PREVIEW_GEMINI_3_1_MODEL,
   PREVIEW_GEMINI_FLASH_MODEL,
   PREVIEW_GEMINI_FLASH_LITE_MODEL,
-  DEFAULT_GEMINI_MODEL,
-  DEFAULT_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   GEMINI_MODEL_ALIAS_AUTO,
   GEMMA_4_31B_IT_MODEL,
   GEMMA_4_26B_A4B_IT_MODEL,
@@ -88,9 +88,9 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     }
 
     const manualModels = [
-      DEFAULT_GEMINI_MODEL,
-      DEFAULT_GEMINI_FLASH_MODEL,
-      DEFAULT_GEMINI_FLASH_LITE_MODEL,
+      DEFAULT_IMPERIO_MODEL,
+      DEFAULT_IMPERIO_FLASH_MODEL,
+      DEFAULT_IMPERIO_FLASH_LITE_MODEL,
       PREVIEW_GEMINI_MODEL,
       PREVIEW_GEMINI_3_1_MODEL,
       PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
@@ -223,19 +223,19 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
 
     const options = [
       {
-        value: DEFAULT_GEMINI_MODEL,
-        title: getDisplayString(DEFAULT_GEMINI_MODEL),
-        key: DEFAULT_GEMINI_MODEL,
+        value: DEFAULT_IMPERIO_MODEL,
+        title: getDisplayString(DEFAULT_IMPERIO_MODEL),
+        key: DEFAULT_IMPERIO_MODEL,
       },
       {
-        value: DEFAULT_GEMINI_FLASH_LITE_MODEL,
-        title: getDisplayString(DEFAULT_GEMINI_FLASH_LITE_MODEL),
-        key: DEFAULT_GEMINI_FLASH_LITE_MODEL,
+        value: DEFAULT_IMPERIO_FLASH_LITE_MODEL,
+        title: getDisplayString(DEFAULT_IMPERIO_FLASH_LITE_MODEL),
+        key: DEFAULT_IMPERIO_FLASH_LITE_MODEL,
       },
       {
-        value: DEFAULT_GEMINI_FLASH_MODEL,
-        title: getDisplayString(DEFAULT_GEMINI_FLASH_MODEL),
-        key: DEFAULT_GEMINI_FLASH_MODEL,
+        value: DEFAULT_IMPERIO_FLASH_MODEL,
+        title: getDisplayString(DEFAULT_IMPERIO_FLASH_MODEL),
+        key: DEFAULT_IMPERIO_FLASH_MODEL,
       },
     ];
 

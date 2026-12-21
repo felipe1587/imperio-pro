@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { parseGoogleApiError, type ErrorInfo } from './googleErrors.js';
+import { parseImperioApiError, type ErrorInfo } from './imperioErrors.js';
 
 interface GaxiosError {
   response?: {
@@ -212,9 +212,9 @@ function isResponseData(data: unknown): data is ResponseData {
 
 export function toFriendlyError(error: unknown): unknown {
   // First, try structured parsing for TOS_VIOLATION detection.
-  const googleApiError = parseGoogleApiError(error);
-  if (googleApiError && googleApiError.code === 403) {
-    const tosDetail = googleApiError.details.find(
+  const imperioApiError = parseImperioApiError(error);
+  if (imperioApiError && imperioApiError.code === 403) {
+    const tosDetail = imperioApiError.details.find(
       (d): d is ErrorInfo =>
         d['@type'] === 'type.googleapis.com/google.rpc.ErrorInfo' &&
         'reason' in d &&
@@ -222,7 +222,7 @@ export function toFriendlyError(error: unknown): unknown {
     );
     if (tosDetail) {
       return new AccountSuspendedError(
-        googleApiError.message,
+        imperioApiError.message,
         tosDetail.metadata,
       );
     }

@@ -15,7 +15,7 @@ import { InfoMessage } from './messages/InfoMessage.js';
 import { ErrorMessage } from './messages/ErrorMessage.js';
 import { ToolGroupMessage } from './messages/ToolGroupMessage.js';
 import { ToolGroupDisplay } from './messages/ToolGroupDisplay.js';
-import { GeminiMessageContent } from './messages/GeminiMessageContent.js';
+import { ImperioMessageContent } from './messages/ImperioMessageContent.js';
 import { CompressionMessage } from './messages/CompressionMessage.js';
 import { ExportSessionMessage } from './messages/ExportSessionMessage.js';
 import { WarningMessage } from './messages/WarningMessage.js';
@@ -116,7 +116,7 @@ export const HistoryItemDisplay: React.FC<HistoryItemDisplayProps> = ({
         />
       )}
       {itemForDisplay.type === 'gemini_content' && (
-        <GeminiMessageContent
+        <ImperioMessageContent
           text={itemForDisplay.text}
           isPending={isPending}
           availableTerminalHeight={

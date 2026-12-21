@@ -14,7 +14,7 @@ import {
   Config,
   ApprovalMode,
   IMPERIO_PRO_DIR,
-  DEFAULT_GEMINI_EMBEDDING_MODEL,
+  DEFAULT_IMPERIO_EMBEDDING_MODEL,
   startupProfiler,
   PREVIEW_GEMINI_MODEL,
   homedir,
@@ -353,7 +353,7 @@ export async function loadConfig(
     sessionId: taskId,
     clientName: 'a2a-server',
     model: PREVIEW_GEMINI_MODEL,
-    embeddingModel: DEFAULT_GEMINI_EMBEDDING_MODEL,
+    embeddingModel: DEFAULT_IMPERIO_EMBEDDING_MODEL,
     sandbox: undefined, // Sandbox might not be relevant for a server-side agent
     targetDir: workspaceDir, // Or a specific directory the agent operates on
     debugMode: getEnvLocal('DEBUG') === 'true' || false,

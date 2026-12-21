@@ -46,7 +46,7 @@ import {
   type MCPServerConfig,
   type ImperioProExtension,
 } from '../config/config.js';
-import { GoogleCredentialProvider } from '../mcp/google-auth-provider.js';
+import { ImperioCredentialProvider } from '../mcp/google-auth-provider.js';
 import { ServiceAccountImpersonationProvider } from '../mcp/sa-impersonation-provider.js';
 import { DiscoveredMCPTool } from './mcp-tool.js';
 import { McpComplianceTransport } from './mcp-compliance-transport.js';
@@ -1041,7 +1041,7 @@ function createAuthProvider(
   if (
     mcpServerConfig.authProviderType === AuthProviderType.GOOGLE_CREDENTIALS
   ) {
-    return new GoogleCredentialProvider(mcpServerConfig);
+    return new ImperioCredentialProvider(mcpServerConfig);
   }
   return undefined;
 }

@@ -21,9 +21,9 @@ import {
   SILENT_ACTIONS,
 } from './policyCatalog.js';
 import {
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
-  DEFAULT_GEMINI_MODEL,
-  DEFAULT_GEMINI_MODEL_AUTO,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_MODEL,
+  DEFAULT_IMPERIO_MODEL_AUTO,
   PREVIEW_GEMINI_MODEL_AUTO,
   isAutoModel,
   isGemini3Model,
@@ -91,7 +91,7 @@ export function resolvePolicyChain(
       useLatestFlashLite,
     };
 
-    if (resolvedModel === DEFAULT_GEMINI_FLASH_LITE_MODEL) {
+    if (resolvedModel === DEFAULT_IMPERIO_FLASH_LITE_MODEL) {
       chain = config.modelConfigService.resolveChain('lite', context);
     } else if (isOriginallyGemini3 || isAutoPreferred || isAutoConfigured) {
       // 1. Try to find a chain specifically for the current configured alias
@@ -109,7 +109,7 @@ export function resolvePolicyChain(
         const isAutoSelection = isAutoPreferred || isAutoConfigured;
         const previewEnabled =
           hasAccessToPreview &&
-          configuredModel !== DEFAULT_GEMINI_MODEL_AUTO &&
+          configuredModel !== DEFAULT_IMPERIO_MODEL_AUTO &&
           (isGemini3Model(resolvedModel, config) ||
             normalizedPreferredModel === PREVIEW_GEMINI_MODEL_AUTO ||
             configuredModel === PREVIEW_GEMINI_MODEL_AUTO);
@@ -129,13 +129,13 @@ export function resolvePolicyChain(
   } else {
     // --- LEGACY PATH ---
 
-    if (resolvedModel === DEFAULT_GEMINI_FLASH_LITE_MODEL) {
+    if (resolvedModel === DEFAULT_IMPERIO_FLASH_LITE_MODEL) {
       chain = getFlashLitePolicyChain();
     } else if (isOriginallyGemini3 || isAutoPreferred || isAutoConfigured) {
       const isAutoSelection = isAutoPreferred || isAutoConfigured;
       if (hasAccessToPreview) {
         const previewEnabled =
-          configuredModel !== DEFAULT_GEMINI_MODEL_AUTO &&
+          configuredModel !== DEFAULT_IMPERIO_MODEL_AUTO &&
           (isOriginallyGemini3 ||
             normalizedPreferredModel === PREVIEW_GEMINI_MODEL_AUTO ||
             configuredModel === PREVIEW_GEMINI_MODEL_AUTO);
@@ -279,7 +279,7 @@ export function selectModelForAvailability(
   if (selection?.selectedModel) return selection;
 
   const backupModel =
-    chain.find((p) => p.isLastResort)?.model ?? DEFAULT_GEMINI_MODEL;
+    chain.find((p) => p.isLastResort)?.model ?? DEFAULT_IMPERIO_MODEL;
 
   return { selectedModel: backupModel, skipped: [] };
 }

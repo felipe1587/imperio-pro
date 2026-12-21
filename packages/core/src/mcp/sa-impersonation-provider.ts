@@ -10,7 +10,10 @@ import type {
   OAuthClientMetadata,
   OAuthTokens,
 } from '@modelcontextprotocol/sdk/shared/auth.js';
-import { GoogleAuth } from 'google-auth-library';
+import {
+  loadGoogleAuthLibrary,
+  type LegacyGoogleAuth,
+} from '../providers/legacy-google/googleAuthLibrary.js';
 import { OAuthUtils, FIVE_MIN_BUFFER_MS } from './oauth-utils.js';
 import type { MCPServerConfig } from '../config/config.js';
 import type { McpAuthProvider } from './auth-provider.js';
@@ -25,7 +28,7 @@ function createIamApiUrl(targetSA: string): string {
 export class ServiceAccountImpersonationProvider implements McpAuthProvider {
   private readonly targetServiceAccount: string;
   private readonly targetAudience: string; // OAuth Client Id
-  private readonly auth: GoogleAuth;
+  private authPromise?: Promise<LegacyGoogleAuth>;
   private cachedToken?: OAuthTokens;
   private tokenExpiryTime?: number;
 
@@ -62,7 +65,15 @@ export class ServiceAccountImpersonationProvider implements McpAuthProvider {
     }
     this.targetServiceAccount = config.targetServiceAccount;
 
-    this.auth = new GoogleAuth();
+  }
+
+  private getAuth(): Promise<LegacyGoogleAuth> {
+    if (!this.authPromise) {
+      this.authPromise = loadGoogleAuthLibrary().then(
+        ({ GoogleAuth }) => new GoogleAuth(),
+      );
+    }
+    return this.authPromise;
   }
 
   clientInformation(): OAuthClientInformation | undefined {
@@ -88,7 +99,7 @@ export class ServiceAccountImpersonationProvider implements McpAuthProvider {
     this.tokenExpiryTime = undefined;
 
     // 3. Fetch a new ID token.
-    const client = await this.auth.getClient();
+    const client = await (await this.getAuth()).getClient();
     const url = createIamApiUrl(this.targetServiceAccount);
 
     let idToken: string;

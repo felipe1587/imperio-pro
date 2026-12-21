@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Storage } from '@google-cloud/storage';
+import type { Writable } from 'node:stream';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import * as tar from 'tar';
 import * as fse from 'fs-extra';
@@ -20,6 +20,53 @@ import { v4 as uuidv4 } from 'uuid';
 
 type ObjectType = 'metadata' | 'workspace';
 
+/**
+ * Own structural types for the legacy GCS client. Importing this module
+ * loads no `@google-cloud/storage`: the optional package is loaded
+ * dynamically, fail-closed, only when a GCSTaskStore is constructed
+ * (which the HTTP app does only when GCS_BUCKET_NAME is set).
+ */
+interface GcsFile {
+  save(
+    data: Buffer,
+    options: { contentType: string },
+  ): Promise<unknown>;
+  createWriteStream(options: {
+    contentType: string;
+    resumable: boolean;
+  }): Writable;
+  exists(): Promise<[boolean]>;
+  download(): Promise<[Buffer]>;
+  download(options: { destination: string }): Promise<unknown>;
+}
+
+interface GcsStorageClient {
+  getBuckets(): Promise<Array<{ name: string }>>;
+  createBucket(name: string): Promise<unknown>;
+  bucket(name: string): { file(path: string): GcsFile };
+}
+
+async function loadGcsStorage(): Promise<GcsStorageClient> {
+  try {
+    const mod = (await import('@google-cloud/storage')) as unknown as {
+      Storage?: new () => GcsStorageClient;
+    };
+    if (typeof mod.Storage !== 'function') {
+      throw new Error(
+        '@google-cloud/storage did not expose the Storage constructor.',
+      );
+    }
+    return new mod.Storage();
+  } catch (error) {
+    throw new Error(
+      'Legacy GCS task persistence requires the optional ' +
+        '"@google-cloud/storage" package, which could not be loaded. ' +
+        'Install it or unset GCS_BUCKET_NAME to use local persistence.',
+      { cause: error },
+    );
+  }
+}
+
 const getTmpArchiveFilename = (taskId: string): string =>
   `task-${taskId}-workspace-${uuidv4()}.tar.gz`;
 
@@ -31,7 +78,7 @@ const isTaskIdValid = (taskId: string): boolean => {
 };
 
 export class GCSTaskStore implements TaskStore {
-  private storage: Storage;
+  private storagePromise?: Promise<GcsStorageClient>;
   private bucketName: string;
   private bucketInitialized: Promise<void>;
 
@@ -39,7 +86,6 @@ export class GCSTaskStore implements TaskStore {
     if (!bucketName) {
       throw new Error('GCS bucket name is required.');
     }
-    this.storage = new Storage();
     this.bucketName = bucketName;
     logger.info(`GCSTaskStore initializing with bucket: ${this.bucketName}`);
     // Prerequisites: user account or service account must have storage admin IAM role
@@ -47,9 +93,20 @@ export class GCSTaskStore implements TaskStore {
     this.bucketInitialized = this.initializeBucket();
   }
 
+  private getStorage(): Promise<GcsStorageClient> {
+    if (!this.storagePromise) {
+      this.storagePromise = loadGcsStorage().catch((error: unknown) => {
+        this.storagePromise = undefined;
+        throw error;
+      });
+    }
+    return this.storagePromise;
+  }
+
   private async initializeBucket(): Promise<void> {
     try {
-      const [buckets] = await this.storage.getBuckets();
+      const storage = await this.getStorage();
+      const buckets = await storage.getBuckets();
       const exists = buckets.some((bucket) => bucket.name === this.bucketName);
 
       if (!exists) {
@@ -57,7 +114,7 @@ export class GCSTaskStore implements TaskStore {
           `Bucket ${this.bucketName} does not exist in the list. Attempting to create...`,
         );
         try {
-          await this.storage.createBucket(this.bucketName);
+          await storage.createBucket(this.bucketName);
           logger.info(`Bucket ${this.bucketName} created successfully.`);
         } catch (createError) {
           logger.info(
@@ -93,6 +150,7 @@ export class GCSTaskStore implements TaskStore {
 
   async save(task: SDKTask): Promise<void> {
     await this.ensureBucketInitialized();
+    const storage = await this.getStorage();
     const taskId = task.id;
     const persistedState = getPersistedState(
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
@@ -112,7 +170,7 @@ export class GCSTaskStore implements TaskStore {
     try {
       const jsonString = JSON.stringify(dataToStore);
       const compressedMetadata = gzipSync(Buffer.from(jsonString));
-      const metadataFile = this.storage
+      const metadataFile = storage
         .bucket(this.bucketName)
         .file(metadataObjectPath);
       await metadataFile.save(compressedMetadata, {
@@ -143,7 +201,7 @@ export class GCSTaskStore implements TaskStore {
               );
             }
 
-            const workspaceFile = this.storage
+            const workspaceFile = storage
               .bucket(this.bucketName)
               .file(workspaceObjectPath);
             const sourceStream = createReadStream(tmpArchiveFile);
@@ -232,11 +290,12 @@ export class GCSTaskStore implements TaskStore {
 
   async load(taskId: string): Promise<SDKTask | undefined> {
     await this.ensureBucketInitialized();
+    const storage = await this.getStorage();
     const metadataObjectPath = this.getObjectPath(taskId, 'metadata');
     const workspaceObjectPath = this.getObjectPath(taskId, 'workspace');
 
     try {
-      const metadataFile = this.storage
+      const metadataFile = storage
         .bucket(this.bucketName)
         .file(metadataObjectPath);
       const [metadataExists] = await metadataFile.exists();
@@ -260,7 +319,7 @@ export class GCSTaskStore implements TaskStore {
 
       const workDir = await setTargetDir(agentSettings);
       await fse.ensureDir(workDir);
-      const workspaceFile = this.storage
+      const workspaceFile = storage
         .bucket(this.bucketName)
         .file(workspaceObjectPath);
       const [workspaceExists] = await workspaceFile.exists();

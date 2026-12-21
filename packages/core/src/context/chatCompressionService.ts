@@ -6,7 +6,7 @@
 
 import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import type { Config } from '../config/config.js';
-import type { ImperioChat } from '../core/geminiChat.js';
+import type { ImperioChat } from '../core/imperioChat.js';
 import { type ChatCompressionInfo, CompressionStatus } from '../core/turn.js';
 import { tokenLimit } from '../core/tokenLimits.js';
 import { getCompressionPrompt } from '../core/prompts.js';
@@ -24,8 +24,8 @@ import {
   estimateTokenCountSync,
 } from '../utils/tokenCalculation.js';
 import {
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   PREVIEW_GEMINI_MODEL,
   PREVIEW_GEMINI_FLASH_MODEL,
   PREVIEW_GEMINI_3_1_MODEL,
@@ -334,12 +334,12 @@ export function modelStringToModelConfigAlias(model: string): string {
     case PREVIEW_GEMINI_FLASH_LITE_MODEL:
     // fallthrough
     case BASE_GEMINI_FLASH_LITE_MODEL:
-    case DEFAULT_GEMINI_FLASH_LITE_MODEL:
+    case DEFAULT_IMPERIO_FLASH_LITE_MODEL:
     case LATEST_GEMINI_FLASH_LITE_MODEL:
       return 'chat-compression-3.1-flash-lite';
     case 'gemini-2.5-flash-lite':
       return 'chat-compression-2.5-flash-lite';
-    case DEFAULT_GEMINI_MODEL:
+    case DEFAULT_IMPERIO_MODEL:
       return 'chat-compression-2.5-pro';
     case 'gemini-2.5-flash':
       return 'chat-compression-2.5-flash';

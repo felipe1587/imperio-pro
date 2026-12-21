@@ -49,8 +49,8 @@ import {
 import { WriteFileTool } from '../tools/write-file.js';
 import { WebFetchTool } from '../tools/web-fetch.js';
 import {
-  setGeminiMdFilename,
-  getCurrentGeminiMdFilename,
+  setImperioMdFilename,
+  getCurrentImperioMdFilename,
 } from '../tools/memoryTool.js';
 import { WebSearchTool } from '../tools/web-search.js';
 import { AskUserTool } from '../tools/ask-user.js';
@@ -85,9 +85,9 @@ import {
 import { coreEvents, CoreEvent } from '../utils/events.js';
 import { tokenLimit } from '../core/tokenLimits.js';
 import {
-  DEFAULT_GEMINI_EMBEDDING_MODEL,
-  DEFAULT_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_MODEL_AUTO,
+  DEFAULT_IMPERIO_EMBEDDING_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
+  DEFAULT_IMPERIO_MODEL_AUTO,
   isAutoModel,
   isPreviewModel,
   isGemini2Model,
@@ -1025,7 +1025,7 @@ export class Config implements McpContext, AgentLoopContext {
     this.approvedPlanPath = undefined;
 
     this.embeddingModel =
-      params.embeddingModel ?? DEFAULT_GEMINI_EMBEDDING_MODEL;
+      params.embeddingModel ?? DEFAULT_IMPERIO_EMBEDDING_MODEL;
     this.sandbox = params.sandbox
       ? {
           enabled: params.sandbox.enabled || params.toolSandboxing || false,
@@ -1438,7 +1438,7 @@ export class Config implements McpContext, AgentLoopContext {
     this.vertexAiRouting = params.vertexAiRouting;
 
     if (params.contextFileName) {
-      setGeminiMdFilename(params.contextFileName);
+      setImperioMdFilename(params.contextFileName);
     }
 
     if (this.telemetrySettings.enabled) {
@@ -1692,7 +1692,7 @@ export class Config implements McpContext, AgentLoopContext {
       isPreviewModel(this.model, this) &&
       this.hasAccessToPreviewModel === false
     ) {
-      this.setModel(DEFAULT_GEMINI_MODEL_AUTO);
+      this.setModel(DEFAULT_IMPERIO_MODEL_AUTO);
     }
 
     const adminControlsEnabled =
@@ -2123,7 +2123,7 @@ export class Config implements McpContext, AgentLoopContext {
     const proModel = primaryModel;
     const flashModel = isPreview
       ? PREVIEW_GEMINI_FLASH_MODEL
-      : DEFAULT_GEMINI_FLASH_MODEL;
+      : DEFAULT_IMPERIO_FLASH_MODEL;
 
     const proQuota = this.modelQuotas.get(proModel);
     const flashQuota = this.modelQuotas.get(flashModel);
@@ -3418,7 +3418,7 @@ export class Config implements McpContext, AgentLoopContext {
     // allowlist the rest of `~/.gemini/`.
     const globalMemoryFilePath = path.join(
       Storage.getGlobalImperioProDir(),
-      getCurrentGeminiMdFilename(),
+      getCurrentImperioMdFilename(),
     );
     const resolvedGlobalMemoryFilePath =
       resolveToRealPath(globalMemoryFilePath);
@@ -4306,4 +4306,4 @@ export class Config implements McpContext, AgentLoopContext {
   }
 }
 // Export model constants for use in CLI
-export { DEFAULT_GEMINI_FLASH_MODEL };
+export { DEFAULT_IMPERIO_FLASH_MODEL };

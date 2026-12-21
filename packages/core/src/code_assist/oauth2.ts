@@ -5,14 +5,12 @@
  */
 
 import {
-  OAuth2Client,
-  Compute,
-  CodeChallengeMethod,
-  GoogleAuth,
-  type Credentials,
-  type AuthClient,
-  type JWTInput,
-} from 'google-auth-library';
+  loadGoogleAuthLibrary,
+  type LegacyGoogleAuthClient as AuthClient,
+  type LegacyGoogleCredentials as Credentials,
+  type LegacyGoogleJwtInput as JWTInput,
+  type LegacyGoogleOAuth2Client as OAuth2Client,
+} from '../providers/legacy-google/googleAuthLibrary.js';
 import * as http from 'node:http';
 import url from 'node:url';
 import crypto from 'node:crypto';
@@ -130,6 +128,11 @@ async function initOauthClient(
   authType: AuthType,
   config: Config,
 ): Promise<AuthClient> {
+  // Legacy Google auth only: loaded dynamically, fail-closed when the
+  // optional google-auth-library package is absent.
+  const { OAuth2Client, Compute, GoogleAuth } =
+    await loadGoogleAuthLibrary();
+
   function createBaseOAuth2Client(): OAuth2Client {
     const client = new OAuth2Client({
       clientId: OAUTH_CLIENT_ID,
@@ -447,7 +450,7 @@ async function authWithUserCode(client: OAuth2Client): Promise<boolean> {
       redirect_uri: redirectUri,
       access_type: 'offline',
       scope: OAUTH_SCOPE,
-      code_challenge_method: CodeChallengeMethod.S256,
+      code_challenge_method: 'S256',
       code_challenge: codeVerifier.codeChallenge,
       state,
     });

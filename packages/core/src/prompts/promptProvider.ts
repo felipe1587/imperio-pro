@@ -31,7 +31,7 @@ import {
 import { resolveModel, supportsModernFeatures } from '../config/models.js';
 import { DiscoveredMCPTool } from '../tools/mcp-tool.js';
 import {
-  getAllGeminiMdFilenames,
+  getAllImperioMdFilenames,
   getGlobalMemoryFilePath,
   getProjectMemoryIndexFilePath,
 } from '../tools/memoryTool.js';
@@ -80,7 +80,7 @@ export class PromptProvider {
     );
     const isModernModel = supportsModernFeatures(desiredModel);
     const activeSnippets = isModernModel ? snippets : legacySnippets;
-    const contextFilenames = getAllGeminiMdFilenames();
+    const contextFilenames = getAllImperioMdFilenames();
 
     let trackerDir = context.config.isTrackerEnabled()
       ? context.config.storage.getProjectTempTrackerDir()

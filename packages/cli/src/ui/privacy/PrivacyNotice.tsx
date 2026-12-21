@@ -6,7 +6,7 @@
 
 import { Box } from 'ink';
 import { type Config, AuthType } from '@imperio-pro/imperio-pro-core';
-import { GeminiPrivacyNotice } from './GeminiPrivacyNotice.js';
+import { ImperioPrivacyNotice } from './ImperioPrivacyNotice.js';
 import { CloudPaidPrivacyNotice } from './CloudPaidPrivacyNotice.js';
 import { CloudFreePrivacyNotice } from './CloudFreePrivacyNotice.js';
 import { LocalProviderPrivacyNotice } from './LocalProviderPrivacyNotice.js';
@@ -29,7 +29,7 @@ const PrivacyNoticeText = ({
     case AuthType.USE_IMPERIO_LOCAL:
       return <LocalProviderPrivacyNotice onExit={onExit} />;
     case AuthType.LEGACY_API_KEY:
-      return <GeminiPrivacyNotice onExit={onExit} />;
+      return <ImperioPrivacyNotice onExit={onExit} />;
     case AuthType.LEGACY_CLOUD_AI:
       return <CloudPaidPrivacyNotice onExit={onExit} />;
     case AuthType.LEGACY_OAUTH_PERSONAL:
