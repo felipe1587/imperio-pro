@@ -13,7 +13,6 @@ import { GitHubLight } from './builtin/light/github-light.js';
 import { GitHubDarkColorblind } from './builtin/dark/github-dark-colorblind.js';
 import { GitHubLightColorblind } from './builtin/light/github-light-colorblind.js';
 import { ImperioCode } from './builtin/light/imperio-code-light.js';
-import { ImperioSecure } from './builtin/dark/imperio-secure-dark.js';
 import { Holiday } from './builtin/dark/holiday-dark.js';
 import { DefaultLight } from './builtin/light/default-light.js';
 import { DefaultDark } from './builtin/dark/default-dark.js';
@@ -85,7 +84,6 @@ class ThemeManager {
       GitHubDarkColorblind,
       GitHubLightColorblind,
       ImperioCode,
-      ImperioSecure,
       Holiday,
       ShadesOfPurple,
       SolarizedDark,
