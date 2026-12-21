@@ -337,9 +337,9 @@ describe('memoryCommand', () => {
         const fileCount = filePaths.length;
         let content;
         if (fileCount > 0) {
-          content = `There are ${fileCount} GEMINI.md file(s) in use:\n\n${filePaths.join('\n')}`;
+          content = `There are ${fileCount} IMPERIO.md file(s) in use:\n\n${filePaths.join('\n')}`;
         } else {
-          content = 'No GEMINI.md files in use.';
+          content = 'No IMPERIO.md files in use.';
         }
         return {
           type: 'message',
@@ -358,7 +358,7 @@ describe('memoryCommand', () => {
       });
     });
 
-    it('should display a message if no GEMINI.md files are found', async () => {
+    it('should display a message if no IMPERIO.md files are found', async () => {
       if (!listCommand.action) throw new Error('Command has no action');
 
       mockGetImperioMdFilePaths.mockReturnValue([]);
@@ -368,7 +368,7 @@ describe('memoryCommand', () => {
       expect(mockContext.ui.addItem).toHaveBeenCalledWith(
         {
           type: MessageType.INFO,
-          text: 'No GEMINI.md files in use.',
+          text: 'No IMPERIO.md files in use.',
         },
         expect.any(Number),
       );
@@ -377,7 +377,7 @@ describe('memoryCommand', () => {
     it('should display the file count and paths if they exist', async () => {
       if (!listCommand.action) throw new Error('Command has no action');
 
-      const filePaths = ['/path/one/GEMINI.md', '/path/two/GEMINI.md'];
+      const filePaths = ['/path/one/IMPERIO.md', '/path/two/IMPERIO.md'];
       mockGetImperioMdFilePaths.mockReturnValue(filePaths);
 
       await listCommand.action(mockContext, '');
@@ -385,7 +385,7 @@ describe('memoryCommand', () => {
       expect(mockContext.ui.addItem).toHaveBeenCalledWith(
         {
           type: MessageType.INFO,
-          text: `There are 2 GEMINI.md file(s) in use:\n\n${filePaths.join('\n')}`,
+          text: `There are 2 IMPERIO.md file(s) in use:\n\n${filePaths.join('\n')}`,
         },
         expect.any(Number),
       );

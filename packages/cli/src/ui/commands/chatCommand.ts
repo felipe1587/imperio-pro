@@ -36,19 +36,19 @@ const getSavedChatTags = async (
   mtSortDesc: boolean,
 ): Promise<ChatDetail[]> => {
   const cfg = context.services.agentContext?.config;
-  const geminiDir = cfg?.storage?.getProjectTempDir();
-  if (!geminiDir) {
+  const imperioDir = cfg?.storage?.getProjectTempDir();
+  if (!imperioDir) {
     return [];
   }
   try {
     const file_head = 'checkpoint-';
     const file_tail = '.json';
-    const files = await fsPromises.readdir(geminiDir);
+    const files = await fsPromises.readdir(imperioDir);
     const chatDetails: ChatDetail[] = [];
 
     for (const file of files) {
       if (file.startsWith(file_head) && file.endsWith(file_tail)) {
-        const filePath = path.join(geminiDir, file);
+        const filePath = path.join(imperioDir, file);
         const stats = await fsPromises.stat(filePath);
         const tagName = file.slice(file_head.length, -file_tail.length);
         chatDetails.push({
@@ -203,7 +203,7 @@ const resumeCheckpointCommand: SlashCommand = {
 
     const rolemap: { [key: string]: MessageType } = {
       user: MessageType.USER,
-      model: MessageType.GEMINI,
+      model: MessageType.IMPERIO,
     };
 
     const uiHistory: HistoryItemWithoutId[] = [];
@@ -220,7 +220,7 @@ const resumeCheckpointCommand: SlashCommand = {
 
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
       uiHistory.push({
-        type: (item.role && rolemap[item.role]) || MessageType.GEMINI,
+        type: (item.role && rolemap[item.role]) || MessageType.IMPERIO,
         text,
       } as HistoryItemWithoutId);
     }
@@ -288,7 +288,7 @@ const shareCommand: SlashCommand = {
   action: async (context, args): Promise<MessageActionReturn> => {
     let filePathArg = args.trim();
     if (!filePathArg) {
-      filePathArg = `gemini-conversation-${Date.now()}.json`;
+      filePathArg = `imperio-conversation-${Date.now()}.json`;
     }
 
     const filePath = path.resolve(filePathArg);

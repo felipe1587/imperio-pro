@@ -56,7 +56,7 @@ describe('docsCommand', () => {
     }
 
     // Simulate a sandbox environment
-    vi.stubEnv('SANDBOX', 'gemini-sandbox');
+    vi.stubEnv('SANDBOX', 'imperio-sandbox');
     const docsUrl = 'https://goo.gle/imperio-pro-docs';
 
     await docsCommand.action(mockContext, '');

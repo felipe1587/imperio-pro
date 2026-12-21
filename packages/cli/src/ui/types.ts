@@ -159,7 +159,7 @@ export interface ExportSessionProps {
 export const emptyIcon = '  ';
 
 export interface HistoryItemBase {
-  text?: string; // Text content for user/gemini/info/error messages
+  text?: string; // Text content for user/imperio/info/error messages
 }
 
 export type HistoryItemUser = HistoryItemBase & {
@@ -167,15 +167,24 @@ export type HistoryItemUser = HistoryItemBase & {
   text: string;
 };
 
-export type HistoryItemGemini = HistoryItemBase & {
+// The 'gemini'/'gemini_content' discriminants are the legacy persisted
+// history format; the canonical type names are Imperio and the string
+// values are retained so saved sessions keep loading.
+export type HistoryItemImperio = HistoryItemBase & {
   type: 'gemini';
   text: string;
 };
 
-export type HistoryItemGeminiContent = HistoryItemBase & {
+export type HistoryItemImperioContent = HistoryItemBase & {
   type: 'gemini_content';
   text: string;
 };
+
+/** @deprecated Use HistoryItemImperio. */
+export type HistoryItemGemini = HistoryItemImperio;
+
+/** @deprecated Use HistoryItemImperioContent. */
+export type HistoryItemGeminiContent = HistoryItemImperioContent;
 
 export type HistoryItemInfo = HistoryItemBase & {
   type: 'info';
@@ -422,8 +431,8 @@ export type HistoryItemMcpStatus = HistoryItemBase & {
 export type HistoryItemWithoutId =
   | HistoryItemUser
   | HistoryItemUserShell
-  | HistoryItemGemini
-  | HistoryItemGeminiContent
+  | HistoryItemImperio
+  | HistoryItemImperioContent
   | HistoryItemInfo
   | HistoryItemError
   | HistoryItemWarning
@@ -463,6 +472,9 @@ export enum MessageType {
   MODEL_STATS = 'model_stats',
   TOOL_STATS = 'tool_stats',
   QUIT = 'quit',
+  // Legacy persisted value retained for saved-session compatibility.
+  IMPERIO = 'gemini',
+  /** @deprecated Use MessageType.IMPERIO. */
   GEMINI = 'gemini',
   COMPRESSION = 'compression',
   EXPORT_SESSION = 'export_session',
@@ -537,7 +549,7 @@ export interface ConsoleMessageItem {
 
 /**
  * Result type for a slash command that should immediately result in a prompt
- * being submitted to the Gemini model.
+ * being submitted to the Império model.
  */
 export interface SubmitPromptResult {
   type: 'submit_prompt';

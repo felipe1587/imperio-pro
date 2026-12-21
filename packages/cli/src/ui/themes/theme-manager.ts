@@ -12,7 +12,7 @@ import { GitHubDark } from './builtin/dark/github-dark.js';
 import { GitHubLight } from './builtin/light/github-light.js';
 import { GitHubDarkColorblind } from './builtin/dark/github-dark-colorblind.js';
 import { GitHubLightColorblind } from './builtin/light/github-light-colorblind.js';
-import { GoogleCode } from './builtin/light/googlecode-light.js';
+import { ImperioCode } from './builtin/light/imperio-code-light.js';
 import { Holiday } from './builtin/dark/holiday-dark.js';
 import { DefaultLight } from './builtin/light/default-light.js';
 import { DefaultDark } from './builtin/dark/default-dark.js';
@@ -83,7 +83,7 @@ class ThemeManager {
       GitHubLight,
       GitHubDarkColorblind,
       GitHubLightColorblind,
-      GoogleCode,
+      ImperioCode,
       Holiday,
       ShadesOfPurple,
       SolarizedDark,
@@ -628,9 +628,16 @@ class ThemeManager {
       return DEFAULT_THEME;
     }
 
+    // Legacy built-in theme names saved in user settings resolve to their
+    // renamed Império equivalents.
+    const legacyThemeAliases: Record<string, string> = {
+      'Google Code': ImperioCode.name,
+    };
+    const resolvedThemeName = legacyThemeAliases[themeName] ?? themeName;
+
     // First check built-in themes
     const builtInTheme = this.availableThemes.find(
-      (theme) => theme.name === themeName,
+      (theme) => theme.name === resolvedThemeName,
     );
     if (builtInTheme) {
       return builtInTheme;

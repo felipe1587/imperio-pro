@@ -428,7 +428,7 @@ describe('useImperioStream', () => {
       ui: { errorVerbosity: 'full' },
     },
     user: { path: '/user/settings.json', settings: {} },
-    workspace: { path: '/workspace/.gemini/settings.json', settings: {} },
+    workspace: { path: '/workspace/.imperio/settings.json', settings: {} },
     errors: [],
     forScope: vi.fn(),
     setValue: vi.fn(),
@@ -3836,7 +3836,7 @@ describe('useImperioStream', () => {
       },
     );
 
-    // Mock the Gemini stream to return a model response after the tool
+    // Mock the Império stream to return a model response after the tool
     mockSendMessageStream.mockReturnValue(
       (async function* () {
         yield {
@@ -4280,7 +4280,7 @@ describe('useImperioStream', () => {
       );
     });
 
-    it('should update lastOutputTime on Gemini thought and content events', async () => {
+    it('should update lastOutputTime on Império thought and content events', async () => {
       vi.useFakeTimers();
       const startTime = 1000000;
       vi.setSystemTime(startTime);

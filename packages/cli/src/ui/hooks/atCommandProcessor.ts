@@ -230,7 +230,7 @@ interface ResolvedFile {
 
 interface IgnoredFile {
   path: string;
-  reason: 'git' | 'gemini' | 'both';
+  reason: 'git' | 'imperio' | 'both';
 }
 
 /**
@@ -284,14 +284,14 @@ async function resolveFilePaths(
 
     if (gitIgnored || imperioIgnored) {
       const reason =
-        gitIgnored && imperioIgnored ? 'both' : gitIgnored ? 'git' : 'gemini';
+        gitIgnored && imperioIgnored ? 'both' : gitIgnored ? 'git' : 'imperio';
       ignoredFiles.push({ path: pathName, reason });
       const reasonText =
         reason === 'both'
-          ? 'ignored by both git and gemini'
+          ? 'ignored by both git and imperio'
           : reason === 'git'
             ? 'git-ignored'
-            : 'gemini-ignored';
+            : 'imperio-ignored';
       onDebugMessage(`Path ${pathName} is ${reasonText} and will be skipped.`);
       continue;
     }
@@ -661,7 +661,7 @@ function reportIgnoredFiles(
 
   const ignoredByReason: Record<string, string[]> = {
     git: [],
-    gemini: [],
+    imperio: [],
     both: [],
   };
 
@@ -673,8 +673,8 @@ function reportIgnoredFiles(
   if (ignoredByReason['git'].length) {
     messages.push(`Git-ignored: ${ignoredByReason['git'].join(', ')}`);
   }
-  if (ignoredByReason['gemini'].length) {
-    messages.push(`Gemini-ignored: ${ignoredByReason['gemini'].join(', ')}`);
+  if (ignoredByReason['imperio'].length) {
+    messages.push(`Imperio-ignored: ${ignoredByReason['imperio'].join(', ')}`);
   }
   if (ignoredByReason['both'].length) {
     messages.push(`Ignored by both: ${ignoredByReason['both'].join(', ')}`);

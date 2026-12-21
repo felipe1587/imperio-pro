@@ -41,7 +41,7 @@ export const OUTPUT_UPDATE_INTERVAL_MS = 1000;
 const RESTORE_VISIBILITY_DELAY_MS = 300;
 const MAX_OUTPUT_LENGTH = 10000;
 
-function addShellCommandToGeminiHistory(
+function addShellCommandToImperioHistory(
   imperioClient: ImperioClient,
   rawQuery: string,
   resultText: string,
@@ -399,7 +399,7 @@ export const useExecutionLifecycle = (
               command += ' ';
             }
             const tmpDir = fs.mkdtempSync(
-              path.join(os.tmpdir(), 'gemini-shell-'),
+              path.join(os.tmpdir(), 'imperio-shell-'),
             );
             pwdFilePath = path.join(tmpDir, 'pwd.tmp');
             const escapedPwdFilePath = escapeShellArg(pwdFilePath, 'bash');
@@ -619,7 +619,7 @@ export const useExecutionLifecycle = (
             );
           }
 
-          addShellCommandToGeminiHistory(imperioClient, rawQuery, mainContent);
+          addShellCommandToImperioHistory(imperioClient, rawQuery, mainContent);
         } catch (err) {
           setPendingHistoryItem(null);
           const errorMessage = err instanceof Error ? err.message : String(err);

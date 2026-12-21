@@ -48,7 +48,7 @@ async function finishAddingDirectories(
       }
       addItem({
         type: MessageType.INFO,
-        text: `Successfully added GEMINI.md files from the following directories if there are:\n- ${added.join('\n- ')}`,
+        text: `Successfully added IMPERIO.md files from the following directories if there are:\n- ${added.join('\n- ')}`,
       });
     } catch (error) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
@@ -57,12 +57,12 @@ async function finishAddingDirectories(
   }
 
   if (added.length > 0) {
-    const gemini = config.imperioClient;
-    if (gemini) {
-      await gemini.addDirectoryContext();
+    const imperioClient = config.imperioClient;
+    if (imperioClient) {
+      await imperioClient.addDirectoryContext();
 
       // Persist directories to session file for resume support
-      const chatRecordingService = gemini.getChatRecordingService();
+      const chatRecordingService = imperioClient.getChatRecordingService();
       const workspaceContext = config.getWorkspaceContext();
       chatRecordingService?.recordDirectories(
         workspaceContext.getDirectories(),

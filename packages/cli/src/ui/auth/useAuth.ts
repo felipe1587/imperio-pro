@@ -32,7 +32,7 @@ export async function validateAuthMethodWithSettings(
   if (settings.merged.security.auth.useExternal) {
     return null;
   }
-  // If using Gemini API key, we don't validate it here as we might need to prompt for it.
+  // If using the legacy Gemini API key, we don't validate it here as we might need to prompt for it.
   if (authType === AuthType.LEGACY_API_KEY) {
     return null;
   }

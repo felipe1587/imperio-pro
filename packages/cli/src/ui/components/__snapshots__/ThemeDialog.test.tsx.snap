@@ -35,7 +35,7 @@ exports[`Initial Theme Selection > should default to a light theme when terminal
 │ ●  3. Default Light (Matches terminal)       │ 2 def fibonacci(n):                             │ │
 │    4. GitHub Light                           │ 3     a, b = 0, 1                               │ │
 │    5. GitHub Light Colorblind Light (Mat…    │ 4     for _ in range(n):                        │ │
-│    6. Google Code Light                      │ 5         a, b = b, a + b                       │ │
+│    6. Império Code Light                     │ 5         a, b = b, a + b                       │ │
 │    7. Solarized Light                        │ 6     return a                                  │ │
 │    8. Xcode Light                            │                                                 │ │
 │    9. ANSI Dark (Incompatible)               │ 1 - print("Hello, " + name)                     │ │

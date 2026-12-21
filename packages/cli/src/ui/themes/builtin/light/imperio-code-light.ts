@@ -7,7 +7,7 @@
 import { type ColorsTheme, Theme, lightTheme } from '../../theme.js';
 import { interpolateColor } from '../../color-utils.js';
 
-const googleCodeColors: ColorsTheme = {
+const imperioCodeColors: ColorsTheme = {
   type: 'light',
   Background: 'white',
   Foreground: '#444',
@@ -26,108 +26,108 @@ const googleCodeColors: ColorsTheme = {
   GradientColors: ['#066', '#606'],
 };
 
-export const GoogleCode: Theme = new Theme(
-  'Google Code',
+export const ImperioCode: Theme = new Theme(
+  'Império Code',
   'light',
   {
     hljs: {
       display: 'block',
       overflowX: 'auto',
       padding: '0.5em',
-      background: googleCodeColors.Background,
-      color: googleCodeColors.Foreground,
+      background: imperioCodeColors.Background,
+      color: imperioCodeColors.Foreground,
     },
     'hljs-comment': {
-      color: googleCodeColors.AccentRed,
+      color: imperioCodeColors.AccentRed,
     },
     'hljs-quote': {
-      color: googleCodeColors.AccentRed,
+      color: imperioCodeColors.AccentRed,
     },
     'hljs-keyword': {
-      color: googleCodeColors.AccentBlue,
+      color: imperioCodeColors.AccentBlue,
     },
     'hljs-selector-tag': {
-      color: googleCodeColors.AccentBlue,
+      color: imperioCodeColors.AccentBlue,
     },
     'hljs-section': {
-      color: googleCodeColors.AccentBlue,
+      color: imperioCodeColors.AccentBlue,
     },
     'hljs-title': {
-      color: googleCodeColors.AccentPurple,
+      color: imperioCodeColors.AccentPurple,
     },
     'hljs-name': {
-      color: googleCodeColors.AccentBlue,
+      color: imperioCodeColors.AccentBlue,
     },
     'hljs-variable': {
-      color: googleCodeColors.AccentYellow,
+      color: imperioCodeColors.AccentYellow,
     },
     'hljs-template-variable': {
-      color: googleCodeColors.AccentYellow,
+      color: imperioCodeColors.AccentYellow,
     },
     'hljs-string': {
-      color: googleCodeColors.AccentGreen,
+      color: imperioCodeColors.AccentGreen,
     },
     'hljs-selector-attr': {
-      color: googleCodeColors.AccentGreen,
+      color: imperioCodeColors.AccentGreen,
     },
     'hljs-selector-pseudo': {
-      color: googleCodeColors.AccentGreen,
+      color: imperioCodeColors.AccentGreen,
     },
     'hljs-regexp': {
-      color: googleCodeColors.AccentGreen,
+      color: imperioCodeColors.AccentGreen,
     },
     'hljs-literal': {
-      color: googleCodeColors.AccentCyan,
+      color: imperioCodeColors.AccentCyan,
     },
     'hljs-symbol': {
-      color: googleCodeColors.AccentCyan,
+      color: imperioCodeColors.AccentCyan,
     },
     'hljs-bullet': {
-      color: googleCodeColors.AccentCyan,
+      color: imperioCodeColors.AccentCyan,
     },
     'hljs-meta': {
-      color: googleCodeColors.AccentCyan,
+      color: imperioCodeColors.AccentCyan,
     },
     'hljs-number': {
-      color: googleCodeColors.AccentCyan,
+      color: imperioCodeColors.AccentCyan,
     },
     'hljs-link': {
-      color: googleCodeColors.AccentCyan,
+      color: imperioCodeColors.AccentCyan,
     },
     'hljs-doctag': {
-      color: googleCodeColors.AccentPurple,
+      color: imperioCodeColors.AccentPurple,
       fontWeight: 'bold',
     },
     'hljs-type': {
-      color: googleCodeColors.AccentPurple,
+      color: imperioCodeColors.AccentPurple,
     },
     'hljs-attr': {
-      color: googleCodeColors.AccentPurple,
+      color: imperioCodeColors.AccentPurple,
     },
     'hljs-built_in': {
-      color: googleCodeColors.AccentPurple,
+      color: imperioCodeColors.AccentPurple,
     },
     'hljs-builtin-name': {
-      color: googleCodeColors.AccentPurple,
+      color: imperioCodeColors.AccentPurple,
     },
     'hljs-params': {
-      color: googleCodeColors.AccentPurple,
+      color: imperioCodeColors.AccentPurple,
     },
     'hljs-attribute': {
-      color: googleCodeColors.Foreground,
+      color: imperioCodeColors.Foreground,
     },
     'hljs-subst': {
-      color: googleCodeColors.Foreground,
+      color: imperioCodeColors.Foreground,
     },
     'hljs-formula': {
       backgroundColor: '#eee',
       fontStyle: 'italic',
     },
     'hljs-selector-id': {
-      color: googleCodeColors.AccentYellow,
+      color: imperioCodeColors.AccentYellow,
     },
     'hljs-selector-class': {
-      color: googleCodeColors.AccentYellow,
+      color: imperioCodeColors.AccentYellow,
     },
     'hljs-addition': {
       backgroundColor: '#baeeba',
@@ -142,5 +142,5 @@ export const GoogleCode: Theme = new Theme(
       fontStyle: 'italic',
     },
   },
-  googleCodeColors,
+  imperioCodeColors,
 );

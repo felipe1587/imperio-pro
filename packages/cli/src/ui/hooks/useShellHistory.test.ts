@@ -41,7 +41,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const path = await import('node:path');
   class Storage {
     static getGlobalSettingsPath(): string {
-      return '/test/home/.gemini/settings.json';
+      return '/test/home/.imperio/settings.json';
     }
     getProjectTempDir(): string {
       return path.join('/test/home/', actual.IMPERIO_PRO_DIR, 'tmp', 'mocked_hash');

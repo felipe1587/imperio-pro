@@ -240,7 +240,7 @@ export function AuthDialog({
         alignItems="flex-start"
       >
         <Text color={theme.text.primary}>
-          Logging in with Google... Restarting Imperio Pro to continue.
+          Logging in with Google (legacy)... Restarting Imperio Pro to continue.
         </Text>
       </Box>
     );

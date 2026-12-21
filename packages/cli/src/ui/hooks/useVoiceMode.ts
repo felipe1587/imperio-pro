@@ -125,6 +125,8 @@ export function useVoiceMode({
 
     const apiKey =
       config.getContentGeneratorConfig()?.apiKey ||
+      // Canonical name first; GEMINI_API_KEY remains a legacy alias.
+      process.env['IMPERIO_API_KEY'] ||
       process.env['GEMINI_API_KEY'] ||
       '';
 
@@ -166,7 +168,7 @@ export function useVoiceMode({
 
       if (!apiKey && voiceBackend === 'gemini-live') {
         setQueueErrorMessage(
-          'Cloud voice mode requires a GEMINI_API_KEY. Please set it in your environment or ~/.gemini/.env.',
+          'Cloud voice mode requires an IMPERIO_API_KEY (legacy alias: GEMINI_API_KEY). Please set it in your environment or ~/.imperio/.env.',
         );
         setIsRecording(false);
         isRecordingRef.current = false;

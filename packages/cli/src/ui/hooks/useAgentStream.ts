@@ -128,7 +128,7 @@ export const useAgentStream = ({
 
   const currentStreamIdRef = useRef<string | null>(null);
   const userMessageTimestampRef = useRef<number>(0);
-  const geminiMessageBufferRef = useRef<string>('');
+  const imperioMessageBufferRef = useRef<string>('');
   const [pendingHistoryItem, pendingHistoryItemRef, setPendingHistoryItem] =
     useStateAndRef<HistoryItemWithoutId | null>(null);
 
@@ -187,7 +187,7 @@ export const useAgentStream = ({
     if (pendingHistoryItemRef.current) {
       addItem(pendingHistoryItemRef.current, userMessageTimestampRef.current);
       setPendingHistoryItem(null);
-      geminiMessageBufferRef.current = '';
+      imperioMessageBufferRef.current = '';
     }
   }, [addItem, pendingHistoryItemRef, setPendingHistoryItem]);
 
@@ -361,28 +361,28 @@ export const useAgentStream = ({
           if (event.role === 'agent') {
             for (const part of event.content) {
               if (part.type === 'text') {
-                geminiMessageBufferRef.current += part.text;
+                imperioMessageBufferRef.current += part.text;
                 // Update pending history item with incremental text
                 const splitPoint = findLastSafeSplitPoint(
-                  geminiMessageBufferRef.current,
+                  imperioMessageBufferRef.current,
                 );
-                if (splitPoint === geminiMessageBufferRef.current.length) {
+                if (splitPoint === imperioMessageBufferRef.current.length) {
                   setPendingHistoryItem({
                     type: 'gemini',
-                    text: geminiMessageBufferRef.current,
+                    text: imperioMessageBufferRef.current,
                   });
                 } else {
-                  const before = geminiMessageBufferRef.current.substring(
+                  const before = imperioMessageBufferRef.current.substring(
                     0,
                     splitPoint,
                   );
                   const after =
-                    geminiMessageBufferRef.current.substring(splitPoint);
+                    imperioMessageBufferRef.current.substring(splitPoint);
                   addItem(
                     { type: 'gemini', text: before },
                     userMessageTimestampRef.current,
                   );
-                  geminiMessageBufferRef.current = after;
+                  imperioMessageBufferRef.current = after;
                   setPendingHistoryItem({
                     type: 'gemini_content',
                     text: after,
@@ -560,7 +560,7 @@ export const useAgentStream = ({
       setLastOutputTime(timestamp);
       userMessageTimestampRef.current = timestamp;
 
-      geminiMessageBufferRef.current = '';
+      imperioMessageBufferRef.current = '';
 
       if (!options?.isContinuation) {
         toolRequestArgsRef.current.clear();

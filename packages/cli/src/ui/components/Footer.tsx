@@ -406,7 +406,7 @@ export const Footer: React.FC = () => {
         if (!authType) break;
         const displayStr =
           authType === AuthType.LEGACY_OAUTH_PERSONAL
-            ? (email ?? 'google')
+            ? (email ?? 'Google account')
             : authType;
         addCol(
           id,

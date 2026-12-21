@@ -42,7 +42,7 @@ interface RankedCandidateInfo {
   reason: string;
 }
 
-interface GeminiRecommendation {
+interface ImperioRecommendation {
   recommendation: 'duplicate' | 'canonical' | 'not-duplicate' | 'skip';
   canonical_issue_number?: number;
   reason?: string;
@@ -53,7 +53,7 @@ interface GeminiRecommendation {
 interface AnalysisResult {
   candidates: Candidate[];
   canonicalIssue?: Candidate;
-  recommendation: GeminiRecommendation;
+  recommendation: ImperioRecommendation;
 }
 
 interface ProcessedIssue {
@@ -289,7 +289,7 @@ Return a JSON object with:
       });
 
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-      const rec = response as unknown as GeminiRecommendation;
+      const rec = response as unknown as ImperioRecommendation;
 
       let canonical: Candidate | undefined;
       if (rec.canonical_issue_number) {

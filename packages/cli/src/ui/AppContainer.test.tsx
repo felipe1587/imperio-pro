@@ -2019,7 +2019,7 @@ describe('AppContainer State Management', () => {
       });
 
       // Mock CLI_TITLE environment variable
-      vi.stubEnv('CLI_TITLE', 'Custom Gemini Title');
+      vi.stubEnv('CLI_TITLE', 'Custom Imperio Title');
 
       // Mock the streaming state
       mockedUseImperioStream.mockReturnValue({
@@ -2041,7 +2041,7 @@ describe('AppContainer State Management', () => {
 
       expect(titleWrites).toHaveLength(1);
       expect(titleWrites[0][0]).toBe(
-        `\x1b]0;${'✦  Working… (Custom Gemini Title)'.padEnd(80, ' ')}\x07`,
+        `\x1b]0;${'✦  Working… (Custom Imperio Title)'.padEnd(80, ' ')}\x07`,
       );
       unmount();
     });
@@ -3150,7 +3150,7 @@ describe('AppContainer State Management', () => {
   });
 
   describe('Banner Text', () => {
-    it('should render placeholder banner text for USE_GEMINI auth type', async () => {
+    it('should render placeholder banner text for LEGACY_API_KEY auth type', async () => {
       const config = makeFakeConfig();
       vi.spyOn(config, 'getContentGeneratorConfig').mockReturnValue({
         authType: AuthType.LEGACY_API_KEY,

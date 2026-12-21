@@ -63,7 +63,7 @@ describe('ProQuotaDialog', () => {
 
   describe('for non-flash model failures', () => {
     describe('when it is a terminal quota error', () => {
-      it('should render switch, upgrade, and stop options for LOGIN_WITH_GOOGLE', async () => {
+      it('should render switch, upgrade, and stop options for LEGACY_OAUTH_PERSONAL', async () => {
         const { unmount } = await render(
           <ProQuotaDialog
             failedModel="gemini-2.5-pro"
@@ -101,7 +101,7 @@ describe('ProQuotaDialog', () => {
         unmount();
       });
 
-      it('should NOT render upgrade option for USE_GEMINI', async () => {
+      it('should NOT render upgrade option for LEGACY_API_KEY', async () => {
         const { unmount } = await render(
           <ProQuotaDialog
             failedModel="gemini-2.5-pro"
@@ -165,7 +165,7 @@ describe('ProQuotaDialog', () => {
         unmount();
       });
 
-      it('should render switch, upgrade, and stop options for LOGIN_WITH_GOOGLE (free tier)', async () => {
+      it('should render switch, upgrade, and stop options for LEGACY_OAUTH_PERSONAL (free tier)', async () => {
         const { unmount } = await render(
           <ProQuotaDialog
             failedModel="gemini-2.5-pro"
@@ -203,7 +203,7 @@ describe('ProQuotaDialog', () => {
         unmount();
       });
 
-      it('should NOT render upgrade option for LOGIN_WITH_GOOGLE if tier is Ultra', async () => {
+      it('should NOT render upgrade option for LEGACY_OAUTH_PERSONAL if tier is Ultra', async () => {
         const { unmount } = await render(
           <ProQuotaDialog
             failedModel="gemini-2.5-pro"
@@ -308,7 +308,7 @@ describe('ProQuotaDialog', () => {
     });
 
     describe('when it is a model not found error', () => {
-      it('should render switch, upgrade, and stop options for LOGIN_WITH_GOOGLE', async () => {
+      it('should render switch, upgrade, and stop options for LEGACY_OAUTH_PERSONAL', async () => {
         const { unmount } = await render(
           <ProQuotaDialog
             failedModel="gemini-3-pro-preview"
@@ -346,7 +346,7 @@ describe('ProQuotaDialog', () => {
         unmount();
       });
 
-      it('should NOT render upgrade option for USE_GEMINI', async () => {
+      it('should NOT render upgrade option for LEGACY_API_KEY', async () => {
         const { unmount } = await render(
           <ProQuotaDialog
             failedModel="gemini-3-pro-preview"

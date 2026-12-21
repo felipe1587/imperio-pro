@@ -21,7 +21,7 @@ export interface PrivacyState {
   /**
    * True when the signed-in account has no consumer Code Assist tier, so the
    * data-collection opt-in isn't applicable (e.g. Workspace/enterprise accounts,
-   * or an OAuth login without a Google Cloud project). This is an expected state
+   * or an OAuth login without a legacy cloud project). This is an expected state
    * rendered as a friendly, actionable notice rather than a raw backend `error`.
    */
   isTierUnavailable?: boolean;

@@ -274,7 +274,7 @@ describe('AuthDialog', () => {
       unmount();
     });
 
-    it('sets auth context with requiresRestart: true for LOGIN_WITH_GOOGLE', async () => {
+    it('sets auth context with requiresRestart: true for LEGACY_OAUTH_PERSONAL', async () => {
       mockedValidateAuthMethod.mockResolvedValue(null);
       const { unmount } = await renderWithProviders(<AuthDialog {...props} />);
       const { onSelect: handleAuthSelect } =
@@ -390,7 +390,7 @@ describe('AuthDialog', () => {
       unmount();
     });
 
-    it('clears cached credentials when re-selecting LOGIN_WITH_GOOGLE to prevent staying stuck in cached account', async () => {
+    it('clears cached credentials when re-selecting LEGACY_OAUTH_PERSONAL to prevent staying stuck in cached account', async () => {
       mockedValidateAuthMethod.mockResolvedValue(null);
       // Simulate that user is currently signed in with Google (e.g. cached free-tier account from previous test run)
       props.settings.merged.security.auth.selectedType =
@@ -410,7 +410,7 @@ describe('AuthDialog', () => {
       unmount();
     });
 
-    it('clears cached credentials when selecting LOGIN_WITH_GOOGLE even if selectedType is undefined', async () => {
+    it('clears cached credentials when selecting LEGACY_OAUTH_PERSONAL even if selectedType is undefined', async () => {
       mockedValidateAuthMethod.mockResolvedValue(null);
       props.settings.merged.security.auth.selectedType = undefined;
 

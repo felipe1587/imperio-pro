@@ -22,7 +22,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   return {
     ...actual,
     recordFlickerFrame: vi.fn(),
-    IMPERIO_PRO_DIR: '.gemini',
+    IMPERIO_PRO_DIR: '.imperio',
   };
 });
 vi.mock('ink', async (importOriginal) => {

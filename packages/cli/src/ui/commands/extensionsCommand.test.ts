@@ -519,7 +519,7 @@ describe('extensionsCommand', () => {
     it('should only add an info message in a sandbox environment', async () => {
       // Simulate a sandbox environment
       vi.stubEnv('NODE_ENV', '');
-      vi.stubEnv('SANDBOX', 'gemini-sandbox');
+      vi.stubEnv('SANDBOX', 'imperio-sandbox');
       const extensionsUrl =
         'https://imperio-pro.github.io/imperio-pro/extensions/';
 
