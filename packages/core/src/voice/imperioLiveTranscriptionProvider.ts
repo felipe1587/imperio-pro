@@ -50,9 +50,9 @@ const LiveAPIResponseSchema = z.object({
 });
 
 /**
- * Connects to the Gemini Live API using raw WebSockets to support API Key authentication.
+ * Connects to the live transcription API using raw WebSockets to support API Key authentication.
  */
-export class GeminiLiveTranscriptionProvider
+export class ImperioLiveTranscriptionProvider
   extends EventEmitter<TranscriptionEvents>
   implements TranscriptionProvider
 {
@@ -75,7 +75,7 @@ export class GeminiLiveTranscriptionProvider
     // NOTE: The Generative Language WebSocket API requires the API key to be passed via the 'key' query parameter.
     const url = `${baseUrl}?key=${this.apiKey}`;
     debugLogger.debug(
-      `[GeminiLiveTranscription] Connecting to model ${modelName} via raw WebSocket with API Key...`,
+      `[ImperioLiveTranscription] Connecting to model ${modelName} via raw WebSocket with API Key...`,
     );
 
     try {
@@ -100,7 +100,7 @@ export class GeminiLiveTranscriptionProvider
               if (content.inputTranscription?.text) {
                 const text = content.inputTranscription.text;
                 debugLogger.debug(
-                  `[GeminiLiveTranscription] Transcription received (Cloud): "${text}"`,
+                  `[ImperioLiveTranscription] Transcription received (Cloud): "${text}"`,
                 );
                 this.currentTranscription = text;
                 this.emit('transcription', this.currentTranscription);
@@ -109,20 +109,20 @@ export class GeminiLiveTranscriptionProvider
           }
         } catch (e) {
           debugLogger.error(
-            '[GeminiLiveTranscription] Error parsing message:',
+            '[ImperioLiveTranscription] Error parsing message:',
             e,
           );
         }
       });
 
       this.ws.on('error', (error) => {
-        debugLogger.error('[GeminiLiveTranscription] WebSocket Error:', error);
+        debugLogger.error('[ImperioLiveTranscription] WebSocket Error:', error);
         this.emit('error', error);
       });
 
       this.ws.on('close', (code, reason) => {
         debugLogger.debug(
-          `[GeminiLiveTranscription] Connection Closed. Code: ${code}, Reason: ${reason}`,
+          `[ImperioLiveTranscription] Connection Closed. Code: ${code}, Reason: ${reason}`,
         );
         this.emit('close');
         this.ws = null;
@@ -144,7 +144,7 @@ export class GeminiLiveTranscriptionProvider
       this.currentTranscription = '';
     } catch (err) {
       debugLogger.error(
-        '[GeminiLiveTranscription] Failed to establish connection:',
+        '[ImperioLiveTranscription] Failed to establish connection:',
         err,
       );
       throw err;

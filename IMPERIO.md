@@ -1,12 +1,13 @@
 # Imperio Pro Project Context
 
-Imperio Pro is an open-source AI agent that brings the power of Gemini directly
-into the terminal. It is designed to be a terminal-first, extensible, and
-powerful tool for developers.
+Imperio Pro is an open-source AI agent that brings the power of the
+configured AI model directly into the terminal. It is designed to be a
+terminal-first, extensible, and powerful tool for developers.
 
 ## Project Overview
 
-- **Purpose:** Provide a seamless terminal interface for Gemini models,
+- **Purpose:** Provide a seamless terminal interface for the configured AI
+  models,
   supporting code understanding, generation, automation, and integration via MCP
   (Model Context Protocol).
 - **Main Technologies:**
@@ -20,7 +21,7 @@ powerful tool for developers.
 - **Architecture:** Monorepo structure using npm workspaces.
   - `packages/cli`: User-facing terminal UI, input processing, and display
     rendering.
-  - `packages/core`: Backend logic, Gemini API orchestration, prompt
+  - `packages/core`: Backend logic, model API orchestration, prompt
     construction, and tool execution.
   - `packages/a2a-server`: Experimental Agent-to-Agent server.
   - `packages/sdk`: Programmatic SDK for embedding Imperio Pro capabilities.

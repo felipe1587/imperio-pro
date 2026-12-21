@@ -7,7 +7,7 @@
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { homedir, IMPERIO_PRO_DIR } from '../utils/paths.js';
-import { GeminiLiveTranscriptionProvider } from './geminiLiveTranscriptionProvider.js';
+import { ImperioLiveTranscriptionProvider } from './imperioLiveTranscriptionProvider.js';
 import { WhisperTranscriptionProvider } from './whisperTranscriptionProvider.js';
 import type { TranscriptionProvider } from './transcriptionProvider.js';
 
@@ -35,7 +35,7 @@ export class TranscriptionFactory {
       });
     }
 
-    // Default to Gemini Live
-    return new GeminiLiveTranscriptionProvider(apiKey);
+    // Default to Imperio Live (legacy backend value: gemini-live)
+    return new ImperioLiveTranscriptionProvider(apiKey);
   }
 }
