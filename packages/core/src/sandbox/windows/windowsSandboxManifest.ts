@@ -22,11 +22,17 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
  *
  * Wire format: the payload (paths joined with '\n', possibly empty),
  * then '\n', then `#imperio-manifest-hmac-sha256:<hex MAC>`, then
- * '\n'. Keep the env name, prefix and format in sync with
- * VerifyManifestMac in ImperioSandbox.cs. A legacy helper that does
- * not know the format treats the MAC line as one extra manifest path
- * that does not exist, which is harmless.
+ * '\n'. The MAC is computed over `imperio-manifest-v2:<kind>\n` +
+ * payload, binding it to the manifest kind: without that domain
+ * separation the forbidden and allowed files could be swapped in the
+ * temp directory and both MACs would still verify, running the
+ * command with the allowed list as its forbidden list and vice versa.
+ * Keep the env name, prefix and format in sync with VerifyManifestMac
+ * in ImperioSandbox.cs. A legacy helper that does not know the format
+ * treats the MAC line as one extra manifest path that does not exist,
+ * which is harmless.
  */
+export type ManifestKind = 'forbidden' | 'allowed';
 export const MANIFEST_KEY_ENV = 'IMPERIO_SANDBOX_MANIFEST_KEY';
 export const MANIFEST_MAC_PREFIX = '#imperio-manifest-hmac-sha256:';
 
@@ -35,9 +41,13 @@ export function generateManifestKey(): string {
   return randomBytes(32).toString('hex');
 }
 
-function manifestMac(payload: string, keyHex: string): string {
+function manifestMac(
+  payload: string,
+  keyHex: string,
+  kind: ManifestKind,
+): string {
   return createHmac('sha256', Buffer.from(keyHex, 'hex'))
-    .update(payload, 'utf8')
+    .update(`imperio-manifest-v2:${kind}\n${payload}`, 'utf8')
     .digest('hex');
 }
 
@@ -45,9 +55,20 @@ function manifestMac(payload: string, keyHex: string): string {
 export function buildManifestContent(
   paths: readonly string[],
   keyHex: string,
+  kind: ManifestKind,
 ): string {
+  for (const manifestPath of paths) {
+    // A path containing a line break would split into extra manifest
+    // entries on the helper side; an empty path would be silently
+    // dropped there. Both fail closed here instead.
+    if (!manifestPath || /[\r\n]/.test(manifestPath)) {
+      throw new Error(
+        `Invalid sandbox manifest path: ${JSON.stringify(manifestPath)}`,
+      );
+    }
+  }
   const payload = paths.join('\n');
-  return `${payload}\n${MANIFEST_MAC_PREFIX}${manifestMac(payload, keyHex)}\n`;
+  return `${payload}\n${MANIFEST_MAC_PREFIX}${manifestMac(payload, keyHex, kind)}\n`;
 }
 
 /**
@@ -58,6 +79,7 @@ export function buildManifestContent(
 export function verifyManifestContent(
   content: string,
   keyHex: string,
+  kind: ManifestKind,
 ): string[] | null {
   if (!content.endsWith('\n')) {
     return null;
@@ -76,7 +98,7 @@ export function verifyManifestContent(
     macLine.slice(MANIFEST_MAC_PREFIX.length),
     'hex',
   );
-  const actual = Buffer.from(manifestMac(payload, keyHex), 'hex');
+  const actual = Buffer.from(manifestMac(payload, keyHex, kind), 'hex');
   if (expected.length !== actual.length || !timingSafeEqual(actual, expected)) {
     return null;
   }

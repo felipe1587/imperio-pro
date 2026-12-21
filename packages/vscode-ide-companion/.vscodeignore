@@ -1,5 +1,5 @@
 **
-!dist/*.cjs
+!dist/extension.cjs
 !dist/*.node
 !dist/*.wasm
 ../

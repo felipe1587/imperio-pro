@@ -121,12 +121,65 @@ export function systemDirectoryRoots(
  * packages/core/scripts/compile-windows-sandbox.js.
  */
 export function cscCandidatePaths(systemRoot: string | undefined): string[] {
+  // A drive-letter prefix alone is not enough: a tampered SystemRoot
+  // like "C:\\evil\\..\\planted" would point the candidates at a
+  // planted csc.exe run unsandboxed. Reject dot components and any
+  // character that cannot appear in a plain directory path, and fall
+  // back to the canonical root instead.
+  const trimmed = systemRoot?.replace(/\\+$/, '');
   const root =
-    systemRoot && /^[a-zA-Z]:\\/.test(systemRoot)
-      ? systemRoot.replace(/\\+$/, '')
+    trimmed &&
+    /^[a-zA-Z]:\\[^\\/:*?"<>|]+(\\[^\\/:*?"<>|]+)*$/.test(trimmed) &&
+    !trimmed
+      .slice(3)
+      .split('\\')
+      .some((component) => component === '.' || component === '..')
+      ? trimmed
       : 'C:\\Windows';
   return [
     `${root}\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe`,
     `${root}\\Microsoft.NET\\Framework\\v4.0.30319\\csc.exe`,
   ];
+}
+
+/**
+ * True for UNC and device-namespace paths, which must never receive a
+ * Low Integrity write grant: a plain `\\\\server\\share` check is
+ * bypassed by the extended-length spelling `\\\\?\\UNC\\server\\share`
+ * (same network share) and by device paths `\\\\.\\...`. The
+ * extended-length local form `\\\\?\\C:\\...` stays allowed.
+ */
+export function isUncOrDevicePath(resolvedPath: string): boolean {
+  const normalized = resolvedPath.replace(/\//g, '\\').toLowerCase();
+  if (normalized.startsWith('\\\\?\\unc\\')) {
+    return true;
+  }
+  if (normalized.startsWith('\\\\?\\')) {
+    return false;
+  }
+  return normalized.startsWith('\\\\');
+}
+
+/**
+ * True when an existing helper executable cannot be trusted as-is and
+ * must be recompiled from ImperioSandbox.cs: a zero-byte/corrupt exe
+ * passes a plain exists check and then fails obscurely at spawn time,
+ * and an exe older than its source silently runs the previous
+ * protocol (e.g. a pre-HMAC helper that treats the manifest MAC line
+ * as a path, defeating manifest authentication). Without a source
+ * file there is nothing to compare against, so a non-empty shipped
+ * exe is used as-is.
+ */
+export function helperNeedsCompile(state: {
+  helperSize: number;
+  helperMtimeMs: number;
+  sourceMtimeMs?: number;
+}): boolean {
+  if (state.helperSize <= 0) {
+    return true;
+  }
+  return (
+    state.sourceMtimeMs !== undefined &&
+    state.sourceMtimeMs > state.helperMtimeMs
+  );
 }

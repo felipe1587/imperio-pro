@@ -5,9 +5,19 @@
  */
 
 import esbuild from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
+
+// Resolve everything from this file's directory, not the caller's
+// cwd: running `node packages/vscode-ide-companion/esbuild.js` from
+// the repo root must not write a stray dist/ there or fail to find
+// the entries.
+const packageRoot = path.dirname(fileURLToPath(import.meta.url));
+const distDir = path.join(packageRoot, 'dist');
 
 /**
  * @type {import('esbuild').Plugin}
@@ -32,7 +42,20 @@ const esbuildProblemMatcherPlugin = {
 };
 
 async function main() {
+  // Start from an empty dist/: a stale bundle, .node or .wasm from a
+  // previous build would otherwise be packaged into the .vsix
+  // (.vscodeignore ships dist assets) even though no current entry
+  // produces it. Only the dist directory inside this package is
+  // removed; a symlink in its place is unlinked, never followed.
+  const distStat = fs.lstatSync(distDir, { throwIfNoEntry: false });
+  if (distStat?.isSymbolicLink()) {
+    fs.unlinkSync(distDir);
+  } else if (distStat) {
+    fs.rmSync(distDir, { recursive: true, force: true });
+  }
+
   const ctx = await esbuild.context({
+    absWorkingDir: packageRoot,
     entryPoints: [
       { in: 'src/extension.ts', out: 'extension' },
       {
@@ -50,7 +73,7 @@ async function main() {
     sourcemap: !production,
     sourcesContent: false,
     platform: 'node',
-    outdir: 'dist',
+    outdir: distDir,
     outExtension: { '.js': '.cjs' },
     external: ['vscode', 'vitest'],
     logLevel: 'silent',

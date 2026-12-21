@@ -586,8 +586,15 @@ describe('WindowsSandboxManager', () => {
     const forbiddenContent = fs.readFileSync(result.args[3], 'utf8');
     const allowedContent = fs.readFileSync(result.args[5], 'utf8');
     const { forbidden, allowed } = getManifestPaths(result.args);
-    expect(verifyManifestContent(forbiddenContent, key)).toEqual(forbidden);
-    expect(verifyManifestContent(allowedContent, key)).toEqual(allowed);
+    expect(verifyManifestContent(forbiddenContent, key, 'forbidden')).toEqual(
+      forbidden,
+    );
+    expect(verifyManifestContent(allowedContent, key, 'allowed')).toEqual(
+      allowed,
+    );
+    // Swapped manifest files must not verify (domain separation).
+    expect(verifyManifestContent(forbiddenContent, key, 'allowed')).toBeNull();
+    expect(verifyManifestContent(allowedContent, key, 'forbidden')).toBeNull();
     // A tampered manifest (extra path injected) must not verify.
     expect(
       verifyManifestContent(
@@ -596,6 +603,7 @@ describe('WindowsSandboxManager', () => {
           `C:\\evil\n${MANIFEST_MAC_PREFIX}`,
         ),
         key,
+        'forbidden',
       ),
     ).toBeNull();
     // Each run gets a fresh key.

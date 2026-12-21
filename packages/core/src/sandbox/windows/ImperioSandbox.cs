@@ -283,7 +283,8 @@ public class ImperioSandbox {
                     sawAllowedManifest = true;
                 }
                 HashSet<string> target = isForbidden ? forbiddenPaths : allowedPaths;
-                if (!ParseManifest(args[argIndex + 1], target, manifestKey)) {
+                if (!ParseManifest(args[argIndex + 1], target, manifestKey,
+                        isForbidden ? "forbidden" : "allowed")) {
                     return 1;
                 }
                 argIndex += 2;
@@ -611,13 +612,16 @@ public class ImperioSandbox {
     // off Windows. Wire format, written by the manager
     // (windowsSandboxManifest.ts): the UTF-8 payload (paths joined
     // with '\n', possibly empty), then '\n', then
-    // "#imperio-manifest-hmac-sha256:<hex HMAC-SHA256 of the payload
-    // bytes under the per-run key>", then '\n'. Returns the payload
-    // text, or null when the key is missing/short, the MAC line is
-    // absent, or the MAC does not match -- every caller fails closed
-    // on null, so a tampered manifest never runs a command with
-    // weakened forbidden/allowed lists.
-    private static string VerifyManifestMac(byte[] fileBytes, string keyHex) {
+    // "#imperio-manifest-hmac-sha256:<hex MAC>", then '\n'. The MAC
+    // is HMAC-SHA256, under the per-run key, over the UTF-8 bytes of
+    // "imperio-manifest-v2:<kind>\n" + payload: binding it to the
+    // manifest kind means the forbidden and allowed files cannot be
+    // swapped in the temp directory (both MACs would otherwise still
+    // verify). Returns the payload text, or null when the key is
+    // missing/short, the MAC line is absent, or the MAC does not
+    // match -- every caller fails closed on null, so a tampered or
+    // swapped manifest never runs a command with weakened lists.
+    private static string VerifyManifestMac(byte[] fileBytes, string keyHex, string kind) {
         byte[] key = HexToBytes(keyHex);
         if (key == null || key.Length < 32 || fileBytes == null) {
             return null;
@@ -647,7 +651,8 @@ public class ImperioSandbox {
         }
         byte[] actualMac;
         using (HMACSHA256 hmac = new HMACSHA256(key)) {
-            actualMac = hmac.ComputeHash(new UTF8Encoding(false, true).GetBytes(payload));
+            actualMac = hmac.ComputeHash(new UTF8Encoding(false, true).GetBytes(
+                "imperio-manifest-v2:" + kind + "\n" + payload));
         }
         if (!FixedTimeEquals(actualMac, expectedMac)) {
             return null;
@@ -655,10 +660,10 @@ public class ImperioSandbox {
         return payload;
     }
 
-    private static bool ParseManifest(string manifestPath, HashSet<string> paths, string manifestKey) {
+    private static bool ParseManifest(string manifestPath, HashSet<string> paths, string manifestKey, string kind) {
         try {
             byte[] fileBytes = File.ReadAllBytes(manifestPath);
-            string payload = VerifyManifestMac(fileBytes, manifestKey);
+            string payload = VerifyManifestMac(fileBytes, manifestKey, kind);
             if (payload == null) {
                 Console.Error.WriteLine("Error: Manifest authentication failed: " + manifestPath);
                 return false;

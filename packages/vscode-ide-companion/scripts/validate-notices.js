@@ -21,7 +21,12 @@ const errors = [];
 
 let noticeText = '';
 try {
-  noticeText = fs.readFileSync(noticeFilePath, 'utf-8');
+  // A Windows checkout (autocrlf) may carry CRLF line endings; the
+  // entry format below is defined with LF.
+  noticeText = fs
+    .readFileSync(noticeFilePath, 'utf-8')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n');
 } catch {
   errors.push(`NOTICES.txt not found at ${noticeFilePath}`);
 }
@@ -29,22 +34,42 @@ try {
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
 const directDependencies = packageJson.dependencies ?? {};
 
-const entries = [
-  ...noticeText.matchAll(/^([a-z@][\w@./-]*)@([\d][\w.-]*)\n\(([^)]*)\)/gm),
-].map((match) => ({
-  name: match[1],
-  version: match[2],
-  repository: match[3],
-}));
+const entryMatches = [
+  ...noticeText.matchAll(
+    /^(@[\w.-]+\/[\w.-]+|[\w.-]+)@([\d][\w.+-]*)\n\(([^)]*)\)/gm,
+  ),
+];
+const entries = entryMatches.map((match, index) => {
+  // License body: everything between this entry's repository line
+  // and the next entry separator. An entry with an empty body is a
+  // placeholder, not a notice.
+  const bodyStart = match.index + match[0].length;
+  const bodyEnd =
+    index + 1 < entryMatches.length
+      ? noticeText.lastIndexOf(
+          '============================================================',
+          entryMatches[index + 1].index,
+        )
+      : noticeText.length;
+  return {
+    name: match[1],
+    version: match[2],
+    repository: match[3],
+    body: noticeText.slice(
+      bodyStart,
+      bodyEnd < bodyStart ? undefined : bodyEnd,
+    ),
+  };
+});
 
 if (noticeText && entries.length === 0) {
   errors.push('NOTICES.txt contains no dependency entries');
 }
 
-if (noticeText.includes('License text not found')) {
-  errors.push(
-    'NOTICES.txt contains "License text not found" placeholder entries',
-  );
+for (const placeholder of ['License text not found', 'No repository found']) {
+  if (noticeText.includes(placeholder)) {
+    errors.push(`NOTICES.txt contains "${placeholder}" placeholder entries`);
+  }
 }
 
 const seen = new Set();
@@ -54,8 +79,25 @@ for (const entry of entries) {
     errors.push(`Duplicate NOTICES.txt entry: ${key}`);
   }
   seen.add(key);
-  if (!entry.repository || entry.repository === 'No repository found') {
-    errors.push(`NOTICES.txt entry without repository: ${key}`);
+  let repositoryOk = false;
+  try {
+    const parsed = new URL(entry.repository);
+    repositoryOk =
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      !parsed.username &&
+      !parsed.password &&
+      parsed.hostname.length > 0;
+  } catch {
+    repositoryOk = false;
+  }
+  if (!repositoryOk) {
+    errors.push(
+      `NOTICES.txt entry without a valid repository URL: ${key} ` +
+        `(${JSON.stringify(entry.repository)})`,
+    );
+  }
+  if (entry.body.trim().length === 0) {
+    errors.push(`NOTICES.txt entry with empty license text: ${key}`);
   }
 }
 

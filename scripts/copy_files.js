@@ -67,34 +67,63 @@ function requireAssetDir(source, label) {
   }
 }
 
+const packageName = path.basename(process.cwd());
+const examplesSource = path.join(
+  sourceDir,
+  'commands',
+  'extensions',
+  'examples',
+);
+const builtinSkillsSource = path.join(sourceDir, 'skills', 'builtin');
+
+// Validate every required source before touching dist: failing after a
+// partial copy would leave a dist that looks built but is incomplete.
 requireAssetDir(sourceDir, 'package source directory');
+if (packageName === 'cli') {
+  requireAssetDir(examplesSource, 'example extensions');
+}
+if (packageName === 'core') {
+  requireAssetDir(builtinSkillsSource, 'built-in skills');
+}
+
+// Copying merges into the previous dist: an asset renamed or removed in
+// src would keep shipping from dist/src forever. Drop the asset files
+// this script owns before copying; tsc outputs (.js/.d.ts) are untouched.
+function removeStaleAssets(target) {
+  if (!fs.existsSync(target)) {
+    return;
+  }
+  for (const item of fs.readdirSync(target, { withFileTypes: true })) {
+    const targetPath = path.join(target, item.name);
+    if (item.isDirectory()) {
+      removeStaleAssets(targetPath);
+    } else if (extensionsToCopy.includes(path.extname(item.name))) {
+      fs.rmSync(targetPath, { force: true });
+    }
+  }
+}
+removeStaleAssets(targetDir);
 
 copyFilesRecursive(sourceDir, targetDir);
 
 // Copy example extensions into the bundle.
-const packageName = path.basename(process.cwd());
 if (packageName === 'cli') {
-  const examplesSource = path.join(
-    sourceDir,
-    'commands',
-    'extensions',
-    'examples',
-  );
   const examplesTarget = path.join(
     targetDir,
     'commands',
     'extensions',
     'examples',
   );
-  requireAssetDir(examplesSource, 'example extensions');
+  // Replace, never merge: removed examples must not keep shipping.
+  fs.rmSync(examplesTarget, { recursive: true, force: true });
   fs.cpSync(examplesSource, examplesTarget, { recursive: true });
 }
 
 // Copy built-in skills for the core package.
 if (packageName === 'core') {
-  const builtinSkillsSource = path.join(sourceDir, 'skills', 'builtin');
   const builtinSkillsTarget = path.join(targetDir, 'skills', 'builtin');
-  requireAssetDir(builtinSkillsSource, 'built-in skills');
+  // Replace, never merge: removed built-in skills must not keep shipping.
+  fs.rmSync(builtinSkillsTarget, { recursive: true, force: true });
   fs.cpSync(builtinSkillsSource, builtinSkillsTarget, { recursive: true });
 }
 

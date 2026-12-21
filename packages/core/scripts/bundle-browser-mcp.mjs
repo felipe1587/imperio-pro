@@ -110,11 +110,13 @@ async function bundle() {
         recursive: true,
         filter: (src) => {
           // Skip large/unnecessary bundles that are either explicitly excluded
-          // or not required for the browser agent functionality.
-          return (
-            !src.includes('lighthouse-devtools-mcp-bundle.js') &&
-            !src.includes('devtools-formatter-worker.js')
-          );
+          // or not required for the browser agent functionality. Match the
+          // exact basename: a substring match would also drop unrelated
+          // files whose names merely contain an excluded name.
+          return ![
+            'lighthouse-devtools-mcp-bundle.js',
+            'devtools-formatter-worker.js',
+          ].includes(path.basename(src));
         },
       });
     } else {
@@ -125,11 +127,18 @@ async function bundle() {
           'Refusing to produce an incomplete chrome-devtools-mcp bundle.',
       );
     }
-    if (!fs.existsSync(path.join(destThirdParty, 'index.js'))) {
-      throw new Error(
-        `third_party/index.js missing after copy to ${destThirdParty}. ` +
-          'Refusing to produce an incomplete chrome-devtools-mcp bundle.',
-      );
+    // Existing but empty outputs (truncated copy/bundle) are as broken
+    // as missing ones and must fail here, not only downstream.
+    for (const output of [
+      path.join(bundledDir, 'chrome-devtools-mcp.mjs'),
+      path.join(destThirdParty, 'index.js'),
+    ]) {
+      if (!fs.existsSync(output) || fs.statSync(output).size === 0) {
+        throw new Error(
+          `${output} missing or empty after bundling. ` +
+            'Refusing to produce an incomplete chrome-devtools-mcp bundle.',
+        );
+      }
     }
 
     // Sanitize any hardcoded sensitive API keys in every bundled/copied
@@ -171,6 +180,12 @@ async function bundle() {
     sanitizeTree(bundledDir);
   } catch (error) {
     console.error('Error bundling chrome-devtools-mcp:', error);
+    // Never leave a partial dist/bundled behind: copy_bundle_assets.js
+    // would copy it into the shipped bundle if this exit is ignored.
+    fs.rmSync(path.resolve(__dirname, '../dist/bundled'), {
+      recursive: true,
+      force: true,
+    });
     process.exit(1);
   }
 }

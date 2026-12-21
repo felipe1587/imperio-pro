@@ -41,8 +41,10 @@ import { verifySandboxOverrides } from '../utils/commandUtils.js';
 import { parseWindowsSandboxDenials } from './windowsSandboxDenialUtils.js';
 import {
   cscCandidatePaths,
+  helperNeedsCompile,
   isPathWithinDirectory,
   isSystemDirectoryPath,
+  isUncOrDevicePath,
   systemDirectoryRoots,
 } from './windowsSandboxPaths.js';
 import {
@@ -92,7 +94,7 @@ export class WindowsSandboxManager implements SandboxManager {
     return exists(legacy) ? legacy : canonical;
   }
 
-  private readonly helperPath: string;
+  private helperPath: string;
   private readonly denialCache: SandboxDenialCache = createSandboxDenialCache();
 
   private static helperCompiled = false;
@@ -161,83 +163,106 @@ export class WindowsSandboxManager implements SandboxManager {
   }
 
   private async ensureHelperCompiledOnce(): Promise<void> {
-    try {
-      if (!fs.existsSync(this.helperPath)) {
+    const canonicalHelperPath = path.resolve(
+      __dirname,
+      WindowsSandboxManager.HELPER_EXE,
+    );
+    const canonicalSource = path.resolve(
+      __dirname,
+      WindowsSandboxManager.HELPER_EXE.replace(/\.exe$/, '.cs'),
+    );
+    const legacySource = path.resolve(
+      __dirname,
+      WindowsSandboxManager.LEGACY_HELPER_EXE.replace(/\.exe$/, '.cs'),
+    );
+    const sourcePath = fs.existsSync(canonicalSource)
+      ? canonicalSource
+      : legacySource;
+    const sourceStat = fs.existsSync(sourcePath)
+      ? fs.statSync(sourcePath)
+      : undefined;
+    const helperStat = fs.existsSync(this.helperPath)
+      ? fs.statSync(this.helperPath)
+      : undefined;
+
+    // An existing exe is not automatically trustworthy: a zero-byte
+    // exe passes an exists check and fails obscurely at spawn time,
+    // and an exe older than ImperioSandbox.cs silently runs the
+    // previous protocol (a pre-HMAC helper treats the manifest MAC
+    // line as a path, defeating manifest authentication). Either
+    // case recompiles from source and fails closed if that is not
+    // possible, instead of running the stale helper. A fresh legacy
+    // exe with no newer canonical source stays in use (read-only
+    // fallback; removing it is a product decision).
+    const needsCompile =
+      !helperStat ||
+      helperNeedsCompile({
+        helperSize: helperStat.size,
+        helperMtimeMs: helperStat.mtimeMs,
+        sourceMtimeMs:
+          sourcePath === canonicalSource ? sourceStat?.mtimeMs : undefined,
+      });
+
+    if (!needsCompile) {
+      debugLogger.log(
+        `WindowsSandboxManager: Found helper at ${this.helperPath}`,
+      );
+      WindowsSandboxManager.helperCompiled = true;
+      return;
+    }
+
+    if (!sourceStat) {
+      throw new Error(
+        `WindowsSandboxManager: Sandbox helper at ${this.helperPath} is ` +
+          'missing, empty or older than its source, and ImperioSandbox.cs ' +
+          'was not found to recompile it. Rebuild the package on Windows ' +
+          'so ImperioSandbox.exe is produced.',
+      );
+    }
+
+    // Compile to the canonical name even when a stale legacy exe was
+    // resolved, so the fresh helper is the one future runs pick.
+    const targetPath = canonicalHelperPath;
+    // Absolute candidates only (see cscCandidatePaths): a bare
+    // 'csc.exe' would resolve through PATH / the current directory
+    // and run a planted compiler unsandboxed.
+    const cscPaths = cscCandidatePaths(process.env['SystemRoot']);
+    let compiled = false;
+    for (const csc of cscPaths) {
+      try {
         debugLogger.log(
-          `WindowsSandboxManager: Helper not found at ${this.helperPath}. Attempting to compile...`,
+          `WindowsSandboxManager: Trying to compile using ${csc}...`,
         );
-        // If the exe doesn't exist, we try to compile it from the .cs file
-        const canonicalSource = path.resolve(
-          __dirname,
-          WindowsSandboxManager.HELPER_EXE.replace(/\.exe$/, '.cs'),
-        );
-        const legacySource = path.resolve(
-          __dirname,
-          WindowsSandboxManager.LEGACY_HELPER_EXE.replace(/\.exe$/, '.cs'),
-        );
-        const sourcePath = fs.existsSync(canonicalSource)
-          ? canonicalSource
-          : legacySource;
-        if (fs.existsSync(sourcePath)) {
-          // Absolute candidates only (see cscCandidatePaths): a bare
-          // 'csc.exe' would resolve through PATH / the current
-          // directory and run a planted compiler unsandboxed.
-          const cscPaths = cscCandidatePaths(process.env['SystemRoot']);
-
-          let compiled = false;
-          for (const csc of cscPaths) {
-            try {
-              debugLogger.log(
-                `WindowsSandboxManager: Trying to compile using ${csc}...`,
-              );
-              // We use spawnAsync but we don't need to capture output
-              await spawnAsync(csc, ['/out:' + this.helperPath, sourcePath]);
-              debugLogger.log(
-                `WindowsSandboxManager: Successfully compiled sandbox helper at ${this.helperPath}`,
-              );
-              compiled = true;
-              break;
-            } catch (e) {
-              debugLogger.log(
-                `WindowsSandboxManager: Failed to compile using ${csc}: ${e instanceof Error ? e.message : String(e)}`,
-              );
-            }
-          }
-
-          if (!compiled) {
-            debugLogger.log(
-              'WindowsSandboxManager: Failed to compile sandbox helper from any known CSC path.',
-            );
-          }
-        } else {
-          debugLogger.log(
-            `WindowsSandboxManager: Source file not found at ${sourcePath}. Cannot compile helper.`,
-          );
+        await spawnAsync(csc, ['/out:' + targetPath, sourcePath]);
+        // A compiler exit 0 with no/empty output is not a helper.
+        if (fs.existsSync(targetPath) && fs.statSync(targetPath).size > 0) {
+          compiled = true;
+          break;
         }
-      } else {
         debugLogger.log(
-          `WindowsSandboxManager: Found helper at ${this.helperPath}`,
+          `WindowsSandboxManager: Compiler ${csc} produced no helper at ${targetPath}.`,
+        );
+      } catch (e) {
+        debugLogger.log(
+          `WindowsSandboxManager: Failed to compile using ${csc}: ${e instanceof Error ? e.message : String(e)}`,
         );
       }
-    } catch (e) {
-      debugLogger.log(
-        'WindowsSandboxManager: Failed to initialize sandbox helper:',
-        e,
-      );
     }
 
-    if (!fs.existsSync(this.helperPath)) {
-      // Fail closed with the real cause instead of returning a command
-      // whose program does not exist, and leave helperCompiled unset so
-      // a later command retries compilation.
+    if (!compiled) {
+      // Fail closed with the real cause instead of running a stale
+      // or missing helper, and leave helperCompiled unset so a later
+      // command retries compilation.
       throw new Error(
-        `WindowsSandboxManager: Sandbox helper not found at ${this.helperPath} ` +
-          'and could not be compiled from ImperioSandbox.cs. ' +
-          'Install the .NET Framework 4.x C# compiler (csc.exe) or rebuild ' +
-          'the package on Windows so ImperioSandbox.exe is produced.',
+        `WindowsSandboxManager: Sandbox helper at ${this.helperPath} is ` +
+          'missing, empty or older than ImperioSandbox.cs and could not ' +
+          'be recompiled. Install the .NET Framework 4.x C# compiler ' +
+          '(csc.exe) or rebuild the package on Windows so ' +
+          'ImperioSandbox.exe is produced.',
       );
     }
 
+    this.helperPath = targetPath;
     WindowsSandboxManager.helperCompiled = true;
   }
 
@@ -357,10 +382,6 @@ export class WindowsSandboxManager implements SandboxManager {
     const addWritableRoot = (p: string) => {
       const resolved = resolveToRealPath(p);
 
-      // Track both versions for inheritance checks to be robust against symlinks.
-      inheritanceRoots.add(p);
-      inheritanceRoots.add(resolved);
-
       // Never grant access to system directories or explicitly
       // forbidden paths. Descendants of a forbidden tree are refused
       // too: an explicit allow ACE on the descendant would override
@@ -373,19 +394,23 @@ export class WindowsSandboxManager implements SandboxManager {
         if (isPathWithinDirectory(resolved, forbidden)) return;
       }
 
-      // Explicitly reject UNC paths to prevent credential theft/SSRF,
-      // but allow local extended-length and device paths.
-      if (
-        resolved.startsWith('\\\\') &&
-        !resolved.startsWith('\\\\?\\') &&
-        !resolved.startsWith('\\\\.\\')
-      ) {
+      // Explicitly reject UNC and device paths to prevent credential
+      // theft/SSRF. The extended-length spelling \\?\UNC\server\share
+      // is the same network share and must not bypass this, while the
+      // extended-length local form \\?\C:\... stays allowed.
+      if (isUncOrDevicePath(resolved)) {
         debugLogger.log(
-          'WindowsSandboxManager: Rejecting UNC path for allowed manifest:',
+          'WindowsSandboxManager: Rejecting UNC/device path for allowed manifest:',
           resolved,
         );
         return;
       }
+      // Only roots that actually receive a grant count for inheritance:
+      // a refused system/forbidden/UNC root must not make a nonexistent
+      // write path under it look inherited and skip the rejection below.
+      // Track both versions to be robust against symlinks.
+      inheritanceRoots.add(p);
+      inheritanceRoots.add(resolved);
       allowedManifest.add(resolved);
     };
 
@@ -477,14 +502,18 @@ export class WindowsSandboxManager implements SandboxManager {
     const forbiddenManifestPath = path.join(tempDir, 'forbidden.txt');
     await fs.promises.writeFile(
       forbiddenManifestPath,
-      buildManifestContent(Array.from(forbiddenManifest), manifestKey),
+      buildManifestContent(
+        Array.from(forbiddenManifest),
+        manifestKey,
+        'forbidden',
+      ),
       { mode: 0o600 },
     );
 
     const allowedManifestPath = path.join(tempDir, 'allowed.txt');
     await fs.promises.writeFile(
       allowedManifestPath,
-      buildManifestContent(Array.from(allowedManifest), manifestKey),
+      buildManifestContent(Array.from(allowedManifest), manifestKey, 'allowed'),
       { mode: 0o600 },
     );
 

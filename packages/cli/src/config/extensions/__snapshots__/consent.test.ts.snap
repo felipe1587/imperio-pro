@@ -7,13 +7,13 @@ This extension will run the following MCP servers:
     Config signature: 4fec6e8152e1eb7aa1a25665dde7964a218c1b60f801587e3c800f0d7fe5941a
   * server2 (remote): https://remote.com
     Config signature: 69391bfd3f62b97f9c7e944e9597ec5ba075838f8e29738f8adf0ba3eed35961
-This extension will append info to your gemini.md context using my-context.md
+This extension will append info to your IMPERIO.md context using my-context.md
 This extension will exclude the following core tools: tool1,tool2
 
 The extension you are about to install may have been created by a third-party developer and sourced
-from a public repository. Google does not vet, endorse, or guarantee the functionality or security
-of extensions. Please carefully inspect any extension and its source code before installing to
-understand the permissions it requires and the actions it may perform."
+from a public repository. Imperio Pro does not vet, endorse, or guarantee the functionality or
+security of extensions. Please carefully inspect any extension and its source code before installing
+to understand the permissions it requires and the actions it may perform."
 `;
 
 exports[`consent > maybeRequestConsentOrFail > consent string generation > should include warning when hooks are present 1`] = `
@@ -21,18 +21,18 @@ exports[`consent > maybeRequestConsentOrFail > consent string generation > shoul
 ⚠️  This extension contains Hooks which can automatically execute commands.
 
 The extension you are about to install may have been created by a third-party developer and sourced
-from a public repository. Google does not vet, endorse, or guarantee the functionality or security
-of extensions. Please carefully inspect any extension and its source code before installing to
-understand the permissions it requires and the actions it may perform."
+from a public repository. Imperio Pro does not vet, endorse, or guarantee the functionality or
+security of extensions. Please carefully inspect any extension and its source code before installing
+to understand the permissions it requires and the actions it may perform."
 `;
 
 exports[`consent > maybeRequestConsentOrFail > consent string generation > should request consent if extension is migrated 1`] = `
 "Migrating extension "old-ext" to a new repository, renaming to "test-ext", and installing updates.
 
 The extension you are about to install may have been created by a third-party developer and sourced
-from a public repository. Google does not vet, endorse, or guarantee the functionality or security
-of extensions. Please carefully inspect any extension and its source code before installing to
-understand the permissions it requires and the actions it may perform."
+from a public repository. Imperio Pro does not vet, endorse, or guarantee the functionality or
+security of extensions. Please carefully inspect any extension and its source code before installing
+to understand the permissions it requires and the actions it may perform."
 `;
 
 exports[`consent > maybeRequestConsentOrFail > consent string generation > should request consent if skills change 1`] = `
@@ -42,7 +42,7 @@ This extension will run the following MCP servers:
     Config signature: 4fec6e8152e1eb7aa1a25665dde7964a218c1b60f801587e3c800f0d7fe5941a
   * server2 (remote): https://remote.com
     Config signature: 69391bfd3f62b97f9c7e944e9597ec5ba075838f8e29738f8adf0ba3eed35961
-This extension will append info to your gemini.md context using my-context.md
+This extension will append info to your IMPERIO.md context using my-context.md
 This extension will exclude the following core tools: tool1,tool2
 
 Agent Skills:
@@ -57,9 +57,9 @@ This extension will install the following agent skills:
 
 
 The extension you are about to install may have been created by a third-party developer and sourced
-from a public repository. Google does not vet, endorse, or guarantee the functionality or security
-of extensions. Please carefully inspect any extension and its source code before installing to
-understand the permissions it requires and the actions it may perform.
+from a public repository. Imperio Pro does not vet, endorse, or guarantee the functionality or
+security of extensions. Please carefully inspect any extension and its source code before installing
+to understand the permissions it requires and the actions it may perform.
 
 Agent skills inject specialized instructions and domain-specific knowledge into the agent's system
 prompt. This can change how the agent interprets your requests and interacts with your environment.
@@ -79,9 +79,9 @@ This extension will install the following agent skills:
 
 
 The extension you are about to install may have been created by a third-party developer and sourced
-from a public repository. Google does not vet, endorse, or guarantee the functionality or security
-of extensions. Please carefully inspect any extension and its source code before installing to
-understand the permissions it requires and the actions it may perform.
+from a public repository. Imperio Pro does not vet, endorse, or guarantee the functionality or
+security of extensions. Please carefully inspect any extension and its source code before installing
+to understand the permissions it requires and the actions it may perform.
 
 Agent skills inject specialized instructions and domain-specific knowledge into the agent's system
 prompt. This can change how the agent interprets your requests and interacts with your environment.

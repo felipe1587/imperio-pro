@@ -7,7 +7,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   cscCandidatePaths,
+  helperNeedsCompile,
   isPathWithinDirectory,
+  isUncOrDevicePath,
   isSystemDirectoryPath,
   systemDirectoryRoots,
 } from './windowsSandboxPaths.js';
@@ -163,6 +165,63 @@ describe('cscCandidatePaths', () => {
     );
     expect(cscCandidatePaths('D:\\WinNT\\')[0]).toBe(
       'D:\\WinNT\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe',
+    );
+  });
+
+  it('ignores a SystemRoot with traversal components', () => {
+    for (const evil of [
+      'C:\\evil\\..\\planted',
+      'C:\\Windows\\..\\planted',
+      'C:\\.\\planted',
+      '\\\\server\\share\\Windows',
+    ]) {
+      expect(cscCandidatePaths(evil)[0]).toBe(
+        'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe',
+      );
+    }
+  });
+});
+
+describe('isUncOrDevicePath', () => {
+  it('rejects plain, extended-length UNC and device paths', () => {
+    expect(isUncOrDevicePath('\\\\server\\share\\x')).toBe(true);
+    expect(isUncOrDevicePath('\\\\?\\UNC\\server\\share\\x')).toBe(true);
+    expect(isUncOrDevicePath('\\\\.\\C:\\x')).toBe(true);
+    expect(isUncOrDevicePath('//server/share/x')).toBe(true);
+  });
+
+  it('allows local and extended-length local paths', () => {
+    expect(isUncOrDevicePath('C:\\ws\\x')).toBe(false);
+    expect(isUncOrDevicePath('\\\\?\\C:\\ws\\x')).toBe(false);
+  });
+});
+
+describe('helperNeedsCompile', () => {
+  it('recompiles an empty or stale helper, keeps a fresh one', () => {
+    expect(
+      helperNeedsCompile({
+        helperSize: 0,
+        helperMtimeMs: 200,
+        sourceMtimeMs: 100,
+      }),
+    ).toBe(true);
+    expect(
+      helperNeedsCompile({
+        helperSize: 10,
+        helperMtimeMs: 100,
+        sourceMtimeMs: 200,
+      }),
+    ).toBe(true);
+    expect(
+      helperNeedsCompile({
+        helperSize: 10,
+        helperMtimeMs: 200,
+        sourceMtimeMs: 100,
+      }),
+    ).toBe(false);
+    // Shipped exe without source: nothing to compare, use as-is.
+    expect(helperNeedsCompile({ helperSize: 10, helperMtimeMs: 200 })).toBe(
+      false,
     );
   });
 });
