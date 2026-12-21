@@ -3562,7 +3562,12 @@ export const SETTINGS_SCHEMA_DEFINITIONS: Record<
             condition: {
               type: 'object',
               properties: {
-                useGemini3_1: { type: 'boolean' },
+                useImperio3_1: { type: 'boolean' },
+                useGemini3_1: {
+                  type: 'boolean',
+                  description:
+                    'Deprecated legacy spelling of useImperio3_1; still accepted.',
+                },
                 useLatestFlash: {
                   type: 'boolean',
                   description:
@@ -3573,13 +3578,23 @@ export const SETTINGS_SCHEMA_DEFINITIONS: Record<
                   description:
                     'Whether the latest GA Flash Lite model (Gemini 3.5 Flash Lite) is launched and active.',
                 },
-                useGemini3_5Flash: {
+                useImperio3_5Flash: {
                   type: 'boolean',
                   description: 'Deprecated alias for useLatestFlash.',
                 },
-                useGemini3_1FlashLite: {
+                useGemini3_5Flash: {
+                  type: 'boolean',
+                  description:
+                    'Deprecated legacy spelling of useImperio3_5Flash; still accepted.',
+                },
+                useImperio3_1FlashLite: {
                   type: 'boolean',
                   description: 'Deprecated alias for useLatestFlashLite.',
+                },
+                useGemini3_1FlashLite: {
+                  type: 'boolean',
+                  description:
+                    'Deprecated legacy spelling of useImperio3_1FlashLite; still accepted.',
                 },
                 useCustomTools: { type: 'boolean' },
                 hasAccessToPreview: { type: 'boolean' },

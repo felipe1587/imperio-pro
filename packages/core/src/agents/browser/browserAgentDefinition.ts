@@ -19,7 +19,7 @@ import type { Config } from '../../config/config.js';
 import { z } from 'zod';
 import {
   isPreviewModel,
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
 } from '../../config/models.js';
 
@@ -136,7 +136,7 @@ export const BrowserAgentDefinition = (
   // Use Preview Flash model if the main model is any of the preview models.
   // If the main model is not a preview model, use the default flash model.
   const model = isPreviewModel(config.getModel(), config)
-    ? PREVIEW_GEMINI_FLASH_MODEL
+    ? PREVIEW_IMPERIO_FLASH_MODEL
     : DEFAULT_IMPERIO_FLASH_MODEL;
 
   return {

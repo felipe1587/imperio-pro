@@ -10,9 +10,9 @@ import { FakeContentGenerator } from '../core/fakeContentGenerator.js';
 import { Config } from '../config/config.js';
 import { RetryableQuotaError } from '../utils/imperioQuotaErrors.js';
 import {
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
-  PREVIEW_GEMINI_MODEL_AUTO,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
+  PREVIEW_IMPERIO_MODEL_AUTO,
   resetModelsForTesting,
 } from '../config/models.js';
 import fs from 'node:fs';
@@ -82,7 +82,7 @@ describe('Auto Routing Fallback Integration', () => {
       targetDir: '/test',
       debugMode: false,
       cwd: '/test',
-      model: PREVIEW_GEMINI_MODEL_AUTO, // Trigger auto mode
+      model: PREVIEW_IMPERIO_MODEL_AUTO, // Trigger auto mode
     });
 
     // Force interactive mode to enable fallback handler in BaseLlmClient
@@ -107,14 +107,14 @@ describe('Auto Routing Fallback Integration', () => {
     vi.spyOn(fakeGenerator, 'generateContent').mockImplementation(
       async (params) => {
         const modelId = normalizeModelId(params.model ?? '');
-        if (modelId === PREVIEW_GEMINI_MODEL) {
+        if (modelId === PREVIEW_IMPERIO_MODEL) {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
             mockGoogleApiError,
             0,
           );
-        } else if (modelId === PREVIEW_GEMINI_FLASH_MODEL) {
+        } else if (modelId === PREVIEW_IMPERIO_FLASH_MODEL) {
           attemptsFlash++;
           throw new RetryableQuotaError(
             'Quota exceeded for Flash',
@@ -129,7 +129,7 @@ describe('Auto Routing Fallback Integration', () => {
     // Set a fallback handler that approves the switch (simulating user or auto approval)
     config.setFallbackModelHandler(
       async (failed, _fallback, _error): Promise<FallbackIntent | null> => {
-        if (normalizeModelId(failed) === PREVIEW_GEMINI_FLASH_MODEL) {
+        if (normalizeModelId(failed) === PREVIEW_IMPERIO_FLASH_MODEL) {
           return 'stop'; // Stop retrying after Flash fails
         }
         return 'retry_always'; // Trigger fallback to Flash
@@ -138,7 +138,7 @@ describe('Auto Routing Fallback Integration', () => {
 
     // Call generateContent
     const promise = client.generateContent({
-      modelConfigKey: { model: PREVIEW_GEMINI_MODEL, isChatModel: true },
+      modelConfigKey: { model: PREVIEW_IMPERIO_MODEL, isChatModel: true },
       contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
       abortSignal: new AbortController().signal,
       promptId: 'test-prompt',
@@ -162,7 +162,7 @@ describe('Auto Routing Fallback Integration', () => {
       targetDir: '/test',
       debugMode: false,
       cwd: '/test',
-      model: PREVIEW_GEMINI_MODEL, // Non-auto mode
+      model: PREVIEW_IMPERIO_MODEL, // Non-auto mode
     });
 
     // Force interactive mode to enable fallback handler in BaseLlmClient
@@ -186,7 +186,7 @@ describe('Auto Routing Fallback Integration', () => {
     vi.spyOn(fakeGenerator, 'generateContent').mockImplementation(
       async (params) => {
         const modelId = normalizeModelId(params.model ?? '');
-        if (modelId === normalizeModelId(PREVIEW_GEMINI_MODEL)) {
+        if (modelId === normalizeModelId(PREVIEW_IMPERIO_MODEL)) {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
@@ -206,7 +206,7 @@ describe('Auto Routing Fallback Integration', () => {
     configNonAuto.setFallbackModelHandler(handler);
 
     const promise = clientNonAuto.generateContent({
-      modelConfigKey: { model: PREVIEW_GEMINI_MODEL, isChatModel: true },
+      modelConfigKey: { model: PREVIEW_IMPERIO_MODEL, isChatModel: true },
       contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
       abortSignal: new AbortController().signal,
       promptId: 'test-prompt',
@@ -237,7 +237,7 @@ describe('Auto Routing Fallback Integration', () => {
       targetDir: '/test',
       debugMode: false,
       cwd: '/test',
-      model: PREVIEW_GEMINI_MODEL_AUTO,
+      model: PREVIEW_IMPERIO_MODEL_AUTO,
     });
 
     vi.spyOn(config, 'isInteractive').mockReturnValue(true);
@@ -268,7 +268,7 @@ describe('Auto Routing Fallback Integration', () => {
     vi.spyOn(fakeGenerator, 'generateContent').mockImplementation(
       async (params) => {
         const modelId = normalizeModelId(params.model ?? '');
-        if (modelId === PREVIEW_GEMINI_MODEL) {
+        if (modelId === PREVIEW_IMPERIO_MODEL) {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
@@ -298,7 +298,7 @@ describe('Auto Routing Fallback Integration', () => {
     );
 
     const promise = client.generateContent({
-      modelConfigKey: { model: PREVIEW_GEMINI_MODEL, isChatModel: true },
+      modelConfigKey: { model: PREVIEW_IMPERIO_MODEL, isChatModel: true },
       contents: [{ role: 'user', parts: [{ text: 'test query' }] }],
       abortSignal: new AbortController().signal,
       promptId: 'test-prompt',
@@ -322,7 +322,7 @@ describe('Auto Routing Fallback Integration', () => {
       targetDir: '/test',
       debugMode: false,
       cwd: '/test',
-      model: PREVIEW_GEMINI_MODEL_AUTO, // Trigger auto mode
+      model: PREVIEW_IMPERIO_MODEL_AUTO, // Trigger auto mode
     });
 
     // Force interactive mode to enable fallback handler in BaseLlmClient
@@ -353,14 +353,14 @@ describe('Auto Routing Fallback Integration', () => {
     vi.spyOn(fakeGenerator, 'generateContent').mockImplementation(
       async (params) => {
         const modelId = normalizeModelId(params.model ?? '');
-        if (modelId === PREVIEW_GEMINI_MODEL) {
+        if (modelId === PREVIEW_IMPERIO_MODEL) {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
             mockGoogleApiError,
             0,
           );
-        } else if (modelId === PREVIEW_GEMINI_FLASH_MODEL) {
+        } else if (modelId === PREVIEW_IMPERIO_FLASH_MODEL) {
           attemptsFlash++;
           throw new RetryableQuotaError(
             'Quota exceeded for Flash',
@@ -375,7 +375,7 @@ describe('Auto Routing Fallback Integration', () => {
     // Set a fallback handler that approves the switch
     configDynamic.setFallbackModelHandler(
       async (failed, _fallback, _error): Promise<FallbackIntent | null> => {
-        if (normalizeModelId(failed) === PREVIEW_GEMINI_FLASH_MODEL) {
+        if (normalizeModelId(failed) === PREVIEW_IMPERIO_FLASH_MODEL) {
           return 'stop';
         }
         return 'retry_always';
@@ -383,7 +383,7 @@ describe('Auto Routing Fallback Integration', () => {
     );
 
     const promise = clientDynamic.generateContent({
-      modelConfigKey: { model: PREVIEW_GEMINI_MODEL, isChatModel: true },
+      modelConfigKey: { model: PREVIEW_IMPERIO_MODEL, isChatModel: true },
       contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
       abortSignal: new AbortController().signal,
       promptId: 'test-prompt',
@@ -407,7 +407,7 @@ describe('Auto Routing Fallback Integration', () => {
       targetDir: '/test',
       debugMode: false,
       cwd: '/test',
-      model: PREVIEW_GEMINI_MODEL_AUTO, // Trigger auto mode
+      model: PREVIEW_IMPERIO_MODEL_AUTO, // Trigger auto mode
     });
 
     // Force interactive mode to enable fallback handler in BaseLlmClient
@@ -432,14 +432,14 @@ describe('Auto Routing Fallback Integration', () => {
     vi.spyOn(fakeGenerator, 'generateContent').mockImplementation(
       async (params) => {
         const modelId = normalizeModelId(params.model ?? '');
-        if (modelId === PREVIEW_GEMINI_MODEL) {
+        if (modelId === PREVIEW_IMPERIO_MODEL) {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
             mockGoogleApiError,
             0,
           );
-        } else if (modelId === PREVIEW_GEMINI_FLASH_MODEL) {
+        } else if (modelId === PREVIEW_IMPERIO_FLASH_MODEL) {
           attemptsFlash++;
           return {
             candidates: [
@@ -460,7 +460,7 @@ describe('Auto Routing Fallback Integration', () => {
 
     // Call generateContent for Turn 1
     const promise1 = client.generateContent({
-      modelConfigKey: { model: PREVIEW_GEMINI_MODEL, isChatModel: true },
+      modelConfigKey: { model: PREVIEW_IMPERIO_MODEL, isChatModel: true },
       contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
       abortSignal: new AbortController().signal,
       promptId: 'test-prompt-1',
@@ -484,7 +484,7 @@ describe('Auto Routing Fallback Integration', () => {
     vi.spyOn(fakeGenerator, 'generateContent').mockImplementation(
       async (params) => {
         const modelId = normalizeModelId(params.model ?? '');
-        if (modelId === PREVIEW_GEMINI_MODEL) {
+        if (modelId === PREVIEW_IMPERIO_MODEL) {
           return {
             candidates: [
               { content: { role: 'model', parts: [{ text: 'Pro success' }] } },
@@ -496,7 +496,7 @@ describe('Auto Routing Fallback Integration', () => {
     );
 
     const promise2 = client.generateContent({
-      modelConfigKey: { model: PREVIEW_GEMINI_MODEL, isChatModel: true }, // Request Pro again
+      modelConfigKey: { model: PREVIEW_IMPERIO_MODEL, isChatModel: true }, // Request Pro again
       contents: [{ role: 'user', parts: [{ text: 'hello again' }] }],
       abortSignal: new AbortController().signal,
       promptId: 'test-prompt-2',
@@ -516,7 +516,7 @@ describe('Auto Routing Fallback Integration', () => {
       targetDir: '/test',
       debugMode: false,
       cwd: '/test',
-      model: PREVIEW_GEMINI_MODEL_AUTO,
+      model: PREVIEW_IMPERIO_MODEL_AUTO,
     });
 
     vi.spyOn(config, 'isInteractive').mockReturnValue(true);
@@ -540,14 +540,14 @@ describe('Auto Routing Fallback Integration', () => {
     vi.spyOn(fakeGenerator, 'generateContent').mockImplementation(
       async (params) => {
         const modelId = normalizeModelId(params.model ?? '');
-        if (modelId === PREVIEW_GEMINI_MODEL) {
+        if (modelId === PREVIEW_IMPERIO_MODEL) {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
             mockGoogleApiError,
             0,
           );
-        } else if (modelId === PREVIEW_GEMINI_FLASH_MODEL) {
+        } else if (modelId === PREVIEW_IMPERIO_FLASH_MODEL) {
           attemptsFlash++;
           return {
             candidates: [
@@ -570,7 +570,7 @@ describe('Auto Routing Fallback Integration', () => {
     );
 
     const promise = client.generateContent({
-      modelConfigKey: { model: PREVIEW_GEMINI_MODEL, isChatModel: true },
+      modelConfigKey: { model: PREVIEW_IMPERIO_MODEL, isChatModel: true },
       contents: [{ role: 'user', parts: [{ text: 'test query' }] }],
       abortSignal: new AbortController().signal,
       promptId: 'test-prompt',

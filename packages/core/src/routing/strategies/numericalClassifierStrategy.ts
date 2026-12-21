@@ -180,7 +180,7 @@ export class NumericalClassifierStrategy implements RoutingStrategy {
 
       const { threshold, groupLabel, modelAlias } =
         await this.getRoutingDecision(score, config);
-      const [useGemini3_1, useCustomToolModel] = await Promise.all([
+      const [useImperio3_1, useCustomToolModel] = await Promise.all([
         config.getGemini31Launched(),
         config.getUseCustomToolModel(),
       ]);
@@ -190,7 +190,7 @@ export class NumericalClassifierStrategy implements RoutingStrategy {
         resolveClassifierModel(
           normalizeModelId(model),
           modelAlias,
-          useGemini3_1,
+          useImperio3_1,
           useCustomToolModel,
           config.getHasAccessToPreviewModel?.() ?? true,
           config,

@@ -43,6 +43,7 @@ import { ExtensionEnablementManager } from './extensions/extensionEnablement.js'
 import { join } from 'node:path';
 import {
   EXTENSIONS_CONFIG_FILENAME,
+  IMPERIO_EXTENSIONS_CONFIG_FILENAME,
   EXTENSIONS_DIRECTORY_NAME,
   INSTALL_METADATA_FILENAME,
 } from './extensions/variables.js';
@@ -1331,7 +1332,7 @@ name = "yolo-checker"
       );
     });
 
-    it('should throw an error and cleanup if gemini-extension.json is missing', async () => {
+    it('should throw an error and cleanup if the extension manifest is missing', async () => {
       const sourceExtDir = getRealPath(path.join(tempHomeDir, 'bad-extension'));
       fs.mkdirSync(sourceExtDir, { recursive: true });
       const configPath = path.join(sourceExtDir, EXTENSIONS_CONFIG_FILENAME);
@@ -1347,7 +1348,7 @@ name = "yolo-checker"
       expect(fs.existsSync(targetExtDir)).toBe(false);
     });
 
-    it('should throw an error for invalid JSON in gemini-extension.json', async () => {
+    it('should throw an error for invalid JSON in legacy gemini-extension.json', async () => {
       const sourceExtDir = getRealPath(path.join(tempHomeDir, 'bad-json-ext'));
       fs.mkdirSync(sourceExtDir, { recursive: true });
       const configPath = path.join(sourceExtDir, EXTENSIONS_CONFIG_FILENAME);
@@ -1361,7 +1362,7 @@ name = "yolo-checker"
       ).rejects.toThrow(`Failed to load extension config from ${configPath}`);
     });
 
-    it('should throw an error for missing name in gemini-extension.json', async () => {
+    it('should throw an error for missing name in imperio-extension.json', async () => {
       const sourceExtDir = getRealPath(
         createExtension({
           extensionsDir: tempHomeDir,
@@ -1369,7 +1370,10 @@ name = "yolo-checker"
           version: '1.0.0',
         }),
       );
-      const configPath = path.join(sourceExtDir, EXTENSIONS_CONFIG_FILENAME);
+      const configPath = path.join(
+        sourceExtDir,
+        IMPERIO_EXTENSIONS_CONFIG_FILENAME,
+      );
       // Overwrite with invalid config
       fs.writeFileSync(configPath, JSON.stringify({ version: '1.0.0' }));
 
@@ -1430,7 +1434,10 @@ name = "yolo-checker"
       );
       const targetExtDir = path.join(userExtensionsDir, 'my-linked-extension');
       const metadataPath = path.join(targetExtDir, INSTALL_METADATA_FILENAME);
-      const configPath = path.join(targetExtDir, EXTENSIONS_CONFIG_FILENAME);
+      const configPath = path.join(
+        targetExtDir,
+        IMPERIO_EXTENSIONS_CONFIG_FILENAME,
+      );
 
       await extensionManager.loadExtensions();
       await extensionManager.installOrUpdateExtension({

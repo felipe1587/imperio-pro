@@ -59,7 +59,27 @@ const __dirname = path.dirname(__filename);
  * Uses a native C# helper to bypass PowerShell restrictions.
  */
 export class WindowsSandboxManager implements SandboxManager {
-  static readonly HELPER_EXE = 'GeminiSandbox.exe';
+  static readonly HELPER_EXE = 'ImperioSandbox.exe';
+  /** Legacy helper name from existing installs; read-only fallback. */
+  static readonly LEGACY_HELPER_EXE = 'GeminiSandbox.exe';
+
+  /**
+   * Canonical helper wins; a legacy-named helper from an existing
+   * install is still used when the canonical one is absent. When
+   * neither exists the canonical path is returned so first-run
+   * compilation produces the canonical name.
+   */
+  static resolveHelperPath(
+    dir: string,
+    exists: (candidate: string) => boolean = fs.existsSync,
+  ): string {
+    const canonical = path.resolve(dir, WindowsSandboxManager.HELPER_EXE);
+    if (exists(canonical)) {
+      return canonical;
+    }
+    const legacy = path.resolve(dir, WindowsSandboxManager.LEGACY_HELPER_EXE);
+    return exists(legacy) ? legacy : canonical;
+  }
 
   private readonly helperPath: string;
   private readonly denialCache: SandboxDenialCache = createSandboxDenialCache();
@@ -68,7 +88,7 @@ export class WindowsSandboxManager implements SandboxManager {
   private governanceFilesInitialized = false;
 
   constructor(private readonly options: GlobalSandboxOptions) {
-    this.helperPath = path.resolve(__dirname, WindowsSandboxManager.HELPER_EXE);
+    this.helperPath = WindowsSandboxManager.resolveHelperPath(__dirname);
   }
 
   isKnownSafeCommand(args: string[], cwd?: string): boolean {
@@ -116,7 +136,17 @@ export class WindowsSandboxManager implements SandboxManager {
           `WindowsSandboxManager: Helper not found at ${this.helperPath}. Attempting to compile...`,
         );
         // If the exe doesn't exist, we try to compile it from the .cs file
-        const sourcePath = this.helperPath.replace(/\.exe$/, '.cs');
+        const canonicalSource = path.resolve(
+          __dirname,
+          WindowsSandboxManager.HELPER_EXE.replace(/\.exe$/, '.cs'),
+        );
+        const legacySource = path.resolve(
+          __dirname,
+          WindowsSandboxManager.LEGACY_HELPER_EXE.replace(/\.exe$/, '.cs'),
+        );
+        const sourcePath = fs.existsSync(canonicalSource)
+          ? canonicalSource
+          : legacySource;
         if (fs.existsSync(sourcePath)) {
           const systemRoot = process.env['SystemRoot'] || 'C:\\Windows';
           const cscPaths = [
@@ -225,7 +255,7 @@ export class WindowsSandboxManager implements SandboxManager {
     const command = req.command;
     const args = req.args;
 
-    // Native commands __read and __write are passed directly to GeminiSandbox.exe
+    // Native commands __read and __write are passed directly to ImperioSandbox.exe
 
     const isYolo = this.options.modeConfig?.yolo ?? false;
 

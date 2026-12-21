@@ -13,7 +13,7 @@ import {
   DEFAULT_CONTEXT_FILENAME,
 } from '../tools/memoryTool.js';
 import {
-  PREVIEW_GEMINI_MODEL,
+  PREVIEW_IMPERIO_MODEL,
   DEFAULT_IMPERIO_MODEL,
 } from '../config/models.js';
 import { ApprovalMode } from '../policy/types.js';
@@ -79,7 +79,7 @@ describe('PromptProvider', () => {
       getSkillManager: vi.fn().mockReturnValue({
         getSkills: vi.fn().mockReturnValue([]),
       }),
-      getActiveModel: vi.fn().mockReturnValue(PREVIEW_GEMINI_MODEL),
+      getActiveModel: vi.fn().mockReturnValue(PREVIEW_IMPERIO_MODEL),
       getAgentRegistry: vi.fn().mockReturnValue({
         getAllDefinitions: vi.fn().mockReturnValue([]),
         getDefinition: vi.fn().mockReturnValue(undefined),

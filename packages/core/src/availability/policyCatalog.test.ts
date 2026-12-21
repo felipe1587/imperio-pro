@@ -13,9 +13,9 @@ import {
 } from './policyCatalog.js';
 import {
   DEFAULT_IMPERIO_MODEL,
-  PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
-  PREVIEW_GEMINI_3_1_MODEL,
-  PREVIEW_GEMINI_MODEL,
+  PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
+  PREVIEW_IMPERIO_MODEL,
   setFlashLiteModel,
   resetModelsForTesting,
   LATEST_GEMINI_FLASH_LITE_MODEL,
@@ -28,27 +28,27 @@ describe('policyCatalog', () => {
 
   it('returns preview chain when preview enabled', () => {
     const chain = getModelPolicyChain({ previewEnabled: true });
-    expect(chain[0]?.model).toBe(PREVIEW_GEMINI_MODEL);
+    expect(chain[0]?.model).toBe(PREVIEW_IMPERIO_MODEL);
     expect(chain).toHaveLength(2);
   });
 
-  it('returns Gemini 3.1 chain when useGemini31 is true', () => {
+  it('returns Gemini 3.1 chain when useImperio31 is true', () => {
     const chain = getModelPolicyChain({
       previewEnabled: true,
-      useGemini31: true,
+      useImperio31: true,
     });
-    expect(chain[0]?.model).toBe(PREVIEW_GEMINI_3_1_MODEL);
+    expect(chain[0]?.model).toBe(PREVIEW_IMPERIO_3_1_MODEL);
     expect(chain).toHaveLength(2);
     expect(chain[1]?.model).toBe('gemini-3-flash-preview');
   });
 
-  it('returns Gemini 3.1 Custom Tools chain when useGemini31 and useCustomToolModel are true', () => {
+  it('returns Gemini 3.1 Custom Tools chain when useImperio31 and useCustomToolModel are true', () => {
     const chain = getModelPolicyChain({
       previewEnabled: true,
-      useGemini31: true,
+      useImperio31: true,
       useCustomToolModel: true,
     });
-    expect(chain[0]?.model).toBe(PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL);
+    expect(chain[0]?.model).toBe(PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL);
     expect(chain).toHaveLength(2);
     expect(chain[1]?.model).toBe('gemini-3-flash-preview');
   });
@@ -64,7 +64,7 @@ describe('policyCatalog', () => {
       previewEnabled: true,
       isAutoSelection: true,
     });
-    expect(previewPolicy.model).toBe(PREVIEW_GEMINI_MODEL);
+    expect(previewPolicy.model).toBe(PREVIEW_IMPERIO_MODEL);
     expect(previewPolicy.stateTransitions.transient).toBe('sticky_retry');
   });
 

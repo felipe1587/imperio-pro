@@ -18,7 +18,7 @@ break those supported provider paths.
 ## Compatibility identifiers that are not product branding
 Keep model IDs such as `gemini-*`, provider names, OAuth scopes, Vertex AI configuration, and existing `.gemini` settings/state directories until their respective provider or persisted-data migrations have an explicit replacement and compatibility tests.
 
-Extension loaders now prefer `imperio-extension.json` when present and fall back to `gemini-extension.json`. The legacy filename remains the write format for public registry/template interoperability until the wider extension ecosystem supports the canonical filename.
+Extension loaders now prefer `imperio-extension.json` when present and fall back to `gemini-extension.json`. New extensions, bundled examples and install metadata are written with the canonical names; legacy manifests and metadata from existing installs/registry extensions remain read-only fallbacks.
 
 ## Secret migration gate
 Keep `GEMINI_CLI_ROBOT_GITHUB_PAT` fallbacks. The repository migration action plan explicitly requires confirming `IMPERIO_PRO_ROBOT_GITHUB_PAT` is configured and validating dependent workflows before removal. Repository secret values are not exposed to this audit, so configuration cannot be asserted.
@@ -34,7 +34,7 @@ Keep `GEMINI_CLI_ROBOT_GITHUB_PAT` fallbacks. The repository migration action pl
 ## Workflow and extension audit
 - The 17 legacy robot-secret fallback occurrences recorded by the migration action plan remain intentionally. The secret API is not exposed to this audit, so the canonical secret cannot be confirmed.
 - `GEMINI_API_KEY` in Google-provider automation remains a provider credential, not a product-brand alias.
-- Extension loaders prefer `imperio-extension.json` and fall back to `gemini-extension.json`; install metadata and public registry templates remain legacy-compatible.
+- Extension loaders prefer `imperio-extension.json` and fall back to `gemini-extension.json`; install metadata is written as `.imperio-extension-install.json` with the legacy name read as fallback, and public registry extensions remain legacy-compatible.
 
 ## Status
 Static source/manifest review and code changes only. No claim of executed tests, typecheck, workflow runs, or runtime migration validation.

@@ -24,7 +24,7 @@ import {
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_MODEL_AUTO,
-  PREVIEW_GEMINI_MODEL_AUTO,
+  PREVIEW_IMPERIO_MODEL_AUTO,
   isAutoModel,
   isGemini3Model,
   resolveModel,
@@ -52,7 +52,7 @@ export function resolvePolicyChain(
   const configuredModel = normalizeModelId(config.getModel());
 
   let chain: ModelPolicyChain | undefined;
-  const useGemini31 = config.getGemini31LaunchedSync?.() ?? false;
+  const useImperio31 = config.getGemini31LaunchedSync?.() ?? false;
   const useCustomToolModel = config.getUseCustomToolModelSync?.() ?? false;
   const hasAccessToPreview = config.getHasAccessToPreviewModel?.() ?? false;
   const useLatestFlash = config.hasLatestFlashGAAccess?.() ?? false;
@@ -64,7 +64,7 @@ export function resolvePolicyChain(
   const resolvedModel = normalizeModelId(
     resolveModel(
       modelFromConfig,
-      useGemini31,
+      useImperio31,
       useCustomToolModel,
       hasAccessToPreview,
       config,
@@ -85,7 +85,7 @@ export function resolvePolicyChain(
   // --- DYNAMIC PATH ---
   if (config.getExperimentalDynamicModelConfiguration?.() === true) {
     const context = {
-      useGemini3_1: useGemini31,
+      useImperio3_1: useImperio31,
       useCustomTools: useCustomToolModel,
       useLatestFlash,
       useLatestFlashLite,
@@ -111,8 +111,8 @@ export function resolvePolicyChain(
           hasAccessToPreview &&
           configuredModel !== DEFAULT_IMPERIO_MODEL_AUTO &&
           (isGemini3Model(resolvedModel, config) ||
-            normalizedPreferredModel === PREVIEW_GEMINI_MODEL_AUTO ||
-            configuredModel === PREVIEW_GEMINI_MODEL_AUTO);
+            normalizedPreferredModel === PREVIEW_IMPERIO_MODEL_AUTO ||
+            configuredModel === PREVIEW_IMPERIO_MODEL_AUTO);
         const autoPrefix = isAutoSelection ? 'auto-' : '';
         const chainKey = previewEnabled ? 'preview' : 'default';
         chain = config.modelConfigService.resolveChain(
@@ -137,13 +137,13 @@ export function resolvePolicyChain(
         const previewEnabled =
           configuredModel !== DEFAULT_IMPERIO_MODEL_AUTO &&
           (isOriginallyGemini3 ||
-            normalizedPreferredModel === PREVIEW_GEMINI_MODEL_AUTO ||
-            configuredModel === PREVIEW_GEMINI_MODEL_AUTO);
+            normalizedPreferredModel === PREVIEW_IMPERIO_MODEL_AUTO ||
+            configuredModel === PREVIEW_IMPERIO_MODEL_AUTO);
         chain = getModelPolicyChain({
           previewEnabled,
           isAutoSelection,
           userTier: config.getUserTier(),
-          useGemini31,
+          useImperio31,
           useCustomToolModel,
           useLatestFlash,
           useLatestFlashLite,
@@ -155,7 +155,7 @@ export function resolvePolicyChain(
           previewEnabled: false,
           isAutoSelection,
           userTier: config.getUserTier(),
-          useGemini31,
+          useImperio31,
           useCustomToolModel,
           useLatestFlash,
           useLatestFlashLite,

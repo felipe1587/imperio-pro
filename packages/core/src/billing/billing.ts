@@ -6,9 +6,9 @@
 
 import type { CreditType } from '../code_assist/types.js';
 import {
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_3_1_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
 } from '../config/models.js';
 
 /**
@@ -27,9 +27,9 @@ export const G1_CREDIT_TYPE: CreditType = 'GOOGLE_ONE_AI';
  * Only these models are eligible for the credits-based retry flow.
  */
 export const OVERAGE_ELIGIBLE_MODELS = new Set([
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_3_1_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
 ]);
 
 /**

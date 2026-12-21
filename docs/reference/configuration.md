@@ -90,7 +90,7 @@ four locations for these files:
     controls over users' Imperio Pro setups.
 
 **Note on environment variables in settings:** String values within your
-`settings.json` and `gemini-extension.json` files can reference environment
+`settings.json` and `imperio-extension.json` files can reference environment
 variables using `$VAR_NAME`, `${VAR_NAME}`, or `${VAR_NAME:-DEFAULT_VALUE}`
 syntax. These variables will be automatically resolved when the settings are
 loaded. For example, if you have an environment variable `MY_API_TOKEN`, you
@@ -603,6 +603,12 @@ their corresponding top-level category object in your `settings.json` file.
   - **Default:** `true`
 
 #### `modelConfigs`
+
+Resolution conditions use the canonical `useImperio3_1` /
+`useImperio3_5Flash` / `useImperio3_1FlashLite` spellings; the legacy
+`useGemini3_1` / `useGemini3_5Flash` / `useGemini3_1FlashLite` spellings in
+existing settings files are still accepted (canonical wins when both are
+present).
 
 - **`modelConfigs.aliases`** (object):
 
@@ -1242,14 +1248,14 @@ their corresponding top-level category object in your `settings.json` file.
           },
           {
             "condition": {
-              "useGemini3_1": true,
+              "useImperio3_1": true,
               "useCustomTools": true
             },
             "target": "gemini-3.1-pro-preview-customtools"
           },
           {
             "condition": {
-              "useGemini3_1": true
+              "useImperio3_1": true
             },
             "target": "gemini-3.1-pro-preview"
           }
@@ -1266,14 +1272,14 @@ their corresponding top-level category object in your `settings.json` file.
           },
           {
             "condition": {
-              "useGemini3_1": true,
+              "useImperio3_1": true,
               "useCustomTools": true
             },
             "target": "gemini-3.1-pro-preview-customtools"
           },
           {
             "condition": {
-              "useGemini3_1": true
+              "useImperio3_1": true
             },
             "target": "gemini-3.1-pro-preview"
           }
@@ -1290,14 +1296,14 @@ their corresponding top-level category object in your `settings.json` file.
           },
           {
             "condition": {
-              "useGemini3_1": true,
+              "useImperio3_1": true,
               "useCustomTools": true
             },
             "target": "gemini-3.1-pro-preview-customtools"
           },
           {
             "condition": {
-              "useGemini3_1": true
+              "useImperio3_1": true
             },
             "target": "gemini-3.1-pro-preview"
           }
@@ -1364,14 +1370,14 @@ their corresponding top-level category object in your `settings.json` file.
           },
           {
             "condition": {
-              "useGemini3_1": true,
+              "useImperio3_1": true,
               "useCustomTools": true
             },
             "target": "gemini-3.1-pro-preview-customtools"
           },
           {
             "condition": {
-              "useGemini3_1": true
+              "useImperio3_1": true
             },
             "target": "gemini-3.1-pro-preview"
           }
@@ -1433,14 +1439,14 @@ their corresponding top-level category object in your `settings.json` file.
           },
           {
             "condition": {
-              "useGemini3_1": true,
+              "useImperio3_1": true,
               "useCustomTools": true
             },
             "target": "gemini-3.1-pro-preview-customtools"
           },
           {
             "condition": {
-              "useGemini3_1": true
+              "useImperio3_1": true
             },
             "target": "gemini-3.1-pro-preview"
           }

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { env } from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
   IMPERIO_PRO_DIR,
 } from '@imperio-pro/imperio-pro-core';
 
@@ -471,7 +471,7 @@ export class TestRig {
         ...(env['GEMINI_TEST_TYPE'] === 'integration'
           ? {
               model: {
-                name: PREVIEW_GEMINI_FLASH_MODEL,
+                name: PREVIEW_IMPERIO_FLASH_MODEL,
               },
             }
           : {}),

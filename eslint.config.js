@@ -65,6 +65,7 @@ export default tseslint.config(
       'evals/**',
       'packages/test-utils/**',
       '.gemini/**',
+      '.imperio/**',
       '**/*.d.ts',
     ],
   },

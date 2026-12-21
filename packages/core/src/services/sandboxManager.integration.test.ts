@@ -203,7 +203,7 @@ describe('SandboxManager Integration', () => {
         expect(result.stdout.trim()).toBe('sandbox test');
       });
 
-      // The Windows sandbox wrapper (GeminiSandbox.exe) uses standard pipes
+      // The Windows sandbox wrapper (ImperioSandbox.exe) uses standard pipes
       // for I/O interception, which breaks ConPTY pseudo-terminal inheritance.
       it.skipIf(Platform.isWindows)(
         'supports interactive terminals',

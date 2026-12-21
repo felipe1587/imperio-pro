@@ -182,7 +182,7 @@ export class ClassifierStrategy implements RoutingStrategy {
 
       const reasoning = routerResponse.reasoning;
       const latencyMs = Date.now() - startTime;
-      const [useGemini3_1, useCustomToolModel] = await Promise.all([
+      const [useImperio3_1, useCustomToolModel] = await Promise.all([
         config.getGemini31Launched(),
         config.getUseCustomToolModel(),
       ]);
@@ -192,7 +192,7 @@ export class ClassifierStrategy implements RoutingStrategy {
         resolveClassifierModel(
           normalizeModelId(model),
           routerResponse.model_choice,
-          useGemini3_1,
+          useImperio3_1,
           useCustomToolModel,
           config.getHasAccessToPreviewModel?.() ?? true,
           config,

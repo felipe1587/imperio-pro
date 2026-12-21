@@ -18,8 +18,8 @@ import {
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   BASE_GEMINI_FLASH_MODEL,
   DEFAULT_IMPERIO_MODEL_AUTO,
-  PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
-  PREVIEW_GEMINI_3_1_MODEL,
+  PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
   resetModelsForTesting,
 } from '../config/models.js';
 import { AuthType } from '../core/contentGenerator.js';
@@ -33,9 +33,9 @@ const createMockConfig = (overrides: Partial<Config> = {}): Config => {
     getModel: () => 'gemini-2.5-pro',
     getGemini31LaunchedSync: () => false,
     getUseCustomToolModelSync: () => {
-      const useGemini31 = config.getGemini31LaunchedSync();
+      const useImperio31 = config.getGemini31LaunchedSync();
       const authType = config.getContentGeneratorConfig().authType;
-      return useGemini31 && authType === AuthType.LEGACY_API_KEY;
+      return useImperio31 && authType === AuthType.LEGACY_API_KEY;
     },
     getContentGeneratorConfig: () => ({ authType: undefined }),
     getHasAccessToPreviewModel: () => true,
@@ -168,7 +168,7 @@ describe('policyHelpers', () => {
         getGemini31LaunchedSync: () => true,
       });
       const chain = resolvePolicyChain(config);
-      expect(chain[0]?.model).toBe(PREVIEW_GEMINI_3_1_MODEL);
+      expect(chain[0]?.model).toBe(PREVIEW_IMPERIO_3_1_MODEL);
       expect(chain[1]?.model).toBe('gemini-3-flash-preview');
     });
 
@@ -179,7 +179,7 @@ describe('policyHelpers', () => {
         getContentGeneratorConfig: () => ({ authType: AuthType.LEGACY_API_KEY }),
       });
       const chain = resolvePolicyChain(config);
-      expect(chain[0]?.model).toBe(PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL);
+      expect(chain[0]?.model).toBe(PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL);
       expect(chain[1]?.model).toBe('gemini-3-flash-preview');
     });
 
@@ -205,12 +205,12 @@ describe('policyHelpers', () => {
       {
         name: 'Gemini 3 Auto (3.1 Enabled)',
         model: 'auto-gemini-3',
-        useGemini31: true,
+        useImperio31: true,
       },
       {
         name: 'Gemini 3 Auto (3.1 + Custom Tools)',
         model: 'auto-gemini-3',
-        useGemini31: true,
+        useImperio31: true,
         authType: AuthType.LEGACY_API_KEY,
       },
       {
@@ -229,13 +229,13 @@ describe('policyHelpers', () => {
     ];
 
     testCases.forEach(
-      ({ name, model, useGemini31, hasAccess, authType, wrapsAround }) => {
+      ({ name, model, useImperio31, hasAccess, authType, wrapsAround }) => {
         it(`achieves parity for: ${name}`, () => {
           const createBaseConfig = (dynamic: boolean) =>
             createMockConfig({
               getExperimentalDynamicModelConfiguration: () => dynamic,
               getModel: () => model,
-              getGemini31LaunchedSync: () => useGemini31 ?? false,
+              getGemini31LaunchedSync: () => useImperio31 ?? false,
               getHasAccessToPreviewModel: () => hasAccess ?? true,
               getContentGeneratorConfig: () => ({ authType }),
               getReleaseChannel: () => 'preview',

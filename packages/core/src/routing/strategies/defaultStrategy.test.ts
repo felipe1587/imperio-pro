@@ -11,11 +11,11 @@ import type { BaseLlmClient } from '../../core/baseLlmClient.js';
 import type { LocalLiteRtLmClient } from '../../core/localLiteRtLmClient.js';
 import {
   DEFAULT_IMPERIO_MODEL,
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_MODEL_AUTO,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_MODEL_AUTO,
   DEFAULT_IMPERIO_MODEL_AUTO,
   GEMINI_MODEL_ALIAS_AUTO,
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
 } from '../../config/models.js';
 import type { Config } from '../../config/config.js';
 
@@ -50,7 +50,7 @@ describe('DefaultStrategy', () => {
     const strategy = new DefaultStrategy();
     const mockContext = {} as RoutingContext;
     const mockConfig = {
-      getModel: vi.fn().mockReturnValue(PREVIEW_GEMINI_MODEL_AUTO),
+      getModel: vi.fn().mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO),
     } as unknown as Config;
     const mockClient = {} as BaseLlmClient;
     const mockLocalLiteRtLmClient = {} as LocalLiteRtLmClient;
@@ -63,11 +63,11 @@ describe('DefaultStrategy', () => {
     );
 
     expect(decision).toEqual({
-      model: PREVIEW_GEMINI_MODEL,
+      model: PREVIEW_IMPERIO_MODEL,
       metadata: {
         source: 'default',
         latencyMs: 0,
-        reasoning: `Routing to default model: ${PREVIEW_GEMINI_MODEL}`,
+        reasoning: `Routing to default model: ${PREVIEW_IMPERIO_MODEL}`,
       },
     });
   });
@@ -89,11 +89,11 @@ describe('DefaultStrategy', () => {
     );
 
     expect(decision).toEqual({
-      model: PREVIEW_GEMINI_MODEL,
+      model: PREVIEW_IMPERIO_MODEL,
       metadata: {
         source: 'default',
         latencyMs: 0,
-        reasoning: `Routing to default model: ${PREVIEW_GEMINI_MODEL}`,
+        reasoning: `Routing to default model: ${PREVIEW_IMPERIO_MODEL}`,
       },
     });
   });
@@ -103,7 +103,7 @@ describe('DefaultStrategy', () => {
     const strategy = new DefaultStrategy();
     const mockContext = {} as RoutingContext;
     const mockConfig = {
-      getModel: vi.fn().mockReturnValue(PREVIEW_GEMINI_FLASH_MODEL),
+      getModel: vi.fn().mockReturnValue(PREVIEW_IMPERIO_FLASH_MODEL),
     } as unknown as Config;
     const mockClient = {} as BaseLlmClient;
     const mockLocalLiteRtLmClient = {} as LocalLiteRtLmClient;
@@ -116,11 +116,11 @@ describe('DefaultStrategy', () => {
     );
 
     expect(decision).toEqual({
-      model: PREVIEW_GEMINI_FLASH_MODEL,
+      model: PREVIEW_IMPERIO_FLASH_MODEL,
       metadata: {
         source: 'default',
         latencyMs: 0,
-        reasoning: `Routing to default model: ${PREVIEW_GEMINI_FLASH_MODEL}`,
+        reasoning: `Routing to default model: ${PREVIEW_IMPERIO_FLASH_MODEL}`,
       },
     });
   });

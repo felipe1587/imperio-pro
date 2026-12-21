@@ -14,7 +14,7 @@ import {
 import {
   DEFAULT_THINKING_MODE,
   DEFAULT_IMPERIO_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
   supportsModernFeatures,
 } from '../config/models.js';
 import { z } from 'zod';
@@ -53,7 +53,7 @@ export const CodebaseInvestigatorAgent = (
   // Use Preview Flash model if the main model supports modern features.
   // If the main model is not a modern model, use the default pro model.
   const model = supportsModernFeatures(config.getModel())
-    ? PREVIEW_GEMINI_FLASH_MODEL
+    ? PREVIEW_IMPERIO_FLASH_MODEL
     : DEFAULT_IMPERIO_MODEL;
 
   const listCommand =

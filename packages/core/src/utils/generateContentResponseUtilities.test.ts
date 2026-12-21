@@ -26,7 +26,7 @@ type SafetyRating = Record<string, unknown>;
 type CitationMetadata = { citations?: Array<Record<string, unknown>> };
 import {
   DEFAULT_IMPERIO_MODEL,
-  PREVIEW_GEMINI_MODEL,
+  PREVIEW_IMPERIO_MODEL,
 } from '../config/models.js';
 
 const mockTextPart = (text: string): Part => ({ text });
@@ -168,7 +168,7 @@ describe('generateContentResponseUtilities', () => {
         'other_tool',
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
 
       const frPart = result.find((p) => p.functionResponse);
@@ -194,7 +194,7 @@ describe('generateContentResponseUtilities', () => {
           tool,
           callId,
           llmContent,
-          PREVIEW_GEMINI_MODEL,
+          PREVIEW_IMPERIO_MODEL,
         );
 
         const frPart = result.find((p) => p.functionResponse);
@@ -217,7 +217,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -239,7 +239,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -316,7 +316,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -344,7 +344,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -364,7 +364,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -383,7 +383,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -402,7 +402,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -421,7 +421,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {

@@ -1005,14 +1005,14 @@ export class ImperioChat {
     const initialActiveModel = this.context.config.getActiveModel();
 
     const apiCall = async () => {
-      const useGemini3_1 =
+      const useImperio3_1 =
         (await this.context.config.getGemini31Launched?.()) ?? false;
       const hasAccessToPreview =
         this.context.config.getHasAccessToPreviewModel?.() ?? true;
       // Default to the last used model (which respects arguments/availability selection)
       let modelToUse = resolveModel(
         lastModelToUse,
-        useGemini3_1,
+        useImperio3_1,
         false,
         hasAccessToPreview,
         this.context.config,
@@ -1024,7 +1024,7 @@ export class ImperioChat {
       if (this.context.config.getActiveModel() !== initialActiveModel) {
         modelToUse = resolveModel(
           this.context.config.getActiveModel(),
-          useGemini3_1,
+          useImperio3_1,
           false,
           hasAccessToPreview,
           this.context.config,
@@ -1109,7 +1109,7 @@ export class ImperioChat {
         if (beforeModelResult.modifiedModel) {
           modelToUse = resolveModel(
             beforeModelResult.modifiedModel,
-            useGemini3_1,
+            useImperio3_1,
             false,
             hasAccessToPreview,
             this.context.config,

@@ -5,9 +5,14 @@
  */
 
 import { expect, describe, it } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import {
   hydrateString,
   recursivelyHydrateStrings,
+  resolveExtensionConfigPath,
+  resolveInstallMetadataPath,
   validateVariables,
   type VariableContext,
 } from './variables.js';
@@ -149,5 +154,32 @@ describe('recursivelyHydrateStrings', () => {
     const result = recursivelyHydrateStrings(payload, context);
 
     expect(result.polluted).toBeUndefined();
+  });
+});
+
+describe('extension manifest/metadata dual-read', () => {
+  it('prefers canonical names and falls back to legacy names', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-ext-vars-'));
+    try {
+      expect(resolveExtensionConfigPath(dir)).toBe(
+        path.join(dir, 'gemini-extension.json'),
+      );
+      expect(resolveInstallMetadataPath(dir)).toBe(
+        path.join(dir, '.gemini-extension-install.json'),
+      );
+      fs.writeFileSync(path.join(dir, 'imperio-extension.json'), '{}');
+      fs.writeFileSync(
+        path.join(dir, '.imperio-extension-install.json'),
+        '{}',
+      );
+      expect(resolveExtensionConfigPath(dir)).toBe(
+        path.join(dir, 'imperio-extension.json'),
+      );
+      expect(resolveInstallMetadataPath(dir)).toBe(
+        path.join(dir, '.imperio-extension-install.json'),
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -8,7 +8,7 @@ import type { ImperioGenerateContentConfig as GenerateContentConfig } from '../p
 import type { ModelPolicy } from '../availability/modelPolicy.js';
 import {
   getDisplayString,
-  PREVIEW_GEMINI_3_1_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
   isProModel,
   getAutoModelDescription,
 } from '../config/models.js';
@@ -98,9 +98,15 @@ export interface ModelResolution {
 
 /** The actual state of the current session. */
 export interface ResolutionContext {
+  useImperio3_1?: boolean;
+  /** @deprecated Legacy spelling of useImperio3_1; canonical wins. */
   useGemini3_1?: boolean;
+  useImperio3_1FlashLite?: boolean;
+  /** @deprecated Legacy spelling; useLatestFlashLite wins. */
   useGemini3_1FlashLite?: boolean;
   useLatestFlashLite?: boolean;
+  useImperio3_5Flash?: boolean;
+  /** @deprecated Legacy spelling; useLatestFlash wins. */
   useGemini3_5Flash?: boolean;
   useLatestFlash?: boolean;
   useCustomTools?: boolean;
@@ -111,9 +117,15 @@ export interface ResolutionContext {
 
 /** The requirements defined in the registry. */
 export interface ResolutionCondition {
+  useImperio3_1?: boolean;
+  /** @deprecated Legacy settings spelling of useImperio3_1; still matched. */
   useGemini3_1?: boolean;
+  useImperio3_1FlashLite?: boolean;
+  /** @deprecated Legacy settings spelling; still matched. */
   useGemini3_1FlashLite?: boolean;
   useLatestFlashLite?: boolean;
+  useImperio3_5Flash?: boolean;
+  /** @deprecated Legacy settings spelling; still matched. */
   useGemini3_5Flash?: boolean;
   useLatestFlash?: boolean;
   useCustomTools?: boolean;
@@ -163,7 +175,7 @@ export class ModelConfigService {
   }> {
     const definitions = this.config.modelDefinitions ?? {};
     const shouldShowPreviewModels = context.hasAccessToPreview ?? false;
-    const useGemini31 = context.useGemini3_1 ?? false;
+    const useImperio31 = context.useImperio3_1 ?? context.useGemini3_1 ?? false;
     const useLatestFlash = context.useLatestFlash ?? false;
 
     const mainOptions = Object.entries(definitions)
@@ -178,10 +190,10 @@ export class ModelConfigService {
         if (id === 'auto') {
           description = getAutoModelDescription(
             shouldShowPreviewModels,
-            useGemini31,
+            useImperio31,
             useLatestFlash,
           );
-        } else if (id === 'auto-gemini-3' && useGemini31) {
+        } else if (id === 'auto-gemini-3' && useImperio31) {
           description = description.replace('gemini-3-pro', 'gemini-3.1-pro');
         }
 
@@ -200,13 +212,13 @@ export class ModelConfigService {
         if (m.tier === 'auto') return false;
         if (context.hasAccessToProModel === false && isProModel(id))
           return false;
-        if (id === PREVIEW_GEMINI_3_1_MODEL && !useGemini31) return false;
+        if (id === PREVIEW_IMPERIO_3_1_MODEL && !useImperio31) return false;
         return true;
       })
       .map(([id, m]) => {
         const resolvedId = this.resolveModelId(id, context);
         const titleId = this.resolveModelId(id, {
-          useGemini3_1: useGemini31,
+          useImperio3_1: useImperio31,
         });
         return {
           modelId: resolvedId,
@@ -257,22 +269,29 @@ export class ModelConfigService {
       if (value === undefined) return true;
 
       switch (key) {
-        case 'useGemini3_1':
-          return value === context.useGemini3_1;
+        case 'useImperio3_1':
+        case 'useGemini3_1': {
+          // Canonical context spelling wins; legacy condition keys from
+          // existing settings files keep matching (dual-read).
+          const actualValue = context.useImperio3_1 ?? context.useGemini3_1;
+          return value === actualValue;
+        }
         case 'useLatestFlashLite':
+        case 'useImperio3_1FlashLite':
         case 'useGemini3_1FlashLite': {
           const actualValue =
-            key === 'useLatestFlashLite'
-              ? (context.useLatestFlashLite ?? context.useGemini3_1FlashLite)
-              : (context.useGemini3_1FlashLite ?? context.useLatestFlashLite);
+            context.useLatestFlashLite ??
+            context.useImperio3_1FlashLite ??
+            context.useGemini3_1FlashLite;
           return value === actualValue;
         }
         case 'useLatestFlash':
+        case 'useImperio3_5Flash':
         case 'useGemini3_5Flash': {
           const actualValue =
-            key === 'useLatestFlash'
-              ? (context.useLatestFlash ?? context.useGemini3_5Flash)
-              : (context.useGemini3_5Flash ?? context.useLatestFlash);
+            context.useLatestFlash ??
+            context.useImperio3_5Flash ??
+            context.useGemini3_5Flash;
           return value === actualValue;
         }
         case 'useCustomTools':

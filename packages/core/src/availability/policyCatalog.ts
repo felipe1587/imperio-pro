@@ -14,8 +14,8 @@ import {
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
-  PREVIEW_GEMINI_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
+  PREVIEW_IMPERIO_MODEL,
   resolveModel,
 } from '../config/models.js';
 import type { UserTierId } from '../code_assist/types.js';
@@ -30,11 +30,17 @@ export interface ModelPolicyOptions {
   previewEnabled: boolean;
   isAutoSelection?: boolean;
   userTier?: UserTierId;
+  useImperio31?: boolean;
+  /** @deprecated Legacy spelling of useImperio31; canonical wins. */
   useGemini31?: boolean;
   useLatestFlashLite?: boolean;
+  useImperio31FlashLite?: boolean;
+  /** @deprecated Legacy spelling of useImperio31FlashLite. */
   useGemini31FlashLite?: boolean;
   useCustomToolModel?: boolean;
   useLatestFlash?: boolean;
+  useImperio3_5Flash?: boolean;
+  /** @deprecated Legacy spelling of useImperio3_5Flash. */
   useGemini3_5Flash?: boolean;
 }
 
@@ -78,8 +84,8 @@ export function getModelPolicyChain(
 
   if (options.previewEnabled) {
     const proModel = resolveModel(
-      PREVIEW_GEMINI_MODEL,
-      options.useGemini31,
+      PREVIEW_IMPERIO_MODEL,
+      options.useImperio31 ?? options.useGemini31,
       options.useCustomToolModel,
       true,
       undefined,
@@ -98,7 +104,7 @@ export function getModelPolicyChain(
           : {}),
       }),
       definePolicy({
-        model: PREVIEW_GEMINI_FLASH_MODEL,
+        model: PREVIEW_IMPERIO_FLASH_MODEL,
         isLastResort: true,
         maxAttempts: 10,
       }),

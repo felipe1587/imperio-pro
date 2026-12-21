@@ -35,27 +35,27 @@ const argv = yargs(hideBin(process.argv)).option('q', {
 
 const homedir = () => process.env['IMPERIO_PRO_HOME'] || os.homedir();
 
-let geminiSandbox = process.env.IMPERIO_PRO_SANDBOX;
+let imperioSandbox = process.env.IMPERIO_PRO_SANDBOX;
 
-if (!geminiSandbox) {
+if (!imperioSandbox) {
   const userSettingsFile = join(homedir(), IMPERIO_PRO_DIR, 'settings.json');
   if (existsSync(userSettingsFile)) {
     const settings = JSON.parse(
       stripJsonComments(readFileSync(userSettingsFile, 'utf-8')),
     );
     if (settings.sandbox) {
-      geminiSandbox = settings.sandbox;
+      imperioSandbox = settings.sandbox;
     }
   }
 }
 
-if (!geminiSandbox) {
+if (!imperioSandbox) {
   let currentDir = process.cwd();
   while (true) {
-    const geminiEnv = join(currentDir, IMPERIO_PRO_DIR, '.env');
+    const imperioEnv = join(currentDir, IMPERIO_PRO_DIR, '.env');
     const regularEnv = join(currentDir, '.env');
-    if (existsSync(geminiEnv)) {
-      dotenv.config({ path: geminiEnv, quiet: true });
+    if (existsSync(imperioEnv)) {
+      dotenv.config({ path: imperioEnv, quiet: true });
       break;
     } else if (existsSync(regularEnv)) {
       dotenv.config({ path: regularEnv, quiet: true });
@@ -67,10 +67,10 @@ if (!geminiSandbox) {
     }
     currentDir = parentDir;
   }
-  geminiSandbox = process.env.IMPERIO_PRO_SANDBOX;
+  imperioSandbox = process.env.IMPERIO_PRO_SANDBOX;
 }
 
-geminiSandbox = (geminiSandbox || '').toLowerCase();
+imperioSandbox = (imperioSandbox || '').toLowerCase();
 
 const commandExists = (cmd) => {
   const checkCommand = os.platform() === 'win32' ? 'where' : 'command -v';
@@ -91,7 +91,7 @@ const commandExists = (cmd) => {
 };
 
 let command = '';
-if (['1', 'true'].includes(geminiSandbox)) {
+if (['1', 'true'].includes(imperioSandbox)) {
   if (commandExists('docker')) {
     command = 'docker';
   } else if (commandExists('podman')) {
@@ -102,12 +102,12 @@ if (['1', 'true'].includes(geminiSandbox)) {
     );
     process.exit(1);
   }
-} else if (geminiSandbox && !['0', 'false'].includes(geminiSandbox)) {
-  if (commandExists(geminiSandbox)) {
-    command = geminiSandbox;
+} else if (imperioSandbox && !['0', 'false'].includes(imperioSandbox)) {
+  if (commandExists(imperioSandbox)) {
+    command = imperioSandbox;
   } else {
     console.error(
-      `ERROR: missing sandbox command '${geminiSandbox}' (from IMPERIO_PRO_SANDBOX)`,
+      `ERROR: missing sandbox command '${imperioSandbox}' (from IMPERIO_PRO_SANDBOX)`,
     );
     process.exit(1);
   }

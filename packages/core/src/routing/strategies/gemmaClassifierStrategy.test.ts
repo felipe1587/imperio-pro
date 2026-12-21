@@ -12,7 +12,7 @@ import type { BaseLlmClient } from '../../core/baseLlmClient.js';
 import {
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_MODEL,
-  PREVIEW_GEMINI_MODEL_AUTO,
+  PREVIEW_IMPERIO_MODEL_AUTO,
   LATEST_GEMINI_FLASH_MODEL,
   resetModelsForTesting,
 } from '../../config/models.js';
@@ -332,7 +332,7 @@ second message
 
   it('should route to LATEST_GEMINI_FLASH_MODEL when hasLatestFlashGAAccess is true', async () => {
     mockConfig.hasLatestFlashGAAccess = vi.fn().mockReturnValue(true);
-    mockConfig.getModel = () => PREVIEW_GEMINI_MODEL_AUTO;
+    mockConfig.getModel = () => PREVIEW_IMPERIO_MODEL_AUTO;
 
     const mockApiResponse = {
       reasoning: 'Simple task',

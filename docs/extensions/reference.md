@@ -2,9 +2,9 @@
 
 This guide covers the `imperio extensions` commands and extension manifests.
 `imperio-extension.json` is the canonical read-precedence filename; existing
-`gemini-extension.json` manifests remain supported. The current public extension
-registry and generated examples continue to publish the legacy filename until
-the ecosystem accepts the canonical manifest.
+`gemini-extension.json` manifests remain supported as a read-only fallback.
+New extensions and the bundled examples use the canonical filename; existing
+registry extensions keep working under the legacy name.
 
 ## Manage extensions
 
@@ -69,7 +69,7 @@ imperio extensions enable <name> [--scope <scope>]
 
 ### Update an extension
 
-Update an extension to the version specified in its `gemini-extension.json`
+Update an extension to the version specified in its `imperio-extension.json`
 file.
 
 ```bash
@@ -224,7 +224,7 @@ Extensions **will not** inherit the user's full shell environment variables.
 They will only have access to:
 
 1. Standard safe variables (e.g., `HOME`, `PATH`, `TMPDIR`).
-2. Variables explicitly declared and requested in the `gemini-extension.json`
+2. Variables explicitly declared and requested in the `imperio-extension.json`
    manifest via the `settings` array (using the `envVar` property).
 
 If your extension requires specific environment variables (like an API key,
@@ -246,7 +246,7 @@ For an extension named `gcp`:
 
 Intercept and customize CLI behavior using [hooks](../hooks/index.md). Define
 hooks in a `hooks/hooks.json` file within your extension directory. Note that
-hooks are not defined in the `gemini-extension.json` manifest.
+hooks are not defined in the `imperio-extension.json` manifest.
 
 ### Agent skills
 
@@ -306,7 +306,7 @@ required_context = ["environment"]
 ### Themes
 
 Extensions can provide custom themes to personalize the CLI UI. Themes are
-defined in the `themes` array in `gemini-extension.json`.
+defined in the `themes` array in `imperio-extension.json`.
 
 **Example**
 
@@ -356,7 +356,7 @@ the extension name (for example, `/gcp.deploy`) using a dot separator.
 
 ## Variables
 
-Imperio Pro supports variable substitution in `gemini-extension.json` and
+Imperio Pro supports variable substitution in `imperio-extension.json` and
 `hooks/hooks.json`.
 
 | Variable           | Description                                     |

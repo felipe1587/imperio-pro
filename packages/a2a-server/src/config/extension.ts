@@ -27,10 +27,23 @@ export const IMPERIO_EXTENSIONS_CONFIG_FILENAME = IMPERIO_EXTENSION_MANIFEST;
 export const LEGACY_EXTENSIONS_CONFIG_FILENAME = LEGACY_EXTENSION_MANIFEST;
 /** @deprecated Legacy extension ecosystem write filename. */
 export const EXTENSIONS_CONFIG_FILENAME = LEGACY_EXTENSIONS_CONFIG_FILENAME;
-export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
+export const INSTALL_METADATA_FILENAME = '.imperio-extension-install.json';
+/** Legacy install-metadata name; read-only fallback for existing installs. */
+export const LEGACY_INSTALL_METADATA_FILENAME =
+  '.gemini-extension-install.json';
+
+export function resolveInstallMetadataPath(extensionDir: string): string {
+  const canonicalPath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
+  const legacyPath = path.join(
+    extensionDir,
+    LEGACY_INSTALL_METADATA_FILENAME,
+  );
+  return fs.existsSync(canonicalPath) ? canonicalPath : legacyPath;
+}
 
 /**
- * Extension definition as written to disk in gemini-extension.json files.
+ * Extension definition as written to disk in imperio-extension.json
+ * files (legacy gemini-extension.json manifests are still read).
  * This should *not* be referenced outside of the logic for reading files.
  * If information is required for manipulating extensions (load, unload, update)
  * outside of the loading process that data needs to be stored on the
@@ -169,7 +182,7 @@ function getContextFileNames(
 export function loadInstallMetadata(
   extensionDir: string,
 ): ExtensionInstallMetadata | undefined {
-  const metadataFilePath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
+  const metadataFilePath = resolveInstallMetadataPath(extensionDir);
   try {
     const configContent = fs.readFileSync(metadataFilePath, 'utf-8');
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
