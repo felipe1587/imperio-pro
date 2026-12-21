@@ -146,7 +146,7 @@ available combinations.
 
 You can add alternative keybindings or remove default keybindings by creating a
 `keybindings.json` file in your Imperio Pro configuration directory (typically
-`~/.gemini/keybindings.json`).
+`~/.imperio/keybindings.json`).
 
 ### Configuration Format
 

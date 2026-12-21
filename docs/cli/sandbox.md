@@ -178,7 +178,7 @@ export IMPERIO_PRO_SANDBOX_IMAGE="us-central1-docker.pkg.dev/my-project/my-repo/
 If you prefer to define your environment as code, you can provide a Dockerfile
 and Imperio Pro will build the image automatically.
 
-1.  Create a `.gemini/sandbox.Dockerfile` in your project root.
+1.  Create a `.imperio/sandbox.Dockerfile` in your project root.
 2.  Ensure you have the `gh` CLI installed and authenticated (if you are using
     the default `imperio-pro/imperio-pro-sandbox` image as a base).
 3.  Run your command with the `BUILD_SANDBOX` environment variable set:
@@ -470,7 +470,7 @@ DEBUG=1 imperio -s -p "debug command"
 <!-- prettier-ignore -->
 > [!NOTE]
 > If you have `DEBUG=true` in a project's `.env` file, it won't affect
-> imperio-pro due to automatic exclusion. Use `.gemini/.env` files for
+> imperio-pro due to automatic exclusion. Use `.imperio/.env` files for
 > imperio-pro specific debug settings.
 
 ### Inspect sandbox

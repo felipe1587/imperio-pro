@@ -104,7 +104,7 @@ export const rewindCommand: SlashCommand = {
         content: 'Config not found',
       };
 
-    const client = agentContext.geminiClient;
+    const client = agentContext.imperioClient;
     if (!client)
       return {
         type: 'message',

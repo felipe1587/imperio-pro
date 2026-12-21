@@ -32,7 +32,7 @@ The observability system provides:
 
 ## Configuration
 
-You control telemetry behavior through the `.gemini/settings.json` file.
+You control telemetry behavior through the `.imperio/settings.json` file.
 Environment variables can override these settings.
 
 | Setting        | Environment Variable              | Description                                         | Values            | Default                 |
@@ -119,7 +119,7 @@ You must complete several setup steps before enabling Google Cloud telemetry.
 
     * **Method B: CLI Auth** (Direct export only): Simplest method for local
       users. Imperio Pro uses the same OAuth credentials you used for login. To
-      enable this, set `useCliAuth: true` in your `.gemini/settings.json`:
+      enable this, set `useCliAuth: true` in your `.imperio/settings.json`:
 
       ```json
       {
@@ -157,7 +157,7 @@ You must complete several setup steps before enabling Google Cloud telemetry.
 We recommend using direct export to send telemetry directly to Google Cloud
 services.
 
-1.  Enable telemetry in `.gemini/settings.json`:
+1.  Enable telemetry in `.imperio/settings.json`:
     ```json
     {
       "telemetry": {
@@ -209,18 +209,18 @@ Cloud Console screens or live Imperio Pro telemetry.
 You can capture telemetry data locally for development and debugging. We
 recommend using file-based output for local development.
 
-1.  Enable telemetry in `.gemini/settings.json`:
+1.  Enable telemetry in `.imperio/settings.json`:
     ```json
     {
       "telemetry": {
         "enabled": true,
         "target": "local",
-        "outfile": ".gemini/telemetry.log"
+        "outfile": ".imperio/telemetry.log"
       }
     }
     ```
 2.  Run Imperio Pro and send prompts.
-3.  View logs and metrics in `.gemini/telemetry.log`.
+3.  View logs and metrics in `.imperio/telemetry.log`.
 
 For advanced local telemetry setups (such as Jaeger or Genkit), see the
 [Local development guide](../local-development.md#viewing-traces).

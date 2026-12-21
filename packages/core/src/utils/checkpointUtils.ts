@@ -84,7 +84,7 @@ export function getTruncatedCheckpointNames(filenames: string[]): string[] {
 export async function processRestorableToolCalls<HistoryType>(
   toolCalls: ToolCallRequestInfo[],
   gitService: GitService,
-  geminiClient: ImperioClient,
+  imperioClient: ImperioClient,
   history?: HistoryType,
 ): Promise<{
   checkpointsToWrite: Map<string, string>;
@@ -126,7 +126,7 @@ export async function processRestorableToolCalls<HistoryType>(
         continue;
       }
 
-      const clientHistory = geminiClient.getHistory();
+      const clientHistory = imperioClient.getHistory();
       const checkpointData: ToolCallData<HistoryType> = {
         history,
         clientHistory,

@@ -205,7 +205,7 @@ export async function startInteractiveUI(
     }
     try {
       await config
-        .getGeminiClient()
+        .getImperioClient()
         ?.getChatRecordingService()
         ?.deleteCurrentSessionIfNotResumableAsync();
     } catch (e: unknown) {

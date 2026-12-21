@@ -123,7 +123,7 @@ describe('ShellTool', () => {
       get config() {
         return this;
       },
-      geminiClient: {
+      imperioClient: {
         stripThoughtsFromHistory: vi.fn(),
       },
 
@@ -673,7 +673,7 @@ EOF`;
         mockConfig,
         { model: 'summarizer-shell' },
         expect.any(String),
-        mockConfig.geminiClient,
+        mockConfig.imperioClient,
         mockAbortSignal,
       );
       expect(result.llmContent).toBe(

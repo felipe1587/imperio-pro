@@ -27,16 +27,16 @@ const projectHash = crypto
 // Returns the home directory, respecting IMPERIO_PRO_HOME
 const homedir = () => process.env['IMPERIO_PRO_HOME'] || os.homedir();
 
-// User-level .gemini directory in home
+// User-level .imperio directory in home
 const USER_IMPERIO_PRO_DIR = path.join(homedir(), IMPERIO_PRO_DIR);
-// Project-level .gemini directory in the workspace
+// Project-level .imperio directory in the workspace
 const WORKSPACE_IMPERIO_PRO_DIR = path.join(projectRoot, IMPERIO_PRO_DIR);
 
-// Telemetry artifacts are stored in a hashed directory under the user's ~/.gemini/tmp
+// Telemetry artifacts are stored in a hashed directory under the user's ~/.imperio/tmp
 export const OTEL_DIR = path.join(USER_IMPERIO_PRO_DIR, 'tmp', projectHash, 'otel');
 export const BIN_DIR = path.join(OTEL_DIR, 'bin');
 
-// Workspace settings remain in the project's .gemini directory
+// Workspace settings remain in the project's .imperio directory
 export const WORKSPACE_SETTINGS_FILE = path.join(
   WORKSPACE_IMPERIO_PRO_DIR,
   'settings.json',

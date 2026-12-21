@@ -39,7 +39,7 @@ export interface DistilledToolOutput {
 export class ToolOutputDistillationService {
   constructor(
     private readonly config: Config,
-    private readonly geminiClient: ImperioClient,
+    private readonly imperioClient: ImperioClient,
     private readonly promptId: string,
   ) {}
 
@@ -271,7 +271,7 @@ Do not philosophize about the strategic intent. Keep the extraction under 10 lin
 Output to summarize:
 ${stringifiedContent.slice(0, maxPreviewLen)}...`;
 
-      const summaryResponse = await this.geminiClient.generateContent(
+      const summaryResponse = await this.imperioClient.generateContent(
         { model: 'agent-history-provider-summarizer' },
         [{ role: 'user', parts: [{ text: promptText }] }],
         controller.signal,

@@ -28,8 +28,8 @@ Settings are merged from four files. The precedence order for single-value
 settings (like `theme`) is:
 
 1. System Defaults (`system-defaults.json`)
-2. User Settings (`~/.gemini/settings.json`)
-3. Workspace Settings (`<project>/.gemini/settings.json`)
+2. User Settings (`~/.imperio/settings.json`)
+3. Workspace Settings (`<project>/.imperio/settings.json`)
 4. System Overrides (`settings.json`)
 
 This means the System Overrides file has the final say. For settings that are
@@ -52,7 +52,7 @@ Here is how settings from different levels are combined.
   }
   ```
 
-- **User `settings.json` (`~/.gemini/settings.json`):**
+- **User `settings.json` (`~/.imperio/settings.json`):**
 
   ```json
   {
@@ -73,7 +73,7 @@ Here is how settings from different levels are combined.
   }
   ```
 
-- **Workspace `settings.json` (`<project>/.gemini/settings.json`):**
+- **Workspace `settings.json` (`<project>/.imperio/settings.json`):**
 
   ```json
   {
@@ -219,9 +219,9 @@ In shared compute environments (like ML experiment runners or shared build
 servers), you can isolate Imperio Pro state by overriding the user's home
 directory.
 
-By default, Imperio Pro stores configuration and history in `~/.gemini`. You can
+By default, Imperio Pro stores configuration and history in `~/.imperio`. You can
 use `IMPERIO_PRO_HOME` to point to a unique directory
-for a specific user or job. The CLI will create a `.gemini` folder inside the
+for a specific user or job. The CLI will create a `.imperio` folder inside the
 specified path.
 
 **macOS/Linux**

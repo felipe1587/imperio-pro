@@ -96,7 +96,7 @@ vi.mock('./task.js', () => {
     setTaskStateAndPublishUpdate: vi.fn(),
     dispose: vi.fn(),
     getMetadata: vi.fn().mockResolvedValue({}),
-    geminiClient: {
+    imperioClient: {
       initialize: vi.fn().mockResolvedValue(undefined),
     },
     toSDKTask: () => ({

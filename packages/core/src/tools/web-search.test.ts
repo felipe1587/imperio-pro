@@ -31,7 +31,7 @@ describe('WebSearchTool', () => {
   beforeEach(() => {
     const mockConfigInstance = {
       getImperioClient: () => mockImperioClient,
-      get geminiClient() {
+      get imperioClient() {
         return mockImperioClient;
       },
       getProxy: () => undefined,

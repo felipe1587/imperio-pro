@@ -81,7 +81,7 @@ Settings and customization options for Imperio Pro.
 - **[Custom commands](./cli/custom-commands.md):** Personalized shortcuts.
 - **[Enterprise configuration](./cli/enterprise.md):** Professional environment
   controls.
-- **[Ignore files (.geminiignore)](./cli/imperio-ignore.md):** Exclusion pattern
+- **[Ignore files (.imperioignore)](./cli/imperio-ignore.md):** Exclusion pattern
   reference.
 - **[Model configuration](./cli/generation-settings.md):** Fine-tune generation
   parameters like temperature and thinking budget.

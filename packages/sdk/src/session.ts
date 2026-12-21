@@ -165,7 +165,7 @@ export class ImperioProSession {
       registry.registerTool(sdkTool);
     }
 
-    this.client = loopContext2.geminiClient;
+    this.client = loopContext2.imperioClient;
 
     if (this.resumedData) {
       const history: Content[] = this.resumedData.conversation.messages.map(

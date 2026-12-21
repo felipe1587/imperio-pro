@@ -526,7 +526,7 @@ describe('LocalAgentExecutor', () => {
         promptRegistry: mockConfig.promptRegistry,
         resourceRegistry: mockConfig.resourceRegistry,
         messageBus: mockConfig.messageBus,
-        geminiClient: mockImperioClient,
+        imperioClient: mockImperioClient,
         sandboxManager: mockSandboxManager,
         unintendedProperty: 'should not be here',
       } as unknown as AgentLoopContext;
@@ -553,7 +553,7 @@ describe('LocalAgentExecutor', () => {
       expect(executionContext).toBeDefined();
       expect(executionContext.config).toBe(extendedContext.config);
       expect(executionContext.promptId).toBeDefined();
-      expect(executionContext.geminiClient).toBe(extendedContext.geminiClient);
+      expect(executionContext.imperioClient).toBe(extendedContext.imperioClient);
       expect(executionContext.sandboxManager).toBe(
         extendedContext.sandboxManager,
       );
@@ -604,7 +604,7 @@ describe('LocalAgentExecutor', () => {
         toolRegistry: mockToolRegistry,
         promptRegistry: {} as unknown as PromptRegistry,
         resourceRegistry: {} as unknown as ResourceRegistry,
-        geminiClient: mockImperioClient,
+        imperioClient: mockImperioClient,
         sandboxManager: mockSandboxManager,
         messageBus: mockMessageBus,
       } as unknown as AgentLoopContext;
@@ -650,7 +650,7 @@ describe('LocalAgentExecutor', () => {
         toolRegistry: mockToolRegistry,
         promptRegistry: {} as unknown as PromptRegistry,
         resourceRegistry: {} as unknown as ResourceRegistry,
-        geminiClient: mockImperioClient,
+        imperioClient: mockImperioClient,
         sandboxManager: mockSandboxManager,
         messageBus: mockMessageBus,
       } as unknown as AgentLoopContext;

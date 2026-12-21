@@ -80,7 +80,7 @@ describe('chatCommand', () => {
               getProjectTempDir: () => '/project/root/.gemini/tmp/mockhash',
             },
           },
-          geminiClient: {
+          imperioClient: {
             getChat: mockGetChat,
           } as unknown as ImperioClient,
         },

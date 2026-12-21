@@ -1001,7 +1001,7 @@ describe('Server Config (config.ts)', () => {
 
       const loopContext: AgentLoopContext = config;
       expect(
-        loopContext.geminiClient.stripThoughtsFromHistory,
+        loopContext.imperioClient.stripThoughtsFromHistory,
       ).toHaveBeenCalledWith();
     });
 
@@ -1021,7 +1021,7 @@ describe('Server Config (config.ts)', () => {
 
       const loopContext: AgentLoopContext = config;
       expect(
-        loopContext.geminiClient.stripThoughtsFromHistory,
+        loopContext.imperioClient.stripThoughtsFromHistory,
       ).toHaveBeenCalledWith();
     });
 
@@ -1041,7 +1041,7 @@ describe('Server Config (config.ts)', () => {
 
       const loopContext: AgentLoopContext = config;
       expect(
-        loopContext.geminiClient.stripThoughtsFromHistory,
+        loopContext.imperioClient.stripThoughtsFromHistory,
       ).not.toHaveBeenCalledWith();
     });
 

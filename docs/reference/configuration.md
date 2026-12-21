@@ -71,11 +71,11 @@ four locations for these files:
     settings have the lowest precedence and are intended to be overridden by
     user, project, or system override settings.
 - **User settings file:**
-  - **Location:** `~/.gemini/settings.json` (where `~` is your home directory).
+  - **Location:** `~/.imperio/settings.json` (where `~` is your home directory).
   - **Scope:** Applies to all Imperio Pro sessions for the current user. User
     settings override system defaults.
 - **Project settings file:**
-  - **Location:** `.gemini/settings.json` within your project's root directory.
+  - **Location:** `.imperio/settings.json` within your project's root directory.
   - **Scope:** Applies only when running Imperio Pro from that specific project.
     Project settings override user settings and system defaults.
 - **System settings file:**
@@ -108,14 +108,14 @@ from your shell environment. Additionally, each extension can have its own
 Pro in a corporate environment, see the
 [Enterprise Configuration](../cli/enterprise.md) documentation.
 
-### The `.gemini` directory in your project
+### The `.imperio` directory in your project
 
-In addition to a project settings file, a project's `.gemini` directory can
+In addition to a project settings file, a project's `.imperio` directory can
 contain other project-specific files related to Imperio Pro's operation, such
 as:
 
 - [Custom sandbox profiles](#sandboxing) (for example,
-  `.gemini/sandbox-macos-custom.sb`, `.gemini/sandbox.Dockerfile`).
+  `.imperio/sandbox-macos-custom.sb`, `.imperio/sandbox.Dockerfile`).
 
 ### Available settings in `settings.json`
 
@@ -2265,7 +2265,7 @@ their corresponding top-level category object in your `settings.json` file.
 - **`experimental.gemmaModelRouter.binaryPath`** (string):
 
   - **Description:** Custom path to the LiteRT-LM binary. Leave empty to use the
-    default location (~/.gemini/bin/litert/).
+    default location (~/.imperio/bin/litert/).
   - **Default:** `""`
   - **Requires restart:** Yes
 
@@ -2677,7 +2677,7 @@ The CLI keeps a history of shell commands you run. To avoid conflicts between
 different projects, this history is stored in a project-specific directory
 within your user's home folder.
 
-- **Location:** `~/.gemini/tmp/<project_hash>/shell_history`
+- **Location:** `~/.imperio/tmp/<project_hash>/shell_history`
   - `<project_hash>` is a unique identifier generated from your project's root
     path.
   - The history is stored in a file named `shell_history`.
@@ -2716,9 +2716,10 @@ credentials such as `GEMINI_API_KEY` or Google Cloud variables.
 | `IMPERIO_PRO_CUSTOM_HEADERS` | `GEMINI_CLI_CUSTOM_HEADERS` |
 | `IMPERIO_PRO_PLANS_DIR` | `GEMINI_PLANS_DIR` |
 
-Prefer migrating each script to the canonical name when convenient. The physical
-`.gemini` directory and provider-specific Google/Gemini variables remain
-unchanged for compatibility with existing user data and provider integrations.
+Prefer migrating each script to the canonical name when convenient. The canonical `.imperio` directory is written for new data; an existing
+legacy `.gemini` directory is migrated (copied, non-destructively) into it
+on startup and still read as a fallback. Provider-specific Google/Gemini
+variables remain only for the legacy provider integration.
 
 The CLI automatically loads environment variables from an `.env` file. The
 loading order is:
@@ -2732,11 +2733,11 @@ loading order is:
 **Environment variable exclusion:** Some environment variables (like `DEBUG` and
 `DEBUG_MODE`) are automatically excluded from being loaded from project `.env`
 files to prevent interference with imperio-pro behavior. Variables from
-`.gemini/.env` files are never excluded. You can customize this behavior using
+`.imperio/.env` files are never excluded. You can customize this behavior using
 the `advanced.excludedEnvVars` setting in your `settings.json` file.
 
-- **`GEMINI_API_KEY`**:
-  - Your API key for the Gemini API.
+- **`IMPERIO_API_KEY`** (legacy alias: `GEMINI_API_KEY`):
+  - Your API key for the legacy Gemini provider integration.
   - One of several available
     [authentication methods](../get-started/authentication.mdx).
   - Set this in your shell profile (for example, `~/.bashrc`, `~/.zshrc`) or an
@@ -2757,7 +2758,7 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
 - **`IMPERIO_PRO_TRUSTED_FOLDERS_PATH`** :
   - Overrides the default location for the `trustedFolders.json` file.
   - Useful if you want to store this configuration in a custom location instead
-    of the default `~/.gemini/`.
+    of the default `~/.imperio/`.
 - **`IMPERIO_PRO_IDE_PID`**:
   - Manually specifies the PID of the IDE process to use for integration. This
     is useful when running Imperio Pro in a standalone terminal while still
@@ -2766,8 +2767,9 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
 - **`IMPERIO_PRO_HOME`** :
   - Overrides the home directory used for Imperio Pro user-level configuration
     and storage. The default remains the operating system's home directory.
-  - The existing `.gemini` storage layout is retained for compatibility; this
-    setting does not rename or delete existing user data.
+  - Storage uses the canonical `.imperio` layout; an existing legacy
+    `.gemini` layout is copied into it on startup (source kept, destination
+    wins) and this setting does not delete existing user data.
   - Example: `export IMPERIO_PRO_HOME="/path/to/user/config"` (Windows
     PowerShell: `$env:IMPERIO_PRO_HOME="C:\path\to\user\config"`)
 - **`IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`** : overrides the system defaults file.
@@ -2884,14 +2886,14 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
   - Accepts `true`, `false`, `docker`, `podman`, or a custom command string.
 - **`IMPERIO_PRO_SYSTEM_MD`**:
   - Replaces the built‑in system prompt with content from a Markdown file.
-  - `true`/`1`: Use project default path `./.gemini/system.md`.
+  - `true`/`1`: Use project default path `./.imperio/system.md`.
   - Any other string: Treat as a path (relative/absolute supported, `~`
     expands).
   - `false`/`0` or unset: Use the built‑in prompt. See
     [System Prompt Override](../cli/system-prompt.md).
 - **`IMPERIO_PRO_WRITE_SYSTEM_MD`**:
   - Writes the current built‑in system prompt to a file for review.
-  - `true`/`1`: Write to `./.gemini/system.md`. Otherwise treat the value as a
+  - `true`/`1`: Write to `./.imperio/system.md`. Otherwise treat the value as a
     path.
   - Run the CLI once with this set to generate the file.
 - **`SEATBELT_PROFILE`** (macOS specific):
@@ -2905,15 +2907,15 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
     allows network.
   - `strict-proxied`: Same as `strict-open` but routes network through proxy.
   - `<profile_name>`: Uses a custom profile. To define a custom profile, create
-    a file named `sandbox-macos-<profile_name>.sb` in your project's `.gemini/`
-    directory (for example, `my-project/.gemini/sandbox-macos-custom.sb`).
+    a file named `sandbox-macos-<profile_name>.sb` in your project's `.imperio/`
+    directory (for example, `my-project/.imperio/sandbox-macos-custom.sb`).
 - **`DEBUG` or `DEBUG_MODE`** (often used by underlying libraries or the CLI
   itself):
   - Set to `true` or `1` to enable verbose debug logging, which can be helpful
     for troubleshooting.
   - **Note:** These variables are automatically excluded from project `.env`
     files by default to prevent interference with imperio-pro behavior. Use
-    `.gemini/.env` files if you need to set these for imperio-pro specifically.
+    `.imperio/.env` files if you need to set these for imperio-pro specifically.
 - **`NO_COLOR`**:
   - Set to any value to disable all color output in the CLI.
 - **`CLI_TITLE`**:
@@ -3184,7 +3186,7 @@ Sandboxing is disabled by default, but you can enable it in a few ways:
 By default, it uses a pre-built `imperio-pro-sandbox` Docker image.
 
 For project-specific sandboxing needs, you can create a custom Dockerfile at
-`.gemini/sandbox.Dockerfile` in your project's root directory. This Dockerfile
+`.imperio/sandbox.Dockerfile` in your project's root directory. This Dockerfile
 can be based on the base sandbox image:
 
 ```dockerfile
@@ -3200,7 +3202,7 @@ FROM imperio-pro-sandbox
 # COPY ./my-config /app/my-config
 ```
 
-When `.gemini/sandbox.Dockerfile` exists, you can use `BUILD_SANDBOX`
+When `.imperio/sandbox.Dockerfile` exists, you can use `BUILD_SANDBOX`
 environment variable when running Imperio Pro to automatically build the custom
 sandbox image:
 

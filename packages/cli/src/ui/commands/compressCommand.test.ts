@@ -23,7 +23,7 @@ describe('compressCommand', () => {
     context = createMockCommandContext({
       services: {
         agentContext: {
-          geminiClient: {
+          imperioClient: {
             tryCompressChat: mockTryCompressChat,
           } as unknown as ImperioClient,
         },

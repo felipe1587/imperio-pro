@@ -148,8 +148,7 @@ export class LocalAgentExecutor<TOutput extends z.ZodTypeAny> {
       config: this.context.config,
       promptId: this.agentId,
       parentSessionId: this.context.parentSessionId || this.context.promptId, // Always preserve the main agent session ID
-      imperioClient: this.context.imperioClient ?? this.context.geminiClient,
-      geminiClient: this.context.geminiClient,
+      imperioClient: this.context.imperioClient,
       sandboxManager: this.context.sandboxManager,
       toolRegistry: this.toolRegistry,
       promptRegistry: this.promptRegistry,

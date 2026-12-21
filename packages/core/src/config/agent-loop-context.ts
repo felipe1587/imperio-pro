@@ -39,10 +39,10 @@ export interface AgentLoopContext {
   readonly messageBus: MessageBus;
 
   /** Canonical client contract used by Império agent execution. */
-  readonly imperioClient?: ImperioClient;
+  readonly imperioClient: ImperioClient;
 
-  /** @deprecated Use imperioClient. */
-  readonly geminiClient: ImperioClient;
+  /** @deprecated Use imperioClient. Kept for existing context consumers. */
+  readonly geminiClient?: ImperioClient;
 
   /** The service used to prepare commands for sandboxed execution. */
   readonly sandboxManager: SandboxManager;

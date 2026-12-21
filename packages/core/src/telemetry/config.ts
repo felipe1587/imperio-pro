@@ -256,9 +256,7 @@ export async function resolveTelemetrySettings(options: {
   const target = parseTelemetryTargetValue(rawTarget);
   if (rawTarget !== undefined && target === undefined) {
     throw new FatalConfigError(
-      `Invalid telemetry target: ${String(
-        rawTarget,
-      )}. Valid values are: local`,
+      `Invalid telemetry target: ${String(rawTarget)}. Valid values are: local`,
     );
   }
 
@@ -316,7 +314,8 @@ export async function resolveTelemetrySettings(options: {
     }
   }
 
-  const rawGeminiEnvHeaders = sanitizedEnv['IMPERIO_PRO_TELEMETRY_OTLP_HEADERS'];
+  const rawGeminiEnvHeaders =
+    sanitizedEnv['IMPERIO_PRO_TELEMETRY_OTLP_HEADERS'];
   let geminiEnvHeaders: Record<string, string> | undefined;
   if (rawGeminiEnvHeaders !== undefined && rawGeminiEnvHeaders.trim() !== '') {
     geminiEnvHeaders = parseOtlpHeaders(rawGeminiEnvHeaders);

@@ -259,7 +259,7 @@ export async function runNonInteractive(
       // Handle EPIPE errors when the output is piped to a command that closes early.
       process.stdout.on('error', handleStdoutError);
 
-      const geminiClient = config.getImperioClient();
+      const imperioClient = config.getImperioClient();
       scheduler = new Scheduler({
         context: config,
         messageBus: config.getMessageBus(),
@@ -269,7 +269,7 @@ export async function runNonInteractive(
 
       // Initialize chat.  Resume if resume data is passed.
       if (resumedSessionData) {
-        await geminiClient.resumeChat(
+        await imperioClient.resumeChat(
           convertSessionToClientHistory(
             resumedSessionData.conversation.messages,
           ),
@@ -351,7 +351,7 @@ export async function runNonInteractive(
         }
         const toolCallRequests: ToolCallRequestInfo[] = [];
 
-        const responseStream = geminiClient.sendMessageStream(
+        const responseStream = imperioClient.sendMessageStream(
           currentMessages[0]?.parts || [],
           abortController.signal,
           prompt_id,
@@ -490,7 +490,7 @@ export async function runNonInteractive(
 
             // Log semantic error telemetry without double-counting requests
             uiTelemetryService.recordSemanticValidationError(
-              geminiClient.getCurrentSequenceModel() ?? config.getModel(),
+              imperioClient.getCurrentSequenceModel() ?? config.getModel(),
               eventValue?.type || 'INVALID_STREAM',
             );
 
@@ -564,8 +564,8 @@ export async function runNonInteractive(
           // Record tool calls with full metadata before sending responses to Gemini
           try {
             const currentModel =
-              geminiClient.getCurrentSequenceModel() ?? config.getModel();
-            geminiClient
+              imperioClient.getCurrentSequenceModel() ?? config.getModel();
+            imperioClient
               .getChat()
               .recordCompletedToolCalls(currentModel, completedToolCalls);
 

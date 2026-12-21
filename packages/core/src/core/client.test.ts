@@ -162,7 +162,7 @@ async function fromAsync<T>(promise: AsyncGenerator<T>): Promise<readonly T[]> {
   return results;
 }
 
-describe('Gemini Client (client.ts)', () => {
+describe('Imperio Client (client.ts)', () => {
   let mockContentGenerator: ContentGenerator;
   let mockConfig: Config;
   let client: ImperioClient;
@@ -310,7 +310,7 @@ describe('Gemini Client (client.ts)', () => {
     client = new ImperioClient(mockConfig as unknown as AgentLoopContext);
     await client.initialize();
     vi.mocked(mockConfig.getImperioClient).mockReturnValue(client);
-    (mockConfig as unknown as { geminiClient: ImperioClient }).geminiClient =
+    (mockConfig as unknown as { imperioClient: ImperioClient }).imperioClient =
       client;
 
     vi.mocked(uiTelemetryService.setLastPromptTokenCount).mockClear();
