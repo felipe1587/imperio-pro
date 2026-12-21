@@ -2,8 +2,11 @@
 
 ## Dependency decision
 Google SDKs are no longer core runtime dependencies: `@google/genai`,
-`google-auth-library`, and `@google-cloud/*` are optional dependencies
-loaded only by the legacy Google adapter (fail-closed when absent). They
+`google-auth-library` (core) and `@google-cloud/storage` (a2a-server)
+are optional dependencies loaded only by the legacy Google adapter /
+GCS task store (fail-closed when absent). The former core telemetry
+packages (`@google-cloud/logging` and the OpenTelemetry cloud
+monitoring/trace exporters) had no remaining importer and were removed. They
 have not been deleted outright because the repository still contains
 supported Google/Gemini provider, auth, Vertex AI, telemetry, and storage
 integration points; removing the optional declarations entirely would
@@ -12,8 +15,8 @@ break those supported provider paths.
 ## Keep as provider-owned dependencies
 - `@google/genai` (optional): legacy Google content generator and provider-specific API contracts, adapter-only.
 - `google-auth-library` (optional): Google OAuth and Application Default Credentials, adapter-only.
-- `@google-cloud/*` (optional): cloud logging, monitoring, trace, and storage integrations where referenced, adapter-only.
-- `@grpc/grpc-js`: transport required by cloud integration packages.
+- `@google-cloud/storage` (optional, a2a-server only): legacy GCS task store, dynamically loaded, fail-closed when absent.
+- `@grpc/grpc-js`: transport used by the OTLP gRPC telemetry exporters and the A2A client; not a Google SDK.
 
 ## Compatibility identifiers that are not product branding
 Keep model IDs such as `gemini-*`, provider names, OAuth scopes, Vertex AI configuration, and existing `.gemini` settings/state directories until their respective provider or persisted-data migrations have an explicit replacement and compatibility tests.

@@ -1,4 +1,4 @@
-"""Configuration module for the SSR Agent Orchestrator.
+"""Configuration module for the Imperio Pro Agent Orchestrator.
 
 This module parses, validates, and holds all configuration parameters and path
 constants needed by the orchestrator. It ensures fast-fail on missing or invalid

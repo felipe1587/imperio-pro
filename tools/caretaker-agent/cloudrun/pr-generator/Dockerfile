@@ -1,4 +1,4 @@
-# Dockerfile for Jetski/Antigravity Worker Job using the Python SDK
+# Dockerfile for the Imperio Pro PR Generator Worker Job using the Antigravity Python SDK
 # This container runs the manager script (workflow/worker.py) which orchestrates
 # the code generation and evaluation in-process using google-antigravity and Firestore synchronization.
 

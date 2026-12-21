@@ -158,9 +158,6 @@ const external = [
   // optional dependencies are not installed.
   '@google/genai',
   'google-auth-library',
-  '@google-cloud/logging',
-  '@google-cloud/opentelemetry-cloud-monitoring-exporter',
-  '@google-cloud/opentelemetry-cloud-trace-exporter',
   '@google-cloud/storage',
 ];
 

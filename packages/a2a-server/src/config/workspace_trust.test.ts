@@ -23,7 +23,7 @@ describe('Workspace Trust Evaluation', () => {
 
   beforeEach(() => {
     tempWorkspaceDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'gemini-trust-eval-'),
+      path.join(os.tmpdir(), 'imperio-trust-eval-'),
     );
     const geminiDir = path.join(tempWorkspaceDir, '.gemini');
     fs.mkdirSync(geminiDir, { recursive: true });

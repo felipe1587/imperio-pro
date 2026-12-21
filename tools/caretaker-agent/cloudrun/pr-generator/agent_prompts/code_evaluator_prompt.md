@@ -122,7 +122,7 @@ format:
 ```markdown
 ## Commit Message
 
-[SSR Agent] Issue Fix (<issue_number>): <short_commit_summary>
+[Imperio Pro Agent] Issue Fix (<issue_number>): <short_commit_summary>
 
 ## PR Description
 
@@ -137,7 +137,7 @@ Follow these guidelines to construct the content:
 
 #### 1. Commit Message Guidelines
 
-- **Format**: `[SSR Agent] Issue Fix (<issue_number>): <short_commit_summary>`
+- **Format**: `[Imperio Pro Agent] Issue Fix (<issue_number>): <short_commit_summary>`
 - **Issue Number**: Extract the issue number integer from
   `github_metadata.issue_number` or the original spec (e.g., `25693`).
 - **Short Commit Summary**:

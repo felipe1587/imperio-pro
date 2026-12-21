@@ -1,6 +1,6 @@
-"""GCLI Orchestrator Package.
+"""Imperio Pro Orchestrator Package.
 
-This package contains all components of the SSR Agent Orchestrator:
+This package contains all components of the Imperio Pro Agent Orchestrator:
 - config: Configuration loading and validation.
 - command_executor: Subprocess execution utility.
 - github_client: GitHub v3 REST API client.
