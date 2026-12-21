@@ -154,6 +154,8 @@ function isCorruptedGaxios(version) {
 const gaxiosViolations = [];
 for (const [location, details] of Object.entries(packages)) {
   if (
+    details &&
+    typeof details === 'object' &&
     location.match(/(^|\/)node_modules\/gaxios$/) &&
     !location.includes('@google/genai/node_modules') &&
     isCorruptedGaxios(details.version)
@@ -186,19 +188,13 @@ const declaredDeps = new Set([
   ...Object.keys(rootEntry.devDependencies || {}),
   ...Object.keys(rootEntry.optionalDependencies || {}),
 ]);
-const providedNames = new Set();
-for (const [location, details] of Object.entries(packages)) {
-  if (details && typeof details === 'object' && details.name) {
-    providedNames.add(details.name);
-  }
-  const marker = 'node_modules/';
-  const idx = location.lastIndexOf(marker);
-  if (idx !== -1) {
-    providedNames.add(location.slice(idx + marker.length));
-  }
-}
+// A name appearing only as a nested transitive entry
+// (node_modules/bar/node_modules/foo) does not satisfy a root
+// declaration of foo: npm resolves root dependencies from the top-level
+// node_modules/<name> entry (workspace links included), so that exact
+// entry must exist in the lockfile.
 const missingDeps = [...declaredDeps].filter(
-  (name) => !providedNames.has(name),
+  (name) => !(`node_modules/${name}` in packages),
 );
 if (missingDeps.length > 0) {
   console.error(

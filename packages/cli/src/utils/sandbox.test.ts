@@ -424,7 +424,7 @@ describe('sandbox', () => {
       vi.mocked(os.platform).mockReturnValue('darwin');
       vi.mocked(fs.existsSync).mockImplementation((p) =>
         String(p).includes(
-          'gemini-sandbox-macos-permissive-open-a1b2c3d4e5f6.sb',
+          'imperio-sandbox-macos-permissive-open-a1b2c3d4e5f6.sb',
         ),
       );
 
@@ -458,7 +458,7 @@ describe('sandbox', () => {
       // Verify fs.writeFileSync was called with the temp profile file, content, and 0o600 permissions
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringContaining(
-          'gemini-sandbox-macos-permissive-open-a1b2c3d4e5f6.sb',
+          'imperio-sandbox-macos-permissive-open-a1b2c3d4e5f6.sb',
         ),
         expect.stringContaining('deny default'),
         expect.objectContaining({
@@ -473,7 +473,7 @@ describe('sandbox', () => {
         expect.arrayContaining([
           '-f',
           expect.stringContaining(
-            'gemini-sandbox-macos-permissive-open-a1b2c3d4e5f6.sb',
+            'imperio-sandbox-macos-permissive-open-a1b2c3d4e5f6.sb',
           ),
         ]),
         expect.objectContaining({ stdio: 'inherit' }),
@@ -491,7 +491,7 @@ describe('sandbox', () => {
       // Verify fs.unlinkSync was called to clean up the temp file
       expect(fs.unlinkSync).toHaveBeenCalledWith(
         expect.stringContaining(
-          'gemini-sandbox-macos-permissive-open-a1b2c3d4e5f6.sb',
+          'imperio-sandbox-macos-permissive-open-a1b2c3d4e5f6.sb',
         ),
       );
     });

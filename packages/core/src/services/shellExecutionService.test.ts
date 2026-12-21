@@ -2530,6 +2530,7 @@ describe('ShellExecutionService environment variables', () => {
     const ptyEnv = mockPtySpawn.mock.calls[0][2].env;
     expect(ptyEnv).toHaveProperty('MY_TEST_VAR', 'test-value');
     expect(ptyEnv).toHaveProperty('IMPERIO_PRO', '1');
+    expect(ptyEnv).toHaveProperty('IMPERIO_CLI', '1');
     expect(ptyEnv).toHaveProperty('GEMINI_CLI', '1');
 
     // Ensure pty process exits
@@ -2550,6 +2551,7 @@ describe('ShellExecutionService environment variables', () => {
     const cpEnv = mockCpSpawn.mock.calls[0][2].env;
     expect(cpEnv).toHaveProperty('MY_TEST_VAR', 'test-value');
     expect(cpEnv).toHaveProperty('IMPERIO_PRO', '1');
+    expect(cpEnv).toHaveProperty('IMPERIO_CLI', '1');
     expect(cpEnv).toHaveProperty('GEMINI_CLI', '1');
 
     // Ensure child_process exits

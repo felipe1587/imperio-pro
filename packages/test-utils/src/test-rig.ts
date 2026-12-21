@@ -14,6 +14,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   PREVIEW_IMPERIO_FLASH_MODEL,
   IMPERIO_PRO_DIR,
+  canonicalTelemetryName,
+  matchesTelemetryName,
 } from '@imperio-pro/imperio-pro-core';
 
 /** @deprecated Use IMPERIO_PRO_DIR. */
@@ -1094,7 +1096,7 @@ export class TestRig {
         return logs.some(
           (logData) =>
             logData.attributes &&
-            logData.attributes['event.name'] === `gemini_cli.${eventName}`,
+            matchesTelemetryName(logData.attributes['event.name'], eventName),
         );
       },
       timeout,
@@ -1294,7 +1296,7 @@ export class TestRig {
                 }
               } else if (
                 obj.attributes &&
-                obj.attributes['event.name'] === 'gemini_cli.tool_call'
+                matchesTelemetryName(obj.attributes['event.name'], 'tool_call')
               ) {
                 logs.push({
                   timestamp: obj.attributes['event.timestamp'],
@@ -1408,7 +1410,7 @@ export class TestRig {
       // Look for tool call logs
       if (
         logData.attributes &&
-        logData.attributes['event.name'] === 'gemini_cli.tool_call'
+        matchesTelemetryName(logData.attributes['event.name'], 'tool_call')
       ) {
         const toolName = logData.attributes.function_name!;
         logs.push({
@@ -1433,7 +1435,7 @@ export class TestRig {
     const apiRequests = logs.filter(
       (logData) =>
         logData.attributes &&
-        logData.attributes['event.name'] === `gemini_cli.api_request`,
+        matchesTelemetryName(logData.attributes['event.name'], 'api_request'),
     );
     return apiRequests;
   }
@@ -1443,7 +1445,7 @@ export class TestRig {
     const apiRequests = logs.filter(
       (logData) =>
         logData.attributes &&
-        logData.attributes['event.name'] === `gemini_cli.api_request`,
+        matchesTelemetryName(logData.attributes['event.name'], 'api_request'),
     );
     return apiRequests.pop() || null;
   }
@@ -1451,9 +1453,11 @@ export class TestRig {
   async waitForMetric(metricName: string, timeout?: number) {
     await this.waitForTelemetryReady();
 
-    const fullName = metricName.startsWith('gemini_cli.')
-      ? metricName
-      : `gemini_cli.${metricName}`;
+    // Dual-read: accept canonical imperio_cli.* and legacy gemini_cli.*
+    // metric names persisted by older versions.
+    const fullName = canonicalTelemetryName(
+      metricName.includes('.') ? metricName : `imperio_cli.${metricName}`,
+    );
 
     return poll(
       () => {
@@ -1462,7 +1466,7 @@ export class TestRig {
           if (logData.scopeMetrics) {
             for (const scopeMetric of logData.scopeMetrics) {
               for (const metric of scopeMetric.metrics) {
-                if (metric.descriptor.name === fullName) {
+                if (matchesTelemetryName(metric.descriptor.name, fullName)) {
                   return true;
                 }
               }
@@ -1482,7 +1486,7 @@ export class TestRig {
       if (logData && logData.scopeMetrics) {
         for (const scopeMetric of logData.scopeMetrics) {
           for (const metric of scopeMetric.metrics) {
-            if (metric.descriptor.name === `gemini_cli.${metricName}`) {
+            if (matchesTelemetryName(metric.descriptor.name, metricName)) {
               return metric;
             }
           }
@@ -1580,7 +1584,7 @@ export class TestRig {
       if (logData && logData.scopeMetrics) {
         for (const scopeMetric of logData.scopeMetrics) {
           for (const metric of scopeMetric.metrics) {
-            if (metric.descriptor.name === 'gemini_cli.memory.usage') {
+            if (matchesTelemetryName(metric.descriptor.name, 'memory.usage')) {
               for (const dp of metric.dataPoints) {
                 const sessionId =
                   (dp.attributes?.['session.id'] as string) || 'unknown';
@@ -1690,7 +1694,7 @@ export class TestRig {
       // Look for tool call logs
       if (
         logData.attributes &&
-        logData.attributes['event.name'] === 'gemini_cli.hook_call'
+        matchesTelemetryName(logData.attributes['event.name'], 'hook_call')
       ) {
         logs.push({
           hookCall: {

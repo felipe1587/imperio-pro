@@ -3047,7 +3047,7 @@ export class Config implements McpContext, AgentLoopContext {
 
   /**
    * Updates the system instruction with the latest user memory.
-   * Whenever the user memory (GEMINI.md files) is updated.
+   * Whenever the user memory (IMPERIO.md files) is updated.
    */
   updateSystemInstructionIfInitialized(): void {
     const imperioClient = this.imperioClient;
@@ -3379,8 +3379,8 @@ export class Config implements McpContext, AgentLoopContext {
   /**
    * Checks if a given absolute path is allowed for file system operations.
    * A path is allowed if it's within the workspace context, the project's
-   * temporary directory, or is exactly the global personal `~/.gemini/GEMINI.md`
-   * file (the latter is the only file under `~/.gemini/` that is reachable —
+   * temporary directory, or is exactly the global personal `~/.imperio/IMPERIO.md`
+   * file (the latter is the only file under `~/.imperio/` that is reachable —
    * settings, credentials, keybindings, etc. remain disallowed).
    *
    * One subtree is *carved back out*: `<projectMemoryDir>/.inbox/` is owned by
@@ -3438,10 +3438,10 @@ export class Config implements McpContext, AgentLoopContext {
       return true;
     }
 
-    // Surgical allowlist: the global personal GEMINI.md file (and ONLY that
+    // Surgical allowlist: the global personal IMPERIO.md file (and ONLY that
     // file) is reachable so the prompt-driven memory flow can persist
     // cross-project personal preferences. This deliberately does NOT
-    // allowlist the rest of `~/.gemini/`.
+    // allowlist the rest of `~/.imperio/`.
     const globalMemoryFilePath = path.join(
       Storage.getGlobalImperioProDir(),
       getCurrentImperioMdFilename(),

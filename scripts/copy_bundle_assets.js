@@ -437,9 +437,40 @@ function requireRealDir(dir, description) {
   }
 }
 requireRealDir(bundleDir, 'bundle directory');
+requireRealDir(join(bundleDir, 'worker'), 'bundle worker directory');
 requireRealDir(
   join(root, 'packages/a2a-server/dist'),
   'a2a-server dist directory',
+);
+
+// This script is the last bundle step (package.json "bundle": esbuild,
+// then copy_bundle_assets): assembling assets around a missing, empty or
+// symlinked imperio.js/worker/a2a-server would exit 0 and ship a bundle
+// with no CLI in it if the earlier esbuild failure was ignored. The
+// outputs must be real non-empty files, not links into the checkout.
+function requireBundleOutput(file, description) {
+  let ok = false;
+  try {
+    const lst = lstatSync(file);
+    ok = lst.isFile() && !lst.isSymbolicLink() && lst.size > 0;
+    accessSync(file, constants.R_OK);
+  } catch {
+    ok = false;
+  }
+  requireAsset(
+    ok,
+    `${description} (${file})`,
+    'Run the esbuild bundle step first; refusing to assemble assets around a missing bundle output.',
+  );
+}
+requireBundleOutput(join(bundleDir, 'imperio.js'), 'bundled CLI entry');
+requireBundleOutput(
+  join(bundleDir, 'worker', 'worker-entry.js'),
+  'bundled worker entry',
+);
+requireBundleOutput(
+  join(root, 'packages/a2a-server/dist/a2a-server.mjs'),
+  'bundled a2a-server entry',
 );
 
 // All assets validated; only now mutate bundle/.

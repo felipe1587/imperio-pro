@@ -101,7 +101,7 @@ export class Storage {
    * Returns the directory for global runtime state (temp files, chat history, etc.).
    */
   static getGlobalRuntimeDir(): string {
-    // Under macOS Seatbelt (sandbox-exec), writing to the user's home .gemini
+    // Under macOS Seatbelt (sandbox-exec), writing to the user's home .imperio
     // directory is blocked by the seatbelt profile. Route runtime state to a
     // dedicated subdirectory within the permitted persistent cache directory
     // to ensure history and session state persist across CLI invocations.
@@ -113,7 +113,7 @@ export class Storage {
     }
 
     // When running in a sandbox, the container launcher mounts an ephemeral
-    // directory at the global Imperio Pro config location (/home/node/.gemini).
+    // directory at the global Imperio Pro config location (/home/node/.imperio).
     // For non-sandbox mode, runtime state and global config share the same path.
     return Storage.getGlobalImperioProDir();
   }
@@ -411,15 +411,15 @@ export class Storage {
   }
 
   getWorkspaceSettingsPath(): string {
-    return path.join(this.getGeminiDir(), 'settings.json');
+    return path.join(this.getImperioDir(), 'settings.json');
   }
 
   getProjectCommandsDir(): string {
-    return path.join(this.getGeminiDir(), 'commands');
+    return path.join(this.getImperioDir(), 'commands');
   }
 
   getProjectSkillsDir(): string {
-    return path.join(this.getGeminiDir(), 'skills');
+    return path.join(this.getImperioDir(), 'skills');
   }
 
   getProjectAgentSkillsDir(): string {
@@ -427,7 +427,7 @@ export class Storage {
   }
 
   getProjectAgentsDir(): string {
-    return path.join(this.getGeminiDir(), 'agents');
+    return path.join(this.getImperioDir(), 'agents');
   }
 
   getProjectTempCheckpointsDir(): string {
@@ -539,7 +539,7 @@ export class Storage {
   }
 
   getExtensionsDir(): string {
-    return path.join(this.getGeminiDir(), 'extensions');
+    return path.join(this.getImperioDir(), 'extensions');
   }
 
   getExtensionsConfigPath(): string {

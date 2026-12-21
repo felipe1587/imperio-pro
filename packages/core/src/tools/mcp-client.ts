@@ -94,6 +94,8 @@ import { expandEnvVars } from '../utils/envExpansion.js';
 import {
   IMPERIO_PRO_IDENTIFICATION_ENV_VAR,
   IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
+  IMPERIO_CLI_IDENTIFICATION_ENV_VAR,
+  LEGACY_GEMINI_CLI_IDENTIFICATION_ENV_VAR,
 } from '../services/shellExecutionService.js';
 
 export const MCP_DEFAULT_TIMEOUT_MSEC = 10 * 60 * 1000; // default to 10 minutes
@@ -2396,6 +2398,12 @@ export async function createTransport(
 
     const finalEnv: Record<string, string> = {
       [IMPERIO_PRO_IDENTIFICATION_ENV_VAR]:
+        IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
+      [IMPERIO_CLI_IDENTIFICATION_ENV_VAR]:
+        IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
+      // Legacy marker dual-written for MCP servers that still detect the
+      // old product via GEMINI_CLI=1.
+      [LEGACY_GEMINI_CLI_IDENTIFICATION_ENV_VAR]:
         IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
       ...extensionEnv,
     };

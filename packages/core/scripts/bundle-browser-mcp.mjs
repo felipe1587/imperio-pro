@@ -14,10 +14,17 @@ const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 // Only exclude tools explicitly mentioned in the manifest's exclude list.
 // A malformed entry must fail the bundle instead of silently excluding
 // nothing (or a module whose name merely ends with the excluded name).
-if (manifest.exclude !== undefined && !Array.isArray(manifest.exclude)) {
+// The manifest itself must be an object carrying the list: a truncated
+// or wrong-shaped file (array, string, missing "exclude") would
+// otherwise exclude nothing and ship the lighthouse/performance bundles
+// this manifest exists to keep out, with exit 0.
+if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+  throw new Error('browser-tools-manifest.json: manifest must be an object.');
+}
+if (!Array.isArray(manifest.exclude)) {
   throw new Error('browser-tools-manifest.json: "exclude" must be an array.');
 }
-const excludedToolsFiles = (manifest.exclude || []).map((t) => {
+const excludedToolsFiles = manifest.exclude.map((t) => {
   if (!t || typeof t.name !== 'string' || t.name.trim() === '') {
     throw new Error(
       'browser-tools-manifest.json: every "exclude" entry needs a name.',
@@ -70,16 +77,57 @@ const emptyModulePlugin = {
 };
 
 async function bundle() {
+  // Only remove dist/bundled on failure once this run started replacing
+  // it: a pre-validation failure (missing entry, symlinked dist) must
+  // leave the previous bundle -- and whatever a symlinked dist points
+  // at -- untouched.
+  let mutationStarted = false;
   try {
     const entryPoint = path.resolve(
       __dirname,
       '../../../node_modules/chrome-devtools-mcp/build/src/index.js',
     );
+    const srcThirdParty = path.resolve(
+      __dirname,
+      '../../../node_modules/chrome-devtools-mcp/build/src/third_party',
+    );
+    // Validate inputs before touching the previous bundle.
+    if (!fs.existsSync(entryPoint) || fs.statSync(entryPoint).size === 0) {
+      throw new Error(
+        `chrome-devtools-mcp entry not found or empty at ${entryPoint}. ` +
+          'Refusing to produce an incomplete chrome-devtools-mcp bundle.',
+      );
+    }
+    if (!fs.existsSync(srcThirdParty)) {
+      throw new Error(
+        `third_party assets not found at ${srcThirdParty}. ` +
+          'Refusing to produce an incomplete chrome-devtools-mcp bundle.',
+      );
+    }
+    // A symlinked dist/ or dist/bundled would make the removal below
+    // delete, and esbuild write, outside the repository while the core
+    // package ships without the bundled server (same rule as
+    // scripts/copy_bundle_assets.js).
+    for (const dir of [
+      path.resolve(__dirname, '../dist'),
+      path.resolve(__dirname, '../dist/bundled'),
+    ]) {
+      if (fs.existsSync(dir)) {
+        const lst = fs.lstatSync(dir);
+        if (lst.isSymbolicLink() || !lst.isDirectory()) {
+          throw new Error(
+            `Refusing to bundle into ${dir}: it is not a real directory ` +
+              '(symlink or file). Remove it and rebuild.',
+          );
+        }
+      }
+    }
     // Replace the output directory outright: stale files from a previous
     // bundle would otherwise persist in dist/bundled, be copied into the
     // shipped bundle by copy_bundle_assets.js, and never pass through
     // the API-key sanitizer below.
     const bundledDir = path.resolve(__dirname, '../dist/bundled');
+    mutationStarted = true;
     fs.rmSync(bundledDir, { recursive: true, force: true });
     await esbuild.build({
       entryPoints: [entryPoint],
@@ -101,11 +149,8 @@ async function bundle() {
       },
     });
 
-    // Copy third_party assets
-    const srcThirdParty = path.resolve(
-      __dirname,
-      '../../../node_modules/chrome-devtools-mcp/build/src/third_party',
-    );
+    // Copy third_party assets (existence validated above, before the
+    // previous bundle was touched).
     const destThirdParty = path.resolve(
       __dirname,
       '../dist/bundled/third_party',
@@ -255,10 +300,14 @@ async function bundle() {
     console.error('Error bundling chrome-devtools-mcp:', error);
     // Never leave a partial dist/bundled behind: copy_bundle_assets.js
     // would copy it into the shipped bundle if this exit is ignored.
-    fs.rmSync(path.resolve(__dirname, '../dist/bundled'), {
-      recursive: true,
-      force: true,
-    });
+    // A failure before mutation started leaves the previous bundle (or
+    // the target of a refused symlinked dist) exactly as it was.
+    if (mutationStarted) {
+      fs.rmSync(path.resolve(__dirname, '../dist/bundled'), {
+        recursive: true,
+        force: true,
+      });
+    }
     process.exit(1);
   }
 }

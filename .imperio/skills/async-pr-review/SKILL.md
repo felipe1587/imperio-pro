@@ -5,7 +5,7 @@ description: Trigger this skill when the user wants to start an asynchronous PR 
 
 # Async PR Review
 
-This skill provides a set of tools to asynchronously review a Pull Request. It will create a background job to run the project's preflight checks, execute Gemini-powered test plans, and perform a comprehensive code review using custom prompts.
+This skill provides a set of tools to asynchronously review a Pull Request. It will create a background job to run the project's preflight checks, execute Imperio Pro-powered test plans, and perform a comprehensive code review using custom prompts.
 
 This skill is designed to showcase an advanced "Agentic Asynchronous Pattern":
 1.  **Native Background Shells vs Headless Inference**: While Imperio Pro can natively spawn and detach background shell commands (using the `run_shell_command` tool with `is_background: true`), a standard bash background job cannot perform LLM inference. To conduct AI-driven code reviews and test generation in the background, the shell script invokes the `imperio` executable headlessly using `-p`. This offloads the AI tasks to independent worker agents.

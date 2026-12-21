@@ -22,6 +22,7 @@ import {
   writeFileSync,
   existsSync,
   copyFileSync,
+  lstatSync,
   mkdirSync,
   rmSync,
   readdirSync,
@@ -58,6 +59,24 @@ function requireScript(script, label) {
 }
 
 const packageName = basename(process.cwd());
+
+// Drop the previous build marker before anything can fail: a stale
+// dist/.last_build surviving a failed build marks a broken or partial
+// dist as built for anything that checks the marker instead of the exit
+// code. A symlinked dist/ would make the removal (and every write
+// below) land outside the package, so refuse it up front.
+const distDir = join(process.cwd(), 'dist');
+if (existsSync(distDir)) {
+  const lst = lstatSync(distDir);
+  if (lst.isSymbolicLink() || !lst.isDirectory()) {
+    console.error(
+      `Refusing to build into ${distDir}: it is not a real directory ` +
+        '(symlink or file). Remove it and rebuild.',
+    );
+    process.exit(1);
+  }
+  rmSync(join(distDir, '.last_build'), { force: true });
+}
 
 // build typescript files
 execSync('tsc --build', { stdio: 'inherit' });
@@ -110,6 +129,70 @@ if (packageName === 'core') {
   // entry by entry, materializing in-repository content only (same
   // rule as scripts/copy_bundle_assets.js).
   const repoRoot = realpathSync(join(process.cwd(), '..', '..'));
+  // Validate the whole tree before replacing dist/docs: discovering a
+  // broken symlink or an empty page midway would destroy the previous
+  // docs and leave a partial copy behind (same rule as
+  // scripts/copy_bundle_assets.js).
+  const validateDocs = (source, ancestors) => {
+    const real = realpathSync(source);
+    const rel = relative(repoRoot, real);
+    if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) {
+      console.error(
+        `Documentation resolves outside the repository: ${source} -> ${real}. ` +
+          'Refusing to ship files from outside the checkout.',
+      );
+      process.exit(1);
+    }
+    if (ancestors.has(real)) {
+      console.error(`Documentation symlink cycle: ${source} -> ${real}.`);
+      process.exit(1);
+    }
+    ancestors.add(real);
+    for (const entry of readdirSync(source, { withFileTypes: true })) {
+      const src = join(source, entry.name);
+      let stat;
+      try {
+        stat = statSync(src);
+      } catch {
+        console.error(
+          `Broken symlink in documentation: ${src}. ` +
+            'It would ship as a dangling symlink in dist/docs.',
+        );
+        process.exit(1);
+      }
+      const entryReal = realpathSync(src);
+      const entryRel = relative(repoRoot, entryReal);
+      if (
+        entryRel === '..' ||
+        entryRel.startsWith('..' + sep) ||
+        isAbsolute(entryRel)
+      ) {
+        console.error(
+          `Documentation symlink points outside the repository: ${src} -> ${entryReal}. ` +
+            'Refusing to ship files from outside the checkout.',
+        );
+        process.exit(1);
+      }
+      if (stat.isDirectory()) {
+        validateDocs(src, ancestors);
+      } else if (stat.isFile()) {
+        if (entry.name.toLowerCase().endsWith('.md') && stat.size === 0) {
+          console.error(
+            `Empty documentation file: ${src}. ` +
+              'Refusing to ship a truncated page in dist/docs.',
+          );
+          process.exit(1);
+        }
+      } else {
+        console.error(
+          `Only regular files and directories can be documentation: ${src}.`,
+        );
+        process.exit(1);
+      }
+    }
+    ancestors.delete(real);
+  };
+  validateDocs(docsSource, new Set());
   const copyDocs = (source, dest, ancestors) => {
     const real = realpathSync(source);
     const rel = relative(repoRoot, real);
@@ -189,8 +272,12 @@ function countCompiledJs(dir) {
         continue;
       }
       total += countCompiledJs(entryPath);
-    } else if (entry.name.endsWith('.js')) {
-      total += 1;
+    } else if (entry.name.endsWith('.js') && entry.isFile()) {
+      // An empty .js (truncated emit) or a symlinked one is not compiled
+      // output: counting it would mark an asset-only dist as built.
+      if (lstatSync(entryPath).size > 0) {
+        total += 1;
+      }
     }
   }
   return total;

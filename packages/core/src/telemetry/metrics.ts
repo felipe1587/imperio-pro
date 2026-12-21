@@ -27,81 +27,81 @@ import { AuthType } from '../core/contentGenerator.js';
 import { getCommonAttributes } from './telemetryAttributes.js';
 import { sanitizeHookName } from './sanitize.js';
 
-const EVENT_CHAT_COMPRESSION = 'gemini_cli.chat_compression';
-const TOOL_CALL_COUNT = 'gemini_cli.tool.call.count';
-const TOOL_CALL_LATENCY = 'gemini_cli.tool.call.latency';
-const API_REQUEST_COUNT = 'gemini_cli.api.request.count';
-const API_REQUEST_LATENCY = 'gemini_cli.api.request.latency';
-const TOKEN_USAGE = 'gemini_cli.token.usage';
-const SESSION_COUNT = 'gemini_cli.session.count';
-const FILE_OPERATION_COUNT = 'gemini_cli.file.operation.count';
-const LINES_CHANGED = 'gemini_cli.lines.changed';
-const INVALID_CHUNK_COUNT = 'gemini_cli.chat.invalid_chunk.count';
-const CONTENT_RETRY_COUNT = 'gemini_cli.chat.content_retry.count';
+const EVENT_CHAT_COMPRESSION = 'imperio_cli.chat_compression';
+const TOOL_CALL_COUNT = 'imperio_cli.tool.call.count';
+const TOOL_CALL_LATENCY = 'imperio_cli.tool.call.latency';
+const API_REQUEST_COUNT = 'imperio_cli.api.request.count';
+const API_REQUEST_LATENCY = 'imperio_cli.api.request.latency';
+const TOKEN_USAGE = 'imperio_cli.token.usage';
+const SESSION_COUNT = 'imperio_cli.session.count';
+const FILE_OPERATION_COUNT = 'imperio_cli.file.operation.count';
+const LINES_CHANGED = 'imperio_cli.lines.changed';
+const INVALID_CHUNK_COUNT = 'imperio_cli.chat.invalid_chunk.count';
+const CONTENT_RETRY_COUNT = 'imperio_cli.chat.content_retry.count';
 const CONTENT_RETRY_FAILURE_COUNT =
-  'gemini_cli.chat.content_retry_failure.count';
-const NETWORK_RETRY_COUNT = 'gemini_cli.network_retry.count';
-const MODEL_ROUTING_LATENCY = 'gemini_cli.model_routing.latency';
-const MODEL_ROUTING_FAILURE_COUNT = 'gemini_cli.model_routing.failure.count';
+  'imperio_cli.chat.content_retry_failure.count';
+const NETWORK_RETRY_COUNT = 'imperio_cli.network_retry.count';
+const MODEL_ROUTING_LATENCY = 'imperio_cli.model_routing.latency';
+const MODEL_ROUTING_FAILURE_COUNT = 'imperio_cli.model_routing.failure.count';
 const MODEL_SLASH_COMMAND_CALL_COUNT =
-  'gemini_cli.slash_command.model.call_count';
-const EVENT_HOOK_CALL_COUNT = 'gemini_cli.hook_call.count';
-const EVENT_HOOK_CALL_LATENCY = 'gemini_cli.hook_call.latency';
-const KEYCHAIN_AVAILABILITY_COUNT = 'gemini_cli.keychain.availability.count';
-const TOKEN_STORAGE_TYPE_COUNT = 'gemini_cli.token_storage.type.count';
-const OVERAGE_OPTION_COUNT = 'gemini_cli.overage_option.count';
-const CREDIT_PURCHASE_COUNT = 'gemini_cli.credit_purchase.count';
-const EVENT_ONBOARDING_START = 'gemini_cli.onboarding.start';
-const EVENT_ONBOARDING_SUCCESS = 'gemini_cli.onboarding.success';
-const EVENT_ONBOARDING_DURATION_MS = 'gemini_cli.onboarding.duration';
+  'imperio_cli.slash_command.model.call_count';
+const EVENT_HOOK_CALL_COUNT = 'imperio_cli.hook_call.count';
+const EVENT_HOOK_CALL_LATENCY = 'imperio_cli.hook_call.latency';
+const KEYCHAIN_AVAILABILITY_COUNT = 'imperio_cli.keychain.availability.count';
+const TOKEN_STORAGE_TYPE_COUNT = 'imperio_cli.token_storage.type.count';
+const OVERAGE_OPTION_COUNT = 'imperio_cli.overage_option.count';
+const CREDIT_PURCHASE_COUNT = 'imperio_cli.credit_purchase.count';
+const EVENT_ONBOARDING_START = 'imperio_cli.onboarding.start';
+const EVENT_ONBOARDING_SUCCESS = 'imperio_cli.onboarding.success';
+const EVENT_ONBOARDING_DURATION_MS = 'imperio_cli.onboarding.duration';
 
 // Agent Metrics
-const AGENT_RUN_COUNT = 'gemini_cli.agent.run.count';
-const AGENT_DURATION_MS = 'gemini_cli.agent.duration';
-const AGENT_TURNS = 'gemini_cli.agent.turns';
-const AGENT_RECOVERY_ATTEMPT_COUNT = 'gemini_cli.agent.recovery_attempt.count';
+const AGENT_RUN_COUNT = 'imperio_cli.agent.run.count';
+const AGENT_DURATION_MS = 'imperio_cli.agent.duration';
+const AGENT_TURNS = 'imperio_cli.agent.turns';
+const AGENT_RECOVERY_ATTEMPT_COUNT = 'imperio_cli.agent.recovery_attempt.count';
 const AGENT_RECOVERY_ATTEMPT_DURATION =
-  'gemini_cli.agent.recovery_attempt.duration';
+  'imperio_cli.agent.recovery_attempt.duration';
 
 // Browser Agent Metrics
 const BROWSER_AGENT_CONNECTION_DURATION =
-  'gemini_cli.browser_agent.connection.duration';
+  'imperio_cli.browser_agent.connection.duration';
 const BROWSER_AGENT_CONNECTION_FAILURE_COUNT =
-  'gemini_cli.browser_agent.connection.failure.count';
+  'imperio_cli.browser_agent.connection.failure.count';
 const BROWSER_AGENT_TOOLS_DISCOVERED =
-  'gemini_cli.browser_agent.tools.discovered';
+  'imperio_cli.browser_agent.tools.discovered';
 const BROWSER_AGENT_TOOLS_MISSING_SEMANTIC =
-  'gemini_cli.browser_agent.tools.missing_semantic';
-const BROWSER_AGENT_VISION_STATUS = 'gemini_cli.browser_agent.vision.status';
-const BROWSER_AGENT_TASK_OUTCOME = 'gemini_cli.browser_agent.task.outcome';
-const BROWSER_AGENT_TASK_DURATION = 'gemini_cli.browser_agent.task.duration';
+  'imperio_cli.browser_agent.tools.missing_semantic';
+const BROWSER_AGENT_VISION_STATUS = 'imperio_cli.browser_agent.vision.status';
+const BROWSER_AGENT_TASK_OUTCOME = 'imperio_cli.browser_agent.task.outcome';
+const BROWSER_AGENT_TASK_DURATION = 'imperio_cli.browser_agent.task.duration';
 const BROWSER_AGENT_CLEANUP_DURATION =
-  'gemini_cli.browser_agent.cleanup.duration';
+  'imperio_cli.browser_agent.cleanup.duration';
 const BROWSER_AGENT_CLEANUP_FAILURE_COUNT =
-  'gemini_cli.browser_agent.cleanup.failure.count';
+  'imperio_cli.browser_agent.cleanup.failure.count';
 
 // OpenTelemetry GenAI Semantic Convention Metrics
 const GEN_AI_CLIENT_TOKEN_USAGE = 'gen_ai.client.token.usage';
 const GEN_AI_CLIENT_OPERATION_DURATION = 'gen_ai.client.operation.duration';
 
 // Performance Monitoring Metrics
-const STARTUP_TIME = 'gemini_cli.startup.duration';
-const MEMORY_USAGE = 'gemini_cli.memory.usage';
-const CPU_USAGE = 'gemini_cli.cpu.usage';
-const EVENT_LOOP_DELAY = 'gemini_cli.event_loop.delay';
-const TOOL_QUEUE_DEPTH = 'gemini_cli.tool.queue.depth';
-const TOOL_EXECUTION_BREAKDOWN = 'gemini_cli.tool.execution.breakdown';
-const TOKEN_EFFICIENCY = 'gemini_cli.token.efficiency';
-const API_REQUEST_BREAKDOWN = 'gemini_cli.api.request.breakdown';
-const PERFORMANCE_SCORE = 'gemini_cli.performance.score';
-const REGRESSION_DETECTION = 'gemini_cli.performance.regression';
+const STARTUP_TIME = 'imperio_cli.startup.duration';
+const MEMORY_USAGE = 'imperio_cli.memory.usage';
+const CPU_USAGE = 'imperio_cli.cpu.usage';
+const EVENT_LOOP_DELAY = 'imperio_cli.event_loop.delay';
+const TOOL_QUEUE_DEPTH = 'imperio_cli.tool.queue.depth';
+const TOOL_EXECUTION_BREAKDOWN = 'imperio_cli.tool.execution.breakdown';
+const TOKEN_EFFICIENCY = 'imperio_cli.token.efficiency';
+const API_REQUEST_BREAKDOWN = 'imperio_cli.api.request.breakdown';
+const PERFORMANCE_SCORE = 'imperio_cli.performance.score';
+const REGRESSION_DETECTION = 'imperio_cli.performance.regression';
 const REGRESSION_PERCENTAGE_CHANGE =
-  'gemini_cli.performance.regression.percentage_change';
-const BASELINE_COMPARISON = 'gemini_cli.performance.baseline.comparison';
-const FLICKER_FRAME_COUNT = 'gemini_cli.ui.flicker.count';
-const SLOW_RENDER_LATENCY = 'gemini_cli.ui.slow_render.latency';
-const EXIT_FAIL_COUNT = 'gemini_cli.exit.fail.count';
-const PLAN_EXECUTION_COUNT = 'gemini_cli.plan.execution.count';
+  'imperio_cli.performance.regression.percentage_change';
+const BASELINE_COMPARISON = 'imperio_cli.performance.baseline.comparison';
+const FLICKER_FRAME_COUNT = 'imperio_cli.ui.flicker.count';
+const SLOW_RENDER_LATENCY = 'imperio_cli.ui.slow_render.latency';
+const EXIT_FAIL_COUNT = 'imperio_cli.exit.fail.count';
+const PLAN_EXECUTION_COUNT = 'imperio_cli.plan.execution.count';
 
 const baseMetricDefinition = {
   getCommonAttributes,

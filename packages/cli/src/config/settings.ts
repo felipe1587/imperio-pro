@@ -624,11 +624,11 @@ function findEnvFile(
 ): string | null {
   let currentDir = path.resolve(startDir);
   while (true) {
-    // prefer gemini-specific .env under IMPERIO_PRO_DIR
+    // prefer imperio-specific .env under IMPERIO_PRO_DIR
     if (isTrusted) {
-      const geminiEnvPath = path.join(currentDir, IMPERIO_PRO_DIR, '.env');
-      if (fs.existsSync(geminiEnvPath)) {
-        return geminiEnvPath;
+      const imperioEnvPath = path.join(currentDir, IMPERIO_PRO_DIR, '.env');
+      if (fs.existsSync(imperioEnvPath)) {
+        return imperioEnvPath;
       }
     }
     const envPath = path.join(currentDir, '.env');
@@ -639,11 +639,11 @@ function findEnvFile(
     }
     const parentDir = path.dirname(currentDir);
     if (parentDir === currentDir || !parentDir) {
-      // check .env under home as fallback, again preferring gemini-specific .env
+      // check .env under home as fallback, again preferring imperio-specific .env
       if (isTrusted) {
-        const homeGeminiEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
-        if (fs.existsSync(homeGeminiEnvPath)) {
-          return homeGeminiEnvPath;
+        const homeImperioEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
+        if (fs.existsSync(homeImperioEnvPath)) {
+          return homeImperioEnvPath;
         }
       }
       const homeEnvPath = path.join(homedir(), '.env');
