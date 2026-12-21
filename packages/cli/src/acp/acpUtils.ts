@@ -14,11 +14,11 @@ import {
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
-  PREVIEW_GEMINI_3_1_MODEL,
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
-  PREVIEW_GEMINI_FLASH_LITE_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
+  PREVIEW_IMPERIO_FLASH_LITE_MODEL,
   getDisplayString,
   AuthType,
   ToolConfirmationOutcome,
@@ -264,12 +264,12 @@ export function buildAvailableModels(
 } {
   const preferredModel = config.getModel() || GEMINI_MODEL_ALIAS_AUTO;
   const shouldShowPreviewModels = config.getHasAccessToPreviewModel();
-  const useGemini31 = config.getGemini31LaunchedSync?.() ?? false;
+  const useImperio31 = config.getGemini31LaunchedSync?.() ?? false;
   const useLatestFlash = config.hasLatestFlashGAAccess?.() ?? false;
   const useLatestFlashLite = config.hasLatestFlashLiteGAAccess?.() ?? false;
   const selectedAuthType = settings.merged.security.auth.selectedType;
   const useCustomToolModel =
-    useGemini31 && selectedAuthType === AuthType.LEGACY_API_KEY;
+    useImperio31 && selectedAuthType === AuthType.LEGACY_API_KEY;
 
   // --- DYNAMIC PATH ---
   if (
@@ -277,7 +277,7 @@ export function buildAvailableModels(
     config.getModelConfigService
   ) {
     const options = config.getModelConfigService().getAvailableModelOptions({
-      useGemini3_1: useGemini31,
+      useImperio3_1: useImperio31,
       useLatestFlash,
       useLatestFlashLite,
       useCustomTools: useCustomToolModel,
@@ -297,7 +297,7 @@ export function buildAvailableModels(
       title: getDisplayString(GEMINI_MODEL_ALIAS_AUTO),
       description: getAutoModelDescription(
         shouldShowPreviewModels,
-        useGemini31,
+        useImperio31,
         useLatestFlash,
       ),
     },
@@ -319,12 +319,12 @@ export function buildAvailableModels(
   ];
 
   if (shouldShowPreviewModels) {
-    const previewProModel = useGemini31
-      ? PREVIEW_GEMINI_3_1_MODEL
-      : PREVIEW_GEMINI_MODEL;
+    const previewProModel = useImperio31
+      ? PREVIEW_IMPERIO_3_1_MODEL
+      : PREVIEW_IMPERIO_MODEL;
 
     const previewProValue = useCustomToolModel
-      ? PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL
+      ? PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL
       : previewProModel;
 
     const previewOptions = [
@@ -333,15 +333,15 @@ export function buildAvailableModels(
         title: getDisplayString(previewProModel),
       },
       {
-        value: PREVIEW_GEMINI_FLASH_MODEL,
-        title: getDisplayString(PREVIEW_GEMINI_FLASH_MODEL),
+        value: PREVIEW_IMPERIO_FLASH_MODEL,
+        title: getDisplayString(PREVIEW_IMPERIO_FLASH_MODEL),
       },
     ];
 
-    if (PREVIEW_GEMINI_FLASH_LITE_MODEL !== 'none') {
+    if (PREVIEW_IMPERIO_FLASH_LITE_MODEL !== 'none') {
       previewOptions.push({
-        value: PREVIEW_GEMINI_FLASH_LITE_MODEL,
-        title: getDisplayString(PREVIEW_GEMINI_FLASH_LITE_MODEL),
+        value: PREVIEW_IMPERIO_FLASH_LITE_MODEL,
+        title: getDisplayString(PREVIEW_IMPERIO_FLASH_LITE_MODEL),
       });
     }
 

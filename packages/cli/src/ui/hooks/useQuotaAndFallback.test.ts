@@ -26,7 +26,7 @@ import {
   makeFakeConfig,
   type ImperioApiError,
   RetryableQuotaError,
-  PREVIEW_GEMINI_MODEL,
+  PREVIEW_IMPERIO_MODEL,
   ModelNotFoundError,
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
@@ -881,7 +881,7 @@ describe('useQuotaAndFallback', () => {
       );
 
       const intentPromise = handler(
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
         'gemini-flash',
         error,
       );
@@ -922,7 +922,7 @@ describe('useQuotaAndFallback', () => {
       let promise: Promise<FallbackIntent | null>;
       act(() => {
         promise = handler(
-          PREVIEW_GEMINI_MODEL,
+          PREVIEW_IMPERIO_MODEL,
           'gemini-flash',
           new TerminalQuotaError('pro quota', mockGoogleApiError),
         );
@@ -964,7 +964,7 @@ describe('useQuotaAndFallback', () => {
       let promise: Promise<FallbackIntent | null>;
       act(() => {
         promise = handler(
-          PREVIEW_GEMINI_MODEL,
+          PREVIEW_IMPERIO_MODEL,
           'gemini-flash',
           new TerminalQuotaError('pro quota', mockGoogleApiError),
         );
@@ -1004,7 +1004,7 @@ describe('useQuotaAndFallback', () => {
       let promise: Promise<FallbackIntent | null>;
       act(() => {
         promise = handler(
-          PREVIEW_GEMINI_MODEL,
+          PREVIEW_IMPERIO_MODEL,
           'gemini-flash',
           new TerminalQuotaError('pro quota', mockGoogleApiError),
         );
@@ -1047,7 +1047,7 @@ describe('useQuotaAndFallback', () => {
       let promise: Promise<FallbackIntent | null>;
       act(() => {
         promise = handler(
-          PREVIEW_GEMINI_MODEL,
+          PREVIEW_IMPERIO_MODEL,
           'gemini-flash',
           new TerminalQuotaError('pro quota', mockGoogleApiError),
         );
@@ -1191,7 +1191,7 @@ describe('useQuotaAndFallback', () => {
       let promise: Promise<FallbackIntent | null>;
       act(() => {
         promise = handler(
-          PREVIEW_GEMINI_MODEL,
+          PREVIEW_IMPERIO_MODEL,
           DEFAULT_IMPERIO_MODEL,
           new Error('preview model failed'),
         );
@@ -1229,7 +1229,7 @@ describe('useQuotaAndFallback', () => {
       let promise: Promise<FallbackIntent | null>;
       act(() => {
         promise = handler(
-          PREVIEW_GEMINI_MODEL,
+          PREVIEW_IMPERIO_MODEL,
           DEFAULT_IMPERIO_FLASH_MODEL,
           new Error('preview model failed'),
         );

@@ -10,8 +10,8 @@ import {
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
-  PREVIEW_GEMINI_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
+  PREVIEW_IMPERIO_MODEL,
 } from '../config/models.js';
 
 describe('tokenLimit', () => {
@@ -22,8 +22,8 @@ describe('tokenLimit', () => {
   });
 
   it('should return the correct token limit for preview models', () => {
-    expect(tokenLimit(PREVIEW_GEMINI_MODEL)).toBe(1_048_576);
-    expect(tokenLimit(PREVIEW_GEMINI_FLASH_MODEL)).toBe(1_048_576);
+    expect(tokenLimit(PREVIEW_IMPERIO_MODEL)).toBe(1_048_576);
+    expect(tokenLimit(PREVIEW_IMPERIO_FLASH_MODEL)).toBe(1_048_576);
   });
 
   it('should return the default token limit for an unknown model', () => {

@@ -11,10 +11,10 @@ import type { Config } from '../../config/config.js';
 import {
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_MODEL_AUTO,
-  PREVIEW_GEMINI_MODEL_AUTO,
+  PREVIEW_IMPERIO_MODEL_AUTO,
   GEMINI_MODEL_ALIAS_AUTO,
   LATEST_GEMINI_FLASH_MODEL,
   resetModelsForTesting,
@@ -108,7 +108,7 @@ describe('ApprovalModeStrategy', () => {
   });
 
   it('should route to PRO model if ApprovalMode is PLAN (Gemini 3)', async () => {
-    vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_GEMINI_MODEL_AUTO);
+    vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
     vi.mocked(mockConfig.getApprovalMode).mockReturnValue(ApprovalMode.PLAN);
 
     const decision = await strategy.route(
@@ -118,7 +118,7 @@ describe('ApprovalModeStrategy', () => {
     );
 
     expect(decision).toEqual({
-      model: PREVIEW_GEMINI_MODEL,
+      model: PREVIEW_IMPERIO_MODEL,
       metadata: {
         source: 'approval-mode',
         latencyMs: expect.any(Number),
@@ -152,7 +152,7 @@ describe('ApprovalModeStrategy', () => {
   });
 
   it('should route to FLASH model if an approved plan exists (Gemini 3)', async () => {
-    vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_GEMINI_MODEL_AUTO);
+    vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
     vi.mocked(mockConfig.getApprovalMode).mockReturnValue(ApprovalMode.DEFAULT);
     vi.mocked(mockConfig.getApprovedPlanPath).mockReturnValue(
       '/path/to/plan.md',
@@ -165,7 +165,7 @@ describe('ApprovalModeStrategy', () => {
     );
 
     expect(decision).toEqual({
-      model: PREVIEW_GEMINI_FLASH_MODEL,
+      model: PREVIEW_IMPERIO_FLASH_MODEL,
       metadata: {
         source: 'approval-mode',
         latencyMs: expect.any(Number),
@@ -189,7 +189,7 @@ describe('ApprovalModeStrategy', () => {
   });
 
   it('should prioritize requestedModel over config model if it is an auto model', async () => {
-    mockContext.requestedModel = PREVIEW_GEMINI_MODEL_AUTO;
+    mockContext.requestedModel = PREVIEW_IMPERIO_MODEL_AUTO;
     vi.mocked(mockConfig.getModel).mockReturnValue(DEFAULT_IMPERIO_MODEL_AUTO);
     vi.mocked(mockConfig.getApprovalMode).mockReturnValue(ApprovalMode.PLAN);
 
@@ -199,7 +199,7 @@ describe('ApprovalModeStrategy', () => {
       mockBaseLlmClient,
     );
 
-    expect(decision?.model).toBe(PREVIEW_GEMINI_MODEL);
+    expect(decision?.model).toBe(PREVIEW_IMPERIO_MODEL);
   });
 
   it('should route to Preview models when using "auto" alias', async () => {
@@ -212,7 +212,7 @@ describe('ApprovalModeStrategy', () => {
       mockBaseLlmClient,
     );
 
-    expect(decision?.model).toBe(PREVIEW_GEMINI_MODEL);
+    expect(decision?.model).toBe(PREVIEW_IMPERIO_MODEL);
 
     vi.mocked(mockConfig.getApprovalMode).mockReturnValue(ApprovalMode.DEFAULT);
     vi.mocked(mockConfig.getApprovedPlanPath).mockReturnValue(
@@ -225,7 +225,7 @@ describe('ApprovalModeStrategy', () => {
       mockBaseLlmClient,
     );
 
-    expect(implementationDecision?.model).toBe(PREVIEW_GEMINI_FLASH_MODEL);
+    expect(implementationDecision?.model).toBe(PREVIEW_IMPERIO_FLASH_MODEL);
   });
 
   it('should route to Preview Flash model when an approved plan exists and Gemini 3.1 is launched', async () => {
@@ -245,7 +245,7 @@ describe('ApprovalModeStrategy', () => {
     );
 
     // Should resolve to Preview Flash (3.0) because resolveClassifierModel uses preview variants for Gemini 3
-    expect(decision?.model).toBe(PREVIEW_GEMINI_FLASH_MODEL);
+    expect(decision?.model).toBe(PREVIEW_IMPERIO_FLASH_MODEL);
   });
 
   it('should route to LATEST_GEMINI_FLASH_MODEL when hasLatestFlashGAAccess is true and plan is approved', async () => {

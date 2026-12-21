@@ -10,10 +10,10 @@ import { Box, Text } from 'ink';
 import { ModelQuotaDisplay } from './ModelQuotaDisplay.js';
 import { useUIState } from '../contexts/UIStateContext.js';
 import {
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_3_1_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
-  PREVIEW_GEMINI_FLASH_LITE_MODEL,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
+  PREVIEW_IMPERIO_FLASH_LITE_MODEL,
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
@@ -24,7 +24,7 @@ import {
   logModelSlashCommand,
   getDisplayString,
   AuthType,
-  PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
+  PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
   isProModel,
   getAutoModelDescription,
 } from '@imperio-pro/imperio-pro-core';
@@ -66,12 +66,12 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
   const preferredModel = config?.getModel() || GEMINI_MODEL_ALIAS_AUTO;
 
   const shouldShowPreviewModels = config?.getHasAccessToPreviewModel() ?? false;
-  const useGemini31 = config?.getGemini31LaunchedSync?.() ?? false;
+  const useImperio31 = config?.getGemini31LaunchedSync?.() ?? false;
   const useLatestFlash = config?.hasLatestFlashGAAccess?.() ?? false;
   const useLatestFlashLite = config?.hasLatestFlashLiteGAAccess?.() ?? false;
   const selectedAuthType = settings.merged.security.auth.selectedType;
   const useCustomToolModel =
-    useGemini31 && selectedAuthType === AuthType.LEGACY_API_KEY;
+    useImperio31 && selectedAuthType === AuthType.LEGACY_API_KEY;
 
   const manualModelSelected = useMemo(() => {
     if (
@@ -91,11 +91,11 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
       DEFAULT_IMPERIO_MODEL,
       DEFAULT_IMPERIO_FLASH_MODEL,
       DEFAULT_IMPERIO_FLASH_LITE_MODEL,
-      PREVIEW_GEMINI_MODEL,
-      PREVIEW_GEMINI_3_1_MODEL,
-      PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
-      PREVIEW_GEMINI_FLASH_LITE_MODEL,
-      PREVIEW_GEMINI_FLASH_MODEL,
+      PREVIEW_IMPERIO_MODEL,
+      PREVIEW_IMPERIO_3_1_MODEL,
+      PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
+      PREVIEW_IMPERIO_FLASH_LITE_MODEL,
+      PREVIEW_IMPERIO_FLASH_MODEL,
     ].filter((m) => m !== 'none');
     if (manualModels.includes(preferredModel)) {
       return preferredModel;
@@ -130,7 +130,7 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
       const allOptions = config
         .getModelConfigService()
         .getAvailableModelOptions({
-          useGemini3_1: useGemini31,
+          useImperio3_1: useImperio31,
           useLatestFlash,
           useLatestFlashLite,
           useCustomTools: useCustomToolModel,
@@ -165,7 +165,7 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
         title: getDisplayString(GEMINI_MODEL_ALIAS_AUTO),
         description: getAutoModelDescription(
           shouldShowPreviewModels,
-          useGemini31,
+          useImperio31,
           useLatestFlash,
         ),
         key: GEMINI_MODEL_ALIAS_AUTO,
@@ -185,7 +185,7 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     config,
     shouldShowPreviewModels,
     manualModelSelected,
-    useGemini31,
+    useImperio31,
     useLatestFlash,
     useLatestFlashLite,
     useCustomToolModel,
@@ -201,7 +201,7 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
       const allOptions = config
         .getModelConfigService()
         .getAvailableModelOptions({
-          useGemini3_1: useGemini31,
+          useImperio3_1: useImperio31,
           useLatestFlash,
           useLatestFlashLite,
           useCustomTools: useCustomToolModel,
@@ -255,12 +255,12 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     }
 
     if (shouldShowPreviewModels) {
-      const previewProModel = useGemini31
-        ? PREVIEW_GEMINI_3_1_MODEL
-        : PREVIEW_GEMINI_MODEL;
+      const previewProModel = useImperio31
+        ? PREVIEW_IMPERIO_3_1_MODEL
+        : PREVIEW_IMPERIO_MODEL;
 
       const previewProValue = useCustomToolModel
-        ? PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL
+        ? PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL
         : previewProModel;
 
       const previewOptions = [
@@ -270,17 +270,17 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
           key: previewProModel,
         },
         {
-          value: PREVIEW_GEMINI_FLASH_MODEL,
-          title: getDisplayString(PREVIEW_GEMINI_FLASH_MODEL),
-          key: PREVIEW_GEMINI_FLASH_MODEL,
+          value: PREVIEW_IMPERIO_FLASH_MODEL,
+          title: getDisplayString(PREVIEW_IMPERIO_FLASH_MODEL),
+          key: PREVIEW_IMPERIO_FLASH_MODEL,
         },
       ];
 
-      if (PREVIEW_GEMINI_FLASH_LITE_MODEL !== 'none') {
+      if (PREVIEW_IMPERIO_FLASH_LITE_MODEL !== 'none') {
         previewOptions.push({
-          value: PREVIEW_GEMINI_FLASH_LITE_MODEL,
-          title: getDisplayString(PREVIEW_GEMINI_FLASH_LITE_MODEL),
-          key: PREVIEW_GEMINI_FLASH_LITE_MODEL,
+          value: PREVIEW_IMPERIO_FLASH_LITE_MODEL,
+          title: getDisplayString(PREVIEW_IMPERIO_FLASH_LITE_MODEL),
+          key: PREVIEW_IMPERIO_FLASH_LITE_MODEL,
         });
       }
 
@@ -295,7 +295,7 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     return options;
   }, [
     shouldShowPreviewModels,
-    useGemini31,
+    useImperio31,
     useLatestFlash,
     useLatestFlashLite,
     useCustomToolModel,

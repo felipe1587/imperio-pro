@@ -26,9 +26,9 @@ import {
 } from '@imperio-pro/imperio-pro-core';
 import { Text } from 'ink';
 
-// Mock GeminiSpinner
-vi.mock('./GeminiSpinner.js', () => ({
-  GeminiSpinner: () => <Text>Spinner</Text>,
+// Mock ImperioSpinner
+vi.mock('./ImperioSpinner.js', () => ({
+  ImperioSpinner: () => <Text>Spinner</Text>,
 }));
 
 describe('ConfigInitDisplay', () => {

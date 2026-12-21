@@ -543,11 +543,11 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
       contexts: [
         { condition: { hasAccessToPreview: false }, target: 'gemini-2.5-pro' },
         {
-          condition: { useGemini3_1: true, useCustomTools: true },
+          condition: { useImperio3_1: true, useCustomTools: true },
           target: 'gemini-3.1-pro-preview-customtools',
         },
         {
-          condition: { useGemini3_1: true },
+          condition: { useImperio3_1: true },
           target: 'gemini-3.1-pro-preview',
         },
       ],
@@ -557,11 +557,11 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
       contexts: [
         { condition: { hasAccessToPreview: false }, target: 'gemini-2.5-pro' },
         {
-          condition: { useGemini3_1: true, useCustomTools: true },
+          condition: { useImperio3_1: true, useCustomTools: true },
           target: 'gemini-3.1-pro-preview-customtools',
         },
         {
-          condition: { useGemini3_1: true },
+          condition: { useImperio3_1: true },
           target: 'gemini-3.1-pro-preview',
         },
       ],
@@ -571,11 +571,11 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
       contexts: [
         { condition: { hasAccessToPreview: false }, target: 'gemini-2.5-pro' },
         {
-          condition: { useGemini3_1: true, useCustomTools: true },
+          condition: { useImperio3_1: true, useCustomTools: true },
           target: 'gemini-3.1-pro-preview-customtools',
         },
         {
-          condition: { useGemini3_1: true },
+          condition: { useImperio3_1: true },
           target: 'gemini-3.1-pro-preview',
         },
       ],
@@ -625,11 +625,11 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
       contexts: [
         { condition: { hasAccessToPreview: false }, target: 'gemini-2.5-pro' },
         {
-          condition: { useGemini3_1: true, useCustomTools: true },
+          condition: { useImperio3_1: true, useCustomTools: true },
           target: 'gemini-3.1-pro-preview-customtools',
         },
         {
-          condition: { useGemini3_1: true },
+          condition: { useImperio3_1: true },
           target: 'gemini-3.1-pro-preview',
         },
       ],
@@ -668,11 +668,11 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
           target: 'gemini-2.5-pro',
         },
         {
-          condition: { useGemini3_1: true, useCustomTools: true },
+          condition: { useImperio3_1: true, useCustomTools: true },
           target: 'gemini-3.1-pro-preview-customtools',
         },
         {
-          condition: { useGemini3_1: true },
+          condition: { useImperio3_1: true },
           target: 'gemini-3.1-pro-preview',
         },
       ],

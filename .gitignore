@@ -3,9 +3,16 @@
 .env~
 
 # imperio-pro settings
-# We want to keep the .gemini in the root of the repo and ignore any .gemini
-# in subdirectories. In our root .gemini we want to allow for version control
-# for subcommands.
+# We want to keep the .imperio in the root of the repo and ignore any .imperio
+# in subdirectories. In our root .imperio we want to allow for version control
+# for subcommands. Legacy .gemini is still read (dual-read fallback).
+**/.imperio/
+!/.imperio/
+.imperio/*
+!.imperio/config.yaml
+!.imperio/commands/
+!.imperio/skills/
+!.imperio/settings.json
 **/.gemini/
 !/.gemini/
 .gemini/*
@@ -14,7 +21,7 @@
 !.gemini/skills/
 !.gemini/settings.json
 
-# Note: .imperio-propboard/ is NOT in gitignore so Gemini can access pasted images
+# Note: .imperio-propboard/ is NOT in gitignore so Imperio can access pasted images
 
 # Dependency directory
 node_modules
@@ -58,6 +65,7 @@ gha-creds-*.json
 # Log files
 patch_output.log
 gemini-debug.log
+imperio-debug.log
 
 .genkit
 .imperio-propboard/

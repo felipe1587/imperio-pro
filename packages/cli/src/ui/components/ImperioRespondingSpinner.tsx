@@ -14,9 +14,9 @@ import {
   SCREEN_READER_RESPONDING,
 } from '../textConstants.js';
 import { theme } from '../semantic-colors.js';
-import { GeminiSpinner } from './GeminiSpinner.js';
+import { ImperioSpinner } from './ImperioSpinner.js';
 
-interface GeminiRespondingSpinnerProps {
+interface ImperioRespondingSpinnerProps {
   /**
    * Optional string to display when not in Responding state.
    * If not provided and not Responding, renders null.
@@ -31,14 +31,14 @@ interface GeminiRespondingSpinnerProps {
   color?: string;
 }
 
-export const GeminiRespondingSpinner: React.FC<GeminiRespondingSpinnerProps> =
+export const ImperioRespondingSpinner: React.FC<ImperioRespondingSpinnerProps> =
   React.memo(
     ({
       nonRespondingDisplay,
       spinnerType = 'dots',
       isHookActive = false,
       color,
-    }: GeminiRespondingSpinnerProps) => {
+    }: ImperioRespondingSpinnerProps) => {
       const streamingState = useStreamingContext();
       const isScreenReaderEnabled = useIsScreenReaderEnabled();
 
@@ -46,7 +46,7 @@ export const GeminiRespondingSpinner: React.FC<GeminiRespondingSpinnerProps> =
       // to be consistent, instead of the rainbow spinner which means "Imperio Pro is responding".
       if (streamingState === StreamingState.Responding && !isHookActive) {
         return (
-          <GeminiSpinner
+          <ImperioSpinner
             spinnerType={spinnerType}
             altText={SCREEN_READER_RESPONDING}
           />
@@ -66,4 +66,4 @@ export const GeminiRespondingSpinner: React.FC<GeminiRespondingSpinnerProps> =
       return null;
     },
   );
-GeminiRespondingSpinner.displayName = 'GeminiRespondingSpinner';
+ImperioRespondingSpinner.displayName = 'ImperioRespondingSpinner';

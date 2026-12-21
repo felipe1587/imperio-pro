@@ -15,11 +15,11 @@ import {
   GEMINI_MODEL_ALIAS_AUTO,
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_3_1_MODEL,
-  PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
-  PREVIEW_GEMINI_FLASH_MODEL,
-  PREVIEW_GEMINI_FLASH_LITE_MODEL,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
+  PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
+  PREVIEW_IMPERIO_FLASH_LITE_MODEL,
   AuthType,
 } from '@imperio-pro/imperio-pro-core';
 import type {
@@ -39,9 +39,9 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
     ...actual,
     getAutoModelDescription: (
       hasAccessToPreview: boolean,
-      useGemini3_1?: boolean,
+      useImperio3_1?: boolean,
     ) =>
-      `Auto Model Description (preview: ${hasAccessToPreview}, 3.1: ${useGemini3_1})`,
+      `Auto Model Description (preview: ${hasAccessToPreview}, 3.1: ${useImperio3_1})`,
     getDisplayString: (val: string) => mockGetDisplayString(val),
     logModelSlashCommand: (config: Config, event: ModelSlashCommandEvent) =>
       mockLogModelSlashCommand(config, event),
@@ -50,7 +50,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
         mockModelSlashCommandEvent(model);
       }
     },
-    PREVIEW_GEMINI_FLASH_LITE_MODEL: 'none',
+    PREVIEW_IMPERIO_FLASH_LITE_MODEL: 'none',
   };
 });
 
@@ -155,10 +155,10 @@ describe('<ModelDialog />', () => {
     const output = lastFrame();
     expect(output).toContain('Select Model');
     expect(output).not.toContain(DEFAULT_IMPERIO_MODEL);
-    expect(output).not.toContain(PREVIEW_GEMINI_MODEL);
+    expect(output).not.toContain(PREVIEW_IMPERIO_MODEL);
 
     // Verify order: Flash Preview -> Flash Lite (Preview/Default) -> Flash
-    const flashPreviewIdx = output.indexOf(PREVIEW_GEMINI_FLASH_MODEL);
+    const flashPreviewIdx = output.indexOf(PREVIEW_IMPERIO_FLASH_MODEL);
     const flashLiteIdx = output.indexOf(DEFAULT_IMPERIO_FLASH_LITE_MODEL);
     const flashIdx = output.indexOf(DEFAULT_IMPERIO_FLASH_MODEL);
 
@@ -391,8 +391,8 @@ describe('<ModelDialog />', () => {
       await waitUntilReady();
 
       const output = lastFrame();
-      expect(output).toContain(PREVIEW_GEMINI_MODEL);
-      expect(output).toContain(PREVIEW_GEMINI_FLASH_MODEL);
+      expect(output).toContain(PREVIEW_IMPERIO_MODEL);
+      expect(output).toContain(PREVIEW_IMPERIO_FLASH_MODEL);
       unmount();
     });
 
@@ -412,8 +412,8 @@ describe('<ModelDialog />', () => {
       await waitUntilReady();
 
       const output = lastFrame();
-      expect(output).toContain(PREVIEW_GEMINI_3_1_MODEL);
-      expect(output).toContain(PREVIEW_GEMINI_FLASH_MODEL);
+      expect(output).toContain(PREVIEW_IMPERIO_3_1_MODEL);
+      expect(output).toContain(PREVIEW_IMPERIO_FLASH_MODEL);
       unmount();
     });
 
@@ -442,7 +442,7 @@ describe('<ModelDialog />', () => {
 
       await waitFor(() => {
         expect(mockSetModel).toHaveBeenCalledWith(
-          PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
+          PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
           true,
         );
       });
@@ -468,7 +468,7 @@ describe('<ModelDialog />', () => {
       await waitUntilReady();
 
       const output = lastFrame();
-      expect(output).not.toContain(PREVIEW_GEMINI_FLASH_LITE_MODEL);
+      expect(output).not.toContain(PREVIEW_IMPERIO_FLASH_LITE_MODEL);
       expect(output).toContain(DEFAULT_IMPERIO_FLASH_LITE_MODEL);
       unmount();
     });

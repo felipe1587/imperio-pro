@@ -11,7 +11,7 @@ import { ProQuotaDialog } from './ProQuotaDialog.js';
 import { RadioButtonSelect } from './shared/RadioButtonSelect.js';
 
 import {
-  PREVIEW_GEMINI_MODEL,
+  PREVIEW_IMPERIO_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
   AuthType,
 } from '@imperio-pro/imperio-pro-core';
@@ -137,8 +137,8 @@ describe('ProQuotaDialog', () => {
       it('should render "Keep trying" and "Stop" options when failed model and fallback model are the same', async () => {
         const { unmount } = await render(
           <ProQuotaDialog
-            failedModel={PREVIEW_GEMINI_MODEL}
-            fallbackModel={PREVIEW_GEMINI_MODEL}
+            failedModel={PREVIEW_IMPERIO_MODEL}
+            fallbackModel={PREVIEW_IMPERIO_MODEL}
             message="flash error"
             isTerminalQuotaError={true}
             onChoice={mockOnChoice}

@@ -9,7 +9,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import {
   EXTENSION_SETTINGS_FILENAME,
-  EXTENSIONS_CONFIG_FILENAME,
+  resolveExtensionConfigPath,
 } from './variables.js';
 import { Storage, homedir } from '@imperio-pro/imperio-pro-core';
 
@@ -28,7 +28,7 @@ export class ExtensionStorage {
   }
 
   getConfigPath(): string {
-    return path.join(this.getExtensionDir(), EXTENSIONS_CONFIG_FILENAME);
+    return resolveExtensionConfigPath(this.getExtensionDir());
   }
 
   getEnvFilePath(): string {
@@ -40,6 +40,6 @@ export class ExtensionStorage {
   }
 
   static async createTmpDir(): Promise<string> {
-    return fs.promises.mkdtemp(path.join(os.tmpdir(), 'gemini-extension'));
+    return fs.promises.mkdtemp(path.join(os.tmpdir(), 'imperio-extension'));
   }
 }

@@ -91,7 +91,7 @@ import {
   isAutoModel,
   isPreviewModel,
   isGemini2Model,
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_FLASH_MODEL,
   resolveModel,
   setFlashModels,
   BASE_GEMINI_FLASH_MODEL,
@@ -1715,7 +1715,7 @@ export class Config implements McpContext, AgentLoopContext {
     }
 
     if ((await this.getProModelNoAccess()) && isAutoModel(this.model)) {
-      this.setModel(PREVIEW_GEMINI_FLASH_MODEL);
+      this.setModel(PREVIEW_IMPERIO_FLASH_MODEL);
     }
   }
 
@@ -2122,7 +2122,7 @@ export class Config implements McpContext, AgentLoopContext {
     const isPreview = isPreviewModel(primaryModel, this);
     const proModel = primaryModel;
     const flashModel = isPreview
-      ? PREVIEW_GEMINI_FLASH_MODEL
+      ? PREVIEW_IMPERIO_FLASH_MODEL
       : DEFAULT_IMPERIO_FLASH_MODEL;
 
     const proQuota = this.modelQuotas.get(proModel);
@@ -3626,9 +3626,9 @@ export class Config implements McpContext, AgentLoopContext {
    * Returns whether the custom tool model should be used.
    */
   async getUseCustomToolModel(): Promise<boolean> {
-    const useGemini3_1 = await this.getGemini31Launched();
+    const useImperio3_1 = await this.getGemini31Launched();
     const authType = this.contentGeneratorConfig?.authType;
-    return useGemini3_1 && authType === AuthType.LEGACY_API_KEY;
+    return useImperio3_1 && authType === AuthType.LEGACY_API_KEY;
   }
 
   /**
@@ -3637,9 +3637,9 @@ export class Config implements McpContext, AgentLoopContext {
    * Note: This method should only be called after startup, once experiments have been loaded.
    */
   getUseCustomToolModelSync(): boolean {
-    const useGemini3_1 = this.getGemini31LaunchedSync();
+    const useImperio3_1 = this.getGemini31LaunchedSync();
     const authType = this.contentGeneratorConfig?.authType;
-    return useGemini3_1 && authType === AuthType.LEGACY_API_KEY;
+    return useImperio3_1 && authType === AuthType.LEGACY_API_KEY;
   }
 
   private isGemini31LaunchedForAuthType(authType?: AuthType): boolean {

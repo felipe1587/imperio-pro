@@ -15,20 +15,20 @@ import tinygradient from 'tinygradient';
 const COLOR_CYCLE_DURATION_MS = 4000;
 const DEFAULT_COLOR_CYCLE_INTERVAL_MS = 30;
 
-interface GeminiSpinnerProps {
+interface ImperioSpinnerProps {
   spinnerType?: SpinnerName;
   altText?: string;
 }
 
-export const GeminiSpinner: React.FC<GeminiSpinnerProps> = React.memo(
-  ({ spinnerType = 'dots', altText }: GeminiSpinnerProps) => {
+export const ImperioSpinner: React.FC<ImperioSpinnerProps> = React.memo(
+  ({ spinnerType = 'dots', altText }: ImperioSpinnerProps) => {
     const isScreenReaderEnabled = useIsScreenReaderEnabled();
     const [time, setTime] = useState(0);
     const intervalMs = isTmux()
       ? TMUX_SPINNER_INTERVAL_MS
       : DEFAULT_COLOR_CYCLE_INTERVAL_MS;
 
-    const googleGradient = useMemo(() => {
+    const imperioGradient = useMemo(() => {
       const brandColors = [
         Colors.AccentPurple,
         Colors.AccentBlue,
@@ -53,7 +53,7 @@ export const GeminiSpinner: React.FC<GeminiSpinnerProps> = React.memo(
     }, [isScreenReaderEnabled, intervalMs]);
 
     const progress = (time % COLOR_CYCLE_DURATION_MS) / COLOR_CYCLE_DURATION_MS;
-    const currentColor = googleGradient.rgbAt(progress).toHexString();
+    const currentColor = imperioGradient.rgbAt(progress).toHexString();
 
     return isScreenReaderEnabled ? (
       <Text>{altText}</Text>
@@ -64,4 +64,4 @@ export const GeminiSpinner: React.FC<GeminiSpinnerProps> = React.memo(
     );
   },
 );
-GeminiSpinner.displayName = 'GeminiSpinner';
+ImperioSpinner.displayName = 'ImperioSpinner';

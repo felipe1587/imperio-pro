@@ -16,7 +16,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
- * Compiles the GeminiSandbox C# helper on Windows.
+ * Compiles the ImperioSandbox C# helper on Windows.
+ * Existing GeminiSandbox.exe installs remain a read-only runtime fallback
+ * (see WindowsSandboxManager.resolveHelperPath); new builds write only
+ * the canonical name.
  * This is used to provide native restricted token sandboxing.
  */
 function compileWindowsSandbox() {
@@ -26,15 +29,15 @@ function compileWindowsSandbox() {
 
   const srcHelperPath = path.resolve(
     __dirname,
-    '../src/sandbox/windows/GeminiSandbox.exe',
+    '../src/sandbox/windows/ImperioSandbox.exe',
   );
   const distHelperPath = path.resolve(
     __dirname,
-    '../dist/src/sandbox/windows/GeminiSandbox.exe',
+    '../dist/src/sandbox/windows/ImperioSandbox.exe',
   );
   const sourcePath = path.resolve(
     __dirname,
-    '../src/sandbox/windows/GeminiSandbox.cs',
+    '../src/sandbox/windows/ImperioSandbox.cs',
   );
 
   if (!fs.existsSync(sourcePath)) {
@@ -102,7 +105,7 @@ function compileWindowsSandbox() {
   );
 
   if (result.status === 0) {
-    console.log('Successfully compiled GeminiSandbox.exe to src');
+    console.log('Successfully compiled ImperioSandbox.exe to src');
     // Copy to dist if dist exists
     const distDir = path.resolve(__dirname, '../dist');
     if (fs.existsSync(distDir)) {
@@ -111,7 +114,7 @@ function compileWindowsSandbox() {
         fs.mkdirSync(distScriptsDir, { recursive: true });
       }
       fs.copyFileSync(srcHelperPath, distHelperPath);
-      console.log('Successfully copied GeminiSandbox.exe to dist');
+      console.log('Successfully copied ImperioSandbox.exe to dist');
     }
   } else {
     console.error('Failed to compile Windows sandbox helper.');

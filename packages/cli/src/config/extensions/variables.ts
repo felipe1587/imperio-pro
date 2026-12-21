@@ -44,7 +44,19 @@ export function resolveExtensionConfigPath(extensionDir: string): string {
   const legacyPath = path.join(extensionDir, LEGACY_EXTENSIONS_CONFIG_FILENAME);
   return fs.existsSync(canonicalPath) ? canonicalPath : legacyPath;
 }
-export const INSTALL_METADATA_FILENAME = '.gemini-extension-install.json';
+export const INSTALL_METADATA_FILENAME = '.imperio-extension-install.json';
+/** Legacy install-metadata name; read-only fallback for existing installs. */
+export const LEGACY_INSTALL_METADATA_FILENAME =
+  '.gemini-extension-install.json';
+
+export function resolveInstallMetadataPath(extensionDir: string): string {
+  const canonicalPath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
+  const legacyPath = path.join(
+    extensionDir,
+    LEGACY_INSTALL_METADATA_FILENAME,
+  );
+  return fs.existsSync(canonicalPath) ? canonicalPath : legacyPath;
+}
 export const EXTENSION_SETTINGS_FILENAME = '.env';
 
 export type JsonObject = { [key: string]: JsonValue };

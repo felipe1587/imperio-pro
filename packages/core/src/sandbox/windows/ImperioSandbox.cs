@@ -19,7 +19,7 @@ using System.Text;
  * This helper uses Restricted Tokens and Job Objects to isolate processes.
  * It also supports internal commands for safe file I/O within the sandbox.
  */
-public class GeminiSandbox {
+public class ImperioSandbox {
     // --- P/Invoke Constants and Structures ---
     private const int JobObjectExtendedLimitInformation = 9;
     private const int JobObjectNetRateControlInformation = 32;
@@ -190,7 +190,7 @@ public class GeminiSandbox {
     // --- Main Entry Point ---
     static int Main(string[] args) {
         if (args.Length < 3) {
-            Console.Error.WriteLine("Usage: GeminiSandbox.exe <network:0|1> <cwd> [--forbidden-manifest <path>] [--allowed-manifest <path>] <command> [args...]");
+            Console.Error.WriteLine("Usage: ImperioSandbox.exe <network:0|1> <cwd> [--forbidden-manifest <path>] [--allowed-manifest <path>] <command> [args...]");
             Console.Error.WriteLine("Internal commands: __read <path>, __write <path>");
             return 1;
         }

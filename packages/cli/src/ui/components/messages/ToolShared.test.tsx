@@ -10,8 +10,8 @@ import { Text } from 'ink';
 import { McpProgressIndicator, ToolInfo } from './ToolShared.js';
 import { CoreToolCallStatus } from '@imperio-pro/imperio-pro-core';
 
-vi.mock('../GeminiRespondingSpinner.js', () => ({
-  GeminiRespondingSpinner: () => <Text>MockSpinner</Text>,
+vi.mock('../ImperioRespondingSpinner.js', () => ({
+  ImperioRespondingSpinner: () => <Text>MockSpinner</Text>,
 }));
 
 describe('McpProgressIndicator', () => {

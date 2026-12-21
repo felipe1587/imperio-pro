@@ -16,7 +16,7 @@ import {
   IMPERIO_PRO_DIR,
   DEFAULT_IMPERIO_EMBEDDING_MODEL,
   startupProfiler,
-  PREVIEW_GEMINI_MODEL,
+  PREVIEW_IMPERIO_MODEL,
   homedir,
   tmpdir,
   GitService,
@@ -352,7 +352,7 @@ export async function loadConfig(
   const configParams: ConfigParameters = {
     sessionId: taskId,
     clientName: 'a2a-server',
-    model: PREVIEW_GEMINI_MODEL,
+    model: PREVIEW_IMPERIO_MODEL,
     embeddingModel: DEFAULT_IMPERIO_EMBEDDING_MODEL,
     sandbox: undefined, // Sandbox might not be relevant for a server-side agent
     targetDir: workspaceDir, // Or a specific directory the agent operates on

@@ -91,7 +91,7 @@ describe('WindowsSandboxManager', () => {
     }
   });
 
-  it('should prepare a GeminiSandbox.exe command', async () => {
+  it('should prepare an ImperioSandbox.exe command', async () => {
     const req: SandboxRequest = {
       command: 'whoami',
       args: ['/groups'],
@@ -104,7 +104,7 @@ describe('WindowsSandboxManager', () => {
 
     const result = await manager.prepareCommand(req);
 
-    expect(result.program).toContain('GeminiSandbox.exe');
+    expect(result.program).toContain('ImperioSandbox.exe');
     expect(result.args).toEqual([
       '0',
       testCwd,
@@ -555,5 +555,25 @@ describe('WindowsSandboxManager', () => {
     expect(fs.existsSync(forbiddenManifestPath)).toBe(false);
     expect(fs.existsSync(allowedManifestPath)).toBe(false);
     expect(fs.existsSync(path.dirname(forbiddenManifestPath))).toBe(false);
+  });
+});
+
+describe('WindowsSandboxManager.resolveHelperPath', () => {
+  it('prefers the canonical helper, falls back to legacy, else canonical', () => {
+    const dir = path.join('C:', 'imperio');
+    const canonical = path.resolve(dir, 'ImperioSandbox.exe');
+    const legacy = path.resolve(dir, 'GeminiSandbox.exe');
+    expect(
+      WindowsSandboxManager.resolveHelperPath(dir, () => true),
+    ).toBe(canonical);
+    expect(
+      WindowsSandboxManager.resolveHelperPath(
+        dir,
+        (candidate) => candidate === legacy,
+      ),
+    ).toBe(legacy);
+    expect(
+      WindowsSandboxManager.resolveHelperPath(dir, () => false),
+    ).toBe(canonical);
   });
 });

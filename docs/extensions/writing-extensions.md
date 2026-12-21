@@ -133,7 +133,7 @@ and scripts for your extension.
 Some extensions need configuration, such as API keys or user preferences. Let's
 add a setting for an API key.
 
-1.  Open `gemini-extension.json`.
+1.  Open `imperio-extension.json`.
 2.  Add a `settings` array to the configuration:
 
     ```json
@@ -240,7 +240,7 @@ information.
     posts, use the `fetch_posts` tool. Be concise in your responses.
     ```
 
-2.  Update your `gemini-extension.json` to load this file:
+2.  Update your `imperio-extension.json` to load this file:
 
     ```json
     {

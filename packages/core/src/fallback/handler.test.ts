@@ -23,9 +23,9 @@ import {
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_MODEL_AUTO,
-  PREVIEW_GEMINI_FLASH_MODEL,
-  PREVIEW_GEMINI_MODEL,
-  PREVIEW_GEMINI_MODEL_AUTO,
+  PREVIEW_IMPERIO_FLASH_MODEL,
+  PREVIEW_IMPERIO_MODEL,
+  PREVIEW_IMPERIO_MODEL_AUTO,
 } from '../config/models.js';
 import type { FallbackModelHandler } from './types.js';
 import { openBrowserSecurely } from '../utils/secure-browser-launcher.js';
@@ -230,27 +230,27 @@ describe('handleFallback', () => {
 
     it('successfully follows expected availability response for Preview Chain', async () => {
       availability.selectFirstAvailable = vi.fn().mockReturnValue({
-        selectedModel: PREVIEW_GEMINI_FLASH_MODEL,
+        selectedModel: PREVIEW_IMPERIO_FLASH_MODEL,
         skipped: [],
       });
       policyHandler.mockResolvedValue('retry_once');
       vi.mocked(policyConfig.getActiveModel).mockReturnValue(
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
       );
       vi.mocked(policyConfig.getModel).mockReturnValue(
-        PREVIEW_GEMINI_MODEL_AUTO,
+        PREVIEW_IMPERIO_MODEL_AUTO,
       );
       vi.mocked(policyConfig.getHasAccessToPreviewModel).mockReturnValue(true);
 
       const result = await handleFallback(
         policyConfig,
-        PREVIEW_GEMINI_MODEL,
+        PREVIEW_IMPERIO_MODEL,
         AUTH_OAUTH,
       );
 
       expect(result).toBe(true);
       expect(availability.selectFirstAvailable).toHaveBeenCalledWith([
-        PREVIEW_GEMINI_FLASH_MODEL,
+        PREVIEW_IMPERIO_FLASH_MODEL,
       ]);
     });
 

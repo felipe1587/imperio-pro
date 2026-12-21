@@ -339,8 +339,8 @@ if (fs.existsSync(developmentDockerfile)) {
   } else add('FAIL', 'binaries', 'Development container still renames or expects a Gemini executable path.');
 }
 
-const extensionManifests = allFiles.filter((file) => path.basename(file) === 'gemini-extension.json');
-add('INFO', 'extensions', `Found ${extensionManifests.length} gemini-extension.json manifests. This filename is retained for extension ecosystem compatibility.`);
+const extensionManifests = allFiles.filter((file) => ['imperio-extension.json', 'gemini-extension.json'].includes(path.basename(file)));
+add('INFO', 'extensions', `Found ${extensionManifests.length} extension manifests (imperio-extension.json canonical; gemini-extension.json retained as a read-only fallback for ecosystem compatibility).`);
 const localImageReferences = [];
 const missingImageReferences = [];
 for (const file of textFiles.filter((item) => /\.mdx?$/.test(item))) {

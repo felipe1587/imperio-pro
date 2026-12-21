@@ -1046,14 +1046,14 @@ describe('ModelConfigService', () => {
 
   // Resolves a model ID to a concrete model ID based on the provided context.
   describe('resolveModelId', () => {
-    it('should resolve based on useGemini3_5Flash condition', () => {
+    it('should resolve based on useImperio3_5Flash condition', () => {
       const config: ModelConfigServiceConfig = {
         modelIdResolutions: {
           flash: {
             default: 'gemini-2.0-flash',
             contexts: [
               {
-                condition: { useGemini3_5Flash: true },
+                condition: { useImperio3_5Flash: true },
                 target: 'gemini-3.5-flash',
               },
             ],
@@ -1062,16 +1062,16 @@ describe('ModelConfigService', () => {
       };
       const service = new ModelConfigService(config);
 
-      expect(service.resolveModelId('flash', { useGemini3_5Flash: true })).toBe(
+      expect(service.resolveModelId('flash', { useImperio3_5Flash: true })).toBe(
         'gemini-3.5-flash',
       );
       expect(
-        service.resolveModelId('flash', { useGemini3_5Flash: false }),
+        service.resolveModelId('flash', { useImperio3_5Flash: false }),
       ).toBe('gemini-2.0-flash');
       expect(service.resolveModelId('flash', {})).toBe('gemini-2.0-flash');
     });
 
-    it('should resolve based on complex conditions including useGemini3_5Flash', () => {
+    it('should resolve based on complex conditions including useImperio3_5Flash', () => {
       const config: ModelConfigServiceConfig = {
         modelIdResolutions: {
           'gemini-flash': {
@@ -1079,13 +1079,13 @@ describe('ModelConfigService', () => {
             contexts: [
               {
                 condition: {
-                  useGemini3_5Flash: false,
+                  useImperio3_5Flash: false,
                   hasAccessToPreview: false,
                 },
                 target: 'gemini-2.5-flash',
               },
               {
-                condition: { useGemini3_5Flash: true },
+                condition: { useImperio3_5Flash: true },
                 target: 'gemini-3.5-flash',
               },
             ],
@@ -1096,13 +1096,13 @@ describe('ModelConfigService', () => {
 
       // Case 1: GA Access granted
       expect(
-        service.resolveModelId('gemini-flash', { useGemini3_5Flash: true }),
+        service.resolveModelId('gemini-flash', { useImperio3_5Flash: true }),
       ).toBe('gemini-3.5-flash');
 
       // Case 2: GA Access denied, but has preview access
       expect(
         service.resolveModelId('gemini-flash', {
-          useGemini3_5Flash: false,
+          useImperio3_5Flash: false,
           hasAccessToPreview: true,
         }),
       ).toBe('gemini-3-flash-preview');
@@ -1110,7 +1110,7 @@ describe('ModelConfigService', () => {
       // Case 3: GA Access denied AND no preview access
       expect(
         service.resolveModelId('gemini-flash', {
-          useGemini3_5Flash: false,
+          useImperio3_5Flash: false,
           hasAccessToPreview: false,
         }),
       ).toBe('gemini-2.5-flash');
@@ -1152,5 +1152,49 @@ describe('ModelConfigService', () => {
         'gemini-3-pro',
       );
     });
+  });
+});
+
+describe('legacy useGemini* condition/context spellings (dual-read)', () => {
+  it('matches legacy condition keys against canonical and legacy context', () => {
+    const config: ModelConfigServiceConfig = {
+      modelIdResolutions: {
+        pro: {
+          default: 'gemini-3-pro-preview',
+          contexts: [
+            {
+              condition: { useGemini3_1: true },
+              target: 'gemini-3.1-pro-preview',
+            },
+          ],
+        },
+        flash: {
+          default: 'gemini-2.0-flash',
+          contexts: [
+            {
+              condition: { useGemini3_5Flash: true },
+              target: 'gemini-3.5-flash',
+            },
+          ],
+        },
+      },
+    };
+    const service = new ModelConfigService(config);
+    expect(service.resolveModelId('pro', { useImperio3_1: true })).toBe(
+      'gemini-3.1-pro-preview',
+    );
+    expect(service.resolveModelId('pro', { useGemini3_1: true })).toBe(
+      'gemini-3.1-pro-preview',
+    );
+    // Canonical context spelling wins over the legacy one.
+    expect(
+      service.resolveModelId('pro', {
+        useImperio3_1: false,
+        useGemini3_1: true,
+      }),
+    ).toBe('gemini-3-pro-preview');
+    expect(service.resolveModelId('flash', { useGemini3_5Flash: true })).toBe(
+      'gemini-3.5-flash',
+    );
   });
 });

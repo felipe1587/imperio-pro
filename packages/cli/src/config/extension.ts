@@ -11,11 +11,12 @@ import type {
 } from '@imperio-pro/imperio-pro-core';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { INSTALL_METADATA_FILENAME } from './extensions/variables.js';
+import { resolveInstallMetadataPath } from './extensions/variables.js';
 import type { ExtensionSetting } from './extensions/extensionSettings.js';
 
 /**
- * Extension definition as written to disk in gemini-extension.json files.
+ * Extension definition as written to disk in imperio-extension.json
+ * files (legacy gemini-extension.json manifests are still read).
  * This should *not* be referenced outside of the logic for reading files.
  * If information is required for manipulating extensions (load, unload, update)
  * outside of the loading process that data needs to be stored on the
@@ -57,7 +58,7 @@ export interface ExtensionUpdateInfo {
 export function loadInstallMetadata(
   extensionDir: string,
 ): ExtensionInstallMetadata | undefined {
-  const metadataFilePath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
+  const metadataFilePath = resolveInstallMetadataPath(extensionDir);
   try {
     const configContent = fs.readFileSync(metadataFilePath, 'utf-8');
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
