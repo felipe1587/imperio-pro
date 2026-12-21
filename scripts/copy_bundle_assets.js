@@ -23,6 +23,7 @@ import {
   mkdirSync,
   cpSync,
   readdirSync,
+  rmSync,
 } from 'node:fs';
 import { dirname, join, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,6 +64,31 @@ function requireAssetDir(dir, description) {
   );
 }
 
+function countFiles(dir) {
+  if (!existsSync(dir)) {
+    return 0;
+  }
+  return readdirSync(dir, { withFileTypes: true }).reduce(
+    (total, entry) =>
+      total + (entry.isDirectory() ? countFiles(join(dir, entry.name)) : 1),
+    0,
+  );
+}
+
+// Copying into a previous bundle merges stale files (renamed/removed
+// sources would keep shipping) and a source holding only empty or
+// excluded subdirectories copies zero files with exit 0. Replace the
+// destination outright and require at least one copied file.
+function replaceAssetDir(source, dest, description, options = {}) {
+  rmSync(dest, { recursive: true, force: true });
+  cpSync(source, dest, { recursive: true, dereference: true, ...options });
+  requireAsset(
+    countFiles(dest) > 0,
+    `${description} copied to ${dest}`,
+    'The copy produced no files; refusing to ship an incomplete bundle.',
+  );
+}
+
 // 1. Copy Sandbox definitions (.sb)
 const sbFiles = glob.sync('packages/**/*.sb', { cwd: root });
 requireAsset(
@@ -70,15 +96,29 @@ requireAsset(
   'sandbox definitions (packages/**/*.sb)',
   'The CLI sandbox profiles must be present in the checkout to bundle.',
 );
+// Profiles are copied flat into bundle/, so two packages shipping the
+// same basename would silently overwrite each other and lose a profile.
+const sbBasenames = sbFiles.map((file) => basename(file));
+requireAsset(
+  new Set(sbBasenames).size === sbBasenames.length,
+  `unique sandbox profile names (${sbFiles.join(', ')})`,
+  'Duplicate .sb basenames would overwrite each other in bundle/.',
+);
+// Drop profiles from a previous bundle whose source was renamed/removed.
+for (const entry of readdirSync(bundleDir)) {
+  if (entry.endsWith('.sb')) {
+    rmSync(join(bundleDir, entry), { force: true });
+  }
+}
 for (const file of sbFiles) {
   copyFileSync(join(root, file), join(bundleDir, basename(file)));
 }
 
 // 2. Copy Policy definitions (.toml)
 const policyDir = join(bundleDir, 'policies');
-if (!existsSync(policyDir)) {
-  mkdirSync(policyDir);
-}
+// Replace, never merge: stale policies from a previous bundle must not ship.
+rmSync(policyDir, { recursive: true, force: true });
+mkdirSync(policyDir);
 
 // Locate policy files specifically in the core package
 const policyFiles = glob.sync('packages/core/src/policy/policies/*.toml', {
@@ -98,9 +138,8 @@ console.log(`Copied ${policyFiles.length} policy files to bundle/policies/`);
 
 // Also copy policies to a2a-server dist directory for bundled execution
 const a2aPolicyDir = join(root, 'packages/a2a-server/dist/policies');
-if (!existsSync(a2aPolicyDir)) {
-  mkdirSync(a2aPolicyDir, { recursive: true });
-}
+rmSync(a2aPolicyDir, { recursive: true, force: true });
+mkdirSync(a2aPolicyDir, { recursive: true });
 for (const file of policyFiles) {
   copyFileSync(join(root, file), join(a2aPolicyDir, basename(file)));
 }
@@ -112,17 +151,14 @@ console.log(
 const docsSrc = join(root, 'docs');
 const docsDest = join(bundleDir, 'docs');
 requireAssetDir(docsSrc, 'documentation');
-cpSync(docsSrc, docsDest, { recursive: true, dereference: true });
+replaceAssetDir(docsSrc, docsDest, 'documentation');
 console.log('Copied docs to bundle/docs/');
 
 // 4. Copy Built-in Skills (packages/core/src/skills/builtin)
 const builtinSkillsSrc = join(root, 'packages/core/src/skills/builtin');
 const builtinSkillsDest = join(bundleDir, 'builtin');
 requireAssetDir(builtinSkillsSrc, 'built-in skills');
-cpSync(builtinSkillsSrc, builtinSkillsDest, {
-  recursive: true,
-  dereference: true,
-});
+replaceAssetDir(builtinSkillsSrc, builtinSkillsDest, 'built-in skills');
 console.log('Copied built-in skills to bundle/builtin/');
 
 // 5. Copy bundled chrome-devtools-mcp
@@ -135,7 +171,7 @@ if (!existsSync(bundleMcpSrc) || readdirSync(bundleMcpSrc).length === 0) {
   );
   process.exit(1);
 }
-cpSync(bundleMcpSrc, bundleMcpDest, { recursive: true, dereference: true });
+replaceAssetDir(bundleMcpSrc, bundleMcpDest, 'bundled chrome-devtools-mcp');
 console.log('Copied bundled chrome-devtools-mcp to bundle/bundled/');
 
 // 6. Copy Extension Examples
@@ -147,14 +183,19 @@ const extensionExamplesDest = join(bundleDir, 'examples');
 const EXCLUDED_EXAMPLE_DIRS = ['node_modules', 'dist'];
 
 requireAssetDir(extensionExamplesSrc, 'extension examples');
-cpSync(extensionExamplesSrc, extensionExamplesDest, {
-  recursive: true,
-  dereference: true,
-  // Match whole path segments only: a substring match would also drop
-  // legitimate example files whose names merely contain e.g. "dist".
-  filter: (src) =>
-    !src.split(sep).some((segment) => EXCLUDED_EXAMPLE_DIRS.includes(segment)),
-});
+replaceAssetDir(
+  extensionExamplesSrc,
+  extensionExamplesDest,
+  'extension examples',
+  {
+    // Match whole path segments only: a substring match would also drop
+    // legitimate example files whose names merely contain e.g. "dist".
+    filter: (src) =>
+      !src
+        .split(sep)
+        .some((segment) => EXCLUDED_EXAMPLE_DIRS.includes(segment)),
+  },
+);
 console.log('Copied extension examples to bundle/examples/');
 
 console.log('Assets copied to bundle/');
