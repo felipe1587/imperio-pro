@@ -12,7 +12,6 @@ import {
   lstatSync,
   readdirSync,
   rmSync,
-  statSync,
   writeFileSync,
 } from 'node:fs';
 import { wasmLoader } from 'esbuild-plugin-wasm';
@@ -198,7 +197,6 @@ const a2aServerConfig = {
 // examples, policies) and the flat .sb profiles are spared, since
 // re-running this config after a full bundle must not eat the assets.
 const BUNDLE_ASSET_DIRS = ['docs', 'builtin', 'bundled', 'examples', 'policies'];
-const STALE_OUTPUT_EXTENSIONS = ['.js', '.mjs', '.cjs', '.map', '.node'];
 
 function requireRealDir(dir, description) {
   if (!existsSync(dir)) {
@@ -227,28 +225,29 @@ function removeStaleOutputs() {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const entryPath = path.join(dir, entry.name);
       if (entry.isSymbolicLink()) {
-        // Never follow links out of bundle/; a linked stale output is
-        // removed as a link, asset links are left for copy_bundle_assets
-        // to replace.
-        if (
-          STALE_OUTPUT_EXTENSIONS.some((ext) => entry.name.endsWith(ext)) ||
-          entry.name === 'esbuild.json'
-        ) {
-          rmSync(entryPath, { force: true });
-        }
+        // Never follow or ship links out of bundle/: any symlink here
+        // (stale output, stray evil-link -> /etc/hostname, or an asset
+        // directory replaced by a link) is removed as a link. Real
+        // asset directories are spared below and copy_bundle_assets.js
+        // recreates any asset dir whose link was removed.
+        rmSync(entryPath, { force: true });
       } else if (entry.isDirectory()) {
         if (isBundleRoot && BUNDLE_ASSET_DIRS.includes(entry.name)) {
           continue;
         }
         sweep(entryPath, false);
-      } else if (
-        STALE_OUTPUT_EXTENSIONS.some((ext) => entry.name.endsWith(ext)) ||
-        entry.name === 'esbuild.json' ||
-        // At bundle/ top level this config owns every regular file
-        // except the .sb profiles copy_bundle_assets.js places there:
-        // a stray .json/.txt/.html from an older layout would ship.
-        (isBundleRoot && !entry.name.endsWith('.sb'))
-      ) {
+        // Drop directories the sweep emptied (an old layout's bundle/old/
+        // must not ship as an empty shell); esbuild recreates worker/.
+        if (readdirSync(entryPath).length === 0) {
+          rmSync(entryPath, { recursive: true, force: true });
+        }
+      } else if (!(isBundleRoot && entry.name.endsWith('.sb'))) {
+        // Outside the asset directories this config owns every file in
+        // bundle/, at any depth: chunks/.node outputs it emits, the DEV
+        // metafile, and stray .json/.txt from an older layout (e.g.
+        // bundle/worker/stale.txt) would otherwise ship wholesale via
+        // package.json "files": ["bundle/"]. Only the flat .sb profiles
+        // copy_bundle_assets.js places at the root are spared.
         rmSync(entryPath, { force: true });
       }
     }
@@ -299,9 +298,34 @@ Promise.allSettled([
     path.resolve(__dirname, 'bundle/worker/worker-entry.js'),
     path.resolve(__dirname, 'packages/a2a-server/dist/a2a-server.mjs'),
   ];
-  const missing = expectedOutputs.filter((output) => {
+  // Every emitted script, not only the three entries: an empty or
+  // symlinked chunk next to a healthy imperio.js breaks the CLI at
+  // import time while the build exits 0. Asset directories belong to
+  // copy_bundle_assets.js and are validated there.
+  const emittedScripts = [];
+  const collectScripts = (dir, isBundleRoot) => {
+    let entries;
     try {
-      return !statSync(output).isFile() || statSync(output).size === 0;
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const entryPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!(isBundleRoot && BUNDLE_ASSET_DIRS.includes(entry.name))) {
+          collectScripts(entryPath, false);
+        }
+      } else if (/\.(?:js|mjs|cjs)$/.test(entry.name)) {
+        emittedScripts.push(entryPath);
+      }
+    }
+  };
+  collectScripts(path.resolve(__dirname, 'bundle'), true);
+  const missing = [...expectedOutputs, ...emittedScripts].filter((output) => {
+    try {
+      const lst = lstatSync(output);
+      return lst.isSymbolicLink() || !lst.isFile() || lst.size === 0;
     } catch {
       return true;
     }

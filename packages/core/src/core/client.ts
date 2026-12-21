@@ -448,7 +448,7 @@ export class ImperioClient {
     } catch (error) {
       await reportError(
         error,
-        'Error initializing Gemini chat session.',
+        'Error initializing Imperio chat session.',
         [...history],
         'startChat',
       );

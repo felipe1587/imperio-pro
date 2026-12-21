@@ -72,7 +72,7 @@ export abstract class ExtensionLoader {
     });
     try {
       await this.config.getMcpClientManager()!.startExtension(extension);
-      await this.maybeRefreshGeminiTools(extension);
+      await this.maybeRefreshImperioTools(extension);
 
       // Register policy rules and checkers
       if (extension.rules || extension.checkers) {
@@ -136,7 +136,7 @@ export abstract class ExtensionLoader {
    * Refreshes the gemini tools list if it is initialized and the extension has
    * any excludeTools settings.
    */
-  private async maybeRefreshGeminiTools(
+  private async maybeRefreshImperioTools(
     extension: ImperioProExtension,
   ): Promise<void> {
     if (extension.excludeTools && extension.excludeTools.length > 0) {
@@ -181,7 +181,7 @@ export abstract class ExtensionLoader {
 
     try {
       await this.config.getMcpClientManager()!.stopExtension(extension);
-      await this.maybeRefreshGeminiTools(extension);
+      await this.maybeRefreshImperioTools(extension);
 
       // Unregister policy rules and checkers
       if (extension.rules || extension.checkers) {

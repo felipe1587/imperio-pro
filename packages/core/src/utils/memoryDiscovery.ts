@@ -248,12 +248,12 @@ export async function readImperioMdFiles(
             (error as NodeJS.ErrnoException).code === 'EISDIR';
 
           if (isEISDIR) {
-            // A directory exists where a GEMINI.md file is expected.
+            // A directory exists where an IMPERIO.md file is expected.
             // This is valid in some project structures (e.g. a folder named
-            // GEMINI.md held for organisational purposes) — skip it silently
+            // IMPERIO.md held for organisational purposes) — skip it silently
             // instead of surfacing a confusing warning to the user.
             debugLogger.debug(
-              '[DEBUG] [MemoryDiscovery] Skipping directory at GEMINI.md path:',
+              '[DEBUG] [MemoryDiscovery] Skipping directory at IMPERIO.md path:',
               filePath,
             );
           } else {
@@ -460,7 +460,7 @@ export function categorizeAndConcatenate(
 }
 
 /**
- * Traverses upward from startDir to stopDir, finding all GEMINI.md variants.
+ * Traverses upward from startDir to stopDir, finding all IMPERIO.md variants.
  *
  * Files are ordered by directory level (root to leaf), with all filename
  * variants grouped together per directory.
@@ -565,7 +565,7 @@ export async function loadJitSubdirectoryMemory(
   // Resolve the target to a directory before traversing upward.
   // When the target is a file (e.g. /app/src/file.ts), start from its
   // parent directory to avoid a wasted fs.access check on a nonsensical
-  // path like /app/src/file.ts/GEMINI.md.
+  // path like /app/src/file.ts/IMPERIO.md.
   let startDir = resolvedTarget;
   try {
     const stat = await fs.stat(resolvedTarget);

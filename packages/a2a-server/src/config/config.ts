@@ -622,10 +622,10 @@ async function findEnvFile(startDir: string): Promise<string | null> {
   let currentDir = path.resolve(startDir);
   while (true) {
     // prefer gemini-specific .env under IMPERIO_PRO_DIR
-    const geminiEnvPath = path.join(currentDir, IMPERIO_PRO_DIR, '.env');
+    const imperioEnvPath = path.join(currentDir, IMPERIO_PRO_DIR, '.env');
     try {
-      await fs.promises.access(geminiEnvPath);
-      return geminiEnvPath;
+      await fs.promises.access(imperioEnvPath);
+      return imperioEnvPath;
     } catch {
       // Ignore
     }

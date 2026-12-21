@@ -61,6 +61,21 @@ export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR = 'IMPERIO_PRO';
 /** Value assigned to the canonical Imperio Pro shell marker. */
 export const IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE = '1';
 
+/**
+ * Canonical CLI identification marker set for subprocesses (shell commands
+ * and stdio MCP servers), alongside IMPERIO_PRO. Scripts and tools should
+ * detect Imperio Pro via IMPERIO_CLI=1 (or IMPERIO_PRO=1).
+ */
+export const IMPERIO_CLI_IDENTIFICATION_ENV_VAR = 'IMPERIO_CLI';
+
+/**
+ * Legacy identification marker retained for backward compatibility with
+ * scripts and MCP servers that still detect the old product via
+ * GEMINI_CLI=1. Dual-written with the canonical markers; removing it is a
+ * product decision because it breaks those integrations.
+ */
+export const LEGACY_GEMINI_CLI_IDENTIFICATION_ENV_VAR = 'GEMINI_CLI';
+
 // We want to allow shell outputs that are close to the context window in size.
 // 50,000 lines is roughly equivalent to a large context window while preventing
 // excessive V8 heap growth in @xterm/headless circular buffers.
@@ -580,6 +595,10 @@ export class ShellExecutionService {
     const baseEnv: Record<string, string | undefined> = {
       ...sanitizedEnv,
       [IMPERIO_PRO_IDENTIFICATION_ENV_VAR]:
+        IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
+      [IMPERIO_CLI_IDENTIFICATION_ENV_VAR]:
+        IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
+      [LEGACY_GEMINI_CLI_IDENTIFICATION_ENV_VAR]:
         IMPERIO_PRO_IDENTIFICATION_ENV_VAR_VALUE,
       TERM: 'xterm-256color',
       PAGER: shellExecutionConfig.pager ?? 'cat',

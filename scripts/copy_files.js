@@ -214,15 +214,11 @@ function removeStaleAssets(target) {
   for (const item of fs.readdirSync(target, { withFileTypes: true })) {
     const targetPath = path.join(target, item.name);
     if (item.isSymbolicLink()) {
-      let isDir = false;
-      try {
-        isDir = fs.statSync(targetPath).isDirectory();
-      } catch {
-        isDir = false;
-      }
-      if (isDir || isCopyableAsset(item.name)) {
-        fs.rmSync(targetPath, { force: true });
-      }
+      // Every symlink, not only directory/asset ones: a stale link with
+      // a non-asset name (evil.txt -> /etc/hostname) is not a tsc output
+      // and would otherwise ship in dist as a pointer into the build
+      // machine.
+      fs.rmSync(targetPath, { force: true });
     } else if (item.isDirectory()) {
       removeStaleAssets(targetPath);
     } else if (isCopyableAsset(item.name)) {

@@ -130,9 +130,11 @@ including complex TUIs, will be rendered correctly.
 
 ## Environment variables
 
-When `run_shell_command` executes a command, it sets the `GEMINI_CLI=1`
-environment variable in the subprocess's environment. This allows scripts or
-tools to detect if they are being run from within Imperio Pro.
+When `run_shell_command` executes a command, it sets the `IMPERIO_CLI=1`
+(and `IMPERIO_PRO=1`) environment variables in the subprocess's environment.
+This allows scripts or tools to detect if they are being run from within
+Imperio Pro. The legacy `GEMINI_CLI=1` variable is also set for backward
+compatibility with scripts that still check for it.
 
 ## Command restrictions
 

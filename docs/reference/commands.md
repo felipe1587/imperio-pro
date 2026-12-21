@@ -591,6 +591,7 @@ Imperio Pro.
   same permissions and impact as if you ran them directly in your terminal.
 
 - **Environment variable:** When a command is executed via `!` or in shell mode,
-  the `GEMINI_CLI=1` environment variable is set in the subprocess's
-  environment. This allows scripts or tools to detect if they are being run from
-  within Imperio Pro.
+  the `IMPERIO_CLI=1` (and `IMPERIO_PRO=1`) environment variables are set in
+  the subprocess's environment. This allows scripts or tools to detect if they
+  are being run from within Imperio Pro. The legacy `GEMINI_CLI=1` variable is
+  also set for backward compatibility.

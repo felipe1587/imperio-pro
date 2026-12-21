@@ -147,8 +147,8 @@ export async function start_sandbox(
       let profileFile = fileURLToPath(
         new URL(`sandbox-macos-${profile}.sb`, import.meta.url),
       );
-      // if profile name is not recognized, look in user-level ~/.gemini first,
-      // then fall back to project-level .gemini. path.basename() strips any
+      // if profile name is not recognized, look in user-level ~/.imperio first,
+      // then fall back to project-level .imperio. path.basename() strips any
       // directory separators to prevent path traversal via SEATBELT_PROFILE.
       if (!BUILTIN_SEATBELT_PROFILES.includes(profile)) {
         const safeProfile = path.basename(profile);
@@ -173,7 +173,7 @@ export async function start_sandbox(
               const rand = randomBytes(8).toString('hex');
               tempProfileFile = path.join(
                 tempDir,
-                `gemini-sandbox-macos-${profile}-${rand}.sb`,
+                `imperio-sandbox-macos-${profile}-${rand}.sb`,
               );
               fs.writeFileSync(tempProfileFile, content, {
                 encoding: 'utf8',
@@ -211,7 +211,7 @@ export async function start_sandbox(
 
         const hostTmpDir = fs.realpathSync(os.tmpdir());
         const resolvedTmpDir = fs.mkdtempSync(
-          path.join(hostTmpDir, 'gemini-sandbox-'),
+          path.join(hostTmpDir, 'imperio-sandbox-'),
         );
         try {
           fs.chmodSync(resolvedTmpDir, 0o700);
@@ -533,7 +533,7 @@ export async function start_sandbox(
     // Create ephemeral sandbox temp directory on host for sanitized configuration files
     if (!sandboxTmpDir) {
       const hostTmpDir = fs.realpathSync(os.tmpdir());
-      sandboxTmpDir = fs.mkdtempSync(path.join(hostTmpDir, 'gemini-sandbox-'));
+      sandboxTmpDir = fs.mkdtempSync(path.join(hostTmpDir, 'imperio-sandbox-'));
       try {
         fs.chmodSync(sandboxTmpDir, 0o700);
       } catch {
@@ -542,7 +542,7 @@ export async function start_sandbox(
     }
 
     // Sanitize user settings before mounting into the sandbox container.
-    // We STRICTLY do NOT mount ~/.gemini root directory or sensitive credential files
+    // We STRICTLY do NOT mount ~/.imperio root directory or sensitive credential files
     // (oauth_creds.json, .env, etc.). We only mount the sanitized settings file as read-only (:ro).
     const userHomeDirOnHost = homedir();
     let rawSettings: Record<string, unknown> = {};
@@ -1110,7 +1110,7 @@ export async function start_sandbox(
 
 // Helper function to start a sandbox using LXC/LXD.
 // Unlike Docker/Podman, LXC does not launch a transient container from an
-// image. The user creates and manages their own LXC container; Gemini runs
+// image. The user creates and manages their own LXC container; Imperio Pro runs
 // inside it via `lxc exec`. The container name is stored in config.image
 // (default: "gemini-sandbox"). The workspace is bind-mounted into the
 // container at the same absolute path.

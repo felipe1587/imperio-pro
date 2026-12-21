@@ -177,18 +177,18 @@ export class AppRig {
   constructor(private options: AppRigOptions = {}) {
     const uniqueId = randomUUID();
     this.testDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), `gemini-app-rig-${uniqueId.slice(0, 8)}-`),
+      path.join(os.tmpdir(), `imperio-app-rig-${uniqueId.slice(0, 8)}-`),
     );
     this.sessionId = `test-session-${uniqueId}`;
     activeRigs.set(this.sessionId, this);
 
     // Pre-create the persistent state file to bypass the terminal setup prompt
-    const geminiDir = path.join(this.testDir, '.gemini');
-    if (!fs.existsSync(geminiDir)) {
-      fs.mkdirSync(geminiDir, { recursive: true });
+    const imperioDir = path.join(this.testDir, '.imperio');
+    if (!fs.existsSync(imperioDir)) {
+      fs.mkdirSync(imperioDir, { recursive: true });
     }
     fs.writeFileSync(
-      path.join(geminiDir, 'state.json'),
+      path.join(imperioDir, 'state.json'),
       JSON.stringify({ terminalSetupPromptShown: true }),
     );
   }
@@ -265,7 +265,7 @@ export class AppRig {
   private createRigSettings(): LoadedSettings {
     return createMockSettings({
       user: {
-        path: path.join(this.testDir, '.gemini', 'user_settings.json'),
+        path: path.join(this.testDir, '.imperio', 'user_settings.json'),
         settings: {
           security: {
             auth: {

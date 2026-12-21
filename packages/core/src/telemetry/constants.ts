@@ -5,6 +5,51 @@
  */
 
 export const SERVICE_NAME = 'imperio-pro';
+
+/**
+ * Canonical telemetry namespace for Imperio Pro event and metric names
+ * (for example `imperio_cli.tool_call` and `imperio_cli.token.usage`).
+ * New telemetry must be emitted under this namespace.
+ */
+export const TELEMETRY_NAMESPACE = 'imperio_cli';
+
+/**
+ * Legacy telemetry namespace emitted before the Imperio Pro migration.
+ * Retained only so readers (dashboards, log/metric file parsers and tests)
+ * can dual-read historical data persisted under `gemini_cli.*` names.
+ * Nothing new is emitted under this namespace; removing it is a product
+ * decision because it breaks queries over historical telemetry.
+ */
+export const LEGACY_TELEMETRY_NAMESPACE = 'gemini_cli';
+
+/**
+ * Maps a telemetry event/metric name to its canonical Imperio Pro form.
+ * Legacy `gemini_cli.*` names become `imperio_cli.*`; canonical and
+ * unrelated names (for example `gen_ai.*`) are returned unchanged.
+ */
+export function canonicalTelemetryName(name: string): string {
+  const legacyPrefix = `${LEGACY_TELEMETRY_NAMESPACE}.`;
+  return name.startsWith(legacyPrefix)
+    ? `${TELEMETRY_NAMESPACE}.${name.slice(legacyPrefix.length)}`
+    : name;
+}
+
+/**
+ * Dual-read match for a telemetry name: true when `name` is the canonical
+ * `imperio_cli.<suffix>` or the legacy `gemini_cli.<suffix>` persisted by
+ * older versions. `suffix` may be given with or without a namespace.
+ */
+export function matchesTelemetryName(name: string, suffix: string): boolean {
+  const bare = suffix.startsWith(`${TELEMETRY_NAMESPACE}.`)
+    ? suffix.slice(TELEMETRY_NAMESPACE.length + 1)
+    : suffix.startsWith(`${LEGACY_TELEMETRY_NAMESPACE}.`)
+      ? suffix.slice(LEGACY_TELEMETRY_NAMESPACE.length + 1)
+      : suffix;
+  return (
+    name === `${TELEMETRY_NAMESPACE}.${bare}` ||
+    name === `${LEGACY_TELEMETRY_NAMESPACE}.${bare}`
+  );
+}
 export const SERVICE_DESCRIPTION =
   'Imperio Pro is an open-source AI agent that brings the power of Gemini directly into your terminal. It is designed to be a terminal-first, extensible, and powerful tool for developers, engineers, SREs, and beyond.';
 

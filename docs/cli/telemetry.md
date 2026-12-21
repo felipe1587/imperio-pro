@@ -30,6 +30,18 @@ The observability system provides:
 
 [OpenTelemetry]: https://opentelemetry.io/
 
+## Telemetry namespace
+
+Imperio Pro emits events and metrics under the canonical `imperio_cli`
+namespace (for example `imperio_cli.tool_call` and
+`imperio_cli.token.usage`), exported to Google Cloud under the
+`custom.googleapis.com/imperio_cli` metric prefix and the `imperio_cli`
+log name. Telemetry persisted by older versions uses the legacy
+`gemini_cli` namespace; dashboards and queries spanning the migration
+must dual-read both namespaces (for example, match
+`imperio_cli.tool_call` or `gemini_cli.tool_call`) until the historical
+data ages out.
+
 ## Configuration
 
 You control telemetry behavior through the `.imperio/settings.json` file.
@@ -286,7 +298,7 @@ across several categories.
 
 Session logs capture startup configuration and prompt submissions.
 
-##### `gemini_cli.config`
+##### `imperio_cli.config`
 
 Emitted at startup with the CLI configuration.
 
@@ -322,7 +334,7 @@ Emitted at startup with the CLI configuration.
 
 </details>
 
-##### `gemini_cli.user_prompt`
+##### `imperio_cli.user_prompt`
 
 Emitted when you submit a prompt.
 
@@ -383,7 +395,7 @@ Logs when you execute a plan and switch from plan mode to active execution.
 
 Tool logs capture executions, truncation, and edit behavior.
 
-##### `gemini_cli.tool_call`
+##### `imperio_cli.tool_call`
 
 Emitted for each tool (function) call.
 
@@ -414,7 +426,7 @@ Emitted for each tool (function) call.
 
 </details>
 
-##### `gemini_cli.tool_output_truncated`
+##### `imperio_cli.tool_output_truncated`
 
 Logs when tool output is truncated.
 
@@ -430,7 +442,7 @@ Logs when tool output is truncated.
 
 </details>
 
-##### `gemini_cli.edit_strategy`
+##### `imperio_cli.edit_strategy`
 
 Records the chosen edit strategy.
 
@@ -441,7 +453,7 @@ Records the chosen edit strategy.
 
 </details>
 
-##### `gemini_cli.edit_correction`
+##### `imperio_cli.edit_correction`
 
 Records the result of an edit correction.
 
@@ -481,7 +493,7 @@ Provides detailed GenAI operation data aligned with OpenTelemetry conventions.
 
 File logs track operations performed by tools.
 
-##### `gemini_cli.file_operation`
+##### `imperio_cli.file_operation`
 
 Emitted for each file creation, read, or update.
 
@@ -501,7 +513,7 @@ Emitted for each file creation, read, or update.
 
 API logs capture requests, responses, and errors from Gemini API.
 
-##### `gemini_cli.api_request`
+##### `imperio_cli.api_request`
 
 Request sent to Gemini API.
 
@@ -515,7 +527,7 @@ Request sent to Gemini API.
 
 </details>
 
-##### `gemini_cli.api_response`
+##### `imperio_cli.api_response`
 
 Response received from Gemini API.
 
@@ -538,7 +550,7 @@ Response received from Gemini API.
 
 </details>
 
-##### `gemini_cli.api_error`
+##### `imperio_cli.api_error`
 
 Logs when an API request fails.
 
@@ -556,7 +568,7 @@ Logs when an API request fails.
 
 </details>
 
-##### `gemini_cli.malformed_json_response`
+##### `imperio_cli.malformed_json_response`
 
 Logs when a JSON response cannot be parsed.
 
@@ -571,7 +583,7 @@ Logs when a JSON response cannot be parsed.
 
 These logs track how Imperio Pro selects and routes requests to models.
 
-##### `gemini_cli.slash_command`
+##### `imperio_cli.slash_command`
 
 Logs slash command execution.
 
@@ -584,7 +596,7 @@ Logs slash command execution.
 
 </details>
 
-##### `gemini_cli.slash_command.model`
+##### `imperio_cli.slash_command.model`
 
 Logs model selection via slash command.
 
@@ -595,7 +607,7 @@ Logs model selection via slash command.
 
 </details>
 
-##### `gemini_cli.model_routing`
+##### `imperio_cli.model_routing`
 
 Records model router decisions and reasoning.
 
@@ -616,7 +628,7 @@ Records model router decisions and reasoning.
 
 These logs track chat context compression and streaming chunk errors.
 
-##### `gemini_cli.chat_compression`
+##### `imperio_cli.chat_compression`
 
 Logs chat context compression events.
 
@@ -628,7 +640,7 @@ Logs chat context compression events.
 
 </details>
 
-##### `gemini_cli.chat.invalid_chunk`
+##### `imperio_cli.chat.invalid_chunk`
 
 Logs invalid chunks received in a stream.
 
@@ -639,7 +651,7 @@ Logs invalid chunks received in a stream.
 
 </details>
 
-##### `gemini_cli.chat.content_retry`
+##### `imperio_cli.chat.content_retry`
 
 Logs retries due to content errors.
 
@@ -653,7 +665,7 @@ Logs retries due to content errors.
 
 </details>
 
-##### `gemini_cli.chat.content_retry_failure`
+##### `imperio_cli.chat.content_retry_failure`
 
 Logs when all content retries fail.
 
@@ -667,7 +679,7 @@ Logs when all content retries fail.
 
 </details>
 
-##### `gemini_cli.conversation_finished`
+##### `imperio_cli.conversation_finished`
 
 Logs when a conversation session ends.
 
@@ -683,7 +695,7 @@ Logs when a conversation session ends.
 
 Resilience logs record fallback mechanisms and recovery attempts.
 
-##### `gemini_cli.flash_fallback`
+##### `imperio_cli.flash_fallback`
 
 Logs switch to a flash model fallback.
 
@@ -694,7 +706,7 @@ Logs switch to a flash model fallback.
 
 </details>
 
-##### `gemini_cli.ripgrep_fallback`
+##### `imperio_cli.ripgrep_fallback`
 
 Logs fallback to standard grep.
 
@@ -705,7 +717,7 @@ Logs fallback to standard grep.
 
 </details>
 
-##### `gemini_cli.web_fetch_fallback_attempt`
+##### `imperio_cli.web_fetch_fallback_attempt`
 
 Logs web-fetch fallback attempts.
 
@@ -716,7 +728,7 @@ Logs web-fetch fallback attempts.
 
 </details>
 
-##### `gemini_cli.agent.recovery_attempt`
+##### `imperio_cli.agent.recovery_attempt`
 
 Logs attempts to recover from agent errors.
 
@@ -734,7 +746,7 @@ Logs attempts to recover from agent errors.
 
 Extension logs track lifecycle events and settings changes.
 
-##### `gemini_cli.extension_install`
+##### `imperio_cli.extension_install`
 
 Logs when you install an extension.
 
@@ -748,7 +760,7 @@ Logs when you install an extension.
 
 </details>
 
-##### `gemini_cli.extension_uninstall`
+##### `imperio_cli.extension_uninstall`
 
 Logs when you uninstall an extension.
 
@@ -760,7 +772,7 @@ Logs when you uninstall an extension.
 
 </details>
 
-##### `gemini_cli.extension_enable`
+##### `imperio_cli.extension_enable`
 
 Logs when you enable an extension.
 
@@ -772,7 +784,7 @@ Logs when you enable an extension.
 
 </details>
 
-##### `gemini_cli.extension_disable`
+##### `imperio_cli.extension_disable`
 
 Logs when you disable an extension.
 
@@ -788,7 +800,7 @@ Logs when you disable an extension.
 
 Agent logs track the lifecycle of agent executions.
 
-##### `gemini_cli.agent.start`
+##### `imperio_cli.agent.start`
 
 Logs when an agent run begins.
 
@@ -800,7 +812,7 @@ Logs when an agent run begins.
 
 </details>
 
-##### `gemini_cli.agent.finish`
+##### `imperio_cli.agent.finish`
 
 Logs when an agent run completes.
 
@@ -819,7 +831,7 @@ Logs when an agent run completes.
 
 IDE logs capture connectivity events for the IDE companion.
 
-##### `gemini_cli.ide_connection`
+##### `imperio_cli.ide_connection`
 
 Logs IDE companion connections.
 
@@ -848,7 +860,7 @@ Logs terminal control sequence overflows.
 
 #### Miscellaneous
 
-##### `gemini_cli.rewind`
+##### `imperio_cli.rewind`
 
 Logs when the conversation state is rewound.
 
@@ -859,7 +871,7 @@ Logs when the conversation state is rewound.
 
 </details>
 
-##### `gemini_cli.conseca.verdict`
+##### `imperio_cli.conseca.verdict`
 
 Logs security verdicts from ConSeca.
 
@@ -873,7 +885,7 @@ Logs security verdicts from ConSeca.
 
 </details>
 
-##### `gemini_cli.hook_call`
+##### `imperio_cli.hook_call`
 
 Logs execution of lifecycle hooks.
 
@@ -887,7 +899,7 @@ Logs execution of lifecycle hooks.
 
 </details>
 
-##### `gemini_cli.tool_output_masking`
+##### `imperio_cli.tool_output_masking`
 
 Logs when tool output is masked for privacy.
 
@@ -901,7 +913,7 @@ Logs when tool output is masked for privacy.
 
 </details>
 
-##### `gemini_cli.keychain.availability`
+##### `imperio_cli.keychain.availability`
 
 Logs keychain availability checks.
 
@@ -910,7 +922,7 @@ Logs keychain availability checks.
 
 - `available` (boolean)
 
-##### `gemini_cli.startup_stats`
+##### `imperio_cli.startup_stats`
 
 Logs detailed startup performance statistics.
 
@@ -936,7 +948,7 @@ Imperio Pro exports several custom metrics.
 
 ##### Sessions
 
-##### `gemini_cli.session.count`
+##### `imperio_cli.session.count`
 
 Incremented once per CLI startup.
 
@@ -944,10 +956,10 @@ Incremented once per CLI startup.
 
 Tracks onboarding flow from authentication to the user
 
-- `gemini_cli.onboarding.start` (Counter, Int): Incremented when the
+- `imperio_cli.onboarding.start` (Counter, Int): Incremented when the
   authentication flow begins.
 
-- `gemini_cli.onboarding.success` (Counter, Int): Incremented when the user
+- `imperio_cli.onboarding.success` (Counter, Int): Incremented when the user
 onboarding flow completes successfully.
 <details>
 <summary>Attributes (Success)</summary>
@@ -956,7 +968,7 @@ onboarding flow completes successfully.
 
 ##### Tools
 
-##### `gemini_cli.tool.call.count`
+##### `imperio_cli.tool.call.count`
 
 Counts tool calls.
 
@@ -970,7 +982,7 @@ Counts tool calls.
 
 </details>
 
-##### `gemini_cli.tool.call.latency`
+##### `imperio_cli.tool.call.latency`
 
 Measures tool call latency (in ms).
 
@@ -983,7 +995,7 @@ Measures tool call latency (in ms).
 
 ##### API
 
-##### `gemini_cli.api.request.count`
+##### `imperio_cli.api.request.count`
 
 Counts all API requests.
 
@@ -996,7 +1008,7 @@ Counts all API requests.
 
 </details>
 
-##### `gemini_cli.api.request.latency`
+##### `imperio_cli.api.request.latency`
 
 Measures API request latency (in ms).
 
@@ -1009,7 +1021,7 @@ Measures API request latency (in ms).
 
 ##### Token usage
 
-##### `gemini_cli.token.usage`
+##### `imperio_cli.token.usage`
 
 Counts input, output, thought, cache, and tool tokens.
 
@@ -1023,7 +1035,7 @@ Counts input, output, thought, cache, and tool tokens.
 
 ##### Files
 
-##### `gemini_cli.file.operation.count`
+##### `imperio_cli.file.operation.count`
 
 Counts file operations.
 
@@ -1038,7 +1050,7 @@ Counts file operations.
 
 </details>
 
-##### `gemini_cli.lines.changed`
+##### `imperio_cli.lines.changed`
 
 Counts added or removed lines.
 
@@ -1052,7 +1064,7 @@ Counts added or removed lines.
 
 ##### Chat and streaming
 
-##### `gemini_cli.chat_compression`
+##### `imperio_cli.chat_compression`
 
 Counts compression operations.
 
@@ -1064,21 +1076,21 @@ Counts compression operations.
 
 </details>
 
-##### `gemini_cli.chat.invalid_chunk.count`
+##### `imperio_cli.chat.invalid_chunk.count`
 
 Counts invalid stream chunks.
 
-##### `gemini_cli.chat.content_retry.count`
+##### `imperio_cli.chat.content_retry.count`
 
 Counts content error retries.
 
-##### `gemini_cli.chat.content_retry_failure.count`
+##### `imperio_cli.chat.content_retry_failure.count`
 
 Counts requests where all retries failed.
 
 ##### Model routing
 
-##### `gemini_cli.slash_command.model.call_count`
+##### `imperio_cli.slash_command.model.call_count`
 
 Counts model selections.
 
@@ -1089,7 +1101,7 @@ Counts model selections.
 
 </details>
 
-##### `gemini_cli.model_routing.latency`
+##### `imperio_cli.model_routing.latency`
 
 Measures routing decision latency.
 
@@ -1102,7 +1114,7 @@ Measures routing decision latency.
 
 </details>
 
-##### `gemini_cli.model_routing.failure.count`
+##### `imperio_cli.model_routing.failure.count`
 
 Counts routing failures.
 
@@ -1117,7 +1129,7 @@ Counts routing failures.
 
 ##### Agent runs
 
-##### `gemini_cli.agent.run.count`
+##### `imperio_cli.agent.run.count`
 
 Counts agent runs.
 
@@ -1129,7 +1141,7 @@ Counts agent runs.
 
 </details>
 
-##### `gemini_cli.agent.duration`
+##### `imperio_cli.agent.duration`
 
 Measures agent run duration.
 
@@ -1140,7 +1152,7 @@ Measures agent run duration.
 
 </details>
 
-##### `gemini_cli.agent.turns`
+##### `imperio_cli.agent.turns`
 
 Counts turns per agent run.
 
@@ -1153,7 +1165,7 @@ Counts turns per agent run.
 
 ##### Approval mode
 
-##### `gemini_cli.plan.execution.count`
+##### `imperio_cli.plan.execution.count`
 
 Counts plan executions.
 
@@ -1166,7 +1178,7 @@ Counts plan executions.
 
 ##### UI
 
-##### `gemini_cli.ui.flicker.count`
+##### `imperio_cli.ui.flicker.count`
 
 Counts terminal flicker events.
 
@@ -1174,7 +1186,7 @@ Counts terminal flicker events.
 
 Imperio Pro provides detailed performance metrics for advanced monitoring.
 
-##### `gemini_cli.startup.duration`
+##### `imperio_cli.startup.duration`
 
 Measures startup time by phase.
 
@@ -1186,7 +1198,7 @@ Measures startup time by phase.
 
 </details>
 
-##### `gemini_cli.memory.usage`
+##### `imperio_cli.memory.usage`
 
 Measures heap and RSS memory.
 
@@ -1198,7 +1210,7 @@ Measures heap and RSS memory.
 
 </details>
 
-##### `gemini_cli.cpu.usage`
+##### `imperio_cli.cpu.usage`
 
 Measures CPU usage percentage.
 
@@ -1209,11 +1221,11 @@ Measures CPU usage percentage.
 
 </details>
 
-##### `gemini_cli.tool.queue.depth`
+##### `imperio_cli.tool.queue.depth`
 
 Measures tool execution queue depth.
 
-##### `gemini_cli.tool.execution.breakdown`
+##### `imperio_cli.tool.execution.breakdown`
 
 Breaks down tool time by phase.
 
