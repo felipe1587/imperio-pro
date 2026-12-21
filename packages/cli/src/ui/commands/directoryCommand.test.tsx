@@ -85,7 +85,7 @@ describe('directoryCommand', () => {
       getFileService: () => ({}),
       getFileFilteringOptions: () => ({ ignore: [], include: [] }),
       setUserMemory: vi.fn(),
-      setGeminiMdFileCount: vi.fn(),
+      setImperioMdFileCount: vi.fn(),
       get config() {
         return this;
       },

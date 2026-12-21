@@ -66,20 +66,24 @@ if (process.env.CI) {
 
 // also build container image if sandboxing is enabled
 // skip (-s) npm install + build since we did that above
+const buildSandbox =
+  process.env.BUILD_SANDBOX === '1' || process.env.BUILD_SANDBOX === 'true';
 try {
   execSync('node scripts/sandbox_command.js -q', {
     stdio: 'inherit',
     cwd: root,
   });
-  if (
-    process.env.BUILD_SANDBOX === '1' ||
-    process.env.BUILD_SANDBOX === 'true'
-  ) {
+  if (buildSandbox) {
     execSync('node scripts/build_sandbox.js -s', {
       stdio: 'inherit',
       cwd: root,
     });
   }
-} catch {
-  // ignore
+} catch (error) {
+  // An explicitly requested sandbox image must fail the build when it
+  // cannot be built; only the opportunistic probe (no BUILD_SANDBOX)
+  // may be ignored, otherwise the build exits 0 without the image.
+  if (buildSandbox) {
+    throw error;
+  }
 }

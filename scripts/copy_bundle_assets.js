@@ -17,7 +17,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { copyFileSync, existsSync, mkdirSync, cpSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  cpSync,
+  readdirSync,
+} from 'node:fs';
 import { dirname, join, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glob } from 'glob';
@@ -44,6 +50,17 @@ function requireAsset(condition, description, hint) {
     }
     process.exit(1);
   }
+}
+
+// An existing but empty directory copies "successfully" and still ships
+// an incomplete bundle, so required asset directories must be non-empty
+// (same rule as scripts/copy_files.js).
+function requireAssetDir(dir, description) {
+  requireAsset(
+    existsSync(dir) && readdirSync(dir).length > 0,
+    `${description} (${dir})`,
+    'The directory must exist and be non-empty in the checkout to bundle.',
+  );
 }
 
 // 1. Copy Sandbox definitions (.sb)
@@ -94,17 +111,14 @@ console.log(
 // 3. Copy Documentation (docs/)
 const docsSrc = join(root, 'docs');
 const docsDest = join(bundleDir, 'docs');
-requireAsset(existsSync(docsSrc), `documentation (${docsSrc})`);
+requireAssetDir(docsSrc, 'documentation');
 cpSync(docsSrc, docsDest, { recursive: true, dereference: true });
 console.log('Copied docs to bundle/docs/');
 
 // 4. Copy Built-in Skills (packages/core/src/skills/builtin)
 const builtinSkillsSrc = join(root, 'packages/core/src/skills/builtin');
 const builtinSkillsDest = join(bundleDir, 'builtin');
-requireAsset(
-  existsSync(builtinSkillsSrc),
-  `built-in skills (${builtinSkillsSrc})`,
-);
+requireAssetDir(builtinSkillsSrc, 'built-in skills');
 cpSync(builtinSkillsSrc, builtinSkillsDest, {
   recursive: true,
   dereference: true,
@@ -114,9 +128,9 @@ console.log('Copied built-in skills to bundle/builtin/');
 // 5. Copy bundled chrome-devtools-mcp
 const bundleMcpSrc = join(root, 'packages/core/dist/bundled');
 const bundleMcpDest = join(bundleDir, 'bundled');
-if (!existsSync(bundleMcpSrc)) {
+if (!existsSync(bundleMcpSrc) || readdirSync(bundleMcpSrc).length === 0) {
   console.error(
-    `Error: chrome-devtools-mcp bundle not found at ${bundleMcpSrc}.\n` +
+    `Error: chrome-devtools-mcp bundle not found or empty at ${bundleMcpSrc}.\n` +
       `Run "npm run bundle:browser-mcp -w @imperio-pro/imperio-pro-core" first.`,
   );
   process.exit(1);
@@ -132,10 +146,7 @@ const extensionExamplesSrc = join(
 const extensionExamplesDest = join(bundleDir, 'examples');
 const EXCLUDED_EXAMPLE_DIRS = ['node_modules', 'dist'];
 
-requireAsset(
-  existsSync(extensionExamplesSrc),
-  `extension examples (${extensionExamplesSrc})`,
-);
+requireAssetDir(extensionExamplesSrc, 'extension examples');
 cpSync(extensionExamplesSrc, extensionExamplesDest, {
   recursive: true,
   dereference: true,

@@ -31,7 +31,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
     refreshMemory: vi.fn(async (config) => {
       await config.getMemoryContextManager()?.refresh();
       const memoryContent = original.flattenMemory(config.getUserMemory());
-      const fileCount = config.getGeminiMdFileCount() || 0;
+      const fileCount = config.getImperioMdFileCount() || 0;
       return {
         type: 'message',
         messageType: 'info',
@@ -71,17 +71,17 @@ describe('memoryCommand', () => {
   describe('/memory show', () => {
     let showCommand: SlashCommand;
     let mockGetUserMemory: Mock;
-    let mockGetGeminiMdFileCount: Mock;
+    let mockGetImperioMdFileCount: Mock;
 
     beforeEach(() => {
       showCommand = getSubCommand('show');
 
       mockGetUserMemory = vi.fn();
-      mockGetGeminiMdFileCount = vi.fn();
+      mockGetImperioMdFileCount = vi.fn();
 
       vi.mocked(showMemory).mockImplementation((config) => {
         const memoryContent = flattenMemory(config.getUserMemory());
-        const fileCount = config.getGeminiMdFileCount() || 0;
+        const fileCount = config.getImperioMdFileCount() || 0;
         let content;
         if (memoryContent.length > 0) {
           content = `Current memory content from ${fileCount} file(s):\n\n---\n${memoryContent}\n---`;
@@ -100,7 +100,7 @@ describe('memoryCommand', () => {
           agentContext: {
             config: {
               getUserMemory: mockGetUserMemory,
-              getGeminiMdFileCount: mockGetGeminiMdFileCount,
+              getImperioMdFileCount: mockGetImperioMdFileCount,
               getExtensionLoader: () => new SimpleExtensionLoader([]),
             },
           },
@@ -112,7 +112,7 @@ describe('memoryCommand', () => {
       if (!showCommand.action) throw new Error('Command has no action');
 
       mockGetUserMemory.mockReturnValue('');
-      mockGetGeminiMdFileCount.mockReturnValue(0);
+      mockGetImperioMdFileCount.mockReturnValue(0);
 
       await showCommand.action(mockContext, '');
 
@@ -131,7 +131,7 @@ describe('memoryCommand', () => {
       const memoryContent = 'This is a test memory.';
 
       mockGetUserMemory.mockReturnValue(memoryContent);
-      mockGetGeminiMdFileCount.mockReturnValue(1);
+      mockGetImperioMdFileCount.mockReturnValue(1);
 
       await showCommand.action(mockContext, '');
 
@@ -148,21 +148,21 @@ describe('memoryCommand', () => {
   describe('/memory reload', () => {
     let reloadCommand: SlashCommand;
     let mockSetUserMemory: Mock;
-    let mockSetGeminiMdFileCount: Mock;
-    let mockSetGeminiMdFilePaths: Mock;
+    let mockSetImperioMdFileCount: Mock;
+    let mockSetImperioMdFilePaths: Mock;
     let mockContextManagerRefresh: Mock;
 
     beforeEach(() => {
       reloadCommand = getSubCommand('reload');
       mockSetUserMemory = vi.fn();
-      mockSetGeminiMdFileCount = vi.fn();
-      mockSetGeminiMdFilePaths = vi.fn();
+      mockSetImperioMdFileCount = vi.fn();
+      mockSetImperioMdFilePaths = vi.fn();
       mockContextManagerRefresh = vi.fn().mockResolvedValue(undefined);
 
       const mockConfig = {
         setUserMemory: mockSetUserMemory,
-        setGeminiMdFileCount: mockSetGeminiMdFileCount,
-        setGeminiMdFilePaths: mockSetGeminiMdFilePaths,
+        setImperioMdFileCount: mockSetImperioMdFileCount,
+        setImperioMdFilePaths: mockSetImperioMdFilePaths,
         getWorkingDir: () => '/test/dir',
         getDebugMode: () => false,
         getFileService: () => ({}) as FileDiscoveryService,
@@ -184,7 +184,7 @@ describe('memoryCommand', () => {
           refresh: mockContextManagerRefresh,
         }),
         getUserMemory: vi.fn().mockReturnValue(''),
-        getGeminiMdFileCount: vi.fn().mockReturnValue(0),
+        getImperioMdFileCount: vi.fn().mockReturnValue(0),
       };
 
       mockContext = createMockCommandContext({
@@ -210,7 +210,7 @@ describe('memoryCommand', () => {
       if (!config) throw new Error('Config is undefined');
 
       vi.mocked(config.getUserMemory).mockReturnValue('JIT Memory Content');
-      vi.mocked(config.getGeminiMdFileCount).mockReturnValue(3);
+      vi.mocked(config.getImperioMdFileCount).mockReturnValue(3);
 
       await reloadCommand.action(mockContext, '');
 
@@ -290,8 +290,8 @@ describe('memoryCommand', () => {
 
       expect(mockRefreshMemory).toHaveBeenCalledOnce();
       expect(mockSetUserMemory).not.toHaveBeenCalled();
-      expect(mockSetGeminiMdFileCount).not.toHaveBeenCalled();
-      expect(mockSetGeminiMdFilePaths).not.toHaveBeenCalled();
+      expect(mockSetImperioMdFileCount).not.toHaveBeenCalled();
+      expect(mockSetImperioMdFilePaths).not.toHaveBeenCalled();
 
       expect(mockContext.ui.addItem).toHaveBeenCalledWith(
         {
@@ -327,13 +327,13 @@ describe('memoryCommand', () => {
 
   describe('/memory list', () => {
     let listCommand: SlashCommand;
-    let mockGetGeminiMdfilePaths: Mock;
+    let mockGetImperioMdFilePaths: Mock;
 
     beforeEach(() => {
       listCommand = getSubCommand('list');
-      mockGetGeminiMdfilePaths = vi.fn();
+      mockGetImperioMdFilePaths = vi.fn();
       vi.mocked(listMemoryFiles).mockImplementation((config) => {
-        const filePaths = config.getGeminiMdFilePaths() || [];
+        const filePaths = config.getImperioMdFilePaths() || [];
         const fileCount = filePaths.length;
         let content;
         if (fileCount > 0) {
@@ -351,7 +351,7 @@ describe('memoryCommand', () => {
         services: {
           agentContext: {
             config: {
-              getGeminiMdFilePaths: mockGetGeminiMdfilePaths,
+              getImperioMdFilePaths: mockGetImperioMdFilePaths,
             },
           },
         },
@@ -361,7 +361,7 @@ describe('memoryCommand', () => {
     it('should display a message if no GEMINI.md files are found', async () => {
       if (!listCommand.action) throw new Error('Command has no action');
 
-      mockGetGeminiMdfilePaths.mockReturnValue([]);
+      mockGetImperioMdFilePaths.mockReturnValue([]);
 
       await listCommand.action(mockContext, '');
 
@@ -378,7 +378,7 @@ describe('memoryCommand', () => {
       if (!listCommand.action) throw new Error('Command has no action');
 
       const filePaths = ['/path/one/GEMINI.md', '/path/two/GEMINI.md'];
-      mockGetGeminiMdfilePaths.mockReturnValue(filePaths);
+      mockGetImperioMdFilePaths.mockReturnValue(filePaths);
 
       await listCommand.action(mockContext, '');
 

@@ -86,7 +86,7 @@ describe('App', () => {
     },
     history: [],
     pendingHistoryItems: [],
-    pendingGeminiHistoryItems: [],
+    pendingImperioHistoryItems: [],
     bannerData: {
       defaultText: 'Mock Banner Text',
       warningText: '',
@@ -235,7 +235,7 @@ describe('App', () => {
           tools: toolCalls,
         },
       ],
-      pendingGeminiHistoryItems: [
+      pendingImperioHistoryItems: [
         {
           type: 'tool_group',
           tools: toolCalls,

@@ -110,7 +110,7 @@ describe('ExtensionManager theme loading', () => {
         isIgnored: () => false,
       }),
       getMemoryContextManager: () => undefined,
-      getGeminiMdFilePaths: () => [],
+      getImperioMdFilePaths: () => [],
       getMcpServers: () => ({}),
       getAllowedMcpServers: () => [],
       getSanitizationConfig: () => ({
@@ -208,8 +208,8 @@ describe('ExtensionManager theme loading', () => {
         stopExtension: vi.fn().mockResolvedValue(undefined),
       }),
       setUserMemory: vi.fn(),
-      setGeminiMdFileCount: vi.fn(),
-      setGeminiMdFilePaths: vi.fn(),
+      setImperioMdFileCount: vi.fn(),
+      setImperioMdFilePaths: vi.fn(),
       getEnableExtensionReloading: () => true,
       getImperioClient: () => ({
         isInitialized: () => false,

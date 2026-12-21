@@ -336,7 +336,7 @@ describe('useImperioStream', () => {
     mcpServers: undefined,
     userAgent: 'test-agent',
     userMemory: '',
-    geminiMdFileCount: 0,
+    imperioMdFileCount: 0,
     alwaysSkipModificationConfirmation: false,
     vertexai: false,
     showMemoryUsage: false,
@@ -488,7 +488,7 @@ describe('useImperioStream', () => {
                   responseParts: [],
                   resultDisplay: 'Request cancelled.',
                 },
-                responseSubmittedToGemini: true,
+                responseSubmittedToImperio: true,
               } as any as TrackedCancelledToolCall;
             }
             return tc;
@@ -549,7 +549,7 @@ describe('useImperioStream', () => {
       prompt_id: 'prompt-id-1',
     },
     status: status as CoreToolCallStatus.AwaitingApproval,
-    responseSubmittedToGemini: false,
+    responseSubmittedToImperio: false,
     confirmationDetails:
       confirmationType === 'edit'
         ? {
@@ -636,7 +636,7 @@ describe('useImperioStream', () => {
           prompt_id: 'prompt-id-1',
         },
         status: CoreToolCallStatus.Success,
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         response: {
           callId: 'call1',
           responseParts: [{ text: 'tool 1 response' }],
@@ -664,7 +664,7 @@ describe('useImperioStream', () => {
           prompt_id: 'prompt-id-1',
         },
         status: CoreToolCallStatus.Executing,
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         tool: {
           name: 'tool2',
           displayName: 'tool2',
@@ -699,7 +699,7 @@ describe('useImperioStream', () => {
         prompt_id: 'prompt-id-remote',
       },
       status: CoreToolCallStatus.Executing,
-      responseSubmittedToGemini: false,
+      responseSubmittedToImperio: false,
       tool: {
         name: 'remote_agent_call',
         displayName: 'Remote Agent',
@@ -731,7 +731,7 @@ describe('useImperioStream', () => {
           prompt_id: 'prompt-id-2',
         },
         status: CoreToolCallStatus.Success,
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         response: {
           callId: 'call1',
           responseParts: toolCall1ResponseParts,
@@ -753,7 +753,7 @@ describe('useImperioStream', () => {
           prompt_id: 'prompt-id-2',
         },
         status: CoreToolCallStatus.Error,
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         response: {
           callId: 'call2',
           responseParts: toolCall2ResponseParts,
@@ -849,7 +849,7 @@ describe('useImperioStream', () => {
           prompt_id: 'prompt-id-ack',
         },
         status: 'success',
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         response: {
           callId: 'call1',
           responseParts: toolCallResponseParts,
@@ -966,7 +966,7 @@ describe('useImperioStream', () => {
           prompt_id: 'prompt-id-ack',
         },
         status: 'success',
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         response: {
           callId: 'call1',
           responseParts: toolCallResponseParts,
@@ -1093,7 +1093,7 @@ describe('useImperioStream', () => {
           responseParts: [{ text: CoreToolCallStatus.Cancelled }],
           errorType: undefined, // FIX: Added missing property
         },
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         tool: {
           displayName: 'mock tool',
         },
@@ -1195,7 +1195,7 @@ describe('useImperioStream', () => {
           responseParts: [{ text: CoreToolCallStatus.Cancelled }],
           errorType: undefined,
         },
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         tool: {
           displayName: 'mock tool',
         },
@@ -1357,7 +1357,7 @@ describe('useImperioStream', () => {
           prompt_id: 'prompt-id-quota',
         },
         status: CoreToolCallStatus.Success,
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         response: {
           callId: 'call1',
           responseParts,
@@ -1537,7 +1537,7 @@ describe('useImperioStream', () => {
           error: new Error('Stop reason from hook'),
           resultDisplay: undefined,
         },
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         tool: {
           displayName: 'stop tool',
         },
@@ -1609,7 +1609,7 @@ describe('useImperioStream', () => {
           error: new Error('Stop reason from hook'),
           resultDisplay: undefined,
         },
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         tool: {
           displayName: 'stop tool',
         },
@@ -1691,7 +1691,7 @@ describe('useImperioStream', () => {
         error: undefined,
         errorType: undefined, // FIX: Added missing property
       },
-      responseSubmittedToGemini: false,
+      responseSubmittedToImperio: false,
     };
     const cancelledToolCall2: TrackedCancelledToolCall = {
       request: {
@@ -1720,7 +1720,7 @@ describe('useImperioStream', () => {
         error: undefined,
         errorType: undefined, // FIX: Added missing property
       },
-      responseSubmittedToGemini: false,
+      responseSubmittedToImperio: false,
     };
     const allCancelledTools = [cancelledToolCall1, cancelledToolCall2];
     const client = new MockedImperioClientClass(mockConfig);
@@ -1818,7 +1818,7 @@ describe('useImperioStream', () => {
           prompt_id: 'prompt-id-4',
         },
         status: CoreToolCallStatus.Executing,
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         tool: {
           name: 'tool1',
           displayName: 'tool1',
@@ -2141,7 +2141,7 @@ describe('useImperioStream', () => {
         {
           request: { callId: 'call1', name: 'tool1', args: {} },
           status: CoreToolCallStatus.Executing,
-          responseSubmittedToGemini: false,
+          responseSubmittedToImperio: false,
           tool: {
             name: 'tool1',
             description: 'desc1',
@@ -2174,7 +2174,7 @@ describe('useImperioStream', () => {
         {
           request: { callId: 'call1', name: 'tool1', args: {} },
           status: CoreToolCallStatus.Executing,
-          responseSubmittedToGemini: false,
+          responseSubmittedToImperio: false,
           tool: {
             name: 'tool1',
             description: 'desc1',
@@ -2223,7 +2223,7 @@ describe('useImperioStream', () => {
         {
           request: { callId: 'call1', name: 'tool1', args: {} },
           status: CoreToolCallStatus.Executing,
-          responseSubmittedToGemini: false,
+          responseSubmittedToImperio: false,
           tool: {
             name: 'tool1',
             description: 'desc1',
@@ -2295,7 +2295,7 @@ describe('useImperioStream', () => {
             prompt_id: 'prompt-id-1',
           },
           status: CoreToolCallStatus.AwaitingApproval,
-          responseSubmittedToGemini: false,
+          responseSubmittedToImperio: false,
           tool: {
             name: 'some_tool',
             description: 'a tool',
@@ -2449,7 +2449,7 @@ describe('useImperioStream', () => {
             prompt_id: 'prompt-1',
           },
           status: CoreToolCallStatus.Success,
-          responseSubmittedToGemini: false,
+          responseSubmittedToImperio: false,
           response: {
             callId: 'search-1',
             responseParts: [{ text: 'No matches found' }],
@@ -2474,7 +2474,7 @@ describe('useImperioStream', () => {
             prompt_id: 'prompt-1',
           },
           status: CoreToolCallStatus.Success,
-          responseSubmittedToGemini: false,
+          responseSubmittedToImperio: false,
           response: {
             callId: 'search-2',
             responseParts: [{ text: 'Found 100 matches (limited)' }],
@@ -3255,7 +3255,7 @@ describe('useImperioStream', () => {
             prompt_id: 'prompt-id-1',
           },
           status: CoreToolCallStatus.AwaitingApproval,
-          responseSubmittedToGemini: false,
+          responseSubmittedToImperio: false,
           // No confirmationDetails
           tool: {
             name: 'replace',
@@ -3297,7 +3297,7 @@ describe('useImperioStream', () => {
             prompt_id: 'prompt-id-1',
           },
           status: CoreToolCallStatus.Executing,
-          responseSubmittedToGemini: false,
+          responseSubmittedToImperio: false,
           tool: {
             name: 'write_file',
             displayName: 'write_file',
@@ -4891,7 +4891,7 @@ describe('useImperioStream', () => {
           groupId,
         },
         status,
-        responseSubmittedToGemini: false,
+        responseSubmittedToImperio: false,
         response: {
           callId,
           responseParts: [],

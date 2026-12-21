@@ -1307,7 +1307,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       await config.getMemoryContextManager()?.refresh();
       config.updateSystemInstructionIfInitialized();
       const flattenedMemory = flattenMemory(config.getUserMemory());
-      const fileCount = config.getGeminiMdFileCount();
+      const fileCount = config.getImperioMdFileCount();
 
       historyManager.addItem(
         {
@@ -1447,7 +1447,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
     streamingState,
     submitQuery,
     initError,
-    pendingHistoryItems: pendingGeminiHistoryItems,
+    pendingHistoryItems: pendingImperioHistoryItems,
     thought,
     cancelOngoingRequest,
     pendingToolCalls,
@@ -1465,8 +1465,8 @@ Logging in with Google... Restarting Imperio Pro to continue.
   } = activeStream;
 
   const pendingHistoryItems = useMemo(
-    () => [...pendingSlashCommandHistoryItems, ...pendingGeminiHistoryItems],
-    [pendingSlashCommandHistoryItems, pendingGeminiHistoryItems],
+    () => [...pendingSlashCommandHistoryItems, ...pendingImperioHistoryItems],
+    [pendingSlashCommandHistoryItems, pendingImperioHistoryItems],
   );
 
   toggleBackgroundTasksRef.current = toggleBackgroundTasks;
@@ -2673,12 +2673,12 @@ Logging in with Google... Restarting Imperio Pro to continue.
     [pendingHistoryItems],
   );
 
-  const [geminiMdFileCount, setGeminiMdFileCount] = useState<number>(
-    config.getGeminiMdFileCount(),
+  const [imperioMdFileCount, setImperioMdFileCount] = useState<number>(
+    config.getImperioMdFileCount(),
   );
   useEffect(() => {
     const handleMemoryChanged = (result: MemoryChangedPayload) => {
-      setGeminiMdFileCount(result.fileCount);
+      setImperioMdFileCount(result.fileCount);
     };
     coreEvents.on(CoreEvent.MemoryChanged, handleMemoryChanged);
     return () => {
@@ -2791,10 +2791,10 @@ Logging in with Google... Restarting Imperio Pro to continue.
       confirmUpdateExtensionRequests,
       loopDetectionConfirmationRequest,
       permissionConfirmationRequest,
-      geminiMdFileCount,
+      imperioMdFileCount,
       streamingState,
       initError,
-      pendingGeminiHistoryItems,
+      pendingImperioHistoryItems,
       thought,
       isInputActive,
       isVoiceModeEnabled,
@@ -2905,10 +2905,10 @@ Logging in with Google... Restarting Imperio Pro to continue.
       confirmUpdateExtensionRequests,
       loopDetectionConfirmationRequest,
       permissionConfirmationRequest,
-      geminiMdFileCount,
+      imperioMdFileCount,
       streamingState,
       initError,
-      pendingGeminiHistoryItems,
+      pendingImperioHistoryItems,
       thought,
       isInputActive,
       isVoiceModeEnabled,

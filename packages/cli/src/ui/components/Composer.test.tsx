@@ -193,7 +193,7 @@ const createMockUIState = (overrides: Partial<UIState> = {}): UIState =>
     shortcutsHelpVisible: false,
     cleanUiDetailsVisible: true,
     ideContextState: null,
-    geminiMdFileCount: 0,
+    imperioMdFileCount: 0,
     renderMarkdown: true,
     history: [],
     sessionStats: {

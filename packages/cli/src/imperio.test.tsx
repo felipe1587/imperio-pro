@@ -1633,7 +1633,7 @@ describe('startInteractiveUI', () => {
     accountSuspensionInfo: null,
     themeError: null,
     shouldOpenAuthDialog: false,
-    geminiMdFileCount: 0,
+    imperioMdFileCount: 0,
   };
 
   vi.mock('./ui/utils/updateCheck.js', () => ({
