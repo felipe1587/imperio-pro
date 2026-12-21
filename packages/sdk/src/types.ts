@@ -51,7 +51,7 @@ export interface ImperioProAgentOptions {
   skills?: SkillReference[];
 
   /**
-   * The Gemini model to use for this agent.
+   * The model to use for this agent.
    * Defaults to the auto-selected model if not specified.
    */
   model?: string;

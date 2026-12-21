@@ -1139,8 +1139,7 @@ export class Config implements McpContext, AgentLoopContext {
     const respectImperioIgnore =
       params.fileFiltering?.respectImperioIgnore ??
       params.fileFiltering?.respectGeminiIgnore ??
-      DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore ??
-      DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore;
+      DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore;
 
     this.fileFiltering = {
       respectGitIgnore:
@@ -1836,7 +1835,6 @@ export class Config implements McpContext, AgentLoopContext {
     this._sandboxForbiddenPaths = await this.getFileService().getIgnoredPaths({
       respectGitIgnore: false,
       respectImperioIgnore: true,
-      respectGeminiIgnore: true,
     });
 
     return this._sandboxForbiddenPaths;
@@ -3143,7 +3141,6 @@ export class Config implements McpContext, AgentLoopContext {
       this.fileDiscoveryService = new FileDiscoveryService(this.targetDir, {
         respectGitIgnore: this.fileFiltering.respectGitIgnore,
         respectImperioIgnore: this.fileFiltering.respectImperioIgnore,
-        respectGeminiIgnore: this.fileFiltering.respectImperioIgnore,
         customIgnoreFilePaths: this.fileFiltering.customIgnoreFilePaths,
       });
     }

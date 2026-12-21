@@ -737,7 +737,7 @@ describe('loadConfig V1 and V2 settings compatibility', () => {
         telemetry: expect.objectContaining({ enabled: false }),
         fileFiltering: expect.objectContaining({
           respectGitIgnore: false,
-          respectGeminiIgnore: true,
+          respectImperioIgnore: true,
           enableRecursiveFileSearch: true,
           customIgnoreFilePaths: ['/v2/ignore'],
         }),

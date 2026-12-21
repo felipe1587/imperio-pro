@@ -718,6 +718,7 @@ export const settingsZodSchema = z
         fileFiltering: z
           .object({
             respectGitIgnore: booleanPreprocess.optional(),
+            respectImperioIgnore: booleanPreprocess.optional(),
             respectGeminiIgnore: booleanPreprocess.optional(),
             enableRecursiveFileSearch: booleanPreprocess.optional(),
             enableFuzzySearch: booleanPreprocess.optional(),

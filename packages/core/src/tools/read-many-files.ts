@@ -244,9 +244,7 @@ ${finalExclusionPatternsForDescription
             this.params.file_filtering_options?.respect_imperio_ignore ??
             this.params.file_filtering_options?.respect_gemini_ignore ??
             this.config.getFileFilteringOptions().respectImperioIgnore ??
-            this.config.getFileFilteringOptions().respectGeminiIgnore ??
-            DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore ??
-            DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
+            DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore,
         });
 
       for (const relativePath of filteredPaths) {

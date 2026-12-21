@@ -22,10 +22,11 @@ const createMockConfig = (
   mockFileService?: FileDiscoveryService,
   fileFiltering: {
     respectGitIgnore?: boolean;
-    respectGeminiIgnore?: boolean;
+    respectImperioIgnore?: boolean;
   } = {},
 ): Config => {
-  const { respectGitIgnore = true, respectGeminiIgnore = true } = fileFiltering;
+  const { respectGitIgnore = true, respectImperioIgnore = true } =
+    fileFiltering;
   const workspace = new WorkspaceContext(cwd, otherDirs);
   const fileSystemService = new StandardFileSystemService();
   return {
@@ -35,7 +36,7 @@ const createMockConfig = (
     getFileSystemService: () => fileSystemService,
     getFileService: () => mockFileService,
     getFileFilteringRespectGitIgnore: () => respectGitIgnore,
-    getFileFilteringRespectGeminiIgnore: () => respectGeminiIgnore,
+    getFileFilteringRespectImperioIgnore: () => respectImperioIgnore,
   } as unknown as Config;
 };
 
@@ -307,7 +308,7 @@ describe('readPathFromWorkspace', () => {
         ['ignored.txt'],
         {
           respectGitIgnore: true,
-          respectGeminiIgnore: true,
+          respectImperioIgnore: true,
         },
       );
     });
@@ -352,12 +353,12 @@ describe('readPathFromWorkspace', () => {
       } as unknown as FileDiscoveryService;
       const config = createMockConfig(CWD, [], mockFileService, {
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioIgnore: true,
       });
       await readPathFromWorkspace('file.txt', config);
       expect(mockFileService.filterFiles).toHaveBeenCalledWith(['file.txt'], {
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioIgnore: true,
       });
     });
 
@@ -374,14 +375,14 @@ describe('readPathFromWorkspace', () => {
       } as unknown as FileDiscoveryService;
       const config = createMockConfig(CWD, [], mockFileService, {
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       });
       await readPathFromWorkspace('my-dir', config);
       expect(mockFileService.filterFiles).toHaveBeenCalledWith(
         [path.join('my-dir', 'file.txt')],
         {
           respectGitIgnore: true,
-          respectGeminiIgnore: false,
+          respectImperioIgnore: false,
         },
       );
     });

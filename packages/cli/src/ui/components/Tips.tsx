@@ -21,7 +21,7 @@ export const Tips: React.FC<TipsProps> = ({ config }) => {
       <Text color={theme.text.primary}>Tips for getting started:</Text>
       {imperioMdFileCount === 0 && (
         <Text color={theme.text.primary}>
-          1. Create <Text bold>GEMINI.md</Text> files to customize your
+          1. Create <Text bold>IMPERIO.md</Text> files to customize your
           interactions
         </Text>
       )}

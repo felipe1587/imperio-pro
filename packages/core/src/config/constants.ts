@@ -11,9 +11,9 @@ import {
 
 export interface FileFilteringOptions {
   respectGitIgnore: boolean;
-  respectImperioIgnore?: boolean;
+  respectImperioIgnore: boolean;
   /** @deprecated Use respectImperioIgnore. */
-  respectGeminiIgnore: boolean;
+  respectGeminiIgnore?: boolean;
   enableFileWatcher?: boolean;
   maxFileCount?: number;
   searchTimeout?: number;

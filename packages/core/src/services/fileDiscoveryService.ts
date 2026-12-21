@@ -226,7 +226,7 @@ export class FileDiscoveryService {
     filePaths: string[],
     opts: FilterFilesOptions = {
       respectGitIgnore: true,
-      respectGeminiIgnore: true,
+      respectImperioIgnore: true,
     },
   ): FilterReport {
     const filteredPaths = this.filterFiles(filePaths, opts);
@@ -263,12 +263,16 @@ export class FileDiscoveryService {
     isDirectory: boolean,
     options: FilterFilesOptions = {},
   ): boolean {
-    const {
-      respectGitIgnore = this.defaultFilterFileOptions.respectGitIgnore,
-      respectGeminiIgnore = this.defaultFilterFileOptions.respectGeminiIgnore,
-    } = options;
+    const respectGitIgnore =
+      options.respectGitIgnore ??
+      this.defaultFilterFileOptions.respectGitIgnore;
+    // Canonical key wins; the deprecated legacy key is still accepted.
+    const respectImperioIgnore =
+      options.respectImperioIgnore ??
+      options.respectGeminiIgnore ??
+      this.defaultFilterFileOptions.respectImperioIgnore;
 
-    if (respectGitIgnore && respectGeminiIgnore && this.combinedIgnoreFilter) {
+    if (respectGitIgnore && respectImperioIgnore && this.combinedIgnoreFilter) {
       return this.combinedIgnoreFilter.isIgnored(filePath, isDirectory);
     }
 
@@ -284,7 +288,7 @@ export class FileDiscoveryService {
     }
 
     if (
-      respectGeminiIgnore &&
+      respectImperioIgnore &&
       this.imperioProIgnoreFilter?.isIgnored(filePath, isDirectory)
     ) {
       return true;
@@ -362,7 +366,7 @@ export class FileDiscoveryService {
     const paths: string[] = [];
     if (
       this.imperioProIgnoreFilter &&
-      this.defaultFilterFileOptions.respectGeminiIgnore
+      this.defaultFilterFileOptions.respectImperioIgnore
     ) {
       paths.push(...this.imperioProIgnoreFilter.getIgnoreFilePaths());
     }

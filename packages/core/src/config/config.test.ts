@@ -1251,7 +1251,7 @@ describe('Server Config (config.ts)', () => {
       ...baseParams,
       fileFiltering: {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
         customIgnoreFilePaths: ['.myignore'],
       },
     };
@@ -1263,10 +1263,26 @@ describe('Server Config (config.ts)', () => {
       path.resolve(TARGET_DIR),
       {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
         customIgnoreFilePaths: ['.myignore'],
       },
     );
+  });
+
+  it('should accept legacy respectGeminiIgnore in file filtering options', () => {
+    const config = new Config({
+      ...baseParams,
+      fileFiltering: {
+        respectGitIgnore: false,
+        respectGeminiIgnore: false,
+        customIgnoreFilePaths: ['.myignore'],
+      },
+    });
+
+    expect(config.getFileFilteringRespectImperioIgnore()).toBe(false);
+    expect(config.getFileFilteringRespectGeminiIgnore()).toBe(false);
+    expect(config.getFileFilteringOptions().respectImperioIgnore).toBe(false);
+    expect(config.getFileFilteringOptions().respectGeminiIgnore).toBe(false);
   });
 
   describe('Usage Statistics', () => {
