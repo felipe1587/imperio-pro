@@ -48,7 +48,7 @@ const mockExtensions: RegistryExtension[] = [
     hasHooks: false,
     hasSkills: false,
     hasCustomCommands: false,
-    isGoogleOwned: false,
+    isOfficial: false,
     licenseKey: 'mit',
   },
   {
@@ -68,7 +68,7 @@ const mockExtensions: RegistryExtension[] = [
     hasHooks: true,
     hasSkills: true,
     hasCustomCommands: true,
-    isGoogleOwned: true,
+    isOfficial: true,
     licenseKey: 'apache-2.0',
   },
 ];

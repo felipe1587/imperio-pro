@@ -972,8 +972,14 @@ public class ImperioSandbox {
     // (\\.\C:\...) prefixes, \\?\UNC\..., alternate data streams
     // ("file::$DATA"), trailing dots/spaces per component (Win32
     // strips them: "secret.\f" opens "secret\f"), duplicate
-    // separators, forward slashes, and a trailing separator on the
-    // forbidden root (including a drive root like "C:\\").
+    // separators, forward slashes, a trailing separator on the
+    // forbidden root (including a drive root like "C:\\"), and dot
+    // components: "."/".." and their trailing-dot/space spellings
+    // (".. \", "...") traverse in Win32, so they are collapsed here
+    // instead of being kept as literal names that never string-match
+    // a forbidden root ("C:\\ws\\sub\\.. \\secret" opens
+    // "C:\\ws\\secret"). Mirrors normalizeWindowsPath in
+    // windowsSandboxPaths.ts; keep the two in sync.
     private static string NormalizeForComparison(string path) {
         string p = path.Replace('/', '\\');
         if (p.StartsWith("\\\\?\\UNC\\", StringComparison.OrdinalIgnoreCase)) {
@@ -983,27 +989,54 @@ public class ImperioSandbox {
             p = p.Substring(4);
         }
         bool unc = p.StartsWith("\\\\", StringComparison.Ordinal);
+        bool rooted = p.StartsWith("\\", StringComparison.Ordinal);
         string[] parts = p.Split('\\');
         List<string> components = new List<string>();
+        // Components that a ".." must never pop: the drive ("C:") or
+        // the UNC server+share. Popping past the root stays at the
+        // root, matching Win32 ("C:\..\x" is "C:\x").
+        int rootComponents = 0;
         foreach (string part in parts) {
             if (part.Length == 0) {
                 continue; // duplicate / leading / trailing separator
             }
-            string component = part;
-            bool isDrive = component.Length == 2 && component[1] == ':';
-            if (!isDrive) {
-                int ads = component.IndexOf(':');
-                if (ads > 0) {
-                    component = component.Substring(0, ads);
-                }
-                string trimmed = component.TrimEnd('.', ' ');
-                // Keep all-dot components ("." / "..") as-is: trimming
-                // them to "" would silently change the path's meaning.
-                if (trimmed.Length > 0) {
-                    component = trimmed;
-                }
+            if (components.Count == 0 && part.Length == 2 && part[1] == ':') {
+                components.Add(part);
+                rootComponents = 1;
+                continue;
             }
-            components.Add(component);
+            string component = part;
+            int ads = component.IndexOf(':');
+            if (ads > 0) {
+                component = component.Substring(0, ads);
+            }
+            string trimmed = component.TrimEnd('.', ' ');
+            if (trimmed.Length == 0) {
+                // All dots/spaces: "." spellings stay in place, ".."
+                // spellings (including ".. " and "...", whose
+                // trailing dots/spaces Win32 strips before
+                // traversal) go to the parent. Treating "..." as a
+                // parent is the fail-closed direction for a
+                // forbidden check even where a given Win32 layer
+                // would keep it literal.
+                int dots = 0;
+                foreach (char c in component) {
+                    if (c == '.') dots++;
+                }
+                if (dots >= 2) {
+                    if (components.Count > rootComponents &&
+                        components[components.Count - 1] != "..") {
+                        components.RemoveAt(components.Count - 1);
+                    } else if (!rooted && rootComponents == 0) {
+                        components.Add(".."); // relative: keep traversal
+                    }
+                }
+                continue;
+            }
+            components.Add(trimmed);
+            if (unc && components.Count <= 2) {
+                rootComponents = components.Count;
+            }
         }
         string joined = string.Join("\\", components.ToArray());
         if (joined.Length == 0 && p.StartsWith("\\", StringComparison.Ordinal)) {

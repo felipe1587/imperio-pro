@@ -29,7 +29,7 @@ const mockExtension: RegistryExtension = {
   hasHooks: true,
   hasSkills: true,
   hasCustomCommands: true,
-  isGoogleOwned: true,
+  isOfficial: true,
   licenseKey: 'Apache-2.0',
 };
 
@@ -72,7 +72,7 @@ describe('ExtensionDetails', () => {
       expect(lastFrame()).toContain('Test Extension');
       expect(lastFrame()).toContain('v1.2.3');
       expect(lastFrame()).toContain('123');
-      expect(lastFrame()).toContain('[G]');
+      expect(lastFrame()).toContain('[Official]');
       expect(lastFrame()).toContain('author/test-extension');
       expect(lastFrame()).toContain('A test extension description');
       expect(lastFrame()).toContain('MCP');

@@ -16,7 +16,7 @@ function checkRelease() {
     );
     const files = gcloudOutput.trim().split('\n');
     const vsixFiles = files.filter((file) =>
-      /signed-imperio-pro-vscode-ide-companion-\d+\.\d+\.\d+-[a-f0-9]{7}\.vsix$/.test(
+      /signed-imperio-pro-vscode-ide-companion-\d+\.\d+\.\d+-[a-f0-9]{7,40}\.vsix$/.test(
         file,
       ),
     );
@@ -26,11 +26,23 @@ function checkRelease() {
       process.exit(1);
     }
 
-    vsixFiles.sort();
+    // Sort by numeric version, not lexicographically: as strings,
+    // 0.9.0 sorts after 0.10.0 and the wrong release is reported as
+    // latest. Commit hashes may be longer than the 7-char short form.
+    const versionOf = (file) =>
+      /-(\d+)\.(\d+)\.(\d+)-[a-f0-9]{7,40}\.vsix$/
+        .exec(file)
+        .slice(1)
+        .map(Number);
+    vsixFiles.sort((a, b) => {
+      const va = versionOf(a);
+      const vb = versionOf(b);
+      return va[0] - vb[0] || va[1] - vb[1] || va[2] - vb[2];
+    });
     const latestFile = vsixFiles[vsixFiles.length - 1];
     const fileName = latestFile.split('/').pop();
     const match =
-      /signed-imperio-pro-vscode-ide-companion-(\d+\.\d+\.\d+)-([a-f0-9]{7})\.vsix$/.exec(
+      /signed-imperio-pro-vscode-ide-companion-(\d+\.\d+\.\d+)-([a-f0-9]{7,40})\.vsix$/.exec(
         fileName,
       );
 

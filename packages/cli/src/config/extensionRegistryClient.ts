@@ -29,8 +29,25 @@ export interface RegistryExtension {
   hasHooks: boolean;
   hasSkills: boolean;
   hasCustomCommands: boolean;
-  isGoogleOwned: boolean;
+  isOfficial: boolean;
   licenseKey: string;
+}
+
+// Registry data published before the Imperio migration carries the
+// legacy `isGoogleOwned` flag; normalize it to `isOfficial` on read so
+// the rest of the UI never sees the old name. New data may send
+// `isOfficial` directly, which takes precedence.
+type RawRegistryExtension = Omit<RegistryExtension, 'isOfficial'> & {
+  isOfficial?: boolean;
+  isGoogleOwned?: boolean;
+};
+
+function normalizeExtensions(raw: unknown): RegistryExtension[] {
+  const entries = raw as RawRegistryExtension[];
+  return entries.map(({ isGoogleOwned, isOfficial, ...rest }) => ({
+    ...rest,
+    isOfficial: isOfficial ?? isGoogleOwned ?? false,
+  }));
 }
 
 export class ExtensionRegistryClient {
@@ -127,14 +144,12 @@ export class ExtensionRegistryClient {
             );
           }
 
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          return (await response.json()) as RegistryExtension[];
+          return normalizeExtensions(await response.json());
         } else {
           // Handle local file path
           const filePath = resolveToRealPath(uri);
           const content = await fs.readFile(filePath, 'utf-8');
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          return JSON.parse(content) as RegistryExtension[];
+          return normalizeExtensions(JSON.parse(content));
         }
       } catch (error) {
         ExtensionRegistryClient.fetchPromise = null;

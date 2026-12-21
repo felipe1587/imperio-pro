@@ -17,8 +17,13 @@
  * extended-length (`\\?\C:\...`) and device (`\\.\C:\...`) prefixes,
  * `\\?\UNC\...`, alternate data streams (`file::$DATA`), trailing
  * dots/spaces per component (Win32 strips them: `secret.\f` opens
- * `secret\f`), duplicate separators and forward slashes. This mirrors
- * NormalizeForComparison in ImperioSandbox.cs; keep the two in sync.
+ * `secret\f`), duplicate separators, forward slashes and dot
+ * components: `.`/`..` and their trailing-dot/space spellings
+ * (`.. \`, `...`) traverse in Win32, so they are collapsed here
+ * instead of being kept as literal names that never string-match a
+ * forbidden root (`C:\ws\sub\.. \secret` opens `C:\ws\secret`).
+ * This mirrors NormalizeForComparison in ImperioSandbox.cs; keep
+ * the two in sync.
  */
 function normalizeWindowsPath(p: string): string {
   let normalized = p.replace(/\//g, '\\').toLowerCase();
@@ -31,20 +36,48 @@ function normalizeWindowsPath(p: string): string {
     normalized = normalized.slice(4);
   }
   const unc = normalized.startsWith('\\\\');
-  const components = normalized
-    .split('\\')
-    .filter((part) => part.length > 0)
-    .map((part) => {
-      if (/^[a-z]:$/.test(part)) {
-        return part;
+  const rooted = normalized.startsWith('\\');
+  const components: string[] = [];
+  // Components that a ".." must never pop: the drive ("c:") or the
+  // UNC server+share. Popping past the root stays at the root,
+  // matching Win32 ("C:\..\x" is "C:\x").
+  let rootComponents = 0;
+  for (const part of normalized.split('\\')) {
+    if (part.length === 0) {
+      continue; // duplicate / leading / trailing separator
+    }
+    if (components.length === 0 && /^[a-z]:$/.test(part)) {
+      components.push(part);
+      rootComponents = 1;
+      continue;
+    }
+    const ads = part.indexOf(':');
+    const component = ads > 0 ? part.slice(0, ads) : part;
+    const trimmed = component.replace(/[. ]+$/, '');
+    if (trimmed.length === 0) {
+      // All dots/spaces: "." spellings stay in place, ".." spellings
+      // (including ".. " and "...", whose trailing dots/spaces Win32
+      // strips before traversal) go to the parent. Treating "..."
+      // as a parent is the fail-closed direction for a forbidden
+      // check even where a given Win32 layer would keep it literal.
+      const dots = component.split('').filter((c) => c === '.').length;
+      if (dots >= 2) {
+        if (
+          components.length > rootComponents &&
+          components[components.length - 1] !== '..'
+        ) {
+          components.pop();
+        } else if (!rooted && rootComponents === 0) {
+          components.push('..'); // relative path: keep the traversal
+        }
       }
-      const ads = part.indexOf(':');
-      const component = ads > 0 ? part.slice(0, ads) : part;
-      const trimmed = component.replace(/[. ]+$/, '');
-      // Keep all-dot components ("." / "..") as-is: trimming them to
-      // "" would silently change the path's meaning.
-      return trimmed.length > 0 ? trimmed : component;
-    });
+      continue;
+    }
+    components.push(trimmed);
+    if (unc && components.length <= 2) {
+      rootComponents = components.length;
+    }
+  }
   const joined = components.join('\\');
   if (joined.length === 0) {
     return normalized.startsWith('\\') ? '\\' : '';
@@ -133,7 +166,9 @@ export function cscCandidatePaths(systemRoot: string | undefined): string[] {
     !trimmed
       .slice(3)
       .split('\\')
-      .some((component) => component === '.' || component === '..')
+      // All-dot/space components traverse in Win32 (".. " and "..."
+      // included: trailing dots/spaces are stripped first).
+      .some((component) => /^[. ]+$/.test(component))
       ? trimmed
       : 'C:\\Windows';
   return [

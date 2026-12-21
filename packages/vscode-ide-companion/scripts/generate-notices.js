@@ -5,6 +5,7 @@
  */
 
 import fs from 'node:fs/promises';
+import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,12 +25,22 @@ function normalizeRepository(repository, depName) {
   if (!raw) {
     throw new Error(`No repository found for ${depName}`);
   }
-  // npm shorthand: "owner/repo" and "github:owner/repo" mean GitHub.
-  const shorthand = /^(?:github:)?([\w.-]+\/[\w.-]+)$/.exec(raw);
-  if (shorthand) {
-    return `https://github.com/${shorthand[1]}`;
-  }
+  // Strip the git+ prefix first so git+git@host:path reaches the
+  // scp-like handling below instead of failing to parse.
   let url = raw.replace(/^git\+/, '');
+  // npm shorthand: "owner/repo", "github:owner/repo",
+  // "gitlab:owner/repo" and "bitbucket:owner/repo".
+  const shorthand = /^(?:(github|gitlab|bitbucket):)?([\w.-]+\/[\w.-]+)$/.exec(
+    url,
+  );
+  if (shorthand) {
+    const host = {
+      github: 'github.com',
+      gitlab: 'gitlab.com',
+      bitbucket: 'bitbucket.org',
+    }[shorthand[1] ?? 'github'];
+    return `https://${host}/${shorthand[2]}`;
+  }
   // SSH forms: git@github.com:owner/repo(.git), ssh://git@host/path.
   const scpLike = /^[\w.-]+@([\w.-]+):(.+)$/.exec(url);
   if (scpLike) {
@@ -130,6 +141,17 @@ async function getDependencyLicense(entry) {
     }
     const stat = await fs.stat(potentialFile).catch(() => false);
     if (stat && stat.isFile()) {
+      // Lexical confinement is not enough: a LICENSE symlink inside
+      // the package can point outside it and leak that file into the
+      // shipped NOTICES.txt. Compare real paths.
+      const realFile = realpathSync(potentialFile);
+      const realRelative = path.relative(realpathSync(packageDir), realFile);
+      if (realRelative.startsWith('..') || path.isAbsolute(realRelative)) {
+        throw new Error(
+          `License file for ${depName}@${depVersion} escapes its package ` +
+            `directory: ${JSON.stringify(candidate)}`,
+        );
+      }
       const content = (await fs.readFile(potentialFile, 'utf-8')).replace(
         /\r\n/g,
         '\n',
@@ -180,6 +202,27 @@ function resolveLockPath(packageName, fromLockPath, packageLock) {
   }
 }
 
+function isInstalled(lockPath) {
+  return existsSync(
+    path.join(projectRoot, ...lockPath.split('/'), 'package.json'),
+  );
+}
+
+function collectChildren(packageInfo, lockPath, packageLock, dependenciesMap) {
+  for (const depName of Object.keys(packageInfo.dependencies ?? {})) {
+    collectDependencies(depName, lockPath, packageLock, dependenciesMap);
+  }
+  for (const depName of Object.keys(packageInfo.optionalDependencies ?? {})) {
+    collectDependencies(depName, lockPath, packageLock, dependenciesMap, true);
+  }
+  // Peer dependencies are not in `dependencies`, but esbuild bundles
+  // an installed peer that the dependent imports, so its license must
+  // be noticed too. An absent peer is not bundled: collect as optional.
+  for (const depName of Object.keys(packageInfo.peerDependencies ?? {})) {
+    collectDependencies(depName, lockPath, packageLock, dependenciesMap, true);
+  }
+}
+
 function collectDependencies(
   packageName,
   fromLockPath,
@@ -210,22 +253,33 @@ function collectDependencies(
   // (nested copies) each get their own notice instead of aborting
   // generation or silently keeping only the first.
   const key = `${packageName}@${packageInfo.version}`;
-  if (dependenciesMap.has(key)) {
+  const existing = dependenciesMap.get(key);
+  if (existing) {
+    // First seen through an optional edge while absent, now required:
+    // upgrade it (a missing required package must abort, not be
+    // silently omitted) and collect the subtree that was skipped.
+    if (existing.optional && !optional) {
+      existing.optional = false;
+      collectChildren(packageInfo, lockPath, packageLock, dependenciesMap);
+    }
     return;
   }
+  const absentOptional = optional && !isInstalled(lockPath);
   dependenciesMap.set(key, {
     name: packageName,
     version: packageInfo.version,
     lockPath,
-    optional,
+    optional: absentOptional,
   });
 
-  for (const depName of Object.keys(packageInfo.dependencies ?? {})) {
-    collectDependencies(depName, lockPath, packageLock, dependenciesMap);
+  // An absent optional package is not bundled, so neither is its
+  // subtree: collecting its children as required would abort
+  // generation on packages that were never installed. If a required
+  // edge reaches it later, the upgrade above collects them then.
+  if (absentOptional) {
+    return;
   }
-  for (const depName of Object.keys(packageInfo.optionalDependencies ?? {})) {
-    collectDependencies(depName, lockPath, packageLock, dependenciesMap, true);
-  }
+  collectChildren(packageInfo, lockPath, packageLock, dependenciesMap);
 }
 
 async function main() {
