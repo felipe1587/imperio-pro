@@ -5,8 +5,11 @@
 
 // Validates NOTICES.txt before packaging. The `validate:notices` script
 // in package.json pointed at this file, which did not exist, so the
-// check could never run. Fail closed: any placeholder entry, duplicate
-// or missing direct dependency aborts packaging.
+// check could never run. Fail closed: any placeholder entry, duplicate,
+// missing direct dependency, or entry set that differs from the
+// dependency closure in package-lock.json (stale NOTICES.txt: a
+// transitive dependency added/removed since the last generation)
+// aborts packaging.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -113,6 +116,115 @@ for (const [name, version] of Object.entries(directDependencies)) {
     errors.push(
       `Direct dependency ${name}@${version} missing from NOTICES.txt`,
     );
+  }
+}
+
+// Completeness against the lockfile closure, mirroring
+// generate-notices.js resolution: npm ancestor lookup, optional/peer
+// edges collected only when installed, absent optional subtrees
+// skipped unless a required edge upgrades them.
+const projectRoot = path.resolve(path.join(packagePath, '..', '..'));
+let packageLock = null;
+try {
+  packageLock = JSON.parse(
+    fs.readFileSync(path.join(projectRoot, 'package-lock.json'), 'utf-8'),
+  );
+  if (!packageLock.packages) {
+    errors.push('package-lock.json has no "packages" map');
+    packageLock = null;
+  }
+} catch {
+  errors.push('package-lock.json not found at repository root');
+}
+if (packageLock) {
+  const isInstalled = (lockPath) =>
+    fs.existsSync(
+      path.join(projectRoot, ...lockPath.split('/'), 'package.json'),
+    );
+  const resolveLockPath = (packageName, fromLockPath) => {
+    let current = fromLockPath;
+    for (;;) {
+      const candidate = current
+        ? `${current}/node_modules/${packageName}`
+        : `node_modules/${packageName}`;
+      if (packageLock.packages[candidate]) {
+        return candidate;
+      }
+      const nestedAt = current.lastIndexOf('/node_modules/');
+      if (nestedAt >= 0) {
+        current = current.slice(0, nestedAt);
+      } else if (current) {
+        current = '';
+      } else {
+        return undefined;
+      }
+    }
+  };
+  const expected = new Map();
+  const collectChildren = (packageInfo, lockPath) => {
+    for (const depName of Object.keys(packageInfo.dependencies ?? {})) {
+      collect(depName, lockPath, false);
+    }
+    for (const depName of Object.keys(packageInfo.optionalDependencies ?? {})) {
+      collect(depName, lockPath, true);
+    }
+    for (const depName of Object.keys(packageInfo.peerDependencies ?? {})) {
+      collect(depName, lockPath, true);
+    }
+  };
+  const collect = (packageName, fromLockPath, optional) => {
+    const lockPath = resolveLockPath(packageName, fromLockPath);
+    if (!lockPath) {
+      if (!optional) {
+        errors.push(
+          `Package ${packageName} (required by ${fromLockPath || 'root'}) ` +
+            'not found in package-lock.json',
+        );
+      }
+      return;
+    }
+    const packageInfo = packageLock.packages[lockPath];
+    const key = `${packageName}@${packageInfo.version}`;
+    const existing = expected.get(key);
+    if (existing) {
+      if (existing.absentOptional && !optional) {
+        existing.absentOptional = false;
+        collectChildren(packageInfo, lockPath);
+      }
+      return;
+    }
+    const absentOptional = optional && !isInstalled(lockPath);
+    expected.set(key, { lockPath, absentOptional });
+    if (!absentOptional) {
+      collectChildren(packageInfo, lockPath);
+    }
+  };
+  const workspaceRelativePath = path
+    .relative(projectRoot, packagePath)
+    .split(path.sep)
+    .join('/');
+  for (const depName of Object.keys(directDependencies)) {
+    collect(depName, workspaceRelativePath, false);
+  }
+  const present = new Set(entries.map((e) => `${e.name}@${e.version}`));
+  for (const [key, info] of expected) {
+    if (info.absentOptional) {
+      continue;
+    }
+    if (!isInstalled(info.lockPath)) {
+      errors.push(
+        `Dependency ${key} is in package-lock.json but not installed ` +
+          `at ${info.lockPath}; regenerate NOTICES.txt from a full install`,
+      );
+    } else if (!present.has(key)) {
+      errors.push(`Dependency ${key} missing from NOTICES.txt (stale?)`);
+    }
+  }
+  for (const key of present) {
+    const info = expected.get(key);
+    if (!info || info.absentOptional) {
+      errors.push(`NOTICES.txt entry not in dependency closure: ${key}`);
+    }
   }
 }
 

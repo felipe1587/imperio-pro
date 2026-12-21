@@ -212,7 +212,7 @@ describe('AlternateBufferQuittingDisplay', () => {
   it('renders with user and assistant messages', async () => {
     persistentStateMock.setData({ tipsShown: 0 });
     const history: HistoryItem[] = [
-      { id: 1, type: 'user', text: 'Hello Gemini' },
+      { id: 1, type: 'user', text: 'Hello Imperio' },
       { id: 2, type: 'gemini', text: 'Hello User!' },
     ];
     const { lastFrame, unmount } = await renderWithProviders(

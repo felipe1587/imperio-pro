@@ -113,6 +113,51 @@ describe('Win32 alias spellings', () => {
     ).toBe(false);
   });
 
+  it('collapses dot components instead of matching them literally', () => {
+    // Win32 traverses "." / ".." and strips trailing dots/spaces
+    // first, so ".. " and "..." also reach the parent; keeping them
+    // literal would let the spelling bypass a forbidden root.
+    expect(
+      isPathWithinDirectory('C:\\ws\\sub\\..\\secret\\f.txt', 'C:\\ws\\secret'),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory(
+        'C:\\ws\\sub\\.. \\secret\\f.txt',
+        'C:\\ws\\secret',
+      ),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory(
+        'C:\\ws\\sub\\...\\secret\\f.txt',
+        'C:\\ws\\secret',
+      ),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory('C:\\ws\\.\\secret\\f.txt', 'C:\\ws\\secret'),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory('C:\\ws\\secret\\f.txt', 'C:\\ws\\sub\\..\\secret'),
+    ).toBe(true);
+    // Popping past the root stays at the root; a UNC share cannot
+    // be popped.
+    expect(isPathWithinDirectory('C:\\..\\Windows\\x', 'C:\\Windows')).toBe(
+      true,
+    );
+    expect(
+      isPathWithinDirectory(
+        '\\\\server\\share\\..\\secret\\f.txt',
+        '\\\\server\\share\\secret',
+      ),
+    ).toBe(true);
+    // Leaving the forbidden tree through ".." is genuinely outside.
+    expect(
+      isPathWithinDirectory(
+        'C:\\ws\\secret\\..\\public\\f.txt',
+        'C:\\ws\\secret',
+      ),
+    ).toBe(false);
+  });
+
   it('matches duplicate separators and refuses empty roots', () => {
     expect(
       isPathWithinDirectory('C:\\\\ws\\\\secret\\\\f.txt', 'C:\\ws\\secret'),
@@ -171,6 +216,8 @@ describe('cscCandidatePaths', () => {
   it('ignores a SystemRoot with traversal components', () => {
     for (const evil of [
       'C:\\evil\\..\\planted',
+      'C:\\evil\\.. \\planted',
+      'C:\\evil\\...\\planted',
       'C:\\Windows\\..\\planted',
       'C:\\.\\planted',
       '\\\\server\\share\\Windows',

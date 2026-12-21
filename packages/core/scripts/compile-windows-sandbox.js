@@ -70,7 +70,9 @@ function compileWindowsSandbox() {
     !envSystemRoot
       .slice(3)
       .split('\\')
-      .some((component) => component === '.' || component === '..')
+      // All-dot/space components traverse in Win32 (".. " and "..."
+      // included: trailing dots/spaces are stripped first).
+      .some((component) => /^[. ]+$/.test(component))
       ? envSystemRoot
       : 'C:\\Windows';
   const cscPaths = [

@@ -51,7 +51,7 @@ const mockExtensions: RegistryExtension[] = [
     avatarUrl: 'https://example.com/avatar1.png',
     hasMCP: true,
     hasContext: false,
-    isGoogleOwned: false,
+    isOfficial: false,
     licenseKey: 'mit',
     hasHooks: false,
     hasCustomCommands: false,
@@ -71,7 +71,7 @@ const mockExtensions: RegistryExtension[] = [
     avatarUrl: 'https://example.com/avatar2.png',
     hasMCP: false,
     hasContext: true,
-    isGoogleOwned: true,
+    isOfficial: true,
     licenseKey: 'apache-2.0',
     hasHooks: false,
     hasCustomCommands: false,
@@ -91,7 +91,7 @@ const mockExtensions: RegistryExtension[] = [
     avatarUrl: 'https://example.com/avatar3.png',
     hasMCP: true,
     hasContext: true,
-    isGoogleOwned: false,
+    isOfficial: false,
     licenseKey: 'gpl-3.0',
     hasHooks: false,
     hasCustomCommands: false,
@@ -319,5 +319,26 @@ describe('ExtensionRegistryClient', () => {
       resolveToRealPath(fileUrl),
       'utf-8',
     );
+  });
+
+  it('normalizes legacy isGoogleOwned registry data to isOfficial', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => [
+        { ...mockExtensions[0], isOfficial: undefined, isGoogleOwned: true },
+        { ...mockExtensions[1], isOfficial: false, isGoogleOwned: true },
+        { ...mockExtensions[2], isOfficial: undefined },
+      ],
+    });
+
+    const result = await client.getExtensions(1, 10);
+    const byId = new Map(result.extensions.map((e) => [e.id, e]));
+    expect(byId.get('ext1')?.isOfficial).toBe(true);
+    // Canonical field wins over the legacy flag when both are sent.
+    expect(byId.get('ext2')?.isOfficial).toBe(false);
+    expect(byId.get('ext3')?.isOfficial).toBe(false);
+    for (const ext of result.extensions) {
+      expect(ext).not.toHaveProperty('isGoogleOwned');
+    }
   });
 });

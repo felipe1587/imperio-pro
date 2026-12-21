@@ -188,8 +188,8 @@ export function ExtensionDetails({
           <Text color={theme.text.secondary}>
             {String(extension.stars || 0)} |{' '}
           </Text>
-          {extension.isGoogleOwned && (
-            <Text color={theme.text.primary}>[G] </Text>
+          {extension.isOfficial && (
+            <Text color={theme.text.primary}>[Official] </Text>
           )}
           <Text color={theme.text.primary}>{extension.fullName}</Text>
         </Box>
@@ -250,8 +250,7 @@ export function ExtensionDetails({
       {extension.hasContext && (
         <Box flexDirection="column" marginBottom={1}>
           <Text color={theme.text.primary}>
-            This extension will append info to your gemini.md context using
-            gemini.md
+            This extension will append info to your IMPERIO.md context
           </Text>
         </Box>
       )}
@@ -271,8 +270,8 @@ export function ExtensionDetails({
           <Text color={theme.text.primary}>
             The extension you are about to install may have been created by a
             third-party developer and sourced{'\n'}
-            from a public repository. Google does not vet, endorse, or guarantee
-            the functionality or security{'\n'}
+            from a public repository. Imperio Pro does not vet, endorse, or
+            guarantee the functionality or security{'\n'}
             of extensions. Please carefully inspect any extension and its source
             code before installing to{'\n'}
             understand the permissions it requires and the actions it may

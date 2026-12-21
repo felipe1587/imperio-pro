@@ -18,15 +18,18 @@
 // limitations under the License.
 
 import {
+  accessSync,
+  constants,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
-  cpSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
 } from 'node:fs';
-import { dirname, join, basename, sep } from 'node:path';
+import { dirname, join, basename, isAbsolute, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glob } from 'glob';
 
@@ -60,15 +63,144 @@ function requireAssetDir(dir, description) {
   );
 }
 
+function isWithinDir(parent, child) {
+  const rel = relative(parent, child);
+  return (
+    rel === '' ||
+    (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel))
+  );
+}
+
 // A required asset that exists but is empty (truncated checkout/copy) or a
 // bundled directory holding only stray files copies "successfully" and
 // still ships a broken bundle, so required files must exist non-empty.
+// They must also be readable and resolve inside the checkout: a symlink
+// to a file outside the repository would otherwise be dereferenced by
+// the copy below and ship content that was never in the repo.
 function requireNonEmptyFile(file, description) {
+  let ok = false;
+  try {
+    ok =
+      statSync(file).isFile() &&
+      statSync(file).size > 0 &&
+      isWithinDir(realpathSync(root), realpathSync(file));
+    accessSync(file, constants.R_OK);
+  } catch {
+    ok = false;
+  }
   requireAsset(
-    existsSync(file) && statSync(file).isFile() && statSync(file).size > 0,
+    ok,
     `${description} (${file})`,
-    'The file must exist and be non-empty in the checkout to bundle.',
+    'The file must exist, be non-empty and readable in the checkout to bundle.',
   );
+}
+
+// Existence/non-emptiness of the top directory is not enough for asset
+// trees copied with dereference: cpSync copies a broken symlink as a
+// dangling symlink and a symlink pointing outside the checkout as the
+// target's content, both with exit 0, and an unreadable file deep in
+// the tree only fails after the previous bundle was already replaced.
+// Walk every entry before mutating bundle/ and fail closed on broken,
+// cyclic or escaping symlinks, unreadable entries and special files.
+function validateAssetTree(dir, description, excludedSegments = []) {
+  const rootReal = realpathSync(root);
+  const walk = (current, ancestors) => {
+    let real;
+    try {
+      real = realpathSync(current);
+      accessSync(current, constants.R_OK | constants.X_OK);
+    } catch {
+      requireAsset(
+        false,
+        `${description} (${current})`,
+        'Asset directories must exist and be readable in the checkout to bundle.',
+      );
+    }
+    requireAsset(
+      isWithinDir(rootReal, real),
+      `${description} (${current} -> ${real})`,
+      'Asset symlinks must not point outside the repository; the dereferenced copy would ship files from outside the checkout.',
+    );
+    requireAsset(
+      !ancestors.has(real),
+      `${description} (${current} -> ${real})`,
+      'Asset symlink cycle would make the bundle copy fail or recurse.',
+    );
+    let entries;
+    try {
+      entries = readdirSync(current, { withFileTypes: true });
+    } catch {
+      requireAsset(
+        false,
+        `${description} (${current})`,
+        'Asset directories must exist and be readable in the checkout to bundle.',
+      );
+    }
+    ancestors.add(real);
+    for (const entry of entries) {
+      if (excludedSegments.includes(entry.name)) {
+        continue;
+      }
+      const entryPath = join(current, entry.name);
+      const lst = lstatSync(entryPath);
+      if (lst.isSymbolicLink()) {
+        let targetStat;
+        try {
+          targetStat = statSync(entryPath);
+        } catch {
+          requireAsset(
+            false,
+            `${description} (${entryPath})`,
+            'Broken asset symlink would ship as a dangling symlink in the bundle.',
+          );
+        }
+        const targetReal = realpathSync(entryPath);
+        requireAsset(
+          isWithinDir(rootReal, targetReal),
+          `${description} (${entryPath} -> ${targetReal})`,
+          'Asset symlinks must not point outside the repository; the dereferenced copy would ship files from outside the checkout.',
+        );
+        if (targetStat.isDirectory()) {
+          walk(entryPath, ancestors);
+        } else {
+          requireAsset(
+            targetStat.isFile(),
+            `${description} (${entryPath})`,
+            'Only regular files and directories can be bundled assets.',
+          );
+          try {
+            accessSync(entryPath, constants.R_OK);
+          } catch {
+            requireAsset(
+              false,
+              `${description} (${entryPath})`,
+              'Asset files must be readable in the checkout to bundle.',
+            );
+          }
+        }
+      } else if (entry.isDirectory()) {
+        walk(entryPath, ancestors);
+      } else if (entry.isFile()) {
+        try {
+          accessSync(entryPath, constants.R_OK);
+        } catch {
+          requireAsset(
+            false,
+            `${description} (${entryPath})`,
+            'Asset files must be readable in the checkout to bundle.',
+          );
+        }
+      } else {
+        requireAsset(
+          false,
+          `${description} (${entryPath})`,
+          'Only regular files and directories can be bundled assets.',
+        );
+      }
+    }
+    ancestors.delete(real);
+  };
+  walk(dir, new Set());
 }
 
 function countFiles(dir) {
@@ -82,13 +214,37 @@ function countFiles(dir) {
   );
 }
 
+// Copy asset trees entry by entry instead of cpSync: cpSync copies
+// nested symlinks as symlinks (rewritten to absolute build-machine
+// paths) even with dereference: true, so the shipped bundle would
+// contain links that dangle on the user's machine. statSync/copyFileSync
+// follow symlinks, materializing the validated in-repository content
+// as regular files. Excluded segments match whole path segments only:
+// a substring match would also drop legitimate files whose names merely
+// contain e.g. "dist".
+function copyAssetTree(source, dest, excludedSegments = []) {
+  mkdirSync(dest, { recursive: true });
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    if (excludedSegments.includes(entry.name)) {
+      continue;
+    }
+    const src = join(source, entry.name);
+    const dst = join(dest, entry.name);
+    if (statSync(src).isDirectory()) {
+      copyAssetTree(src, dst, excludedSegments);
+    } else {
+      copyFileSync(src, dst);
+    }
+  }
+}
+
 // Copying into a previous bundle merges stale files (renamed/removed
 // sources would keep shipping) and a source holding only empty or
 // excluded subdirectories copies zero files with exit 0. Replace the
 // destination outright and require at least one copied file.
-function replaceAssetDir(source, dest, description, options = {}) {
+function replaceAssetDir(source, dest, description, excludedSegments = []) {
   rmSync(dest, { recursive: true, force: true });
-  cpSync(source, dest, { recursive: true, dereference: true, ...options });
+  copyAssetTree(source, dest, excludedSegments);
   requireAsset(
     countFiles(dest) > 0,
     `${description} copied to ${dest}`,
@@ -185,6 +341,14 @@ requireAsset(
   `extension example files (${extensionExamplesSrc})`,
   'Examples holding only excluded directories would copy zero files.',
 );
+validateAssetTree(docsSrc, 'documentation');
+validateAssetTree(builtinSkillsSrc, 'built-in skills');
+validateAssetTree(bundleMcpSrc, 'bundled chrome-devtools-mcp');
+validateAssetTree(
+  extensionExamplesSrc,
+  'extension examples',
+  EXCLUDED_EXAMPLE_DIRS,
+);
 
 // All assets validated; only now mutate bundle/.
 if (!existsSync(bundleDir)) {
@@ -246,14 +410,7 @@ replaceAssetDir(
   extensionExamplesSrc,
   extensionExamplesDest,
   'extension examples',
-  {
-    // Match whole path segments only: a substring match would also drop
-    // legitimate example files whose names merely contain e.g. "dist".
-    filter: (src) =>
-      !src
-        .split(sep)
-        .some((segment) => EXCLUDED_EXAMPLE_DIRS.includes(segment)),
-  },
+  EXCLUDED_EXAMPLE_DIRS,
 );
 console.log('Copied extension examples to bundle/examples/');
 
