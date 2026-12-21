@@ -1152,7 +1152,7 @@ directly edit JSON files.
 
 The `add` command configures a new MCP server in your `settings.json`. Based on
 the scope (`-s, --scope`), it will be added to either the user config
-`~/.gemini/settings.json` or the project config `.gemini/settings.json` file.
+`~/.imperio/settings.json` or the project config `.imperio/settings.json` file.
 
 **Command:**
 

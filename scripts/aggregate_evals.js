@@ -110,7 +110,7 @@ function fetchHistoricalData() {
     // Fetch artifacts for each run
     for (const run of runs) {
       const tmpDir = fs.mkdtempSync(
-        path.join(os.tmpdir(), `gemini-evals-${run.databaseId}-`),
+        path.join(os.tmpdir(), `imperio-evals-${run.databaseId}-`),
       );
       try {
         // Download report.json files.

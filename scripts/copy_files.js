@@ -28,23 +28,112 @@ const targetDir = path.join('dist', 'src');
 
 const extensionsToCopy = ['.md', '.json', '.sb', '.toml', '.cs', '.exe'];
 
-function copyFilesRecursive(source, target) {
-  if (!fs.existsSync(target)) {
-    fs.mkdirSync(target, { recursive: true });
+// Asset extensions match case-insensitively: a PROMPT.MD or policy.TOML
+// in src is an asset the runtime expects in dist, and silently dropping
+// it (exit 0, incomplete dist) is worse than copying it under its name.
+function isCopyableAsset(name) {
+  return extensionsToCopy.includes(path.extname(name).toLowerCase());
+}
+
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
+function isWithinDir(parent, child) {
+  const rel = path.relative(parent, child);
+  return (
+    rel === '' ||
+    (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel))
+  );
+}
+
+// Assets may symlink to shared files elsewhere in the checkout, but a
+// symlink resolving outside the repository would be dereferenced by the
+// copy and ship content that was never in the repo (same rule as
+// scripts/copy_bundle_assets.js). This script runs from packages/<pkg>,
+// so the repository root is two levels up when it exists.
+const repoRoot = fs.existsSync(path.join('..', '..'))
+  ? fs.realpathSync(path.join('..', '..'))
+  : fs.realpathSync(process.cwd());
+
+// Walk a source tree before touching dist and fail closed on anything
+// the copy would silently drop or ship broken: broken/cyclic/escaping
+// symlinks (cpSync copies them as dangling or absolute build-machine
+// links), special files, unreadable entries and empty asset files (a
+// truncated .md/.toml/.sb copies "successfully" and breaks at runtime).
+// Symlinked directories are followed: Dirent.isDirectory() is false for
+// them, so the old recursive copy skipped their assets with exit 0.
+function validateSourceTree(source, label, ancestors = new Set()) {
+  let real;
+  try {
+    real = fs.realpathSync(source);
+    fs.accessSync(source, fs.constants.R_OK | fs.constants.X_OK);
+  } catch {
+    fail(
+      `Required ${label} not found or unreadable: ${source}. ` +
+        'Refusing to produce an incomplete dist.',
+    );
   }
-
-  const items = fs.readdirSync(source, { withFileTypes: true });
-
-  for (const item of items) {
-    const sourcePath = path.join(source, item.name);
-    const targetPath = path.join(target, item.name);
-
-    if (item.isDirectory()) {
-      copyFilesRecursive(sourcePath, targetPath);
-    } else if (extensionsToCopy.includes(path.extname(item.name))) {
-      fs.copyFileSync(sourcePath, targetPath);
+  if (!isWithinDir(repoRoot, real)) {
+    fail(
+      `Required ${label} resolves outside the repository: ${source} -> ${real}. ` +
+        'Refusing to ship files from outside the checkout.',
+    );
+  }
+  if (ancestors.has(real)) {
+    fail(
+      `Required ${label} contains a symlink cycle: ${source} -> ${real}. ` +
+        'Refusing to produce an incomplete dist.',
+    );
+  }
+  ancestors.add(real);
+  let fileCount = 0;
+  for (const item of fs.readdirSync(source, { withFileTypes: true })) {
+    const itemPath = path.join(source, item.name);
+    const lst = fs.lstatSync(itemPath);
+    let stat;
+    try {
+      stat = fs.statSync(itemPath);
+    } catch {
+      fail(
+        `Broken symlink in ${label}: ${itemPath}. ` +
+          'It would ship as a dangling symlink in dist.',
+      );
+    }
+    if (lst.isSymbolicLink()) {
+      const targetReal = fs.realpathSync(itemPath);
+      if (!isWithinDir(repoRoot, targetReal)) {
+        fail(
+          `Symlink in ${label} points outside the repository: ` +
+            `${itemPath} -> ${targetReal}. ` +
+            'Refusing to ship files from outside the checkout.',
+        );
+      }
+    }
+    if (stat.isDirectory()) {
+      fileCount += validateSourceTree(itemPath, label, ancestors);
+    } else if (stat.isFile()) {
+      fileCount += 1;
+      try {
+        fs.accessSync(itemPath, fs.constants.R_OK);
+      } catch {
+        fail(`Unreadable file in ${label}: ${itemPath}.`);
+      }
+      if (isCopyableAsset(item.name) && stat.size === 0) {
+        fail(
+          `Empty asset file in ${label}: ${itemPath}. ` +
+            'Refusing to ship a truncated asset in dist.',
+        );
+      }
+    } else {
+      fail(
+        `Only regular files and directories can be package assets: ${itemPath}.`,
+      );
     }
   }
+  ancestors.delete(real);
+  return fileCount;
 }
 
 // Required package assets must fail closed: a missing or empty source
@@ -53,17 +142,28 @@ function copyFilesRecursive(source, target) {
 // package source itself, not only to the cli/core asset subdirectories
 // below: an empty src/ copies "successfully" and exits 0 today.
 function requireAssetDir(source, label) {
-  const hasFile =
-    fs.existsSync(source) &&
-    fs
-      .readdirSync(source, { recursive: true, withFileTypes: true })
-      .some((item) => item.isFile());
-  if (!hasFile) {
-    console.error(
+  if (validateSourceTree(source, label) === 0) {
+    fail(
       `Required ${label} not found or empty: ${source}. ` +
         'Refusing to produce an incomplete dist.',
     );
-    process.exit(1);
+  }
+}
+
+// Copy entry by entry, following validated symlinks so the shipped dist
+// holds regular files, never links into the build machine. With
+// `allFiles` every file is copied (example extensions, built-in skills);
+// otherwise only asset extensions are.
+function copyTreeRecursive(source, target, allFiles) {
+  fs.mkdirSync(target, { recursive: true });
+  for (const item of fs.readdirSync(source, { withFileTypes: true })) {
+    const sourcePath = path.join(source, item.name);
+    const targetPath = path.join(target, item.name);
+    if (fs.statSync(sourcePath).isDirectory()) {
+      copyTreeRecursive(sourcePath, targetPath, allFiles);
+    } else if (allFiles || isCopyableAsset(item.name)) {
+      fs.copyFileSync(sourcePath, targetPath);
+    }
   }
 }
 
@@ -86,25 +186,53 @@ if (packageName === 'core') {
   requireAssetDir(builtinSkillsSource, 'built-in skills');
 }
 
+// A symlinked dist/ or dist/src would make every write below land
+// outside the package (and the stale-asset cleanup delete there) while
+// the package itself ships without assets, still exiting 0.
+for (const dir of ['dist', targetDir]) {
+  if (fs.existsSync(dir)) {
+    const lst = fs.lstatSync(dir);
+    if (lst.isSymbolicLink() || !lst.isDirectory()) {
+      fail(
+        `Refusing to copy into ${dir}: it is not a real directory ` +
+          '(symlink or file). Remove it and rebuild.',
+      );
+    }
+  }
+}
+
 // Copying merges into the previous dist: an asset renamed or removed in
 // src would keep shipping from dist/src forever. Drop the asset files
 // this script owns before copying; tsc outputs (.js/.d.ts) are untouched.
+// Symlinked directories in dist/src are removed as links, never followed:
+// stale assets behind them would otherwise survive (or be deleted from
+// wherever the link points).
 function removeStaleAssets(target) {
   if (!fs.existsSync(target)) {
     return;
   }
   for (const item of fs.readdirSync(target, { withFileTypes: true })) {
     const targetPath = path.join(target, item.name);
-    if (item.isDirectory()) {
+    if (item.isSymbolicLink()) {
+      let isDir = false;
+      try {
+        isDir = fs.statSync(targetPath).isDirectory();
+      } catch {
+        isDir = false;
+      }
+      if (isDir || isCopyableAsset(item.name)) {
+        fs.rmSync(targetPath, { force: true });
+      }
+    } else if (item.isDirectory()) {
       removeStaleAssets(targetPath);
-    } else if (extensionsToCopy.includes(path.extname(item.name))) {
+    } else if (isCopyableAsset(item.name)) {
       fs.rmSync(targetPath, { force: true });
     }
   }
 }
 removeStaleAssets(targetDir);
 
-copyFilesRecursive(sourceDir, targetDir);
+copyTreeRecursive(sourceDir, targetDir, false);
 
 // Copy example extensions into the bundle.
 if (packageName === 'cli') {
@@ -116,7 +244,7 @@ if (packageName === 'cli') {
   );
   // Replace, never merge: removed examples must not keep shipping.
   fs.rmSync(examplesTarget, { recursive: true, force: true });
-  fs.cpSync(examplesSource, examplesTarget, { recursive: true });
+  copyTreeRecursive(examplesSource, examplesTarget, true);
 }
 
 // Copy built-in skills for the core package.
@@ -124,7 +252,7 @@ if (packageName === 'core') {
   const builtinSkillsTarget = path.join(targetDir, 'skills', 'builtin');
   // Replace, never merge: removed built-in skills must not keep shipping.
   fs.rmSync(builtinSkillsTarget, { recursive: true, force: true });
-  fs.cpSync(builtinSkillsSource, builtinSkillsTarget, { recursive: true });
+  copyTreeRecursive(builtinSkillsSource, builtinSkillsTarget, true);
 }
 
 console.log('Successfully copied files.');

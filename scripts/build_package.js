@@ -21,15 +21,40 @@ import { execSync } from 'node:child_process';
 import {
   writeFileSync,
   existsSync,
-  cpSync,
+  copyFileSync,
+  mkdirSync,
   rmSync,
   readdirSync,
+  realpathSync,
+  statSync,
 } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, dirname, isAbsolute, relative, sep } from 'node:path';
 
-if (!process.cwd().includes('packages')) {
+// The parent directory must be exactly "packages": a substring check
+// also accepts e.g. packages-evil/<pkg>, where ../../scripts and
+// ../../docs resolve somewhere unintended.
+if (basename(dirname(process.cwd())) !== 'packages') {
   console.error('must be invoked from a package directory');
   process.exit(1);
+}
+
+// A required build script that exists but is empty (truncated checkout)
+// runs with exit 0 and silently skips its step, so presence is not
+// enough: it must be a non-empty regular file.
+function requireScript(script, label) {
+  let ok = false;
+  try {
+    ok = statSync(script).isFile() && statSync(script).size > 0;
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    console.error(
+      `Required ${label} not found or empty: ${script}. ` +
+        'Refusing to produce an incomplete dist.',
+    );
+    process.exit(1);
+  }
 }
 
 const packageName = basename(process.cwd());
@@ -42,13 +67,7 @@ execSync('tsc --build', { stdio: 'inherit' });
 // exit 0 (fail closed, same rule as scripts/copy_bundle_assets.js).
 const bundleScript = join(process.cwd(), 'scripts', 'bundle-browser-mcp.mjs');
 if (packageName === 'core') {
-  if (!existsSync(bundleScript)) {
-    console.error(
-      `Required core bundling script not found: ${bundleScript}. ` +
-        'Refusing to produce an incomplete dist.',
-    );
-    process.exit(1);
-  }
+  requireScript(bundleScript, 'core bundling script');
   console.log('Running chrome devtools MCP bundling...');
   execSync('npm run bundle:browser-mcp', {
     stdio: 'inherit',
@@ -56,6 +75,10 @@ if (packageName === 'core') {
 }
 
 // copy .{md,json} files
+requireScript(
+  join(process.cwd(), '..', '..', 'scripts', 'copy_files.js'),
+  'asset copy script',
+);
 execSync('node ../../scripts/copy_files.js', { stdio: 'inherit' });
 
 // Compile the native Windows sandbox helper (ImperioSandbox.exe) for the
@@ -63,6 +86,10 @@ execSync('node ../../scripts/copy_files.js', { stdio: 'inherit' });
 // csc.exe is present but compilation fails; without csc.exe it warns and
 // first-run compilation in WindowsSandboxManager remains the fallback.
 if (packageName === 'core') {
+  requireScript(
+    join(process.cwd(), 'scripts', 'compile-windows-sandbox.js'),
+    'Windows sandbox compile script',
+  );
   execSync('node scripts/compile-windows-sandbox.js', { stdio: 'inherit' });
 }
 
@@ -78,11 +105,103 @@ if (packageName === 'core') {
     );
     process.exit(1);
   }
+  // cpSync with dereference ships whatever a docs symlink points at,
+  // including files outside the repository. Validate the tree and copy
+  // entry by entry, materializing in-repository content only (same
+  // rule as scripts/copy_bundle_assets.js).
+  const repoRoot = realpathSync(join(process.cwd(), '..', '..'));
+  const copyDocs = (source, dest, ancestors) => {
+    const real = realpathSync(source);
+    const rel = relative(repoRoot, real);
+    if (rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel)) {
+      console.error(
+        `Documentation resolves outside the repository: ${source} -> ${real}. ` +
+          'Refusing to ship files from outside the checkout.',
+      );
+      process.exit(1);
+    }
+    if (ancestors.has(real)) {
+      console.error(`Documentation symlink cycle: ${source} -> ${real}.`);
+      process.exit(1);
+    }
+    ancestors.add(real);
+    mkdirSync(dest, { recursive: true });
+    for (const entry of readdirSync(source, { withFileTypes: true })) {
+      const src = join(source, entry.name);
+      const dst = join(dest, entry.name);
+      let stat;
+      try {
+        stat = statSync(src);
+      } catch {
+        console.error(
+          `Broken symlink in documentation: ${src}. ` +
+            'It would ship as a dangling symlink in dist/docs.',
+        );
+        process.exit(1);
+      }
+      const entryReal = realpathSync(src);
+      const entryRel = relative(repoRoot, entryReal);
+      if (
+        entryRel === '..' ||
+        entryRel.startsWith('..' + sep) ||
+        isAbsolute(entryRel)
+      ) {
+        console.error(
+          `Documentation symlink points outside the repository: ${src} -> ${entryReal}. ` +
+            'Refusing to ship files from outside the checkout.',
+        );
+        process.exit(1);
+      }
+      if (stat.isDirectory()) {
+        copyDocs(src, dst, ancestors);
+      } else if (stat.isFile()) {
+        copyFileSync(src, dst);
+      } else {
+        console.error(
+          `Only regular files and directories can be documentation: ${src}.`,
+        );
+        process.exit(1);
+      }
+    }
+    ancestors.delete(real);
+  };
   if (existsSync(docsTarget)) {
     rmSync(docsTarget, { recursive: true, force: true });
   }
-  cpSync(docsSource, docsTarget, { recursive: true, dereference: true });
+  copyDocs(docsSource, docsTarget, new Set());
   console.log('Copied documentation to dist/docs');
+}
+
+// tsc --build is incremental: with a stale .tsbuildinfo and a deleted
+// dist it exits 0 emitting nothing, and copy_files.js then recreates
+// dist/src with assets only. Never mark such a dist as built: require
+// at least one compiled .js under dist/src (example/skill sources
+// copied as assets do not count).
+function countCompiledJs(dir) {
+  if (!existsSync(dir)) {
+    return 0;
+  }
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'examples' || entry.name === 'builtin') {
+        continue;
+      }
+      total += countCompiledJs(entryPath);
+    } else if (entry.name.endsWith('.js')) {
+      total += 1;
+    }
+  }
+  return total;
+}
+if (countCompiledJs(join(process.cwd(), 'dist', 'src')) === 0) {
+  console.error(
+    'No compiled .js output under dist/src after tsc --build. ' +
+      'Refusing to mark an incomplete dist as built; ' +
+      'delete the stale .tsbuildinfo and rebuild.',
+  );
+  process.exit(1);
 }
 
 // touch dist/.last_build

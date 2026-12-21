@@ -102,8 +102,28 @@ function requireNonEmptyFile(file, description) {
 // the tree only fails after the previous bundle was already replaced.
 // Walk every entry before mutating bundle/ and fail closed on broken,
 // cyclic or escaping symlinks, unreadable entries and special files.
-function validateAssetTree(dir, description, excludedSegments = []) {
+function validateAssetTree(
+  dir,
+  description,
+  excludedSegments = [],
+  nonEmptyExtensions = [],
+) {
   const rootReal = realpathSync(root);
+  // A truncated (empty) markdown asset -- an empty SKILL.md or docs page
+  // -- copies "successfully" and ships a broken skill/doc; exact entry
+  // files already had to be non-empty, extend that to .md tree assets.
+  const requireNonEmptyAsset = (file, size) => {
+    if (
+      nonEmptyExtensions.some((ext) => file.toLowerCase().endsWith(ext)) &&
+      size === 0
+    ) {
+      requireAsset(
+        false,
+        `${description} (${file})`,
+        'Markdown asset files must be non-empty in the checkout to bundle.',
+      );
+    }
+  };
   const walk = (current, ancestors) => {
     let real;
     try {
@@ -177,6 +197,7 @@ function validateAssetTree(dir, description, excludedSegments = []) {
               'Asset files must be readable in the checkout to bundle.',
             );
           }
+          requireNonEmptyAsset(entryPath, targetStat.size);
         }
       } else if (entry.isDirectory()) {
         walk(entryPath, ancestors);
@@ -190,6 +211,7 @@ function validateAssetTree(dir, description, excludedSegments = []) {
             'Asset files must be readable in the checkout to bundle.',
           );
         }
+        requireNonEmptyAsset(entryPath, lst.size);
       } else {
         requireAsset(
           false,
@@ -203,15 +225,30 @@ function validateAssetTree(dir, description, excludedSegments = []) {
   walk(dir, new Set());
 }
 
-function countFiles(dir) {
-  if (!existsSync(dir)) {
+function countFiles(dir, ancestors = new Set()) {
+  let real;
+  try {
+    real = realpathSync(dir);
+  } catch {
     return 0;
   }
-  return readdirSync(dir, { withFileTypes: true }).reduce(
-    (total, entry) =>
-      total + (entry.isDirectory() ? countFiles(join(dir, entry.name)) : 1),
-    0,
-  );
+  if (ancestors.has(real)) {
+    return 0;
+  }
+  ancestors.add(real);
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = join(dir, entry.name);
+    let stat;
+    try {
+      stat = statSync(entryPath);
+    } catch {
+      continue;
+    }
+    total += stat.isDirectory() ? countFiles(entryPath, ancestors) : 1;
+  }
+  ancestors.delete(real);
+  return total;
 }
 
 // Copy asset trees entry by entry instead of cpSync: cpSync copies
@@ -264,7 +301,19 @@ function replaceAssetDir(source, dest, description, excludedSegments = []) {
 const sbFiles = glob.sync('packages/**/*.sb', {
   cwd: root,
   ignore: ['**/node_modules/**', '**/dist/**'],
+  nocase: true,
 });
+// The runtime looks profiles up by their lowercase .sb name: an
+// extra.SB matched only case-insensitively would ship under a name
+// nothing loads, so fail instead of silently bundling it (or, without
+// nocase, silently missing it altogether).
+for (const file of sbFiles) {
+  requireAsset(
+    file.endsWith('.sb'),
+    `sandbox definition name (${file})`,
+    'Rename the profile to a lowercase .sb extension so it is bundled and found at runtime.',
+  );
+}
 requireAsset(
   sbFiles.length > 0,
   'sandbox definitions (packages/**/*.sb)',
@@ -283,7 +332,15 @@ for (const file of sbFiles) {
 }
 const policyFiles = glob.sync('packages/core/src/policy/policies/*.toml', {
   cwd: root,
+  nocase: true,
 });
+for (const file of policyFiles) {
+  requireAsset(
+    file.endsWith('.toml'),
+    `policy definition name (${file})`,
+    'Rename the policy to a lowercase .toml extension so it is bundled and loaded at runtime.',
+  );
+}
 requireAsset(
   policyFiles.length > 0,
   'policy definitions (packages/core/src/policy/policies/*.toml)',
@@ -325,29 +382,64 @@ const extensionExamplesSrc = join(
 );
 const EXCLUDED_EXAMPLE_DIRS = ['node_modules', 'dist'];
 requireAssetDir(extensionExamplesSrc, 'extension examples');
-function countExampleFiles(dir) {
-  return readdirSync(dir, { withFileTypes: true }).reduce((total, entry) => {
+function countExampleFiles(dir, ancestors = new Set()) {
+  let real;
+  try {
+    real = realpathSync(dir);
+  } catch {
+    return 0;
+  }
+  if (ancestors.has(real)) {
+    return 0;
+  }
+  ancestors.add(real);
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (EXCLUDED_EXAMPLE_DIRS.includes(entry.name)) {
-      return total;
+      continue;
     }
-    return (
-      total +
-      (entry.isDirectory() ? countExampleFiles(join(dir, entry.name)) : 1)
-    );
-  }, 0);
+    const entryPath = join(dir, entry.name);
+    let stat;
+    try {
+      stat = statSync(entryPath);
+    } catch {
+      continue;
+    }
+    total += stat.isDirectory()
+      ? countExampleFiles(entryPath, ancestors)
+      : 1;
+  }
+  ancestors.delete(real);
+  return total;
 }
 requireAsset(
   countExampleFiles(extensionExamplesSrc) > 0,
   `extension example files (${extensionExamplesSrc})`,
   'Examples holding only excluded directories would copy zero files.',
 );
-validateAssetTree(docsSrc, 'documentation');
-validateAssetTree(builtinSkillsSrc, 'built-in skills');
+validateAssetTree(docsSrc, 'documentation', [], ['.md']);
+validateAssetTree(builtinSkillsSrc, 'built-in skills', [], ['.md']);
 validateAssetTree(bundleMcpSrc, 'bundled chrome-devtools-mcp');
 validateAssetTree(
   extensionExamplesSrc,
   'extension examples',
   EXCLUDED_EXAMPLE_DIRS,
+);
+
+function requireRealDir(dir, description) {
+  if (existsSync(dir)) {
+    const lst = lstatSync(dir);
+    requireAsset(
+      lst.isDirectory() && !lst.isSymbolicLink(),
+      `${description} (${dir})`,
+      'It must be a real directory, not a symlink or file; refusing to delete or write through it.',
+    );
+  }
+}
+requireRealDir(bundleDir, 'bundle directory');
+requireRealDir(
+  join(root, 'packages/a2a-server/dist'),
+  'a2a-server dist directory',
 );
 
 // All assets validated; only now mutate bundle/.
