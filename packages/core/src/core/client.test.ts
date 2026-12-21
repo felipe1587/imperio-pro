@@ -21,7 +21,7 @@ import {
   type ContentGenerator,
   type ContentGeneratorConfig,
 } from './contentGenerator.js';
-import { ImperioChat } from './geminiChat.js';
+import { ImperioChat } from './imperioChat.js';
 import type { Config } from '../config/config.js';
 import type { AgentLoopContext } from '../config/agent-loop-context.js';
 import {
@@ -32,7 +32,7 @@ import {
   type ServerImperioStreamEvent,
 } from './turn.js';
 import { getCoreSystemPrompt } from './prompts.js';
-import { DEFAULT_GEMINI_MODEL_AUTO } from '../config/models.js';
+import { DEFAULT_IMPERIO_MODEL_AUTO } from '../config/models.js';
 import { FileDiscoveryService } from '../services/fileDiscoveryService.js';
 import { setSimulate429 } from '../utils/testUtils.js';
 import { tokenLimit } from './tokenLimits.js';
@@ -2451,7 +2451,7 @@ ${JSON.stringify(
           },
         );
         vi.mocked(mockConfig.getModel).mockReturnValue(
-          DEFAULT_GEMINI_MODEL_AUTO,
+          DEFAULT_IMPERIO_MODEL_AUTO,
         );
         const stream = client.sendMessageStream(
           [{ text: 'Hi' }],
@@ -2484,7 +2484,7 @@ ${JSON.stringify(
           },
         );
         vi.mocked(mockConfig.getModel).mockReturnValue(
-          DEFAULT_GEMINI_MODEL_AUTO,
+          DEFAULT_IMPERIO_MODEL_AUTO,
         );
         const stream = client.sendMessageStream(
           [{ text: 'Hi' }],

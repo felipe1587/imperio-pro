@@ -14,10 +14,10 @@ import {
   supportsModernFeatures,
   isAutoModel,
   getDisplayString,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   PREVIEW_GEMINI_MODEL,
-  DEFAULT_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   BASE_GEMINI_FLASH_MODEL,
   BASE_GEMINI_FLASH_LITE_MODEL,
   setFlashModels,
@@ -30,7 +30,7 @@ import {
   GEMINI_MODEL_ALIAS_AUTO,
   PREVIEW_GEMINI_FLASH_MODEL,
   PREVIEW_GEMINI_MODEL_AUTO,
-  DEFAULT_GEMINI_MODEL_AUTO,
+  DEFAULT_IMPERIO_MODEL_AUTO,
   isActiveModel,
   PREVIEW_GEMINI_3_1_MODEL,
   PREVIEW_GEMINI_FLASH_LITE_MODEL,
@@ -69,9 +69,9 @@ describe('Dynamic Configuration Parity', () => {
     GEMINI_MODEL_ALIAS_PRO,
     GEMINI_MODEL_ALIAS_FLASH,
     PREVIEW_GEMINI_MODEL_AUTO,
-    DEFAULT_GEMINI_MODEL_AUTO,
+    DEFAULT_IMPERIO_MODEL_AUTO,
     PREVIEW_GEMINI_MODEL,
-    DEFAULT_GEMINI_MODEL,
+    DEFAULT_IMPERIO_MODEL,
     'custom-model',
   ];
 
@@ -129,9 +129,9 @@ describe('Dynamic Configuration Parity', () => {
     const classifierTiers = [GEMINI_MODEL_ALIAS_PRO, GEMINI_MODEL_ALIAS_FLASH];
     const anchorModels = [
       PREVIEW_GEMINI_MODEL_AUTO,
-      DEFAULT_GEMINI_MODEL_AUTO,
+      DEFAULT_IMPERIO_MODEL_AUTO,
       PREVIEW_GEMINI_MODEL,
-      DEFAULT_GEMINI_MODEL,
+      DEFAULT_IMPERIO_MODEL,
     ];
 
     for (const hasAccess of [true, false]) {
@@ -254,7 +254,7 @@ describe('isPreviewModel', () => {
   });
 
   it('should return false for non-preview models', () => {
-    expect(isPreviewModel(DEFAULT_GEMINI_MODEL)).toBe(false);
+    expect(isPreviewModel(DEFAULT_IMPERIO_MODEL)).toBe(false);
     expect(isPreviewModel('gemini-1.5-pro')).toBe(false);
   });
 });
@@ -339,7 +339,7 @@ describe('isGemini3Model', () => {
   it('should return false for Gemini 2 models', () => {
     expect(isGemini3Model('gemini-2.5-pro')).toBe(false);
     expect(isGemini3Model('gemini-2.5-flash')).toBe(false);
-    expect(isGemini3Model(DEFAULT_GEMINI_MODEL_AUTO)).toBe(false);
+    expect(isGemini3Model(DEFAULT_IMPERIO_MODEL_AUTO)).toBe(false);
   });
 
   it('should return false for arbitrary strings', () => {
@@ -353,7 +353,7 @@ describe('getDisplayString', () => {
   });
 
   it('should return Auto (Gemini 2.5) for default auto model', () => {
-    expect(getDisplayString(DEFAULT_GEMINI_MODEL_AUTO)).toBe(
+    expect(getDisplayString(DEFAULT_IMPERIO_MODEL_AUTO)).toBe(
       'Auto (Gemini 2.5)',
     );
   });
@@ -386,8 +386,8 @@ describe('getDisplayString', () => {
     expect(getDisplayString(GEMMA_4_26B_A4B_IT_MODEL)).toBe(
       GEMMA_4_26B_A4B_IT_MODEL,
     );
-    expect(getDisplayString(DEFAULT_GEMINI_FLASH_LITE_MODEL)).toBe(
-      DEFAULT_GEMINI_FLASH_LITE_MODEL,
+    expect(getDisplayString(DEFAULT_IMPERIO_FLASH_LITE_MODEL)).toBe(
+      DEFAULT_IMPERIO_FLASH_LITE_MODEL,
     );
   });
 });
@@ -426,27 +426,27 @@ describe('resolveModel', () => {
     });
 
     it('should return the Default Pro model when auto-gemini-2.5 is requested', () => {
-      const model = resolveModel(DEFAULT_GEMINI_MODEL_AUTO);
-      expect(model).toBe(DEFAULT_GEMINI_MODEL);
+      const model = resolveModel(DEFAULT_IMPERIO_MODEL_AUTO);
+      expect(model).toBe(DEFAULT_IMPERIO_MODEL);
     });
 
     it('should return the Default Flash-Lite model when flash-lite is requested', () => {
       const model = resolveModel(GEMINI_MODEL_ALIAS_FLASH_LITE);
-      expect(model).toBe(DEFAULT_GEMINI_FLASH_LITE_MODEL);
+      expect(model).toBe(DEFAULT_IMPERIO_FLASH_LITE_MODEL);
     });
 
     it('should return the Flash-Lite model when flash-lite is requested', () => {
       const model = resolveModel(GEMINI_MODEL_ALIAS_FLASH_LITE, false);
-      expect(model).toBe(DEFAULT_GEMINI_FLASH_LITE_MODEL);
+      expect(model).toBe(DEFAULT_IMPERIO_FLASH_LITE_MODEL);
     });
 
     it('should return the requested model as-is for explicit specific models', () => {
-      expect(resolveModel(DEFAULT_GEMINI_MODEL)).toBe(DEFAULT_GEMINI_MODEL);
-      expect(resolveModel(DEFAULT_GEMINI_FLASH_MODEL)).toBe(
-        DEFAULT_GEMINI_FLASH_MODEL,
+      expect(resolveModel(DEFAULT_IMPERIO_MODEL)).toBe(DEFAULT_IMPERIO_MODEL);
+      expect(resolveModel(DEFAULT_IMPERIO_FLASH_MODEL)).toBe(
+        DEFAULT_IMPERIO_FLASH_MODEL,
       );
-      expect(resolveModel(DEFAULT_GEMINI_FLASH_LITE_MODEL)).toBe(
-        DEFAULT_GEMINI_FLASH_LITE_MODEL,
+      expect(resolveModel(DEFAULT_IMPERIO_FLASH_LITE_MODEL)).toBe(
+        DEFAULT_IMPERIO_FLASH_LITE_MODEL,
       );
     });
 
@@ -469,37 +469,37 @@ describe('resolveModel', () => {
   describe('hasAccessToPreview logic', () => {
     it('should return default model when access to preview is false and preview model is requested', () => {
       expect(resolveModel(PREVIEW_GEMINI_MODEL, false, false, false)).toBe(
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
     });
 
     it('should return default flash model when access to preview is false and preview flash model is requested', () => {
       expect(
         resolveModel(PREVIEW_GEMINI_FLASH_MODEL, false, false, false),
-      ).toBe(DEFAULT_GEMINI_FLASH_MODEL);
+      ).toBe(DEFAULT_IMPERIO_FLASH_MODEL);
     });
 
     it('should return default flash lite model when access to preview is false and preview flash lite model is requested', () => {
       expect(
         resolveModel(PREVIEW_GEMINI_FLASH_LITE_MODEL, false, false, false),
-      ).toBe(DEFAULT_GEMINI_FLASH_LITE_MODEL);
+      ).toBe(DEFAULT_IMPERIO_FLASH_LITE_MODEL);
     });
 
     it('should return default model when access to preview is false and auto-gemini-3 is requested', () => {
       expect(resolveModel(PREVIEW_GEMINI_MODEL_AUTO, false, false, false)).toBe(
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
     });
 
     it('should return default model when access to preview is false and Gemini 3.1 is requested', () => {
       expect(resolveModel(PREVIEW_GEMINI_MODEL_AUTO, true, false, false)).toBe(
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
     });
 
     it('should still return default model when access to preview is false and auto-gemini-2.5 is requested', () => {
-      expect(resolveModel(DEFAULT_GEMINI_MODEL_AUTO, false, false, false)).toBe(
-        DEFAULT_GEMINI_MODEL,
+      expect(resolveModel(DEFAULT_IMPERIO_MODEL_AUTO, false, false, false)).toBe(
+        DEFAULT_IMPERIO_MODEL,
       );
     });
   });
@@ -541,11 +541,11 @@ describe('isAutoModel', () => {
   });
 
   it('should return true for "auto-gemini-2.5"', () => {
-    expect(isAutoModel(DEFAULT_GEMINI_MODEL_AUTO)).toBe(true);
+    expect(isAutoModel(DEFAULT_IMPERIO_MODEL_AUTO)).toBe(true);
   });
 
   it('should return false for concrete models', () => {
-    expect(isAutoModel(DEFAULT_GEMINI_MODEL)).toBe(false);
+    expect(isAutoModel(DEFAULT_IMPERIO_MODEL)).toBe(false);
     expect(isAutoModel(PREVIEW_GEMINI_MODEL)).toBe(false);
     expect(isAutoModel('some-random-model')).toBe(false);
   });
@@ -555,10 +555,10 @@ describe('resolveClassifierModel', () => {
   it('should return flash model when alias is flash', () => {
     expect(
       resolveClassifierModel(
-        DEFAULT_GEMINI_MODEL_AUTO,
+        DEFAULT_IMPERIO_MODEL_AUTO,
         GEMINI_MODEL_ALIAS_FLASH,
       ),
-    ).toBe(DEFAULT_GEMINI_FLASH_MODEL);
+    ).toBe(DEFAULT_IMPERIO_FLASH_MODEL);
     expect(
       resolveClassifierModel(
         PREVIEW_GEMINI_MODEL_AUTO,
@@ -569,8 +569,8 @@ describe('resolveClassifierModel', () => {
 
   it('should return pro model when alias is pro', () => {
     expect(
-      resolveClassifierModel(DEFAULT_GEMINI_MODEL_AUTO, GEMINI_MODEL_ALIAS_PRO),
-    ).toBe(DEFAULT_GEMINI_MODEL);
+      resolveClassifierModel(DEFAULT_IMPERIO_MODEL_AUTO, GEMINI_MODEL_ALIAS_PRO),
+    ).toBe(DEFAULT_IMPERIO_MODEL);
     expect(
       resolveClassifierModel(PREVIEW_GEMINI_MODEL_AUTO, GEMINI_MODEL_ALIAS_PRO),
     ).toBe(PREVIEW_GEMINI_MODEL);
@@ -600,9 +600,9 @@ describe('resolveClassifierModel', () => {
 
 describe('isActiveModel', () => {
   it('should return true for valid models when useGemini3_1 is false', () => {
-    expect(isActiveModel(DEFAULT_GEMINI_MODEL)).toBe(true);
+    expect(isActiveModel(DEFAULT_IMPERIO_MODEL)).toBe(true);
     expect(isActiveModel(PREVIEW_GEMINI_MODEL)).toBe(true);
-    expect(isActiveModel(DEFAULT_GEMINI_FLASH_MODEL)).toBe(true);
+    expect(isActiveModel(DEFAULT_IMPERIO_FLASH_MODEL)).toBe(true);
   });
 
   it('should return true for Gemma 4 models when experimentalGemma is not provided (defaults to true)', () => {
@@ -628,7 +628,7 @@ describe('isActiveModel', () => {
   });
 
   it('should return true for other valid models when useGemini3_1 is true', () => {
-    expect(isActiveModel(DEFAULT_GEMINI_MODEL, true)).toBe(true);
+    expect(isActiveModel(DEFAULT_IMPERIO_MODEL, true)).toBe(true);
   });
 
   it('should handle PREVIEW_GEMINI_FLASH_LITE_MODEL activity correctly based on retirement status', () => {
@@ -647,13 +647,13 @@ describe('isActiveModel', () => {
         true,
       );
     }
-    expect(isActiveModel(DEFAULT_GEMINI_FLASH_LITE_MODEL, false, false)).toBe(
+    expect(isActiveModel(DEFAULT_IMPERIO_FLASH_LITE_MODEL, false, false)).toBe(
       true,
     );
-    expect(isActiveModel(DEFAULT_GEMINI_FLASH_LITE_MODEL, true, true)).toBe(
+    expect(isActiveModel(DEFAULT_IMPERIO_FLASH_LITE_MODEL, true, true)).toBe(
       true,
     );
-    expect(isActiveModel(DEFAULT_GEMINI_FLASH_LITE_MODEL, true, false)).toBe(
+    expect(isActiveModel(DEFAULT_IMPERIO_FLASH_LITE_MODEL, true, false)).toBe(
       true,
     );
   });
@@ -690,7 +690,7 @@ describe('isActiveModel', () => {
         false,
       );
     }
-    expect(isActiveModel(DEFAULT_GEMINI_FLASH_LITE_MODEL, false, false)).toBe(
+    expect(isActiveModel(DEFAULT_IMPERIO_FLASH_LITE_MODEL, false, false)).toBe(
       true,
     );
   });
@@ -777,7 +777,7 @@ describe('resolveModel Gemini 3.5 Flash GA', () => {
     ).toBe(LATEST_GEMINI_FLASH_MODEL);
     expect(
       resolveModel(
-        DEFAULT_GEMINI_FLASH_MODEL,
+        DEFAULT_IMPERIO_FLASH_MODEL,
         false,
         false,
         true,
@@ -829,7 +829,7 @@ describe('resolveModel Gemini 3.5 Flash GA', () => {
     ).toBe(LATEST_GEMINI_FLASH_MODEL);
     expect(
       resolveModel(
-        DEFAULT_GEMINI_FLASH_MODEL,
+        DEFAULT_IMPERIO_FLASH_MODEL,
         false,
         false,
         true,
@@ -849,7 +849,7 @@ describe('resolveModel Gemini 3.5 Flash GA', () => {
     ).toBe(PREVIEW_GEMINI_FLASH_MODEL);
   });
 
-  it('should NOT resolve flash models to DEFAULT_GEMINI_FLASH_MODEL when useGemini3_5Flash is false', () => {
+  it('should NOT resolve flash models to DEFAULT_IMPERIO_FLASH_MODEL when useGemini3_5Flash is false', () => {
     expect(
       resolveModel(
         GEMINI_MODEL_ALIAS_FLASH,
@@ -862,14 +862,14 @@ describe('resolveModel Gemini 3.5 Flash GA', () => {
     ).toBe(PREVIEW_GEMINI_FLASH_MODEL);
     expect(
       resolveModel(
-        DEFAULT_GEMINI_FLASH_MODEL,
+        DEFAULT_IMPERIO_FLASH_MODEL,
         false,
         false,
         true,
         undefined,
         false,
       ),
-    ).toBe(DEFAULT_GEMINI_FLASH_MODEL);
+    ).toBe(DEFAULT_IMPERIO_FLASH_MODEL);
     expect(
       resolveModel(
         PREVIEW_GEMINI_FLASH_MODEL,
@@ -882,7 +882,7 @@ describe('resolveModel Gemini 3.5 Flash GA', () => {
     ).toBe(PREVIEW_GEMINI_FLASH_MODEL);
   });
 
-  it('should resolve to DEFAULT_GEMINI_FLASH_MODEL when GA is false AND preview access is false (dynamic)', () => {
+  it('should resolve to DEFAULT_IMPERIO_FLASH_MODEL when GA is false AND preview access is false (dynamic)', () => {
     const mockDynamicConfig = {
       getExperimentalDynamicModelConfiguration: () => true,
       modelConfigService,
@@ -890,14 +890,14 @@ describe('resolveModel Gemini 3.5 Flash GA', () => {
 
     expect(
       resolveModel(
-        DEFAULT_GEMINI_FLASH_MODEL,
+        DEFAULT_IMPERIO_FLASH_MODEL,
         false,
         false,
         false, // No preview access
         mockDynamicConfig,
         false, // GA false
       ),
-    ).toBe(DEFAULT_GEMINI_FLASH_MODEL);
+    ).toBe(DEFAULT_IMPERIO_FLASH_MODEL);
   });
 
   it('should resolve auto to LATEST_GEMINI_FLASH_MODEL when useGemini3_5Flash is true and classifier selects flash', () => {
@@ -1089,8 +1089,8 @@ describe('resolveModel Gemini 3.5 Flash GA', () => {
       setFlashLiteModel(LATEST_GEMINI_FLASH_LITE_MODEL);
 
       // Verify global variables were indeed mutated to the latest models
-      expect(DEFAULT_GEMINI_FLASH_MODEL).toBe(LATEST_GEMINI_FLASH_MODEL);
-      expect(DEFAULT_GEMINI_FLASH_LITE_MODEL).toBe(
+      expect(DEFAULT_IMPERIO_FLASH_MODEL).toBe(LATEST_GEMINI_FLASH_MODEL);
+      expect(DEFAULT_IMPERIO_FLASH_LITE_MODEL).toBe(
         LATEST_GEMINI_FLASH_LITE_MODEL,
       );
 

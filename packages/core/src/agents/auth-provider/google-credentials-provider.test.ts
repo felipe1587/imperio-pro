@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { GoogleCredentialsAuthProvider } from './google-credentials-provider.js';
+import { ImperioCredentialsAuthProvider } from './google-credentials-provider.js';
 import type { GoogleCredentialsAuthConfig } from './types.js';
 import { GoogleAuth } from 'google-auth-library';
 import { OAuthUtils } from '../../mcp/oauth-utils.js';
@@ -15,7 +15,7 @@ vi.mock('google-auth-library', () => ({
   GoogleAuth: vi.fn(),
 }));
 
-describe('GoogleCredentialsAuthProvider', () => {
+describe('ImperioCredentialsAuthProvider', () => {
   const mockConfig: GoogleCredentialsAuthConfig = {
     type: 'google-credentials',
   };
@@ -51,7 +51,7 @@ describe('GoogleCredentialsAuthProvider', () => {
 
   describe('Initialization', () => {
     it('throws if no targetUrl is provided', () => {
-      expect(() => new GoogleCredentialsAuthProvider(mockConfig)).toThrow(
+      expect(() => new ImperioCredentialsAuthProvider(mockConfig)).toThrow(
         /targetUrl must be provided/,
       );
     });
@@ -59,14 +59,14 @@ describe('GoogleCredentialsAuthProvider', () => {
     it('throws if targetHost is not allowed', () => {
       expect(
         () =>
-          new GoogleCredentialsAuthProvider(mockConfig, 'https://example.com'),
+          new ImperioCredentialsAuthProvider(mockConfig, 'https://example.com'),
       ).toThrow(/is not an allowed host/);
     });
 
     it('initializes seamlessly with .googleapis.com', () => {
       expect(
         () =>
-          new GoogleCredentialsAuthProvider(
+          new ImperioCredentialsAuthProvider(
             mockConfig,
             'https://language.googleapis.com/v1/models',
           ),
@@ -76,7 +76,7 @@ describe('GoogleCredentialsAuthProvider', () => {
     it('initializes seamlessly with .run.app', () => {
       expect(
         () =>
-          new GoogleCredentialsAuthProvider(
+          new ImperioCredentialsAuthProvider(
             mockConfig,
             'https://my-cloud-run-service.run.app',
           ),
@@ -86,7 +86,7 @@ describe('GoogleCredentialsAuthProvider', () => {
     it('throws if the protocol is not HTTPS', () => {
       expect(
         () =>
-          new GoogleCredentialsAuthProvider(
+          new ImperioCredentialsAuthProvider(
             mockConfig,
             'http://language.googleapis.com/v1/models',
           ),
@@ -94,7 +94,7 @@ describe('GoogleCredentialsAuthProvider', () => {
 
       expect(
         () =>
-          new GoogleCredentialsAuthProvider(
+          new ImperioCredentialsAuthProvider(
             mockConfig,
             'http://my-cloud-run-service.run.app',
           ),
@@ -104,7 +104,7 @@ describe('GoogleCredentialsAuthProvider', () => {
 
   describe('Token Fetching', () => {
     it('fetches an access token for googleapis.com endpoint', async () => {
-      const provider = new GoogleCredentialsAuthProvider(
+      const provider = new ImperioCredentialsAuthProvider(
         mockConfig,
         'https://language.googleapis.com',
       );
@@ -122,7 +122,7 @@ describe('GoogleCredentialsAuthProvider', () => {
         Date.now() + 1000000,
       );
 
-      const provider = new GoogleCredentialsAuthProvider(
+      const provider = new ImperioCredentialsAuthProvider(
         mockConfig,
         'https://my-service.run.app/some-path',
       );
@@ -135,7 +135,7 @@ describe('GoogleCredentialsAuthProvider', () => {
     });
 
     it('returns cached access token on subsequent calls', async () => {
-      const provider = new GoogleCredentialsAuthProvider(
+      const provider = new ImperioCredentialsAuthProvider(
         mockConfig,
         'https://language.googleapis.com',
       );
@@ -153,7 +153,7 @@ describe('GoogleCredentialsAuthProvider', () => {
         Date.now() + 1000000,
       );
 
-      const provider = new GoogleCredentialsAuthProvider(
+      const provider = new ImperioCredentialsAuthProvider(
         mockConfig,
         'https://my-service.run.app',
       );
@@ -166,7 +166,7 @@ describe('GoogleCredentialsAuthProvider', () => {
     });
 
     it('re-fetches access token on 401 (shouldRetryWithHeaders)', async () => {
-      const provider = new GoogleCredentialsAuthProvider(
+      const provider = new ImperioCredentialsAuthProvider(
         mockConfig,
         'https://language.googleapis.com',
       );
@@ -188,7 +188,7 @@ describe('GoogleCredentialsAuthProvider', () => {
     });
 
     it('re-fetches token on 403', async () => {
-      const provider = new GoogleCredentialsAuthProvider(
+      const provider = new ImperioCredentialsAuthProvider(
         mockConfig,
         'https://language.googleapis.com',
       );
@@ -204,7 +204,7 @@ describe('GoogleCredentialsAuthProvider', () => {
     });
 
     it('stops retrying after MAX_AUTH_RETRIES', async () => {
-      const provider = new GoogleCredentialsAuthProvider(
+      const provider = new ImperioCredentialsAuthProvider(
         mockConfig,
         'https://language.googleapis.com',
       );

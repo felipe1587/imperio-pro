@@ -15,9 +15,9 @@ import { createDefaultPolicy, SILENT_ACTIONS } from './policyCatalog.js';
 import type { RetryAvailabilityContext } from './modelPolicy.js';
 import type { Config } from '../config/config.js';
 import {
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   BASE_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_MODEL_AUTO,
+  DEFAULT_IMPERIO_MODEL_AUTO,
   PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
   PREVIEW_GEMINI_3_1_MODEL,
   resetModelsForTesting,
@@ -77,7 +77,7 @@ describe('policyHelpers', () => {
 
     it('returns the default chain when active model is "auto"', () => {
       const config = createMockConfig({
-        getModel: () => DEFAULT_GEMINI_MODEL_AUTO,
+        getModel: () => DEFAULT_IMPERIO_MODEL_AUTO,
       });
       const chain = resolvePolicyChain(config);
 
@@ -91,7 +91,7 @@ describe('policyHelpers', () => {
       const config = createMockConfig({
         getModel: () => 'gemini-2.5-pro',
       });
-      const chain = resolvePolicyChain(config, DEFAULT_GEMINI_MODEL_AUTO);
+      const chain = resolvePolicyChain(config, DEFAULT_IMPERIO_MODEL_AUTO);
       expect(chain).toHaveLength(2);
       expect(chain[0]?.model).toBe('gemini-2.5-pro');
       expect(chain[1]?.model).toBe(BASE_GEMINI_FLASH_MODEL);
@@ -99,7 +99,7 @@ describe('policyHelpers', () => {
 
     it('uses auto chain when configured model is auto even if preferred is concrete', () => {
       const config = createMockConfig({
-        getModel: () => DEFAULT_GEMINI_MODEL_AUTO,
+        getModel: () => DEFAULT_IMPERIO_MODEL_AUTO,
       });
       const chain = resolvePolicyChain(config, 'gemini-2.5-pro');
       expect(chain).toHaveLength(2);
@@ -119,9 +119,9 @@ describe('policyHelpers', () => {
 
     it('returns flash-lite chain when preferred model is flash-lite', () => {
       const config = createMockConfig({
-        getModel: () => DEFAULT_GEMINI_MODEL_AUTO,
+        getModel: () => DEFAULT_IMPERIO_MODEL_AUTO,
       });
-      const chain = resolvePolicyChain(config, DEFAULT_GEMINI_FLASH_LITE_MODEL);
+      const chain = resolvePolicyChain(config, DEFAULT_IMPERIO_FLASH_LITE_MODEL);
       expect(chain).toHaveLength(3);
       expect(chain[0]?.model).toBe('gemini-3.1-flash-lite');
       expect(chain[1]?.model).toBe(BASE_GEMINI_FLASH_MODEL);
@@ -130,7 +130,7 @@ describe('policyHelpers', () => {
 
     it('returns flash-lite chain when configured model is flash-lite', () => {
       const config = createMockConfig({
-        getModel: () => DEFAULT_GEMINI_FLASH_LITE_MODEL,
+        getModel: () => DEFAULT_IMPERIO_FLASH_LITE_MODEL,
       });
       const chain = resolvePolicyChain(config);
       expect(chain).toHaveLength(3);
@@ -141,7 +141,7 @@ describe('policyHelpers', () => {
 
     it('wraps around the chain when wrapsAround is true', () => {
       const config = createMockConfig({
-        getModel: () => DEFAULT_GEMINI_MODEL_AUTO,
+        getModel: () => DEFAULT_IMPERIO_MODEL_AUTO,
       });
       const chain = resolvePolicyChain(config, BASE_GEMINI_FLASH_MODEL, true);
       expect(chain).toHaveLength(2);
@@ -186,7 +186,7 @@ describe('policyHelpers', () => {
     it('applies SILENT_ACTIONS when ApprovalMode is PLAN', () => {
       const config = createMockConfig({
         getApprovalMode: () => ApprovalMode.PLAN,
-        getModel: () => DEFAULT_GEMINI_MODEL_AUTO,
+        getModel: () => DEFAULT_IMPERIO_MODEL_AUTO,
       });
       const chain = resolvePolicyChain(config);
 
@@ -198,10 +198,10 @@ describe('policyHelpers', () => {
 
   describe('resolvePolicyChain behavior is identical between dynamic and legacy implementations', () => {
     const testCases = [
-      { name: 'Default Auto', model: DEFAULT_GEMINI_MODEL_AUTO },
+      { name: 'Default Auto', model: DEFAULT_IMPERIO_MODEL_AUTO },
       { name: 'Gemini 3 Auto', model: 'auto-gemini-3' },
       { name: 'Unified Auto', model: 'auto' },
-      { name: 'Flash Lite', model: DEFAULT_GEMINI_FLASH_LITE_MODEL },
+      { name: 'Flash Lite', model: DEFAULT_IMPERIO_FLASH_LITE_MODEL },
       {
         name: 'Gemini 3 Auto (3.1 Enabled)',
         model: 'auto-gemini-3',
@@ -223,7 +223,7 @@ describe('policyHelpers', () => {
       { name: 'Custom Model', model: 'my-custom-model' },
       {
         name: 'Wrap Around',
-        model: DEFAULT_GEMINI_MODEL_AUTO,
+        model: DEFAULT_IMPERIO_MODEL_AUTO,
         wrapsAround: true,
       },
     ];

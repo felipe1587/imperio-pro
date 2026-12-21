@@ -11,10 +11,10 @@ import { renderWithProviders } from '../../test-utils/render.js';
 import { waitFor } from '../../test-utils/async.js';
 import { createMockSettings } from '../../test-utils/settings.js';
 import {
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   GEMINI_MODEL_ALIAS_AUTO,
-  DEFAULT_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   PREVIEW_GEMINI_MODEL,
   PREVIEW_GEMINI_3_1_MODEL,
   PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
@@ -154,13 +154,13 @@ describe('<ModelDialog />', () => {
 
     const output = lastFrame();
     expect(output).toContain('Select Model');
-    expect(output).not.toContain(DEFAULT_GEMINI_MODEL);
+    expect(output).not.toContain(DEFAULT_IMPERIO_MODEL);
     expect(output).not.toContain(PREVIEW_GEMINI_MODEL);
 
     // Verify order: Flash Preview -> Flash Lite (Preview/Default) -> Flash
     const flashPreviewIdx = output.indexOf(PREVIEW_GEMINI_FLASH_MODEL);
-    const flashLiteIdx = output.indexOf(DEFAULT_GEMINI_FLASH_LITE_MODEL);
-    const flashIdx = output.indexOf(DEFAULT_GEMINI_FLASH_MODEL);
+    const flashLiteIdx = output.indexOf(DEFAULT_IMPERIO_FLASH_LITE_MODEL);
+    const flashIdx = output.indexOf(DEFAULT_IMPERIO_FLASH_MODEL);
 
     expect(flashPreviewIdx).toBeLessThan(flashLiteIdx);
     expect(flashLiteIdx).toBeLessThan(flashIdx);
@@ -190,9 +190,9 @@ describe('<ModelDialog />', () => {
 
   it('switches to "manual" view when "Manual" is selected and uses getDisplayString for models', async () => {
     mockGetDisplayString.mockImplementation((val: string) => {
-      if (val === DEFAULT_GEMINI_MODEL) return 'Formatted Pro Model';
-      if (val === DEFAULT_GEMINI_FLASH_MODEL) return 'Formatted Flash Model';
-      if (val === DEFAULT_GEMINI_FLASH_LITE_MODEL)
+      if (val === DEFAULT_IMPERIO_MODEL) return 'Formatted Pro Model';
+      if (val === DEFAULT_IMPERIO_FLASH_MODEL) return 'Formatted Flash Model';
+      if (val === DEFAULT_IMPERIO_FLASH_LITE_MODEL)
         return 'Formatted Lite Model';
       return val;
     });
@@ -255,14 +255,14 @@ describe('<ModelDialog />', () => {
     });
     await waitUntilReady();
 
-    // Now in manual view. Default selection is first item (DEFAULT_GEMINI_MODEL)
+    // Now in manual view. Default selection is first item (DEFAULT_IMPERIO_MODEL)
     await act(async () => {
       stdin.write('\r');
     });
     await waitUntilReady();
 
     await waitFor(() => {
-      expect(mockSetModel).toHaveBeenCalledWith(DEFAULT_GEMINI_MODEL, true);
+      expect(mockSetModel).toHaveBeenCalledWith(DEFAULT_IMPERIO_MODEL, true);
       expect(mockOnClose).toHaveBeenCalled();
     });
     unmount();
@@ -332,7 +332,7 @@ describe('<ModelDialog />', () => {
     await waitUntilReady();
 
     await waitFor(() => {
-      expect(lastFrame()).toContain(DEFAULT_GEMINI_MODEL);
+      expect(lastFrame()).toContain(DEFAULT_IMPERIO_MODEL);
     });
 
     // Press Escape
@@ -352,9 +352,9 @@ describe('<ModelDialog />', () => {
   });
 
   it('shows the preferred manual model in the main view option using getDisplayString', async () => {
-    mockGetModel.mockReturnValue(DEFAULT_GEMINI_MODEL);
+    mockGetModel.mockReturnValue(DEFAULT_IMPERIO_MODEL);
     mockGetDisplayString.mockImplementation((val: string) => {
-      if (val === DEFAULT_GEMINI_MODEL) return 'My Custom Model Display';
+      if (val === DEFAULT_IMPERIO_MODEL) return 'My Custom Model Display';
       if (val === 'auto') return 'Auto';
       return val;
     });
@@ -469,7 +469,7 @@ describe('<ModelDialog />', () => {
 
       const output = lastFrame();
       expect(output).not.toContain(PREVIEW_GEMINI_FLASH_LITE_MODEL);
-      expect(output).toContain(DEFAULT_GEMINI_FLASH_LITE_MODEL);
+      expect(output).toContain(DEFAULT_IMPERIO_FLASH_LITE_MODEL);
       unmount();
     });
   });

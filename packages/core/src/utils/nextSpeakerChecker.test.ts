@@ -21,7 +21,7 @@ import {
   checkNextSpeaker,
   type NextSpeakerResponse,
 } from './nextSpeakerChecker.js';
-import { ImperioChat } from '../core/geminiChat.js';
+import { ImperioChat } from '../core/imperioChat.js';
 
 // Mock fs module to prevent actual file system operations during tests
 const mockFileSystem = new Map<string, string>();

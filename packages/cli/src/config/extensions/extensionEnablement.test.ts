@@ -16,8 +16,8 @@ vi.mock('./storage.js');
 
 import {
   coreEvents,
-  GEMINI_DIR,
-  type GeminiCLIExtension,
+  IMPERIO_PRO_DIR,
+  type ImperioProExtension,
 } from '@imperio-pro/imperio-pro-core';
 
 vi.mock('node:os', () => ({
@@ -90,7 +90,7 @@ describe('ExtensionEnablementManager', () => {
 
     testDir = createTestDir();
     vi.mocked(ExtensionStorage.getUserExtensionsDir).mockReturnValue(
-      path.join(testDir.path, GEMINI_DIR),
+      path.join(testDir.path, IMPERIO_PRO_DIR),
     );
     manager = new ExtensionEnablementManager();
   });
@@ -178,7 +178,7 @@ describe('ExtensionEnablementManager', () => {
     it('should return an empty object if the config file is corrupted', () => {
       const configPath = path.join(
         testDir.path,
-        GEMINI_DIR,
+        IMPERIO_PRO_DIR,
         'extension-enablement.json',
       );
       fs.mkdirSync(path.dirname(configPath), { recursive: true });
@@ -389,7 +389,7 @@ describe('ExtensionEnablementManager', () => {
       const extensions = [
         { name: 'ext-one' },
         { name: 'ext-two' },
-      ] as GeminiCLIExtension[];
+      ] as ImperioProExtension[];
       manager.validateExtensionOverrides(extensions);
       expect(coreEventsEmitSpy).not.toHaveBeenCalled();
     });
@@ -403,7 +403,7 @@ describe('ExtensionEnablementManager', () => {
       const extensions = [
         { name: 'ext-one' },
         { name: 'ext-two' },
-      ] as GeminiCLIExtension[];
+      ] as ImperioProExtension[];
       manager.validateExtensionOverrides(extensions);
       expect(coreEventsEmitSpy).toHaveBeenCalledTimes(2);
       expect(coreEventsEmitSpy).toHaveBeenCalledWith(

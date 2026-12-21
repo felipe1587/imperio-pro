@@ -38,7 +38,7 @@ import {
   ensureTerminalUserTurn,
   CONTINUE_PROMPT_TEXT,
   INTERRUPTED_TOOL_RESPONSE_ERROR,
-} from './geminiChat.js';
+} from './imperioChat.js';
 import {
   type CompletedToolCall,
   CoreToolCallStatus,
@@ -48,7 +48,7 @@ import type { Config } from '../config/config.js';
 import { setSimulate429 } from '../utils/testUtils.js';
 import { DEFAULT_THINKING_MODE } from '../config/models.js';
 import { AuthType } from './contentGenerator.js';
-import { TerminalQuotaError } from '../utils/googleQuotaErrors.js';
+import { TerminalQuotaError } from '../utils/imperioQuotaErrors.js';
 import { type RetryOptions } from '../utils/retry.js';
 import { uiTelemetryService } from '../telemetry/uiTelemetry.js';
 import { createMockMessageBus } from '../test-utils/mock-message-bus.js';

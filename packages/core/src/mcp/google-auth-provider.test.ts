@@ -5,13 +5,13 @@
  */
 
 import { GoogleAuth } from 'google-auth-library';
-import { GoogleCredentialProvider } from './google-auth-provider.js';
+import { ImperioCredentialProvider } from './google-auth-provider.js';
 import { vi, describe, beforeEach, it, expect, type Mock } from 'vitest';
 import type { MCPServerConfig } from '../config/config.js';
 
 vi.mock('google-auth-library');
 
-describe('GoogleCredentialProvider', () => {
+describe('ImperioCredentialProvider', () => {
   const validConfig = {
     url: 'https://test.googleapis.com',
     oauth: {
@@ -23,13 +23,13 @@ describe('GoogleCredentialProvider', () => {
     const config = {
       url: 'https://test.googleapis.com',
     } as MCPServerConfig;
-    expect(() => new GoogleCredentialProvider(config)).toThrow(
+    expect(() => new ImperioCredentialProvider(config)).toThrow(
       'Scopes must be provided in the oauth config for Google Credentials provider',
     );
   });
 
   it('should use scopes from the config if provided', () => {
-    new GoogleCredentialProvider(validConfig);
+    new ImperioCredentialProvider(validConfig);
     expect(GoogleAuth).toHaveBeenCalledWith({
       scopes: ['scope1', 'scope2'],
     });
@@ -42,7 +42,7 @@ describe('GoogleCredentialProvider', () => {
         scopes: ['scope1', 'scope2'],
       },
     } as MCPServerConfig;
-    expect(() => new GoogleCredentialProvider(config)).toThrow(
+    expect(() => new ImperioCredentialProvider(config)).toThrow(
       'Host "example.com" is not an allowed host for Google Credential provider.',
     );
   });
@@ -54,7 +54,7 @@ describe('GoogleCredentialProvider', () => {
         scopes: ['scope1', 'scope2'],
       },
     } as MCPServerConfig;
-    new GoogleCredentialProvider(config);
+    new ImperioCredentialProvider(config);
   });
 
   it('should allow sub.luci.app', () => {
@@ -64,7 +64,7 @@ describe('GoogleCredentialProvider', () => {
         scopes: ['scope1', 'scope2'],
       },
     } as MCPServerConfig;
-    new GoogleCredentialProvider(config);
+    new ImperioCredentialProvider(config);
   });
 
   it('should not allow googleapis.com without a subdomain', () => {
@@ -74,13 +74,13 @@ describe('GoogleCredentialProvider', () => {
         scopes: ['scope1', 'scope2'],
       },
     } as MCPServerConfig;
-    expect(() => new GoogleCredentialProvider(config)).toThrow(
+    expect(() => new ImperioCredentialProvider(config)).toThrow(
       'Host "googleapis.com" is not an allowed host for Google Credential provider.',
     );
   });
 
   describe('with provider instance', () => {
-    let provider: GoogleCredentialProvider;
+    let provider: ImperioCredentialProvider;
     let mockGetAccessToken: Mock;
     let mockClient: {
       getAccessToken: Mock;
@@ -95,7 +95,7 @@ describe('GoogleCredentialProvider', () => {
         getAccessToken: mockGetAccessToken,
       };
       (GoogleAuth.prototype.getClient as Mock).mockResolvedValue(mockClient);
-      provider = new GoogleCredentialProvider(validConfig);
+      provider = new ImperioCredentialProvider(validConfig);
     });
 
     it('should return credentials', async () => {
@@ -183,7 +183,7 @@ describe('GoogleCredentialProvider', () => {
           'X-Goog-User-Project': 'config-project-id',
         },
       };
-      const providerWithHeaders = new GoogleCredentialProvider(
+      const providerWithHeaders = new ImperioCredentialProvider(
         configWithHeaders,
       );
       const headers = await providerWithHeaders.getRequestHeaders();
@@ -200,7 +200,7 @@ describe('GoogleCredentialProvider', () => {
           'x-goog-user-project': 'config-project-id',
         },
       };
-      const providerWithHeaders = new GoogleCredentialProvider(
+      const providerWithHeaders = new ImperioCredentialProvider(
         configWithHeaders,
       );
       const headers = await providerWithHeaders.getRequestHeaders();

@@ -7,7 +7,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ImperioGenerateContentResponse as GenerateContentResponse } from '../providers/contracts/conversation.js';
 import type { ContentGenerator } from '../core/contentGenerator.js';
-import { ImperioChat, StreamEventType, type StreamEvent } from './geminiChat.js';
+import { ImperioChat, StreamEventType, type StreamEvent } from './imperioChat.js';
 import type { Config } from '../config/config.js';
 import { setSimulate429 } from '../utils/testUtils.js';
 import { HookSystem } from '../hooks/hookSystem.js';

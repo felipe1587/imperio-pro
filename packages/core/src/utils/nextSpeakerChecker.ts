@@ -6,7 +6,7 @@
 
 import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
-import type { ImperioChat } from '../core/geminiChat.js';
+import type { ImperioChat } from '../core/imperioChat.js';
 import { isFunctionResponse } from './messageInspectors.js';
 import { debugLogger } from './debugLogger.js';
 import { LlmRole } from '../telemetry/types.js';

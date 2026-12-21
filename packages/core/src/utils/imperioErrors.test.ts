@@ -5,13 +5,13 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseGoogleApiError, type QuotaFailure } from './googleErrors.js';
+import { parseImperioApiError, type QuotaFailure } from './imperioErrors.js';
 
-describe('parseGoogleApiError', () => {
+describe('parseImperioApiError', () => {
   it('should return null for non-gaxios errors', () => {
-    expect(parseGoogleApiError(new Error('vanilla error'))).toBeNull();
-    expect(parseGoogleApiError(null)).toBeNull();
-    expect(parseGoogleApiError({})).toBeNull();
+    expect(parseImperioApiError(new Error('vanilla error'))).toBeNull();
+    expect(parseImperioApiError(null)).toBeNull();
+    expect(parseImperioApiError({})).toBeNull();
   });
 
   it('should parse a standard gaxios error', () => {
@@ -33,7 +33,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Quota exceeded');
@@ -70,7 +70,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Inner quota message');
@@ -94,7 +94,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    expect(parseGoogleApiError(mockError)).toEqual({
+    expect(parseImperioApiError(mockError)).toEqual({
       code: 400,
       message: 'Bad Request',
       details: [],
@@ -119,7 +119,7 @@ describe('parseGoogleApiError', () => {
         },
       },
     };
-    expect(parseGoogleApiError(mockError)).toEqual({
+    expect(parseImperioApiError(mockError)).toEqual({
       code: 400,
       message: 'Bad Request',
       details: [],
@@ -161,7 +161,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Innermost quota message');
@@ -193,7 +193,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Innermost quota message');
@@ -225,7 +225,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(JSON.stringify(mockError));
+    const parsed = parseImperioApiError(JSON.stringify(mockError));
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Innermost quota message');
@@ -239,7 +239,7 @@ describe('parseGoogleApiError', () => {
     const userErrorString =
       '{"error":{"message":"{\\n  \\"error\\": {\\n    \\"code\\": 429,\\n    \\"message\\": \\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.\\\\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_paid_tier_input_token_count, limit: 10000\\\\nPlease retry in 40.025771073s.\\",\\n    \\"status\\": \\"RESOURCE_EXHAUSTED\\",\\n    \\"details\\": [\\n      {\\n        \\"@type\\": \\"type.googleapis.com/google.rpc.DebugInfo\\",\\n        \\"detail\\": \\"[ORIGINAL ERROR] generic::resource_exhausted: You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.\\\\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_paid_tier_input_token_count, limit: 10000\\\\nPlease retry in 40.025771073s. [google.rpc.error_details_ext] { message: \\\\\\"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.\\\\\\\\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_paid_tier_input_token_count, limit: 10000\\\\\\\\nPlease retry in 40.025771073s.\\\\\\" }\\"\\n      },\\n      {\\n        \\"@type\\": \\"type.googleapis.com/google.rpc.QuotaFailure\\",\\n        \\"violations\\": [\\n          {\\n            \\"quotaMetric\\": \\"generativelanguage.googleapis.com/generate_content_paid_tier_input_token_count\\",\\n            \\"quotaId\\": \\"GenerateContentPaidTierInputTokensPerModelPerMinute\\",\\n            \\"quotaDimensions\\": {\\n              \\"location\\": \\"global\\",\\n              \\"model\\": \\"gemini-2.5-pro\\"\\n            },\\n            \\"quotaValue\\": \\"10000\\"\\n          }\\n        ]\\n      },\\n      {\\n        \\"@type\\": \\"type.googleapis.com/google.rpc.Help\\",\\n        \\"links\\": [\\n          {\\n            \\"description\\": \\"Learn more about Gemini API quotas\\",\\n            \\"url\\": \\"https://ai.google.dev/gemini-api/docs/rate-limits\\"\\n          }\\n        ]\\n      },\\n      {\\n        \\"@type\\": \\"type.googleapis.com/google.rpc.RetryInfo\\",\\n        \\"retryDelay\\": \\"40s\\"\\n      }\\n    ]\\n  }\\n}\\n","code":429,"status":"Too Many Requests"}}';
 
-    const parsed = parseGoogleApiError(userErrorString);
+    const parsed = parseImperioApiError(userErrorString);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toContain('You exceeded your current quota');
@@ -272,7 +272,7 @@ describe('parseGoogleApiError', () => {
       },
     ];
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Quota exceeded');
@@ -299,7 +299,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Quota exceeded');
@@ -326,7 +326,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Quota exceeded');
@@ -345,7 +345,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(malformedError);
+    const parsed = parseImperioApiError(malformedError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toContain('You exceeded your current quota');
@@ -400,7 +400,7 @@ describe('parseGoogleApiError', () => {
       status: 429,
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toContain('You have exhausted your capacity');
@@ -440,7 +440,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Quota exceeded');
@@ -473,7 +473,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe(
@@ -493,7 +493,7 @@ describe('parseGoogleApiError', () => {
       },
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Quota exceeded on the server');
@@ -505,7 +505,7 @@ describe('parseGoogleApiError', () => {
       cause: new Error('Service Unavailable'),
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(503);
     expect(parsed?.message).toBe('Service Unavailable');
@@ -517,7 +517,7 @@ describe('parseGoogleApiError', () => {
       cause: new Error('Service Unavailable'),
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(503);
     expect(parsed?.message).toBe('Service Unavailable');
@@ -529,7 +529,7 @@ describe('parseGoogleApiError', () => {
       cause: new Error('Quota exceeded'),
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).toBeNull();
   });
 
@@ -539,7 +539,7 @@ describe('parseGoogleApiError', () => {
       cause: new Error('Quota exceeded'),
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).toBeNull();
   });
 
@@ -549,7 +549,7 @@ describe('parseGoogleApiError', () => {
       cause: 'Quota exceeded on the server',
     };
 
-    const parsed = parseGoogleApiError(mockError);
+    const parsed = parseImperioApiError(mockError);
     expect(parsed).not.toBeNull();
     expect(parsed?.code).toBe(429);
     expect(parsed?.message).toBe('Quota exceeded on the server');

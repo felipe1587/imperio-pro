@@ -14,15 +14,15 @@ import { makeFakeConfig } from '../test-utils/config.js';
 import type { AgentDefinition, LocalAgentDefinition } from './types.js';
 import type {
   Config,
-  GeminiCLIExtension,
+  ImperioProExtension,
   ConfigParameters,
 } from '../config/config.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { coreEvents, CoreEvent } from '../utils/events.js';
 import type { A2AClientManager } from './a2a-client-manager.js';
 import {
-  DEFAULT_GEMINI_FLASH_LITE_MODEL,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   DEFAULT_THINKING_MODE,
   PREVIEW_GEMINI_FLASH_MODEL,
   PREVIEW_GEMINI_MODEL,
@@ -147,7 +147,7 @@ describe('AgentRegistry', () => {
     });
 
     it('should use default model for codebase investigator for non-preview models', async () => {
-      const previewConfig = makeMockedConfig({ model: DEFAULT_GEMINI_MODEL });
+      const previewConfig = makeMockedConfig({ model: DEFAULT_IMPERIO_MODEL });
       const previewRegistry = new TestableAgentRegistry(previewConfig);
 
       await previewRegistry.initialize();
@@ -156,7 +156,7 @@ describe('AgentRegistry', () => {
         'codebase_investigator',
       ) as LocalAgentDefinition;
       expect(investigatorDef).toBeDefined();
-      expect(investigatorDef?.modelConfig.model).toBe(DEFAULT_GEMINI_MODEL);
+      expect(investigatorDef?.modelConfig.model).toBe(DEFAULT_IMPERIO_MODEL);
       expect(
         investigatorDef?.modelConfig.generateContentConfig?.thinkingConfig,
       ).toStrictEqual({
@@ -210,7 +210,7 @@ describe('AgentRegistry', () => {
           overrides: {
             codebase_investigator: {
               enabled: true,
-              modelConfig: { model: DEFAULT_GEMINI_FLASH_LITE_MODEL },
+              modelConfig: { model: DEFAULT_IMPERIO_FLASH_LITE_MODEL },
             },
           },
         },
@@ -224,7 +224,7 @@ describe('AgentRegistry', () => {
       ) as LocalAgentDefinition;
       expect(investigatorDef).toBeDefined();
       expect(investigatorDef?.modelConfig.model).toBe(
-        DEFAULT_GEMINI_FLASH_LITE_MODEL,
+        DEFAULT_IMPERIO_FLASH_LITE_MODEL,
       );
     });
 
@@ -508,7 +508,7 @@ describe('AgentRegistry', () => {
         ...MOCK_AGENT_V1,
         name: 'extension-agent',
       };
-      const extensions: GeminiCLIExtension[] = [
+      const extensions: ImperioProExtension[] = [
         {
           name: 'test-extension',
           isActive: true,
@@ -535,7 +535,7 @@ describe('AgentRegistry', () => {
         ...MOCK_AGENT_V1,
         name: 'extension-agent',
       };
-      const extensions: GeminiCLIExtension[] = [
+      const extensions: ImperioProExtension[] = [
         {
           name: 'test-extension',
           isActive: false,

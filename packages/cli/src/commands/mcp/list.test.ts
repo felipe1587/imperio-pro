@@ -65,7 +65,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
         getGlobalGeminiDir: () => '/tmp/gemini',
       },
     ),
-    GEMINI_DIR: '.gemini',
+    IMPERIO_PRO_DIR: '.gemini',
     getErrorMessage: (e: unknown) =>
       e instanceof Error ? e.message : String(e),
   };

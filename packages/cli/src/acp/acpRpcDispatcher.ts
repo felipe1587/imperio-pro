@@ -18,7 +18,7 @@ import { getAcpErrorMessage } from './acpErrors.js';
 import { AcpSessionManager, type AuthDetails } from './acpSessionManager.js';
 import { hasMeta } from './acpUtils.js';
 
-export class GeminiAgent {
+export class ImperioAgent {
   private apiKey: string | undefined;
   private baseUrl: string | undefined;
   private customHeaders: Record<string, string> | undefined;
@@ -234,3 +234,6 @@ export class GeminiAgent {
     return session.setModel(params.modelId);
   }
 }
+
+/** @deprecated Use ImperioAgent. Kept for existing package consumers. */
+export { ImperioAgent as GeminiAgent };

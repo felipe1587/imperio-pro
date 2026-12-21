@@ -15,7 +15,7 @@ import {
   TerminalQuotaError,
   RetryableQuotaError,
   ValidationRequiredError,
-} from './googleQuotaErrors.js';
+} from './imperioQuotaErrors.js';
 import { PREVIEW_GEMINI_MODEL } from '../config/models.js';
 import type { ModelPolicy } from '../availability/modelPolicy.js';
 import { createAvailabilityServiceMock } from '../availability/testUtils.js';

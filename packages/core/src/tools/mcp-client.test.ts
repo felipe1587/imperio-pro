@@ -14,7 +14,7 @@ import {
 } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProviderType, type Config } from '../config/config.js';
-import { GoogleCredentialProvider } from '../mcp/google-auth-provider.js';
+import { ImperioCredentialProvider } from '../mcp/google-auth-provider.js';
 import { MCPOAuthProvider } from '../mcp/oauth-provider.js';
 import { MCPOAuthTokenStorage } from '../mcp/oauth-token-storage.js';
 import { OAuthUtils } from '../mcp/oauth-utils.js';
@@ -51,7 +51,7 @@ import { coreEvents } from '../utils/events.js';
 import type { EnvironmentSanitizationConfig } from '../services/environmentSanitization.js';
 
 interface TestableTransport {
-  _authProvider?: GoogleCredentialProvider;
+  _authProvider?: ImperioCredentialProvider;
   _requestInit?: {
     headers?: Record<string, string>;
   };
@@ -2724,7 +2724,7 @@ describe('mcp-client', () => {
         GoogleAuth.prototype.getClient = vi.fn().mockResolvedValue(mockClient);
       });
 
-      it('should use GoogleCredentialProvider when specified', async () => {
+      it('should use ImperioCredentialProvider when specified', async () => {
         const transport = await createTransport(
           'test-server',
           {
@@ -2746,18 +2746,18 @@ describe('mcp-client', () => {
           transport,
         ) as unknown as TestableTransport;
         const authProvider = testableTransport._authProvider;
-        expect(authProvider).toBeInstanceOf(GoogleCredentialProvider);
+        expect(authProvider).toBeInstanceOf(ImperioCredentialProvider);
         const googUserProject =
           testableTransport._requestInit?.headers?.['X-Goog-User-Project'];
         expect(googUserProject).toBe('myproject');
       });
 
-      it('should use headers from GoogleCredentialProvider', async () => {
+      it('should use headers from ImperioCredentialProvider', async () => {
         const mockGetRequestHeaders = vi.fn().mockResolvedValue({
           'X-Goog-User-Project': 'provider-project',
         });
         vi.spyOn(
-          GoogleCredentialProvider.prototype,
+          ImperioCredentialProvider.prototype,
           'getRequestHeaders',
         ).mockImplementation(mockGetRequestHeaders);
 
@@ -2788,7 +2788,7 @@ describe('mcp-client', () => {
           'X-Goog-User-Project': 'provider-project',
         });
         vi.spyOn(
-          GoogleCredentialProvider.prototype,
+          ImperioCredentialProvider.prototype,
           'getRequestHeaders',
         ).mockImplementation(mockGetRequestHeaders);
 
@@ -2816,7 +2816,7 @@ describe('mcp-client', () => {
         expect(headers?.['X-Goog-User-Project']).toBe('provider-project');
       });
 
-      it('should use GoogleCredentialProvider with SSE transport', async () => {
+      it('should use ImperioCredentialProvider with SSE transport', async () => {
         const transport = await createTransport(
           'test-server',
           {
@@ -2836,10 +2836,10 @@ describe('mcp-client', () => {
           transport,
         ) as unknown as TestableTransport;
         const authProvider = testableTransport._authProvider;
-        expect(authProvider).toBeInstanceOf(GoogleCredentialProvider);
+        expect(authProvider).toBeInstanceOf(ImperioCredentialProvider);
       });
 
-      it('should throw an error if no URL is provided with GoogleCredentialProvider', async () => {
+      it('should throw an error if no URL is provided with ImperioCredentialProvider', async () => {
         await expect(
           createTransport(
             'test-server',

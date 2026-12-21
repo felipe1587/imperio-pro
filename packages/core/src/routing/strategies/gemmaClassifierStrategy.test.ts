@@ -10,8 +10,8 @@ import type { RoutingContext } from '../routingStrategy.js';
 import type { Config } from '../../config/config.js';
 import type { BaseLlmClient } from '../../core/baseLlmClient.js';
 import {
-  DEFAULT_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   PREVIEW_GEMINI_MODEL_AUTO,
   LATEST_GEMINI_FLASH_MODEL,
   resetModelsForTesting,
@@ -40,7 +40,7 @@ describe('GemmaClassifierStrategy', () => {
         enabled: true,
         classifier: { model: 'gemma3-1b-gpu-custom' },
       }),
-      getModel: () => DEFAULT_GEMINI_MODEL,
+      getModel: () => DEFAULT_IMPERIO_MODEL,
       getPreviewFeatures: () => false,
       getGemini31Launched: vi.fn().mockResolvedValue(false),
       getUseCustomToolModel: vi.fn().mockResolvedValue(false),
@@ -130,7 +130,7 @@ describe('GemmaClassifierStrategy', () => {
 
     expect(mockGenerateJson).toHaveBeenCalledOnce();
     expect(decision).toEqual({
-      model: DEFAULT_GEMINI_FLASH_MODEL,
+      model: DEFAULT_IMPERIO_FLASH_MODEL,
       metadata: {
         source: 'GemmaClassifier',
         latencyMs: expect.any(Number),
@@ -156,7 +156,7 @@ describe('GemmaClassifierStrategy', () => {
 
     expect(mockGenerateJson).toHaveBeenCalledOnce();
     expect(decision).toEqual({
-      model: DEFAULT_GEMINI_MODEL,
+      model: DEFAULT_IMPERIO_MODEL,
       metadata: {
         source: 'GemmaClassifier',
         latencyMs: expect.any(Number),

@@ -18,7 +18,7 @@ import {
   debugLogger,
   ApprovalMode,
   type MCPServerConfig,
-  type GeminiCLIExtension,
+  type ImperioProExtension,
   Storage,
 } from '@imperio-pro/imperio-pro-core';
 import { loadCliConfig, parseArguments, type CliArgs } from './config.js';
@@ -3752,7 +3752,7 @@ describe('loadCliConfig mcpEnabled', () => {
           name: 'ext-plan',
           isActive: true,
           plan: { directory: 'ext-plans-dir' },
-        } as unknown as GeminiCLIExtension,
+        } as unknown as ImperioProExtension,
       ]);
 
       const config = await loadCliConfig(settings, 'test-session', argv);
@@ -3776,7 +3776,7 @@ describe('loadCliConfig mcpEnabled', () => {
           name: 'ext-plan',
           isActive: true,
           plan: { directory: 'ext-plans-dir' },
-        } as unknown as GeminiCLIExtension,
+        } as unknown as ImperioProExtension,
       ]);
 
       const config = await loadCliConfig(settings, 'test-session', argv);
@@ -3798,7 +3798,7 @@ describe('loadCliConfig mcpEnabled', () => {
           name: 'ext-plan',
           isActive: false,
           plan: { directory: 'ext-plans-dir-inactive' },
-        } as unknown as GeminiCLIExtension,
+        } as unknown as ImperioProExtension,
       ]);
 
       const config = await loadCliConfig(settings, 'test-session', argv);

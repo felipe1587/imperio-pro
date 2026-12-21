@@ -25,7 +25,7 @@ import type {
 type SafetyRating = Record<string, unknown>;
 type CitationMetadata = { citations?: Array<Record<string, unknown>> };
 import {
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   PREVIEW_GEMINI_MODEL,
 } from '../config/models.js';
 
@@ -88,7 +88,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -107,7 +107,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -126,7 +126,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -145,7 +145,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -261,7 +261,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         llmContent,
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
       expect(result).toEqual([
         {
@@ -295,7 +295,7 @@ describe('generateContentResponseUtilities', () => {
         toolName,
         callId,
         input,
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
 
       expect(result).toHaveLength(1);

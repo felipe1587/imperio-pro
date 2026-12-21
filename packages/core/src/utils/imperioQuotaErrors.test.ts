@@ -10,9 +10,9 @@ import {
   RetryableQuotaError,
   TerminalQuotaError,
   ValidationRequiredError,
-} from './googleQuotaErrors.js';
-import * as errorParser from './googleErrors.js';
-import type { GoogleApiError } from './googleErrors.js';
+} from './imperioQuotaErrors.js';
+import * as errorParser from './imperioErrors.js';
+import type { ImperioApiError } from './imperioErrors.js';
 import { ModelNotFoundError } from './httpErrors.js';
 
 describe('classifyGoogleError', () => {
@@ -22,7 +22,7 @@ describe('classifyGoogleError', () => {
 
   it('should return original error if not a Google API error', () => {
     const regularError = new Error('Something went wrong');
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(null);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(null);
     const result = classifyGoogleError(regularError);
     expect(result).toBe(regularError);
   });
@@ -37,7 +37,7 @@ describe('classifyGoogleError', () => {
       },
     };
     const rawError = new Error(JSON.stringify(complexError));
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(null);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(null);
 
     const result = classifyGoogleError(rawError);
 
@@ -56,7 +56,7 @@ describe('classifyGoogleError', () => {
       },
     });
     const rawError = new Error(complexErrorString);
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(null);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(null);
 
     const result = classifyGoogleError(rawError);
 
@@ -66,12 +66,12 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return RetryableQuotaError for 503 Service Unavailable', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 503,
       message: 'Service Unavailable',
       details: [],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const originalError = new Error('Service Unavailable');
     const result = classifyGoogleError(originalError);
     expect(result).toBeInstanceOf(RetryableQuotaError);
@@ -82,7 +82,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return TerminalQuotaError for MODEL_CAPACITY_EXHAUSTED even with RetryInfo headers', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 503,
       message:
         'No capacity available for model gemini-3.1-pro-preview on the server',
@@ -101,13 +101,13 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
   });
 
   it('should return TerminalQuotaError for MODEL_CAPACITY_EXHAUSTED when no retry delay is specified', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'No capacity available for model gemini-3.1-pro-preview on the server',
@@ -120,13 +120,13 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
   });
 
   it('should return TerminalQuotaError for structured error with details when message contains capacity exhaustion keywords', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'You have exhausted your capacity on this model.',
       details: [
@@ -138,13 +138,13 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
   });
 
   it('should return TerminalQuotaError for MODEL_CAPACITY_EXHAUSTED even when the domain is not a Cloud Code domain (domain-agnostic)', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'No capacity available for model gemini-3.1-pro-preview on the server',
@@ -157,13 +157,13 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
   });
 
   it('should return TerminalQuotaError for MODEL_CAPACITY_EXCEEDED when no retry delay is specified', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'No capacity available for model gemini-3.1-pro-preview on the server',
@@ -176,18 +176,18 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
   });
 
   it('should return original error if code is not 429, 499 or 503', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 500,
       message: 'Server error',
       details: [],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const originalError = new Error();
     const result = classifyGoogleError(originalError);
     expect(result).toBe(originalError);
@@ -196,12 +196,12 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return RetryableQuotaError for 499 Client Closed Request', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 499,
       message: 'Client Closed Request',
       details: [],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const originalError = new Error('Client Closed Request');
     const result = classifyGoogleError(originalError);
     expect(result).toBeInstanceOf(RetryableQuotaError);
@@ -212,7 +212,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return TerminalQuotaError for daily quota violations in QuotaFailure', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [
@@ -228,14 +228,14 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
     expect((result as TerminalQuotaError).cause).toBe(apiError);
   });
 
   it('should return TerminalQuotaError for retry delays over 5 minutes', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Too many requests',
       details: [
@@ -245,14 +245,14 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
     expect((result as TerminalQuotaError).retryDelayMs).toBe(301000);
   });
 
   it('should return RetryableQuotaError for short retry delays', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Too many requests',
       details: [
@@ -262,14 +262,14 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(RetryableQuotaError);
     expect((result as RetryableQuotaError).retryDelayMs).toBe(45123);
   });
 
   it('should return RetryableQuotaError for per-minute quota violations in QuotaFailure', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [
@@ -285,14 +285,14 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(RetryableQuotaError);
     expect((result as RetryableQuotaError).retryDelayMs).toBe(60000);
   });
 
   it('should return RetryableQuotaError for per-minute quota violations in ErrorInfo', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [
@@ -306,14 +306,14 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(RetryableQuotaError);
     expect((result as RetryableQuotaError).retryDelayMs).toBe(60000);
   });
 
   it('should return RetryableQuotaError for another short retry delay', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits.\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 2\nPlease retry in 56.185908122s.',
@@ -348,14 +348,14 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(RetryableQuotaError);
     expect((result as RetryableQuotaError).retryDelayMs).toBe(56000);
   });
 
   it('should return RetryableQuotaError for Cloud Code RATE_LIMIT_EXCEEDED with retry delay', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'You have exhausted your capacity on this model. Your quota will reset after 0s.',
@@ -377,7 +377,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(RetryableQuotaError);
     expect((result as RetryableQuotaError).retryDelayMs).toBeCloseTo(
@@ -386,7 +386,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return TerminalQuotaError for Cloud Code RATE_LIMIT_EXCEEDED with retry delay over 5 minutes', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'You have exhausted your capacity on this model. Your quota will reset after 10m.',
@@ -406,7 +406,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
     expect((result as TerminalQuotaError).retryDelayMs).toBe(600000);
@@ -414,7 +414,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return TerminalQuotaError for Cloud Code RATE_LIMIT_EXCEEDED without a specified server delay', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Rate limit exceeded',
       details: [
@@ -429,14 +429,14 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
     expect((result as TerminalQuotaError).reason).toBe('RATE_LIMIT_EXCEEDED');
   });
 
   it('should return TerminalQuotaError for Cloud Code QUOTA_EXHAUSTED', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'You have exhausted your capacity on this model. Your quota will reset after 0s.',
@@ -458,13 +458,13 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
   });
 
   it('should return TerminalQuotaError for INSUFFICIENT_G1_CREDITS_BALANCE without domain', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Resource has been exhausted (e.g. check quota).',
       details: [
@@ -474,7 +474,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
     expect((result as TerminalQuotaError).isInsufficientCredits).toBe(true);
@@ -484,7 +484,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should prioritize daily limit over retry info', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [
@@ -504,13 +504,13 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
   });
 
   it('should return RetryableQuotaError for any 429', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Too many requests',
       details: [
@@ -521,7 +521,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const originalError = new Error();
     const result = classifyGoogleError(originalError);
     expect(result).toBeInstanceOf(RetryableQuotaError);
@@ -568,7 +568,7 @@ describe('classifyGoogleError', () => {
     expect(result).toBeInstanceOf(RetryableQuotaError);
     if (result instanceof RetryableQuotaError) {
       expect(result.retryDelayMs).toBe(5000);
-      // The cause should be the parsed GoogleApiError
+      // The cause should be the parsed ImperioApiError
       expect(result.cause).toEqual({
         code: 429,
         message: 'Resource exhausted. Please retry in 5s',
@@ -595,7 +595,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return RetryableQuotaError when retry delay is exactly 5 minutes', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Too many requests',
       details: [
@@ -605,7 +605,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(RetryableQuotaError);
     expect((result as RetryableQuotaError).retryDelayMs).toBe(300000);
@@ -669,7 +669,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return ValidationRequiredError for 403 with VALIDATION_REQUIRED from cloudcode-pa domain', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 403,
       message: 'Validation required to continue.',
       details: [
@@ -696,7 +696,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(ValidationRequiredError);
     expect((result as ValidationRequiredError).validationLink).toBe(
@@ -714,7 +714,7 @@ describe('classifyGoogleError', () => {
   it('should correctly parse Learn more URL when first link description contains "Learn more" text', () => {
     // This tests the real API response format where the description of the first
     // link contains "Learn more:" text, but we should use the second link's URL
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 403,
       message: 'Validation required to continue.',
       details: [
@@ -740,7 +740,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(ValidationRequiredError);
     // Should get the validation link from the first link
@@ -754,7 +754,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should fallback to ErrorInfo metadata when Help detail is not present', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 403,
       message: 'Validation required.',
       details: [
@@ -768,7 +768,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(ValidationRequiredError);
     expect((result as ValidationRequiredError).validationLink).toBe(
@@ -781,7 +781,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return original error for 403 with different reason', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 403,
       message: 'Access denied.',
       details: [
@@ -793,7 +793,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const originalError = new Error();
     const result = classifyGoogleError(originalError);
     expect(result).toBe(originalError);
@@ -801,7 +801,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should find learn more link by hostname when description is different', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 403,
       message: 'Validation required.',
       details: [
@@ -826,7 +826,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(ValidationRequiredError);
     expect((result as ValidationRequiredError).learnMoreUrl).toBe(
@@ -835,7 +835,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return original error for 403 from non-cloudcode domain', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 403,
       message: 'Forbidden.',
       details: [
@@ -847,7 +847,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const originalError = new Error();
     const result = classifyGoogleError(originalError);
     expect(result).toBe(originalError);
@@ -857,7 +857,7 @@ describe('classifyGoogleError', () => {
   it('should return TerminalQuotaError for Cloud Code QUOTA_EXHAUSTED with SSE-corrupted domain', () => {
     // SSE serialization can inject a trailing comma into the domain string.
     // This test verifies that the domain sanitization handles this case.
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'You have exhausted your capacity on this model. Your quota will reset after 19h14m47s.',
@@ -877,13 +877,13 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(TerminalQuotaError);
   });
 
   it('should return ValidationRequiredError with SSE-corrupted domain', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 403,
       message: 'Forbidden.',
       details: [
@@ -898,7 +898,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(new Error());
     expect(result).toBeInstanceOf(ValidationRequiredError);
   });
@@ -916,7 +916,7 @@ describe('classifyGoogleError', () => {
       status?: number;
     };
     rawError.status = 429;
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(null);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(null);
 
     const result = classifyGoogleError(rawError);
 
@@ -924,7 +924,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return TerminalQuotaError when limit is 0 even if structured RetryInfo is present', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Quota exceeded for limit: 0',
       details: [
@@ -934,7 +934,7 @@ describe('classifyGoogleError', () => {
         },
       ],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(
       new Error('Quota exceeded for limit: 0'),
     );
@@ -942,12 +942,12 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return TerminalQuotaError when limit is 0 and message contains actual newlines', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Quota exceeded for metric: ...\nlimit: 0, model: gemini-3-pro',
       details: [],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(
       new Error(
         'Quota exceeded for metric: ...\nlimit: 0, model: gemini-3-pro',
@@ -957,12 +957,12 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return TerminalQuotaError when limit is 0 followed by a period', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message: 'Quota exceeded for metric: ...\nlimit: 0. Please retry in 59s.',
       details: [],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(
       new Error(
         'Quota exceeded for metric: ...\nlimit: 0. Please retry in 59s.',
@@ -972,13 +972,13 @@ describe('classifyGoogleError', () => {
   });
 
   it('should return RetryableQuotaError when limit is fractional (e.g., 0.5)', () => {
-    const apiError: GoogleApiError = {
+    const apiError: ImperioApiError = {
       code: 429,
       message:
         'Quota exceeded for metric: ...\nlimit: 0.5. Please retry in 59s.',
       details: [],
     };
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(apiError);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(apiError);
     const result = classifyGoogleError(
       new Error(
         'Quota exceeded for metric: ...\nlimit: 0.5. Please retry in 59s.',
@@ -988,14 +988,14 @@ describe('classifyGoogleError', () => {
   });
 
   it('should fall back to "Model not found" for 404 error with plain object', () => {
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(null);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(null);
     const result = classifyGoogleError({ status: 404 });
     expect(result).toBeInstanceOf(ModelNotFoundError);
     expect((result as ModelNotFoundError).message).toBe('Model not found');
   });
 
   it('should parse custom 404 message from plain object correctly', () => {
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(null);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(null);
     const result = classifyGoogleError({
       status: 404,
       message: 'Custom 404 message',
@@ -1005,7 +1005,7 @@ describe('classifyGoogleError', () => {
   });
 
   it('should classify plain object with limit: 0 message as TerminalQuotaError correctly', () => {
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(null);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(null);
     const result = classifyGoogleError({
       status: 429,
       message: 'Quota exceeded, limit: 0',
@@ -1016,7 +1016,7 @@ describe('classifyGoogleError', () => {
   it('should handle Error instances with undefined message gracefully', () => {
     const malformedError = new Error();
     delete (malformedError as { message?: string }).message;
-    vi.spyOn(errorParser, 'parseGoogleApiError').mockReturnValue(null);
+    vi.spyOn(errorParser, 'parseImperioApiError').mockReturnValue(null);
 
     const result = classifyGoogleError(malformedError);
     expect(result).toBe(malformedError); // Should return the original error without crashing

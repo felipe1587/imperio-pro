@@ -13,7 +13,7 @@ import {
   type Mock,
   type Mocked,
 } from 'vitest';
-import { GeminiAgent } from './acpRpcDispatcher.js';
+import { ImperioAgent } from './acpRpcDispatcher.js';
 import * as acp from '@agentclientprotocol/sdk';
 import {
   AuthType,
@@ -37,12 +37,12 @@ vi.mock('../config/settings.js', async (importOriginal) => {
   };
 });
 
-describe('GeminiAgent - RPC Dispatcher', () => {
+describe('ImperioAgent - RPC Dispatcher', () => {
   let mockConfig: Mocked<Config>;
   let mockSettings: Mocked<LoadedSettings>;
   let mockArgv: CliArgs;
   let mockConnection: Mocked<acp.AgentSideConnection>;
-  let agent: GeminiAgent;
+  let agent: ImperioAgent;
 
   beforeEach(() => {
     mockConfig = {
@@ -115,7 +115,7 @@ describe('GeminiAgent - RPC Dispatcher', () => {
       setValue: vi.fn(),
     }));
 
-    agent = new GeminiAgent(mockConfig, mockSettings, mockArgv, mockConnection);
+    agent = new ImperioAgent(mockConfig, mockSettings, mockArgv, mockConnection);
   });
 
   it('should initialize correctly', async () => {

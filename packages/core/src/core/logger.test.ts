@@ -26,7 +26,7 @@ import { promises as fs, existsSync } from 'node:fs';
 import path from 'node:path';
 import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import os from 'node:os';
-import { GEMINI_DIR } from '../utils/paths.js';
+import { IMPERIO_PRO_DIR } from '../utils/paths.js';
 import { debugLogger } from '../utils/debugLogger.js';
 
 const PROJECT_SLUG = 'project-slug';
@@ -36,7 +36,7 @@ const CHECKPOINT_FILE_NAME = 'checkpoint.json';
 
 const TEST_GEMINI_DIR = path.join(
   os.homedir(),
-  GEMINI_DIR,
+  IMPERIO_PRO_DIR,
   TMP_DIR_NAME,
   PROJECT_SLUG,
 );

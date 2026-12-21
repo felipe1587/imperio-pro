@@ -66,7 +66,7 @@ import {
   ImperioChat,
   StreamEventType,
   type StreamEvent,
-} from '../core/geminiChat.js';
+} from '../core/imperioChat.js';
 import type {
   ImperioFunctionCall as FunctionCall,
   ImperioPart as Part,
@@ -149,7 +149,7 @@ vi.mock('../context/chatCompressionService.js', async (importOriginal) => {
   };
 });
 
-vi.mock('../core/geminiChat.js', () => ({
+vi.mock('../core/imperioChat.js', () => ({
   StreamEventType: {
     CHUNK: 'chunk',
   },

@@ -13,7 +13,7 @@ import {
   type Mocked,
   type Mock,
 } from 'vitest';
-import { GeminiAgent } from './acpRpcDispatcher.js';
+import { ImperioAgent } from './acpRpcDispatcher.js';
 import * as acp from '@agentclientprotocol/sdk';
 import {
   ApprovalMode,
@@ -71,12 +71,12 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   };
 });
 
-describe('GeminiAgent Session Resume', () => {
+describe('ImperioAgent Session Resume', () => {
   let mockConfig: Mocked<Config>;
   let mockSettings: Mocked<LoadedSettings>;
   let mockArgv: CliArgs;
   let mockConnection: Mocked<acp.AgentSideConnection>;
-  let agent: GeminiAgent;
+  let agent: ImperioAgent;
 
   beforeEach(() => {
     mockConfig = {
@@ -133,7 +133,7 @@ describe('GeminiAgent Session Resume', () => {
 
     (loadCliConfig as Mock).mockResolvedValue(mockConfig);
 
-    agent = new GeminiAgent(mockConfig, mockSettings, mockArgv, mockConnection);
+    agent = new ImperioAgent(mockConfig, mockSettings, mockArgv, mockConnection);
   });
 
   it('should advertise loadSession capability', async () => {

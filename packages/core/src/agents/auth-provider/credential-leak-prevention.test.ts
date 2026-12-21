@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
-import { GoogleCredentialsAuthProvider } from './google-credentials-provider.js';
+import { ImperioCredentialsAuthProvider } from './google-credentials-provider.js';
 import type { GoogleCredentialsAuthConfig } from './types.js';
 import { GoogleAuth } from 'google-auth-library';
 
@@ -53,7 +53,7 @@ describe('Credential Leak Prevention (RCA / PoC Verification)', () => {
 
     for (const item of untrustedUrls) {
       expect(() => {
-        new GoogleCredentialsAuthProvider(mockConfig, item.url);
+        new ImperioCredentialsAuthProvider(mockConfig, item.url);
       }).toThrow(item.error);
     }
   });
@@ -67,7 +67,7 @@ describe('Credential Leak Prevention (RCA / PoC Verification)', () => {
 
     for (const url of trustedUrls) {
       expect(() => {
-        new GoogleCredentialsAuthProvider(mockConfig, url);
+        new ImperioCredentialsAuthProvider(mockConfig, url);
       }).not.toThrow();
     }
   });
