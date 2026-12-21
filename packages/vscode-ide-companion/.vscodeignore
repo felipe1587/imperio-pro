@@ -1,9 +1,9 @@
 **
+!dist/
 !dist/extension.cjs
 !dist/*.node
 !dist/*.wasm
-../
-../../
 !LICENSE
 !NOTICES.txt
+!assets/
 !assets/icon.png

@@ -26,6 +26,7 @@ import {
   mkdirSync,
   rmSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   statSync,
 } from 'node:fs';
@@ -45,7 +46,17 @@ if (basename(dirname(process.cwd())) !== 'packages') {
 function requireScript(script, label) {
   let ok = false;
   try {
-    ok = statSync(script).isFile() && statSync(script).size > 0;
+    // A symlinked build script resolving outside the repository would
+    // be executed as part of the build; only in-checkout scripts run.
+    const repoRoot = realpathSync(join(process.cwd(), '..', '..'));
+    const real = realpathSync(script);
+    const rel = relative(repoRoot, real);
+    ok =
+      statSync(script).isFile() &&
+      statSync(script).size > 0 &&
+      rel !== '..' &&
+      !rel.startsWith('..' + sep) &&
+      !isAbsolute(rel);
   } catch {
     ok = false;
   }
@@ -76,6 +87,19 @@ if (existsSync(distDir)) {
     process.exit(1);
   }
   rmSync(join(distDir, '.last_build'), { force: true });
+  // A symlinked dist/src makes tsc itself write outside the package
+  // before copy_files.js gets a chance to refuse it; check up front.
+  const distSrcDir = join(distDir, 'src');
+  if (existsSync(distSrcDir)) {
+    const srcLst = lstatSync(distSrcDir);
+    if (srcLst.isSymbolicLink() || !srcLst.isDirectory()) {
+      console.error(
+        `Refusing to build into ${distSrcDir}: it is not a real directory ` +
+          '(symlink or file). Remove it and rebuild.',
+      );
+      process.exit(1);
+    }
+  }
 }
 
 // build typescript files
@@ -91,6 +115,28 @@ if (packageName === 'core') {
   execSync('npm run bundle:browser-mcp', {
     stdio: 'inherit',
   });
+  // The npm script exiting 0 is not proof it bundled anything (a
+  // renamed/no-op script would ship core without the MCP server and
+  // still get marked built below): require the exact outputs.
+  for (const output of [
+    join(process.cwd(), 'dist', 'bundled', 'chrome-devtools-mcp.mjs'),
+    join(process.cwd(), 'dist', 'bundled', 'third_party', 'index.js'),
+  ]) {
+    let ok = false;
+    try {
+      const lst = lstatSync(output);
+      ok = lst.isFile() && !lst.isSymbolicLink() && lst.size > 0;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      console.error(
+        `Bundled chrome-devtools-mcp output missing or empty: ${output}. ` +
+          'Refusing to mark an incomplete core dist as built.',
+      );
+      process.exit(1);
+    }
+  }
 }
 
 // copy .{md,json} files
@@ -289,6 +335,58 @@ if (countCompiledJs(join(process.cwd(), 'dist', 'src')) === 0) {
       'delete the stale .tsbuildinfo and rebuild.',
   );
   process.exit(1);
+}
+
+// The declared entry points must exist in the built dist: compiled
+// files under dist/src alone do not prove dist/index.js (the core/cli
+// "main"/"bin") was emitted, and a package without it is broken on
+// import/exec while still getting marked built.
+if (packageName === 'core' || packageName === 'cli') {
+  let pkgJson;
+  try {
+    pkgJson = JSON.parse(
+      readFileSync(join(process.cwd(), 'package.json'), 'utf-8'),
+    );
+  } catch {
+    pkgJson = null;
+  }
+  const entryPoints = new Set();
+  if (typeof pkgJson?.main === 'string') {
+    entryPoints.add(pkgJson.main);
+  }
+  if (typeof pkgJson?.bin === 'string') {
+    entryPoints.add(pkgJson.bin);
+  } else if (pkgJson?.bin && typeof pkgJson.bin === 'object') {
+    for (const value of Object.values(pkgJson.bin)) {
+      if (typeof value === 'string') {
+        entryPoints.add(value);
+      }
+    }
+  }
+  if (!pkgJson || entryPoints.size === 0) {
+    console.error(
+      'package.json "main"/"bin" missing or unreadable. ' +
+        'Refusing to mark an unverifiable dist as built.',
+    );
+    process.exit(1);
+  }
+  for (const entryPoint of entryPoints) {
+    const output = join(process.cwd(), entryPoint);
+    let ok = false;
+    try {
+      const lst = lstatSync(output);
+      ok = lst.isFile() && !lst.isSymbolicLink() && lst.size > 0;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      console.error(
+        `Declared entry point missing or empty after build: ${output}. ` +
+          'Refusing to mark an incomplete dist as built.',
+      );
+      process.exit(1);
+    }
+  }
 }
 
 // touch dist/.last_build

@@ -21,8 +21,20 @@ const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
   throw new Error('browser-tools-manifest.json: manifest must be an object.');
 }
-if (!Array.isArray(manifest.exclude)) {
-  throw new Error('browser-tools-manifest.json: "exclude" must be an array.');
+if (!Array.isArray(manifest.exclude) || manifest.exclude.length === 0) {
+  // An empty list excludes nothing and ships the lighthouse/
+  // performance bundles this manifest exists to keep out, exit 0.
+  throw new Error(
+    'browser-tools-manifest.json: "exclude" must be a non-empty array.',
+  );
+}
+if (
+  typeof manifest.targetVersion !== 'string' ||
+  !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.targetVersion)
+) {
+  throw new Error(
+    'browser-tools-manifest.json: "targetVersion" must be a valid version.',
+  );
 }
 const excludedToolsFiles = manifest.exclude.map((t) => {
   if (!t || typeof t.name !== 'string' || t.name.trim() === '') {
@@ -41,6 +53,12 @@ const excludedToolsFiles = manifest.exclude.map((t) => {
   }
   return t.name;
 });
+
+// Every excluded tool must actually be emptied during the build: if an
+// upstream restructure moves the tools (importer no longer matches),
+// the filter silently matches nothing and the excluded bundles ship.
+// Track matches and fail after the build if any name never matched.
+const matchedExcludes = new Set();
 
 // Basic esbuild plugin to empty out excluded modules
 const emptyModulePlugin = {
@@ -64,6 +82,12 @@ const emptyModulePlugin = {
         args.importer.includes('chrome-devtools-mcp') &&
         /[\\/]tools[\\/]/.test(args.importer)
       ) {
+        const matched = args.path.match(
+          /(?:^|[/\\])([A-Za-z0-9][A-Za-z0-9_-]*)\.js$/,
+        );
+        if (matched) {
+          matchedExcludes.add(matched[1]);
+        }
         return { path: args.path, namespace: 'empty' };
       }
       return null;
@@ -102,6 +126,28 @@ async function bundle() {
       throw new Error(
         `third_party assets not found at ${srcThirdParty}. ` +
           'Refusing to produce an incomplete chrome-devtools-mcp bundle.',
+      );
+    }
+    // The manifest pins the upstream version its exclude list was
+    // written against: bundling a different installed version silently
+    // (renamed tools, new bundles) must fail here, not ship.
+    const installedManifestPath = path.resolve(
+      __dirname,
+      '../../../node_modules/chrome-devtools-mcp/package.json',
+    );
+    let installedVersion;
+    try {
+      installedVersion = JSON.parse(
+        fs.readFileSync(installedManifestPath, 'utf-8'),
+      ).version;
+    } catch {
+      installedVersion = undefined;
+    }
+    if (installedVersion !== manifest.targetVersion) {
+      throw new Error(
+        `chrome-devtools-mcp installed version ${JSON.stringify(installedVersion)} ` +
+          `does not match manifest targetVersion ${manifest.targetVersion}. ` +
+          'Refusing to bundle an unreviewed upstream version.',
       );
     }
     // A symlinked dist/ or dist/bundled would make the removal below
@@ -148,6 +194,17 @@ async function bundle() {
         js: 'import { createRequire as __createRequire } from "module"; const require = __createRequire(import.meta.url);',
       },
     });
+
+    const unmatchedExcludes = excludedToolsFiles.filter(
+      (name) => !matchedExcludes.has(name),
+    );
+    if (unmatchedExcludes.length > 0) {
+      throw new Error(
+        `Excluded tools were never matched during bundling: ${unmatchedExcludes.join(', ')}. ` +
+          'The upstream layout may have changed; refusing to ship a bundle ' +
+          'that may contain the excluded tools.',
+      );
+    }
 
     // Copy third_party assets (existence validated above, before the
     // previous bundle was touched).

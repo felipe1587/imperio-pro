@@ -151,7 +151,7 @@ async function run() {
   const currentItems = getProjectItems();
 
   console.log(`
-Total Open Gemini Issues: ${issues.length}`);
+Total Open Imperio Pro Issues: ${issues.length}`);
   console.log(`Total Current Project Items: ${currentItems.length}`);
 
   const currentUrlMap = new Set(currentItems.map((i) => i.content.url));

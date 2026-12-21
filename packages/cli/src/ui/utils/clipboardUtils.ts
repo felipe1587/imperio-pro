@@ -16,8 +16,7 @@ import {
 } from '@imperio-pro/imperio-pro-core';
 
 /**
- * Supported image file extensions based on Gemini API.
- * See: https://ai.google.dev/gemini-api/docs/image-understanding
+ * Supported image file extensions for Imperio Pro image input.
  */
 export const IMAGE_EXTENSIONS = [
   '.png',

@@ -5,7 +5,7 @@
  */
 
 import fs from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -90,7 +90,34 @@ for (const [location, details] of Object.entries(packages)) {
   // They are identifiable in two ways:
   // a) As a symlink within node_modules.
   // b) As the source package definition, whose path is not in node_modules.
-  if (details.link === true || !location.includes('node_modules')) {
+  if (details.link === true) {
+    // A workspace link must resolve to a real directory inside the
+    // repository: a link entry pointing outside (or nowhere) satisfies
+    // the root-dependency presence check below while installing
+    // nothing the checkout contains.
+    const resolved = details.resolved;
+    const target =
+      typeof resolved === 'string' && resolved !== '' && !isAbsolute(resolved)
+        ? join(root, resolved)
+        : null;
+    const rel = target ? relative(root, target) : '..';
+    let targetOk = false;
+    try {
+      targetOk =
+        target !== null &&
+        rel !== '..' &&
+        !rel.startsWith('..' + sep) &&
+        fs.lstatSync(target).isDirectory() &&
+        !fs.lstatSync(target).isSymbolicLink();
+    } catch {
+      targetOk = false;
+    }
+    if (!targetOk) {
+      invalidPackages.push(location);
+    }
+    continue;
+  }
+  if (!location.includes('node_modules')) {
     continue;
   }
 
@@ -201,7 +228,95 @@ if (missingDeps.length > 0) {
     '\nError: package-lock.json is missing entries for root dependencies:',
   );
   missingDeps.forEach((dep) => console.error(`- ${dep}`));
-  console.error('Regenerate the lockfile so every declared dependency is locked.');
+  console.error(
+    'Regenerate the lockfile so every declared dependency is locked.',
+  );
+  process.exitCode = 1;
+}
+
+// The lockfile must mirror the root package.json it claims to lock: a
+// dependency added to package.json without regenerating the lockfile
+// (or a lockfile from another package/version) passes every check
+// above, because they only look inside the lockfile itself.
+const rootManifest = readJsonFile(join(root, 'package.json'));
+if (rootManifest === null) {
+  process.exitCode = 1;
+} else {
+  const mirrorErrors = [];
+  if (
+    lockfile.name !== rootManifest.name ||
+    lockfile.version !== rootManifest.version ||
+    rootEntry.name !== rootManifest.name ||
+    rootEntry.version !== rootManifest.version
+  ) {
+    mirrorErrors.push(
+      `name/version (lockfile ${lockfile.name}@${lockfile.version}, ` +
+        `package.json ${rootManifest.name}@${rootManifest.version})`,
+    );
+  }
+  for (const field of [
+    'dependencies',
+    'devDependencies',
+    'optionalDependencies',
+  ]) {
+    const declared = rootManifest[field] || {};
+    const locked = rootEntry[field] || {};
+    const names = new Set([...Object.keys(declared), ...Object.keys(locked)]);
+    for (const name of names) {
+      if (declared[name] !== locked[name]) {
+        mirrorErrors.push(
+          `${field}.${name} (package.json ${JSON.stringify(declared[name])}, ` +
+            `lockfile ${JSON.stringify(locked[name])})`,
+        );
+      }
+    }
+  }
+  if (mirrorErrors.length > 0) {
+    console.error(
+      '\nError: package-lock.json does not mirror the root package.json:',
+    );
+    mirrorErrors.forEach((entry) => console.error(`- ${entry}`));
+    console.error('Regenerate the lockfile (npm install) and re-check.');
+    process.exitCode = 1;
+  }
+}
+
+// Workspace dependencies must be locked too: a truncated lockfile
+// missing a workspace-only dependency passes the root check above and
+// only fails at install/build time. npm resolves a workspace
+// dependency from the top-level node_modules or the workspace's own
+// nested node_modules; one of those entries must exist.
+const missingWorkspaceDeps = [];
+for (const [location, details] of Object.entries(packages)) {
+  if (
+    location === '' ||
+    location.includes('node_modules') ||
+    !details ||
+    typeof details !== 'object'
+  ) {
+    continue;
+  }
+  const workspaceDeps = new Set([
+    ...Object.keys(details.dependencies || {}),
+    ...Object.keys(details.devDependencies || {}),
+  ]);
+  for (const name of workspaceDeps) {
+    if (
+      !(`node_modules/${name}` in packages) &&
+      !(`${location}/node_modules/${name}` in packages)
+    ) {
+      missingWorkspaceDeps.push(`${location}: ${name}`);
+    }
+  }
+}
+if (missingWorkspaceDeps.length > 0) {
+  console.error(
+    '\nError: package-lock.json is missing entries for workspace dependencies:',
+  );
+  missingWorkspaceDeps.forEach((dep) => console.error(`- ${dep}`));
+  console.error(
+    'Regenerate the lockfile so every declared dependency is locked.',
+  );
   process.exitCode = 1;
 }
 

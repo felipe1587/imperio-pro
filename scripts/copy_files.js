@@ -89,7 +89,20 @@ function validateSourceTree(source, label, ancestors = new Set()) {
   }
   ancestors.add(real);
   let fileCount = 0;
+  const seenNames = new Map();
   for (const item of fs.readdirSync(source, { withFileTypes: true })) {
+    // Sibling names differing only by case (Prompt.md vs prompt.md)
+    // overwrite each other in dist on case-insensitive filesystems
+    // (Windows/macOS), silently losing one asset with exit 0.
+    const folded = item.name.toLowerCase();
+    if (seenNames.has(folded)) {
+      fail(
+        `Case-colliding names in ${label}: ${seenNames.get(folded)} and ` +
+          `${item.name} in ${source}. They would overwrite each other ` +
+          'in dist on a case-insensitive filesystem.',
+      );
+    }
+    seenNames.set(folded, item.name);
     const itemPath = path.join(source, item.name);
     const lst = fs.lstatSync(itemPath);
     let stat;
@@ -207,6 +220,12 @@ for (const dir of ['dist', targetDir]) {
 // Symlinked directories in dist/src are removed as links, never followed:
 // stale assets behind them would otherwise survive (or be deleted from
 // wherever the link points).
+// Files tsc emits next to the copied assets; everything else regular
+// in dist/src is stale or foreign and must not ship.
+function isTscOutput(name) {
+  return /\.(?:js|mjs|cjs|d\.ts|d\.mts|d\.cts)(?:\.map)?$/.test(name);
+}
+
 function removeStaleAssets(target) {
   if (!fs.existsSync(target)) {
     return;
@@ -221,7 +240,11 @@ function removeStaleAssets(target) {
       fs.rmSync(targetPath, { force: true });
     } else if (item.isDirectory()) {
       removeStaleAssets(targetPath);
-    } else if (isCopyableAsset(item.name)) {
+    } else if (isCopyableAsset(item.name) || !isTscOutput(item.name)) {
+      // A stale regular file with a non-asset name (evil.txt, an old
+      // config.yaml) is not a tsc output either: leaving it ships it
+      // in dist forever. Only compiled outputs survive the cleanup;
+      // assets are recopied from src right after.
       fs.rmSync(targetPath, { force: true });
     }
   }

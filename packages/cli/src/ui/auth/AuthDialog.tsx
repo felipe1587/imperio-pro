@@ -51,14 +51,14 @@ export function AuthDialog({
       key: AuthType.USE_IMPERIO_LOCAL,
     },
     {
-      label: 'Sign in with Google',
+      label: 'Sign in with Google (legacy)',
       value: AuthType.LEGACY_OAUTH_PERSONAL,
       key: AuthType.LEGACY_OAUTH_PERSONAL,
     },
     ...(process.env['CLOUD_SHELL'] === 'true'
       ? [
           {
-            label: 'Use Cloud Shell user credentials',
+            label: 'Use Cloud Shell user credentials (legacy)',
             value: AuthType.LEGACY_COMPUTE_ADC,
             key: AuthType.LEGACY_COMPUTE_ADC,
           },
@@ -66,19 +66,19 @@ export function AuthDialog({
       : getImperioProEnv('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true'
         ? [
             {
-              label: 'Use metadata server application default credentials',
+              label: 'Use metadata server application default credentials (legacy)',
               value: AuthType.LEGACY_COMPUTE_ADC,
               key: AuthType.LEGACY_COMPUTE_ADC,
             },
           ]
         : []),
     {
-      label: 'Use Gemini API Key',
+      label: 'Use legacy Gemini API Key',
       value: AuthType.LEGACY_API_KEY,
       key: AuthType.LEGACY_API_KEY,
     },
     {
-      label: 'Vertex AI',
+      label: 'Vertex AI (legacy)',
       value: AuthType.LEGACY_CLOUD_AI,
       key: AuthType.LEGACY_CLOUD_AI,
     },
@@ -114,7 +114,7 @@ export function AuthDialog({
       return item.value === defaultAuthType;
     }
 
-    if (process.env['GEMINI_API_KEY']) {
+    if (process.env['IMPERIO_API_KEY'] || process.env['GEMINI_API_KEY']) {
       return item.value === AuthType.LEGACY_API_KEY;
     }
 
@@ -178,7 +178,8 @@ export function AuthDialog({
         if (authType === AuthType.LEGACY_API_KEY) {
           // Always show the API key input dialog so the user can
           // explicitly enter or confirm their key, regardless of
-          // whether GEMINI_API_KEY env var or a stored key exists.
+          // whether an IMPERIO_API_KEY (legacy alias: GEMINI_API_KEY) env var
+          // or a stored key exists.
           setAuthState(AuthState.AwaitingApiKeyInput);
           return;
         }

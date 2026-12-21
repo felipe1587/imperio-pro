@@ -104,15 +104,30 @@ function compileWindowsSandbox() {
     // First-run compilation is the designed fallback only when no
     // stale helper would ship: an exe older than ImperioSandbox.cs
     // silently runs the previous protocol, so that build fails here
-    // instead of packaging the stale helper.
+    // instead of packaging the stale helper. Both the src and dist
+    // copies are checked: a fresh src exe does not excuse a stale
+    // dist exe, which is the one a packaged run resolves. Mtime is
+    // not enough either -- a pre-HMAC exe copied in with a fresh
+    // timestamp treats the manifest MAC line as a path, so the exe
+    // must carry the manifest-auth protocol marker (the key env
+    // name as a UTF-16LE string literal; keep in sync with
+    // helperSupportsManifestAuth in windowsSandboxManifest.ts).
+    const protocolMarker = Buffer.from(
+      'IMPERIO_SANDBOX_MANIFEST_KEY',
+      'utf16le',
+    );
+    const isStaleHelper = (helperPath) =>
+      fs.existsSync(helperPath) &&
+      (fs.statSync(helperPath).size === 0 ||
+        fs.statSync(sourcePath).mtimeMs > fs.statSync(helperPath).mtimeMs ||
+        !fs.readFileSync(helperPath).includes(protocolMarker));
     const stale =
-      fs.existsSync(srcHelperPath) &&
-      (fs.statSync(srcHelperPath).size === 0 ||
-        fs.statSync(sourcePath).mtimeMs > fs.statSync(srcHelperPath).mtimeMs);
+      isStaleHelper(srcHelperPath) || isStaleHelper(distHelperPath);
     if (stale) {
       console.error(
         'Windows C# compiler (csc.exe) not found and the existing ' +
-          'ImperioSandbox.exe is empty or older than ImperioSandbox.cs; ' +
+          'ImperioSandbox.exe is empty, older than ImperioSandbox.cs ' +
+          'or predates manifest authentication; ' +
           'refusing to package a stale sandbox helper.',
       );
       process.exitCode = 1;

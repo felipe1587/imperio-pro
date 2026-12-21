@@ -134,7 +134,7 @@ describe('BannedAccountDialog', () => {
       />,
     );
     const items = mockedRadioButtonSelect.mock.calls[0][0].items;
-    expect(items[0].label).toBe('Open the Google Form');
+    expect(items[0].label).toBe('Open the appeal form');
     unmount();
   });
 

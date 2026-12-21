@@ -32,7 +32,7 @@ export function BannedAccountDialog({
 
   const appealUrl = accountSuspensionInfo.appealUrl;
   const appealLinkText =
-    accountSuspensionInfo.appealLinkText ?? 'Open the Google Form';
+    accountSuspensionInfo.appealLinkText ?? 'Open the appeal form';
 
   const items = useMemo(() => {
     const menuItems = [];

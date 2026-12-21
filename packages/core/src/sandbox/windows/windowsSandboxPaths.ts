@@ -124,6 +124,36 @@ export function isSystemDirectoryPath(
 }
 
 /**
+ * True when a not-yet-existing write path may inherit an existing
+ * granted root. The caller passes the path with its existing
+ * ancestors already resolved (resolveToRealPath), so a junction
+ * inside the workspace pointing into a forbidden tree resolves
+ * outside the root and is refused here; a lexical subpath check on
+ * the unresolved spelling would accept it, and the helper would
+ * then create the file inside the forbidden tree before its
+ * final-path check could refuse the write. Traversal spellings
+ * (".. ") are collapsed by isPathWithinDirectory, and a resolved
+ * path inside a forbidden tree is refused even when a granted root
+ * also contains it.
+ */
+export function isInheritedWritePath(
+  resolvedWritePath: string,
+  grantedRoots: readonly string[],
+  forbiddenRoots: readonly string[],
+): boolean {
+  if (
+    forbiddenRoots.some((root) =>
+      isPathWithinDirectory(resolvedWritePath, root),
+    )
+  ) {
+    return false;
+  }
+  return grantedRoots.some((root) =>
+    isPathWithinDirectory(resolvedWritePath, root),
+  );
+}
+
+/**
  * System roots that must never receive a Low Integrity write grant.
  * The canonical locations are always included: the environment
  * variables only add roots, so a tampered or missing SystemRoot /

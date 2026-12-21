@@ -120,7 +120,7 @@ function validateAssetTree(
       requireAsset(
         false,
         `${description} (${file})`,
-        'Markdown asset files must be non-empty in the checkout to bundle.',
+        'Asset files must be non-empty in the checkout to bundle.',
       );
     }
   };
@@ -157,10 +157,20 @@ function validateAssetTree(
       );
     }
     ancestors.add(real);
+    const seenNames = new Map();
     for (const entry of entries) {
       if (excludedSegments.includes(entry.name)) {
         continue;
       }
+      // Sibling names differing only by case overwrite each other in
+      // the bundle on case-insensitive filesystems, losing one asset.
+      const folded = entry.name.toLowerCase();
+      requireAsset(
+        !seenNames.has(folded),
+        `${description} (${current}: ${seenNames.get(folded)} vs ${entry.name})`,
+        'Case-colliding asset names would overwrite each other in the bundle on a case-insensitive filesystem.',
+      );
+      seenNames.set(folded, entry.name);
       const entryPath = join(current, entry.name);
       const lst = lstatSync(entryPath);
       if (lst.isSymbolicLink()) {
@@ -321,7 +331,7 @@ requireAsset(
 );
 // Profiles are copied flat into bundle/, so two packages shipping the
 // same basename would silently overwrite each other and lose a profile.
-const sbBasenames = sbFiles.map((file) => basename(file));
+const sbBasenames = sbFiles.map((file) => basename(file).toLowerCase());
 requireAsset(
   new Set(sbBasenames).size === sbBasenames.length,
   `unique sandbox profile names (${sbFiles.join(', ')})`,
@@ -349,6 +359,14 @@ requireAsset(
 for (const file of policyFiles) {
   requireNonEmptyFile(join(root, file), 'policy definition');
 }
+// Policies are copied flat into bundle/policies/: names differing only
+// by case overwrite each other on case-insensitive filesystems.
+const policyBasenames = policyFiles.map((file) => basename(file).toLowerCase());
+requireAsset(
+  new Set(policyBasenames).size === policyBasenames.length,
+  `unique policy definition names (${policyFiles.join(', ')})`,
+  'Duplicate .toml basenames (case-insensitive) would overwrite each other in bundle/policies/.',
+);
 const docsSrc = join(root, 'docs');
 requireAssetDir(docsSrc, 'documentation');
 requireAsset(countFiles(docsSrc) > 0, `documentation files (${docsSrc})`);
@@ -405,9 +423,7 @@ function countExampleFiles(dir, ancestors = new Set()) {
     } catch {
       continue;
     }
-    total += stat.isDirectory()
-      ? countExampleFiles(entryPath, ancestors)
-      : 1;
+    total += stat.isDirectory() ? countExampleFiles(entryPath, ancestors) : 1;
   }
   ancestors.delete(real);
   return total;
@@ -417,13 +433,24 @@ requireAsset(
   `extension example files (${extensionExamplesSrc})`,
   'Examples holding only excluded directories would copy zero files.',
 );
-validateAssetTree(docsSrc, 'documentation', [], ['.md']);
-validateAssetTree(builtinSkillsSrc, 'built-in skills', [], ['.md']);
-validateAssetTree(bundleMcpSrc, 'bundled chrome-devtools-mcp');
+validateAssetTree(docsSrc, 'documentation', [], ['.md', '.json', '.toml']);
+validateAssetTree(
+  builtinSkillsSrc,
+  'built-in skills',
+  [],
+  ['.md', '.json', '.toml'],
+);
+validateAssetTree(
+  bundleMcpSrc,
+  'bundled chrome-devtools-mcp',
+  [],
+  ['.js', '.mjs', '.cjs', '.json'],
+);
 validateAssetTree(
   extensionExamplesSrc,
   'extension examples',
   EXCLUDED_EXAMPLE_DIRS,
+  ['.md', '.json', '.toml'],
 );
 
 function requireRealDir(dir, description) {
@@ -472,6 +499,70 @@ requireBundleOutput(
   join(root, 'packages/a2a-server/dist/a2a-server.mjs'),
   'bundled a2a-server entry',
 );
+// The three entries being healthy is not enough when this script runs
+// without a fresh esbuild sweep: an empty chunk, a symlinked file or a
+// stale foreign file next to imperio.js ships wholesale via
+// package.json "files": ["bundle/"] and breaks (or leaks) at runtime.
+// Asset directories and flat .sb profiles are replaced below; every
+// other entry in bundle/ and bundle/worker/ must be a regular
+// non-empty file or a real directory holding such files.
+const BUNDLE_ASSET_DIRS = [
+  'docs',
+  'builtin',
+  'bundled',
+  'examples',
+  'policies',
+];
+function validateBundleOutputs(dir, isBundleRoot) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = join(dir, entry.name);
+    if (isBundleRoot && BUNDLE_ASSET_DIRS.includes(entry.name)) {
+      continue;
+    }
+    if (isBundleRoot && entry.name.endsWith('.sb')) {
+      continue;
+    }
+    if (entry.isDirectory()) {
+      validateBundleOutputs(entryPath, false);
+    } else {
+      let ok = false;
+      try {
+        const lst = lstatSync(entryPath);
+        ok = lst.isFile() && !lst.isSymbolicLink() && lst.size > 0;
+      } catch {
+        ok = false;
+      }
+      requireAsset(
+        ok,
+        `bundled output (${entryPath})`,
+        'Bundle outputs must be regular non-empty files; refusing to ship an empty, symlinked or stale file in bundle/. Re-run the esbuild bundle step.',
+      );
+    }
+  }
+}
+validateBundleOutputs(bundleDir, true);
+// Same for a2a-server dist scripts next to the entry (policies/ is
+// replaced below).
+for (const entry of readdirSync(join(root, 'packages/a2a-server/dist'), {
+  withFileTypes: true,
+})) {
+  if (entry.isDirectory()) {
+    continue;
+  }
+  const entryPath = join(root, 'packages/a2a-server/dist', entry.name);
+  let ok = false;
+  try {
+    const lst = lstatSync(entryPath);
+    ok = lst.isFile() && !lst.isSymbolicLink() && lst.size > 0;
+  } catch {
+    ok = false;
+  }
+  requireAsset(
+    ok,
+    `bundled a2a-server output (${entryPath})`,
+    'a2a-server dist outputs must be regular non-empty files; refusing to ship an empty or symlinked file.',
+  );
+}
 
 // All assets validated; only now mutate bundle/.
 if (!existsSync(bundleDir)) {

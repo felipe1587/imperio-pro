@@ -35,6 +35,8 @@ describe('AppHeader Icon Rendering', () => {
     const result = await renderWithProviders(<AppHeader version="1.0.0" />);
     await result.waitUntilReady();
 
+    expect(result.lastFrame()).toContain('</>');
+    expect(result.lastFrame()).not.toContain('TROJAN');
     await expect(result).toMatchSvgSnapshot();
   });
 
@@ -44,6 +46,8 @@ describe('AppHeader Icon Rendering', () => {
     const result = await renderWithProviders(<AppHeader version="1.0.0" />);
     await result.waitUntilReady();
 
+    expect(result.lastFrame()).toContain('</>');
+    expect(result.lastFrame()).not.toContain('TROJAN');
     await expect(result).toMatchSvgSnapshot();
   });
 });

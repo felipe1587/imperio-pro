@@ -88,6 +88,69 @@ function planCopies(packageName, filesToCopy) {
   });
 }
 
+// Copying README/LICENSE into a package whose package.json is missing,
+// misnamed or does not ship dist/ prepares a broken publish with exit
+// 0: npm would pack src/ (or nothing) instead of the built output.
+// Validate the manifest of each prepared package before any copy.
+const EXPECTED_PACKAGES = {
+  core: '@imperio-pro/imperio-pro-core',
+  cli: '@imperio-pro/imperio-pro',
+};
+function validatePackageManifest(packageName) {
+  const manifestPath = path.resolve(
+    rootDir,
+    'packages',
+    packageName,
+    'package.json',
+  );
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+  } catch {
+    fail(`Error: Package manifest not found or invalid: ${manifestPath}`);
+  }
+  if (
+    !manifest ||
+    typeof manifest !== 'object' ||
+    Array.isArray(manifest) ||
+    manifest.name !== EXPECTED_PACKAGES[packageName]
+  ) {
+    fail(
+      `Error: packages/${packageName}/package.json name must be ` +
+        `${EXPECTED_PACKAGES[packageName]} (got ${JSON.stringify(manifest?.name)}). ` +
+        'Refusing to prepare a misnamed package.',
+    );
+  }
+  if (
+    typeof manifest.version !== 'string' ||
+    !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(
+      manifest.version,
+    )
+  ) {
+    fail(
+      `Error: packages/${packageName}/package.json has invalid version ` +
+        `${JSON.stringify(manifest.version)}. Refusing to prepare it.`,
+    );
+  }
+  const files = Array.isArray(manifest.files) ? manifest.files : [];
+  if (!files.some((entry) => entry === 'dist' || entry === 'dist/')) {
+    fail(
+      `Error: packages/${packageName}/package.json "files" must include ` +
+        '"dist"; otherwise the published package ships without its ' +
+        'built output. Refusing to prepare it.',
+    );
+  }
+  if (typeof manifest.main !== 'string' || !manifest.main.startsWith('dist/')) {
+    fail(
+      `Error: packages/${packageName}/package.json "main" must point ` +
+        `into dist/ (got ${JSON.stringify(manifest.main)}). ` +
+        'Refusing to prepare it.',
+    );
+  }
+}
+validatePackageManifest('core');
+validatePackageManifest('cli');
+
 const plan = [
   // Prepare 'core' package
   ...planCopies('core', {

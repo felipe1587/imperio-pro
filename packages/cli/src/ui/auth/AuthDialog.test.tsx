@@ -85,6 +85,7 @@ describe('AuthDialog', () => {
     vi.stubEnv('IMPERIO_PRO_USE_COMPUTE_ADC', undefined as unknown as string);
     vi.stubEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE', undefined as unknown as string);
     vi.stubEnv('GEMINI_DEFAULT_AUTH_TYPE', undefined as unknown as string);
+    vi.stubEnv('IMPERIO_API_KEY', undefined as unknown as string);
     vi.stubEnv('GEMINI_API_KEY', undefined as unknown as string);
     vi.stubEnv('IMPERIO_PROVIDER', undefined as unknown as string);
 
@@ -112,9 +113,9 @@ describe('AuthDialog', () => {
   });
 
   describe('Environment Variable Effects on Auth Options', () => {
-    const cloudShellLabel = 'Use Cloud Shell user credentials';
+    const cloudShellLabel = 'Use Cloud Shell user credentials (legacy)';
     const metadataServerLabel =
-      'Use metadata server application default credentials';
+      'Use metadata server application default credentials (legacy)';
     const computeAdcItem = (label: string) => ({
       label,
       value: AuthType.LEGACY_COMPUTE_ADC,
@@ -214,15 +215,22 @@ describe('AuthDialog', () => {
       },
       {
         setup: () => {
+          vi.stubEnv('IMPERIO_API_KEY', 'test-key');
+        },
+        expected: AuthType.LEGACY_API_KEY,
+        desc: 'from IMPERIO_API_KEY env var',
+      },
+      {
+        setup: () => {
           vi.stubEnv('GEMINI_API_KEY', 'test-key');
         },
         expected: AuthType.LEGACY_API_KEY,
-        desc: 'from GEMINI_API_KEY env var',
+        desc: 'from legacy GEMINI_API_KEY env var',
       },
       {
         setup: () => {},
         expected: AuthType.LEGACY_OAUTH_PERSONAL,
-        desc: 'defaults to Sign in with Google',
+        desc: 'defaults to Sign in with Google (legacy)',
       },
     ])('selects initial auth type $desc', async ({ setup, expected }) => {
       setup();
@@ -400,7 +408,7 @@ describe('AuthDialog', () => {
       const { onSelect: handleAuthSelect } =
         mockedRadioButtonSelect.mock.calls[0][0];
 
-      // User selects "Sign in with Google" again expecting to authenticate/switch accounts
+      // User selects "Sign in with Google (legacy)" again expecting to authenticate/switch accounts
       await handleAuthSelect(AuthType.LEGACY_OAUTH_PERSONAL);
 
       const { clearCachedCredentialFile } = await import(
@@ -516,7 +524,7 @@ describe('AuthDialog', () => {
       unmount();
     });
 
-    it('exits process for Sign in with Google when browser is suppressed', async () => {
+    it('exits process for Sign in with Google (legacy) when browser is suppressed', async () => {
       vi.useFakeTimers();
       const exitSpy = vi
         .spyOn(process, 'exit')

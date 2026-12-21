@@ -6,6 +6,8 @@ from os import environ
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 
+from evals.triage.helpers.issue_files import find_issue_files, issue_filename
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BASE_DIR.parent.parent
 RESULTS_DIR = BASE_DIR / "results"
@@ -58,7 +60,7 @@ def init_dir(save: bool = True) -> str:
 
 def save_issue_result(issues_dir: Path, issue_num: int, record: Dict[str, Any]) -> None:
     """Saves individual issue evaluation result JSON file to disk."""
-    file_path = Path(issues_dir) / f"gemini_cli_{issue_num}.json"
+    file_path = Path(issues_dir) / issue_filename(issue_num)
     file_path.write_text(json.dumps(record, indent=2), encoding="utf-8")
 
 
@@ -232,7 +234,9 @@ def calc_summary(
         print(f"❌ Run issues directory not found: {issues_dir}")
         return {}
 
-    issue_files = [f for f in sorted(issues_dir.glob("gemini_cli_*.json")) if "debug" not in f.name]
+    # Dual-read: canonical imperio_cli_*.json plus legacy gemini_cli_*.json
+    # persisted by older runs; canonical wins if both exist for an issue.
+    issue_files = find_issue_files(issues_dir)
     for file_path in issue_files:
         try:
             results.append(json.loads(file_path.read_text(encoding="utf-8")))

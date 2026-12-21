@@ -14,20 +14,102 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { wasmLoader } from 'esbuild-plugin-wasm';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+
+// Drop stale bundle outputs BEFORE resolving esbuild, the wasm plugin,
+// package.json or ink: any of those failing first (missing dependency,
+// malformed manifest) used to exit non-zero with the previous
+// imperio.js still in place, and a downstream step ignoring the exit
+// code would assemble assets around the stale bundle as if fresh.
+const BUNDLE_ASSET_DIRS = [
+  'docs',
+  'builtin',
+  'bundled',
+  'examples',
+  'policies',
+];
+
+function requireRealDir(dir, description) {
+  if (!existsSync(dir)) {
+    return;
+  }
+  const lst = lstatSync(dir);
+  if (lst.isSymbolicLink() || !lst.isDirectory()) {
+    console.error(
+      `Refusing to build into ${description} (${dir}): it is not a real ` +
+        'directory (symlink or file); stale-output cleanup and esbuild ' +
+        'would delete and write through it, outside the repository.',
+    );
+    process.exit(1);
+  }
+}
+
+function removeStaleOutputs() {
+  const bundleDir = path.resolve(__dirname, 'bundle');
+  requireRealDir(bundleDir, 'bundle directory');
+  requireRealDir(path.join(bundleDir, 'worker'), 'bundle worker directory');
+  requireRealDir(
+    path.resolve(__dirname, 'packages/a2a-server/dist'),
+    'a2a-server dist directory',
+  );
+  const sweep = (dir, isBundleRoot) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const entryPath = path.join(dir, entry.name);
+      if (entry.isSymbolicLink()) {
+        rmSync(entryPath, { force: true });
+      } else if (entry.isDirectory()) {
+        if (isBundleRoot && BUNDLE_ASSET_DIRS.includes(entry.name)) {
+          continue;
+        }
+        sweep(entryPath, false);
+        if (readdirSync(entryPath).length === 0) {
+          rmSync(entryPath, { recursive: true, force: true });
+        }
+      } else if (!(isBundleRoot && entry.name.endsWith('.sb'))) {
+        rmSync(entryPath, { force: true });
+      }
+    }
+  };
+  if (existsSync(bundleDir)) {
+    sweep(bundleDir, true);
+  }
+  rmSync(path.resolve(__dirname, 'packages/a2a-server/dist/a2a-server.mjs'), {
+    force: true,
+  });
+}
+removeStaleOutputs();
 
 let esbuild;
+let wasmLoader;
 try {
   esbuild = (await import('esbuild')).default;
+  wasmLoader = (await import('esbuild-plugin-wasm')).wasmLoader;
 } catch {
   console.error('esbuild not available - cannot build bundle');
   process.exit(1);
 }
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const require = createRequire(import.meta.url);
 const pkg = require(path.resolve(__dirname, 'package.json'));
+// The version and sandbox image baked into the bundle must be real:
+// an absent/invalid value used to reach esbuild as an undefined define
+// and fail (or ship) without saying which manifest field was wrong.
+if (
+  typeof pkg.version !== 'string' ||
+  !/^[0-9]+\.[0-9]+\.[0-9]+(?:-(?:[0-9A-Za-z-]+\.)*[0-9A-Za-z-]+)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(
+    pkg.version,
+  ) ||
+  typeof pkg.config?.sandboxImageUri !== 'string' ||
+  pkg.config.sandboxImageUri.trim() === ''
+) {
+  console.error(
+    'package.json "version" and "config.sandboxImageUri" must be valid ' +
+      'non-empty strings to bundle; refusing to bake undefined values ' +
+      'into the CLI.',
+  );
+  process.exit(1);
+}
 
 function createWasmPlugins() {
   const wasmBinaryPlugin = {
@@ -182,84 +264,9 @@ const a2aServerConfig = {
   alias: commonAliases,
 };
 
-// esbuild only overwrites the outputs it emits: chunks, .node assets and
-// the DEV metafile from a previous bundle (renamed/removed sources, older
-// hashes) would otherwise persist in bundle/ -- which package.json ships
-// wholesale via "files": ["bundle/"] -- and a failed build would leave the
-// previous imperio.js in place looking runnable. Drop the outputs this
-// config owns before building; bundle assets copied afterwards by
-// scripts/copy_bundle_assets.js are not touched.
-//
-// Stale outputs are removed at any depth, not only bundle/ and
-// bundle/worker/ top level: a chunk left in a subdirectory by an older
-// layout (or a stray bundle/*.json) ships just the same. The asset
-// directories copy_bundle_assets.js owns (docs, builtin, bundled,
-// examples, policies) and the flat .sb profiles are spared, since
-// re-running this config after a full bundle must not eat the assets.
-const BUNDLE_ASSET_DIRS = ['docs', 'builtin', 'bundled', 'examples', 'policies'];
-
-function requireRealDir(dir, description) {
-  if (!existsSync(dir)) {
-    return;
-  }
-  const lst = lstatSync(dir);
-  if (lst.isSymbolicLink() || !lst.isDirectory()) {
-    console.error(
-      `Refusing to build into ${description} (${dir}): it is not a real ` +
-        'directory (symlink or file); stale-output cleanup and esbuild ' +
-        'would delete and write through it, outside the repository.',
-    );
-    process.exit(1);
-  }
-}
-
-function removeStaleOutputs() {
-  const bundleDir = path.resolve(__dirname, 'bundle');
-  requireRealDir(bundleDir, 'bundle directory');
-  requireRealDir(path.join(bundleDir, 'worker'), 'bundle worker directory');
-  requireRealDir(
-    path.resolve(__dirname, 'packages/a2a-server/dist'),
-    'a2a-server dist directory',
-  );
-  const sweep = (dir, isBundleRoot) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const entryPath = path.join(dir, entry.name);
-      if (entry.isSymbolicLink()) {
-        // Never follow or ship links out of bundle/: any symlink here
-        // (stale output, stray evil-link -> /etc/hostname, or an asset
-        // directory replaced by a link) is removed as a link. Real
-        // asset directories are spared below and copy_bundle_assets.js
-        // recreates any asset dir whose link was removed.
-        rmSync(entryPath, { force: true });
-      } else if (entry.isDirectory()) {
-        if (isBundleRoot && BUNDLE_ASSET_DIRS.includes(entry.name)) {
-          continue;
-        }
-        sweep(entryPath, false);
-        // Drop directories the sweep emptied (an old layout's bundle/old/
-        // must not ship as an empty shell); esbuild recreates worker/.
-        if (readdirSync(entryPath).length === 0) {
-          rmSync(entryPath, { recursive: true, force: true });
-        }
-      } else if (!(isBundleRoot && entry.name.endsWith('.sb'))) {
-        // Outside the asset directories this config owns every file in
-        // bundle/, at any depth: chunks/.node outputs it emits, the DEV
-        // metafile, and stray .json/.txt from an older layout (e.g.
-        // bundle/worker/stale.txt) would otherwise ship wholesale via
-        // package.json "files": ["bundle/"]. Only the flat .sb profiles
-        // copy_bundle_assets.js places at the root are spared.
-        rmSync(entryPath, { force: true });
-      }
-    }
-  };
-  if (existsSync(bundleDir)) {
-    sweep(bundleDir, true);
-  }
-  rmSync(path.resolve(__dirname, 'packages/a2a-server/dist/a2a-server.mjs'), {
-    force: true,
-  });
-}
-removeStaleOutputs();
+// Stale outputs were already dropped above, before any dependency
+// resolution; removeStaleOutputs is reused below so a failed or
+// incomplete build never leaves a partial bundle looking runnable.
 
 Promise.allSettled([
   esbuild.build(cliConfig).then(({ metafile }) => {
@@ -316,7 +323,12 @@ Promise.allSettled([
         if (!(isBundleRoot && BUNDLE_ASSET_DIRS.includes(entry.name))) {
           collectScripts(entryPath, false);
         }
-      } else if (/\.(?:js|mjs|cjs)$/.test(entry.name)) {
+      } else {
+        // Every emitted file, not only scripts: an empty .node asset,
+        // a symlinked directory or a stray file created during the
+        // build ships wholesale via "files": ["bundle/"] just the
+        // same. Flat .sb profiles are validated too (regular,
+        // non-empty) instead of being spared sight unseen.
         emittedScripts.push(entryPath);
       }
     }

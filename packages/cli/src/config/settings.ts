@@ -658,8 +658,22 @@ function findEnvFile(
 
 // Internal env var used to preserve the user's original GOOGLE_CLOUD_PROJECT
 // across process restarts in Cloud Shell. This survives relaunch because child
-// processes inherit the parent's environment.
-const USER_GCP_PROJECT = '_GEMINI_USER_GCP_PROJECT';
+// processes inherit the parent's environment. The canonical name is
+// _IMPERIO_USER_GCP_PROJECT; the legacy _GEMINI_USER_GCP_PROJECT name is
+// dual-read (a parent process started before the rename may have set only
+// the legacy name) and dual-written (a relaunched older child may read only
+// the legacy name). Removing the legacy name is a product decision.
+const USER_GCP_PROJECT = '_IMPERIO_USER_GCP_PROJECT';
+const LEGACY_USER_GCP_PROJECT = '_GEMINI_USER_GCP_PROJECT';
+
+function getUserGcpProject(): string | undefined {
+  return process.env[USER_GCP_PROJECT] ?? process.env[LEGACY_USER_GCP_PROJECT];
+}
+
+function setUserGcpProject(value: string): void {
+  process.env[USER_GCP_PROJECT] = value;
+  process.env[LEGACY_USER_GCP_PROJECT] = value;
+}
 
 export function setUpCloudShellEnvironment(
   envFilePath: string | null,
@@ -679,17 +693,21 @@ export function setUpCloudShellEnvironment(
 
   // Save the user's original value before overwriting, so it can be restored
   // if the user later switches to Vertex AI (even after a process restart).
-  if (!process.env[USER_GCP_PROJECT]) {
+  const preservedUserGcpProject = getUserGcpProject();
+  if (preservedUserGcpProject) {
+    // Backfill the canonical name when only the legacy name was inherited.
+    setUserGcpProject(preservedUserGcpProject);
+  } else {
     const current = process.env['GOOGLE_CLOUD_PROJECT'];
     if (current && current !== 'cloudshell-gca') {
-      process.env[USER_GCP_PROJECT] = current;
+      setUserGcpProject(current);
     }
   }
 
   let value: string | undefined = 'cloudshell-gca';
 
   if (selectedAuthType === AuthType.LEGACY_CLOUD_AI) {
-    value = process.env[USER_GCP_PROJECT];
+    value = getUserGcpProject();
   }
 
   if (envFilePath && fs.existsSync(envFilePath)) {
