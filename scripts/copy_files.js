@@ -54,6 +54,24 @@ if (!fs.existsSync(sourceDir)) {
 
 copyFilesRecursive(sourceDir, targetDir);
 
+// Required package assets must fail closed: a missing or empty source
+// directory would otherwise produce an incomplete dist that still exits 0
+// (same rule as scripts/copy_bundle_assets.js).
+function requireAssetDir(source, label) {
+  const hasFile =
+    fs.existsSync(source) &&
+    fs
+      .readdirSync(source, { recursive: true, withFileTypes: true })
+      .some((item) => item.isFile());
+  if (!hasFile) {
+    console.error(
+      `Required ${label} not found or empty: ${source}. ` +
+        'Refusing to produce an incomplete dist.',
+    );
+    process.exit(1);
+  }
+}
+
 // Copy example extensions into the bundle.
 const packageName = path.basename(process.cwd());
 if (packageName === 'cli') {
@@ -69,18 +87,16 @@ if (packageName === 'cli') {
     'extensions',
     'examples',
   );
-  if (fs.existsSync(examplesSource)) {
-    fs.cpSync(examplesSource, examplesTarget, { recursive: true });
-  }
+  requireAssetDir(examplesSource, 'example extensions');
+  fs.cpSync(examplesSource, examplesTarget, { recursive: true });
 }
 
 // Copy built-in skills for the core package.
 if (packageName === 'core') {
   const builtinSkillsSource = path.join(sourceDir, 'skills', 'builtin');
   const builtinSkillsTarget = path.join(targetDir, 'skills', 'builtin');
-  if (fs.existsSync(builtinSkillsSource)) {
-    fs.cpSync(builtinSkillsSource, builtinSkillsTarget, { recursive: true });
-  }
+  requireAssetDir(builtinSkillsSource, 'built-in skills');
+  fs.cpSync(builtinSkillsSource, builtinSkillsTarget, { recursive: true });
 }
 
 console.log('Successfully copied files.');

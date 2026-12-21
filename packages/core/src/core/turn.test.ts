@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   Turn,
   ImperioEventType,
-  type ServerGeminiToolCallRequestEvent,
+  type ServerImperioToolCallRequestEvent,
   type ServerImperioErrorEvent,
 } from './turn.js';
 import type { ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part, ImperioContent as Content } from '../providers/contracts/conversation.js';
@@ -155,7 +155,7 @@ describe('Turn', () => {
       }
 
       expect(events.length).toBe(2);
-      const event1 = events[0] as ServerGeminiToolCallRequestEvent;
+      const event1 = events[0] as ServerImperioToolCallRequestEvent;
       expect(event1.type).toBe(ImperioEventType.ToolCallRequest);
       expect(event1.value).toEqual(
         expect.objectContaining({
@@ -167,7 +167,7 @@ describe('Turn', () => {
       );
       expect(turn.pendingToolCalls[0]).toEqual(event1.value);
 
-      const event2 = events[1] as ServerGeminiToolCallRequestEvent;
+      const event2 = events[1] as ServerImperioToolCallRequestEvent;
       expect(event2.type).toBe(ImperioEventType.ToolCallRequest);
       expect(event2.value).toEqual(
         expect.objectContaining({
@@ -319,21 +319,21 @@ describe('Turn', () => {
       expect(events.length).toBe(3);
 
       // Assertions for each specific tool call event
-      const event1 = events[0] as ServerGeminiToolCallRequestEvent;
+      const event1 = events[0] as ServerImperioToolCallRequestEvent;
       expect(event1.value).toMatchObject({
         callId: 'generic_tool__fc1',
         name: 'generic_tool',
         args: { arg1: 'val1' },
       });
 
-      const event2 = events[1] as ServerGeminiToolCallRequestEvent;
+      const event2 = events[1] as ServerImperioToolCallRequestEvent;
       expect(event2.value).toMatchObject({
         callId: 'tool2__fc2',
         name: 'tool2',
         args: {},
       });
 
-      const event3 = events[2] as ServerGeminiToolCallRequestEvent;
+      const event3 = events[2] as ServerImperioToolCallRequestEvent;
       expect(event3.value).toMatchObject({
         callId: 'generic_tool__fc3',
         name: 'generic_tool',

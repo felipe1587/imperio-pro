@@ -27,7 +27,7 @@ vi.mock('node:fs');
 // Update the description to reflect that this tests the retry utility's integration
 describe('Retry Utility Fallback Integration', () => {
   let config: Config;
-  let mockGoogleApiError: ImperioApiError;
+  let mockImperioApiError: ImperioApiError;
 
   beforeEach(() => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
@@ -41,7 +41,7 @@ describe('Retry Utility Fallback Integration', () => {
       cwd: '/test',
       model: 'gemini-2.5-pro',
     });
-    mockGoogleApiError = {
+    mockImperioApiError = {
       code: 429,
       message: 'mock error',
       details: [],
@@ -78,10 +78,10 @@ describe('Retry Utility Fallback Integration', () => {
     const mockApiCall = vi
       .fn()
       .mockRejectedValueOnce(
-        new TerminalQuotaError('Daily limit', mockGoogleApiError),
+        new TerminalQuotaError('Daily limit', mockImperioApiError),
       )
       .mockRejectedValueOnce(
-        new TerminalQuotaError('Daily limit', mockGoogleApiError),
+        new TerminalQuotaError('Daily limit', mockImperioApiError),
       )
       .mockResolvedValueOnce('success after fallback');
 
@@ -107,11 +107,11 @@ describe('Retry Utility Fallback Integration', () => {
     expect(mockApiCall).toHaveBeenCalledTimes(3);
   });
 
-  it('should call onPersistent429 immediately on attempt 1 when classifyGoogleError returns TerminalQuotaError', async () => {
+  it('should call onPersistent429 immediately on attempt 1 when classifyImperioError returns TerminalQuotaError', async () => {
     const mockApiCall = vi
       .fn()
       .mockRejectedValue(
-        new TerminalQuotaError('Capacity exhausted', mockGoogleApiError),
+        new TerminalQuotaError('Capacity exhausted', mockImperioApiError),
       );
 
     const mockPersistent429Callback = vi.fn(
@@ -171,7 +171,7 @@ describe('Retry Utility Fallback Integration', () => {
     const mockApiCall = vi
       .fn()
       .mockRejectedValueOnce(
-        new TerminalQuotaError('Daily limit', mockGoogleApiError),
+        new TerminalQuotaError('Daily limit', mockImperioApiError),
       );
 
     const promise = retryWithBackoff(mockApiCall, {

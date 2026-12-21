@@ -181,7 +181,7 @@ export const MainContent = () => {
                 ? staticAreaMaxItemHeight
                 : undefined
             }
-            availableTerminalHeightGemini={MAX_GEMINI_MESSAGE_LINES}
+            availableTerminalHeightImperio={MAX_GEMINI_MESSAGE_LINES}
             key={item.id}
             item={item}
             isPending={false}

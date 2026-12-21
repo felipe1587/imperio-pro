@@ -191,7 +191,9 @@ BUILD_SANDBOX=1 IMPERIO_PRO_SANDBOX=docker imperio -p "run my custom build"
 
 ... **Troubleshooting and Side Effects:**
 
-The Windows Native sandbox uses the `icacls` command to set a "Low Mandatory
+The Windows Native sandbox runs commands through the native
+`ImperioSandbox.exe` helper (compiled from `ImperioSandbox.cs` at build time,
+or on first run when no helper is present), which sets a "Low Mandatory
 Level" on files and directories it needs to write to.
 
 - **Persistence**: These integrity level changes are persistent on the

@@ -634,7 +634,11 @@ export interface ConfigParameters {
   mcpServers?: Record<string, MCPServerConfig>;
   mcpEnablementCallbacks?: McpEnablementCallbacks;
   userMemory?: string | HierarchicalMemory;
+  imperioMdFileCount?: number;
+  imperioMdFilePaths?: string[];
+  /** @deprecated Use imperioMdFileCount. */
   geminiMdFileCount?: number;
+  /** @deprecated Use imperioMdFilePaths. */
   geminiMdFilePaths?: string[];
   approvalMode?: ApprovalMode;
   showMemoryUsage?: boolean;
@@ -821,8 +825,8 @@ export class Config implements McpContext, AgentLoopContext {
   private mcpServers: Record<string, MCPServerConfig> | undefined;
   private readonly mcpEnablementCallbacks?: McpEnablementCallbacks;
   private userMemory: string | HierarchicalMemory;
-  private geminiMdFileCount: number;
-  private geminiMdFilePaths: string[];
+  private imperioMdFileCount: number;
+  private imperioMdFilePaths: string[];
   private readonly showMemoryUsage: boolean;
   private readonly logRagSnippets: boolean;
   private readonly accessibility: AccessibilitySettings;
@@ -1111,8 +1115,10 @@ export class Config implements McpContext, AgentLoopContext {
     this.enableEnvironmentVariableRedaction =
       params.enableEnvironmentVariableRedaction ?? false;
     this.userMemory = params.userMemory ?? '';
-    this.geminiMdFileCount = params.geminiMdFileCount ?? 0;
-    this.geminiMdFilePaths = params.geminiMdFilePaths ?? [];
+    this.imperioMdFileCount =
+      params.imperioMdFileCount ?? params.geminiMdFileCount ?? 0;
+    this.imperioMdFilePaths =
+      params.imperioMdFilePaths ?? params.geminiMdFilePaths ?? [];
     this.showMemoryUsage = params.showMemoryUsage ?? false;
     this.logRagSnippets = params.logRagSnippets ?? false;
     this.accessibility = params.accessibility ?? {};
@@ -2779,30 +2785,50 @@ export class Config implements McpContext, AgentLoopContext {
     };
   }
 
-  getGeminiMdFileCount(): number {
+  getImperioMdFileCount(): number {
     if (this.memoryContextManager) {
       return this.memoryContextManager.getLoadedPaths().size;
     }
-    return this.geminiMdFileCount;
+    return this.imperioMdFileCount;
   }
 
+  /** @deprecated Use getImperioMdFileCount. */
+  getGeminiMdFileCount(): number {
+    return this.getImperioMdFileCount();
+  }
+
+  setImperioMdFileCount(count: number): void {
+    this.imperioMdFileCount = count;
+  }
+
+  /** @deprecated Use setImperioMdFileCount. */
   setGeminiMdFileCount(count: number): void {
-    this.geminiMdFileCount = count;
+    this.setImperioMdFileCount(count);
   }
 
-  getGeminiMdFilePaths(): string[] {
+  getImperioMdFilePaths(): string[] {
     if (this.memoryContextManager) {
       return Array.from(this.memoryContextManager.getLoadedPaths());
     }
-    return this.geminiMdFilePaths;
+    return this.imperioMdFilePaths;
+  }
+
+  /** @deprecated Use getImperioMdFilePaths. */
+  getGeminiMdFilePaths(): string[] {
+    return this.getImperioMdFilePaths();
   }
 
   getWorkspacePoliciesDir(): string | undefined {
     return this.workspacePoliciesDir;
   }
 
+  setImperioMdFilePaths(paths: string[]): void {
+    this.imperioMdFilePaths = paths;
+  }
+
+  /** @deprecated Use setImperioMdFilePaths. */
   setGeminiMdFilePaths(paths: string[]): void {
-    this.geminiMdFilePaths = paths;
+    this.setImperioMdFilePaths(paths);
   }
 
   getApprovalMode(): ApprovalMode {

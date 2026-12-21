@@ -149,6 +149,10 @@ export class WindowsSandboxManager implements SandboxManager {
           : legacySource;
         if (fs.existsSync(sourcePath)) {
           const systemRoot = process.env['SystemRoot'] || 'C:\\Windows';
+          // Same candidates as packages/core/scripts/compile-windows-sandbox.js.
+          // .NET Framework 4.x (incl. 4.8) installs csc.exe under
+          // v4.0.30319; there is no v4.8 directory, and the v3.5 compiler
+          // (C# 3) cannot build the helper.
           const cscPaths = [
             'csc.exe', // Try in PATH first
             path.join(
@@ -163,28 +167,6 @@ export class WindowsSandboxManager implements SandboxManager {
               'Microsoft.NET',
               'Framework',
               'v4.0.30319',
-              'csc.exe',
-            ),
-            // Added newer framework paths
-            path.join(
-              systemRoot,
-              'Microsoft.NET',
-              'Framework64',
-              'v4.8',
-              'csc.exe',
-            ),
-            path.join(
-              systemRoot,
-              'Microsoft.NET',
-              'Framework',
-              'v4.8',
-              'csc.exe',
-            ),
-            path.join(
-              systemRoot,
-              'Microsoft.NET',
-              'Framework64',
-              'v3.5',
               'csc.exe',
             ),
           ];
@@ -228,6 +210,18 @@ export class WindowsSandboxManager implements SandboxManager {
       debugLogger.log(
         'WindowsSandboxManager: Failed to initialize sandbox helper:',
         e,
+      );
+    }
+
+    if (!fs.existsSync(this.helperPath)) {
+      // Fail closed with the real cause instead of returning a command
+      // whose program does not exist, and leave helperCompiled unset so
+      // a later command retries compilation.
+      throw new Error(
+        `WindowsSandboxManager: Sandbox helper not found at ${this.helperPath} ` +
+          'and could not be compiled from ImperioSandbox.cs. ' +
+          'Install the .NET Framework 4.x C# compiler (csc.exe) or rebuild ' +
+          'the package on Windows so ImperioSandbox.exe is produced.',
       );
     }
 

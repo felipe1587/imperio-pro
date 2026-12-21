@@ -396,7 +396,7 @@ describe('<HistoryItemDisplay />', () => {
         unmount();
       });
 
-      it('should render a full gemini item when using availableTerminalHeightGemini', async () => {
+      it('should render a full gemini item when using availableTerminalHeightImperio', async () => {
         const item: HistoryItem = {
           id: 1,
           type: 'gemini',
@@ -408,7 +408,7 @@ describe('<HistoryItemDisplay />', () => {
             isPending={false}
             terminalWidth={80}
             availableTerminalHeight={10}
-            availableTerminalHeightGemini={Number.MAX_SAFE_INTEGER}
+            availableTerminalHeightImperio={Number.MAX_SAFE_INTEGER}
           />,
           {
             config: makeFakeConfig({ useAlternateBuffer }),
@@ -441,7 +441,7 @@ describe('<HistoryItemDisplay />', () => {
         unmount();
       });
 
-      it('should render a full gemini_content item when using availableTerminalHeightGemini', async () => {
+      it('should render a full gemini_content item when using availableTerminalHeightImperio', async () => {
         const item: HistoryItem = {
           id: 1,
           type: 'gemini_content',
@@ -453,7 +453,7 @@ describe('<HistoryItemDisplay />', () => {
             isPending={false}
             terminalWidth={80}
             availableTerminalHeight={10}
-            availableTerminalHeightGemini={Number.MAX_SAFE_INTEGER}
+            availableTerminalHeightImperio={Number.MAX_SAFE_INTEGER}
           />,
           {
             config: makeFakeConfig({ useAlternateBuffer }),

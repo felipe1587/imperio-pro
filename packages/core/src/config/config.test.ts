@@ -33,7 +33,7 @@ import {
 import { FileDiscoveryService } from '../services/fileDiscoveryService.js';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-import { setGeminiMdFilename as mockSetGeminiMdFilename } from '../tools/memoryTool.js';
+import { setImperioMdFilename as mockSetImperioMdFilename } from '../tools/memoryTool.js';
 import {
   DEFAULT_TELEMETRY_TARGET,
   DEFAULT_OTLP_ENDPOINT,
@@ -160,8 +160,8 @@ vi.mock('../tools/memoryTool', async (importOriginal) => {
     await importOriginal<typeof import('../tools/memoryTool.js')>();
   return {
     ...actual,
-    setGeminiMdFilename: vi.fn(),
-    getCurrentGeminiMdFilename: vi.fn(() => 'GEMINI.md'),
+    setImperioMdFilename: vi.fn(),
+    getCurrentImperioMdFilename: vi.fn(() => 'GEMINI.md'),
   };
 });
 
@@ -1113,19 +1113,19 @@ describe('Server Config (config.ts)', () => {
     expect(config.getUserMemory()).toBe('');
   });
 
-  it('Config constructor should call setGeminiMdFilename with contextFileName if provided', () => {
+  it('Config constructor should call setImperioMdFilename with contextFileName if provided', () => {
     const contextFileName = 'CUSTOM_AGENTS.md';
     const paramsWithContextFile: ConfigParameters = {
       ...baseParams,
       contextFileName,
     };
     new Config(paramsWithContextFile);
-    expect(mockSetGeminiMdFilename).toHaveBeenCalledWith(contextFileName);
+    expect(mockSetImperioMdFilename).toHaveBeenCalledWith(contextFileName);
   });
 
-  it('Config constructor should not call setGeminiMdFilename if contextFileName is not provided', () => {
+  it('Config constructor should not call setImperioMdFilename if contextFileName is not provided', () => {
     new Config(baseParams); // baseParams does not have contextFileName
-    expect(mockSetGeminiMdFilename).not.toHaveBeenCalled();
+    expect(mockSetImperioMdFilename).not.toHaveBeenCalled();
   });
 
   it('should set default file filtering settings when not provided', () => {
@@ -3769,8 +3769,8 @@ describe('Config JIT Initialization', () => {
     expect(sessionMemoryWithoutExtension).toContain('</loaded_context>');
 
     // Verify state update (delegated to MemoryContextManager)
-    expect(config.getGeminiMdFileCount()).toBe(1);
-    expect(config.getGeminiMdFilePaths()).toEqual(['/path/to/GEMINI.md']);
+    expect(config.getImperioMdFileCount()).toBe(1);
+    expect(config.getImperioMdFilePaths()).toEqual(['/path/to/GEMINI.md']);
   });
 
   describe('memory path access', () => {
@@ -3808,11 +3808,11 @@ describe('Config JIT Initialization', () => {
       config = new Config(params);
       await config.initialize();
 
-      const globalGeminiMdPath = path.join(
+      const globalImperioMdPath = path.join(
         Storage.getGlobalImperioProDir(),
         'GEMINI.md',
       );
-      expect(config.isPathAllowed(globalGeminiMdPath)).toBe(true);
+      expect(config.isPathAllowed(globalImperioMdPath)).toBe(true);
     });
 
     it('should NOT allow isPathAllowed to write other files under ~/.gemini/ (least privilege)', async () => {

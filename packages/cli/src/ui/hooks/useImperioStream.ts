@@ -66,7 +66,7 @@ import type {
   ThoughtSummary,
   ToolCallRequestInfo,
   ToolCallResponseInfo,
-  GeminiErrorEventValue,
+  ImperioErrorEventValue,
   RetryAttemptPayload,
   Part,
   PartListUnion,
@@ -205,7 +205,7 @@ function calculateStreamingState(
     }
 
     // Terminal statuses (success, error, cancelled) still count as "Responding"
-    // if the result hasn't been submitted back to Gemini yet.
+    // if the result hasn't been submitted back to Império yet.
     if (
       tc.status === CoreToolCallStatus.Success ||
       tc.status === CoreToolCallStatus.Error ||
@@ -226,7 +226,7 @@ function calculateStreamingState(
 }
 
 /**
- * Manages the Gemini stream, including user input, command processing,
+ * Manages the Império stream, including user input, command processing,
  * API interaction, and tool call lifecycle.
  */
 export const useImperioStream = (
@@ -282,7 +282,7 @@ export const useImperioStream = (
   const [pendingHistoryItem, pendingHistoryItemRef, setPendingHistoryItem] =
     useStateAndRef<HistoryItemWithoutId | null>(null);
 
-  const [lastGeminiActivityTime, setLastGeminiActivityTime] =
+  const [lastImperioActivityTime, setLastImperioActivityTime] =
     useState<number>(0);
   const [pushedToolCallIds, pushedToolCallIdsRef, setPushedToolCallIds] =
     useStateAndRef<Set<string>>(new Set());
@@ -1089,7 +1089,7 @@ export const useImperioStream = (
     },
   );
 
-  const prepareQueryForGemini = useCallback(
+  const prepareQueryForImperio = useCallback(
     async (
       query: PartListUnion,
       userMessageTimestamp: number,
@@ -1106,7 +1106,7 @@ export const useImperioStream = (
         return { queryToSend: null, shouldProceed: false };
       }
 
-      let localQueryToSendToGemini: PartListUnion | null = null;
+      let localQueryToSendToImperio: PartListUnion | null = null;
 
       if (typeof query === 'string') {
         const trimmedQuery = query.trim();
@@ -1133,9 +1133,9 @@ export const useImperioStream = (
                 await scheduleToolCalls([toolCallRequest], abortSignal);
 
                 if (postSubmitPrompt) {
-                  localQueryToSendToGemini = postSubmitPrompt;
+                  localQueryToSendToImperio = postSubmitPrompt;
                   return {
-                    queryToSend: localQueryToSendToGemini,
+                    queryToSend: localQueryToSendToImperio,
                     shouldProceed: true,
                   };
                 }
@@ -1143,10 +1143,10 @@ export const useImperioStream = (
                 return { queryToSend: null, shouldProceed: false };
               }
               case 'submit_prompt': {
-                localQueryToSendToGemini = slashCommandResult.content;
+                localQueryToSendToImperio = slashCommandResult.content;
 
                 return {
-                  queryToSend: localQueryToSendToGemini,
+                  queryToSend: localQueryToSendToImperio,
                   shouldProceed: true,
                 };
               }
@@ -1188,27 +1188,27 @@ export const useImperioStream = (
             onDebugMessage(atCommandResult.error);
             return { queryToSend: null, shouldProceed: false };
           }
-          localQueryToSendToGemini = atCommandResult.processedQuery;
+          localQueryToSendToImperio = atCommandResult.processedQuery;
         } else {
-          // Normal query for Gemini
+          // Normal query for Império
           addItem(
             { type: MessageType.USER, text: trimmedQuery },
             userMessageTimestamp,
           );
-          localQueryToSendToGemini = trimmedQuery;
+          localQueryToSendToImperio = trimmedQuery;
         }
       } else {
         // It's a function response (PartListUnion that isn't a string)
-        localQueryToSendToGemini = query;
+        localQueryToSendToImperio = query;
       }
 
-      if (localQueryToSendToGemini === null) {
+      if (localQueryToSendToImperio === null) {
         onDebugMessage(
-          'Query processing resulted in null, not sending to Gemini.',
+          'Query processing resulted in null, not sending to Império.',
         );
         return { queryToSend: null, shouldProceed: false };
       }
-      return { queryToSend: localQueryToSendToGemini, shouldProceed: true };
+      return { queryToSend: localQueryToSendToImperio, shouldProceed: true };
     },
     [
       config,
@@ -1228,7 +1228,7 @@ export const useImperioStream = (
   const handleContentEvent = useCallback(
     (
       eventValue: ContentEvent['value'],
-      currentGeminiMessageBuffer: string,
+      currentImperioMessageBuffer: string,
       userMessageTimestamp: number,
     ): string => {
       setRetryStatus(null);
@@ -1236,30 +1236,30 @@ export const useImperioStream = (
         // Prevents additional output after a user initiated cancel.
         return '';
       }
-      let newGeminiMessageBuffer = currentGeminiMessageBuffer + eventValue;
+      let newImperioMessageBuffer = currentImperioMessageBuffer + eventValue;
       if (
         pendingHistoryItemRef.current?.type !== 'gemini' &&
         pendingHistoryItemRef.current?.type !== 'gemini_content'
       ) {
-        // Flush any pending item before starting gemini content
+        // Flush any pending item before starting Império content
         if (pendingHistoryItemRef.current) {
           addItem(pendingHistoryItemRef.current, userMessageTimestamp);
         }
         setPendingHistoryItem({ type: 'gemini', text: '' });
-        newGeminiMessageBuffer = eventValue;
+        newImperioMessageBuffer = eventValue;
       }
       // Split large messages for better rendering performance. Ideally,
       // we should maximize the amount of output sent to <Static />.
-      const splitPoint = findLastSafeSplitPoint(newGeminiMessageBuffer);
-      if (splitPoint === newGeminiMessageBuffer.length) {
+      const splitPoint = findLastSafeSplitPoint(newImperioMessageBuffer);
+      if (splitPoint === newImperioMessageBuffer.length) {
         // Update the existing message with accumulated content
         setPendingHistoryItem((item) => ({
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           type: item?.type as 'gemini' | 'gemini_content',
-          text: newGeminiMessageBuffer,
+          text: newImperioMessageBuffer,
         }));
       } else {
-        // This indicates that we need to split up this Gemini Message.
+        // This indicates that we need to split up this Império Message.
         // Splitting a message is primarily a performance consideration. There is a
         // <Static> component at the root of App.tsx which takes care of rendering
         // content statically or dynamically. Everything but the last message is
@@ -1267,8 +1267,8 @@ export const useImperioStream = (
         // multiple times per-second (as streaming occurs). Prior to this change you'd
         // see heavy flickering of the terminal. This ensures that larger messages get
         // broken up so that there are more "statically" rendered.
-        const beforeText = newGeminiMessageBuffer.substring(0, splitPoint);
-        const afterText = newGeminiMessageBuffer.substring(splitPoint);
+        const beforeText = newImperioMessageBuffer.substring(0, splitPoint);
+        const afterText = newImperioMessageBuffer.substring(splitPoint);
         if (beforeText.length > 0) {
           addItem(
             {
@@ -1282,9 +1282,9 @@ export const useImperioStream = (
           );
         }
         setPendingHistoryItem({ type: 'gemini_content', text: afterText });
-        newGeminiMessageBuffer = afterText;
+        newImperioMessageBuffer = afterText;
       }
-      return newGeminiMessageBuffer;
+      return newImperioMessageBuffer;
     },
     [addItem, pendingHistoryItemRef, setPendingHistoryItem],
   );
@@ -1347,7 +1347,7 @@ export const useImperioStream = (
   );
 
   const handleErrorEvent = useCallback(
-    (eventValue: GeminiErrorEventValue, userMessageTimestamp: number) => {
+    (eventValue: ImperioErrorEventValue, userMessageTimestamp: number) => {
       if (pendingHistoryItemRef.current) {
         addItem(pendingHistoryItemRef.current, userMessageTimestamp);
         setPendingHistoryItem(null);
@@ -1670,7 +1670,7 @@ export const useImperioStream = (
       isContinuation?: boolean,
       prompt_id?: string,
     ): Promise<StreamProcessingStatus> => {
-      let geminiMessageBuffer = '';
+      let imperioMessageBuffer = '';
       const toolCallRequests: ToolCallRequestInfo[] = [];
       let hasTerminalEvent = false;
       for await (const event of stream) {
@@ -1683,14 +1683,14 @@ export const useImperioStream = (
 
         switch (event.type) {
           case ServerImperioEventType.Thought:
-            setLastGeminiActivityTime(Date.now());
+            setLastImperioActivityTime(Date.now());
             handleThoughtEvent(event.value, userMessageTimestamp);
             break;
           case ServerImperioEventType.Content:
-            setLastGeminiActivityTime(Date.now());
-            geminiMessageBuffer = handleContentEvent(
+            setLastImperioActivityTime(Date.now());
+            imperioMessageBuffer = handleContentEvent(
               event.value,
-              geminiMessageBuffer,
+              imperioMessageBuffer,
               userMessageTimestamp,
             );
             break;
@@ -1792,7 +1792,7 @@ export const useImperioStream = (
           pendingToolCallRequestsRef.current = [];
         }
       } else {
-        const hasVisibleText = geminiMessageBuffer.trim().length > 0;
+        const hasVisibleText = imperioMessageBuffer.trim().length > 0;
         if (
           isContinuation &&
           !hasVisibleText &&
@@ -1887,7 +1887,7 @@ export const useImperioStream = (
             prompt_id = config.getSessionId() + '########' + getPromptCount();
           }
           return promptIdContext.run(prompt_id, async () => {
-            const { queryToSend, shouldProceed } = await prepareQueryForGemini(
+            const { queryToSend, shouldProceed } = await prepareQueryForImperio(
               query,
               userMessageTimestamp,
               abortSignal,
@@ -2029,7 +2029,7 @@ export const useImperioStream = (
     [
       streamingState,
       setModelSwitchedFromQuotaError,
-      prepareQueryForGemini,
+      prepareQueryForImperio,
       processImperioStreamEvents,
       pendingHistoryItemRef,
       addItem,
@@ -2159,11 +2159,11 @@ export const useImperioStream = (
       if (turnCancelledRef.current) {
         setIsResponding(false);
         pendingToolCallRequestsRef.current = [];
-        const geminiTools = completedAndReadyToSubmitTools.filter(
+        const imperioTools = completedAndReadyToSubmitTools.filter(
           (t) => !t.request.isClientInitiated,
         );
-        if (imperioClient && geminiTools.length > 0) {
-          const combinedParts = geminiTools.flatMap(
+        if (imperioClient && imperioTools.length > 0) {
+          const combinedParts = imperioTools.flatMap(
             (toolCall) => toolCall.response.responseParts,
           );
           if (combinedParts.length > 0) {
@@ -2230,23 +2230,23 @@ export const useImperioStream = (
         }
       }
 
-      const geminiTools = completedAndReadyToSubmitTools.filter(
+      const imperioTools = completedAndReadyToSubmitTools.filter(
         (t) => !t.request.isClientInitiated,
       );
 
       if (isLowErrorVerbosity) {
         // Low-mode suppression applies only to model-initiated tool failures.
-        suppressedToolErrorCountRef.current += geminiTools.filter(
+        suppressedToolErrorCountRef.current += imperioTools.filter(
           (tc) => tc.status === CoreToolCallStatus.Error,
         ).length;
       }
 
-      if (geminiTools.length === 0) {
+      if (imperioTools.length === 0) {
         return;
       }
 
       // Check if any tool requested to stop execution immediately
-      const stopExecutionTool = geminiTools.find(
+      const stopExecutionTool = imperioTools.find(
         (tc) => tc.response.errorType === ToolErrorType.STOP_EXECUTION,
       );
 
@@ -2259,7 +2259,7 @@ export const useImperioStream = (
         maybeAddLowVerbosityFailureNote();
         setIsResponding(false);
 
-        const callIdsToMarkAsSubmitted = geminiTools.map(
+        const callIdsToMarkAsSubmitted = imperioTools.map(
           (toolCall) => toolCall.request.callId,
         );
         markToolsAsSubmitted(callIdsToMarkAsSubmitted);
@@ -2268,7 +2268,7 @@ export const useImperioStream = (
 
       // If all the tools were cancelled, don't submit a response to Gemini.
       // Note: we ignore the topic tool because the user doesn't have a chance to decline it.
-      const declinableTools = geminiTools.filter(
+      const declinableTools = imperioTools.filter(
         (tc) => !isTopicTool(tc.request.name),
       );
       const allDeclinableToolsCancelled =
@@ -2277,8 +2277,8 @@ export const useImperioStream = (
           (tc) => tc.status === CoreToolCallStatus.Cancelled,
         );
       const allToolsCancelled =
-        geminiTools.length > 0 &&
-        geminiTools.every((tc) => tc.status === CoreToolCallStatus.Cancelled);
+        imperioTools.length > 0 &&
+        imperioTools.every((tc) => tc.status === CoreToolCallStatus.Cancelled);
 
       if (allDeclinableToolsCancelled || allToolsCancelled) {
         // If the turn was cancelled via the imperative escape key flow,
@@ -2296,18 +2296,18 @@ export const useImperioStream = (
         // that already completed (and may have changed files) stay in history.
         imperioClient?.discardTrailingUnansweredToolCallTurn();
 
-        const callIdsToMarkAsSubmitted = geminiTools.map(
+        const callIdsToMarkAsSubmitted = imperioTools.map(
           (toolCall) => toolCall.request.callId,
         );
         markToolsAsSubmitted(callIdsToMarkAsSubmitted);
         return;
       }
 
-      const responsesToSend: Part[] = geminiTools.flatMap(
+      const responsesToSend: Part[] = imperioTools.flatMap(
         (toolCall) => toolCall.response.responseParts,
       );
 
-      const callIdsToMarkAsSubmitted = geminiTools.map(
+      const callIdsToMarkAsSubmitted = imperioTools.map(
         (toolCall) => toolCall.request.callId,
       );
 
@@ -2350,7 +2350,7 @@ export const useImperioStream = (
         }
       }
 
-      const prompt_ids = geminiTools.map(
+      const prompt_ids = imperioTools.map(
         (toolCall) => toolCall.request.prompt_id,
       );
 
@@ -2442,7 +2442,7 @@ export const useImperioStream = (
   const lastOutputTime = Math.max(
     lastToolOutputTime,
     lastShellOutputTime,
-    lastGeminiActivityTime,
+    lastImperioActivityTime,
   );
 
   return {
