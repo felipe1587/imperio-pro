@@ -36,15 +36,14 @@ describe('telemetry/config helpers', () => {
   describe('parseTelemetryTargetValue', () => {
     it('parses string values', () => {
       expect(parseTelemetryTargetValue('local')).toBe(TelemetryTarget.LOCAL);
-      expect(parseTelemetryTargetValue('gcp')).toBe(TelemetryTarget.GCP);
+      // Legacy 'gcp' maps to local (OTLP/file/console), it no longer
+      // selects a direct-cloud exporter.
+      expect(parseTelemetryTargetValue('gcp')).toBe(TelemetryTarget.LOCAL);
     });
 
     it('accepts enum values', () => {
       expect(parseTelemetryTargetValue(TelemetryTarget.LOCAL)).toBe(
         TelemetryTarget.LOCAL,
-      );
-      expect(parseTelemetryTargetValue(TelemetryTarget.GCP)).toBe(
-        TelemetryTarget.GCP,
       );
     });
 
@@ -216,7 +215,7 @@ describe('telemetry/config helpers', () => {
       const resolvedEnv = await resolveTelemetrySettings({ env, settings });
       expect(resolvedEnv).toEqual({
         enabled: true,
-        target: TelemetryTarget.GCP,
+        target: TelemetryTarget.LOCAL, // env 'gcp' mapped to local
         otlpEndpoint: 'http://env:4317',
         otlpProtocol: 'http',
         logPrompts: true,

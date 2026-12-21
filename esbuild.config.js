@@ -63,6 +63,17 @@ const external = [
   '@lydell/node-pty-win32-arm64',
   '@lydell/node-pty-win32-x64',
   '@github/keytar',
+  // Optional legacy Google dependencies: loaded only through dynamic
+  // import() behind the legacy adapter, so they must never be inlined into
+  // the Império bundle. When absent at runtime the legacy path fails
+  // closed; without these entries the bundle build also fails whenever the
+  // optional dependencies are not installed.
+  '@google/genai',
+  'google-auth-library',
+  '@google-cloud/logging',
+  '@google-cloud/opentelemetry-cloud-monitoring-exporter',
+  '@google-cloud/opentelemetry-cloud-trace-exporter',
+  '@google-cloud/storage',
 ];
 
 const baseConfig = {

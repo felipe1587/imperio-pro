@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { AuthClient } from 'google-auth-library';
 import {
   UserTierId,
   type CodeAssistGlobalUserSettingResponse,
@@ -70,13 +69,53 @@ export interface HttpOptions {
   headers?: Record<string, string>;
 }
 
+/** Retry policy accepted by {@link ImperioAuthClient.request}. */
+export interface ImperioAuthRetryConfig {
+  retryDelay?: number;
+  retry?: number;
+  noResponseRetries?: number;
+  statusCodesToRetry?: Array<[number, number]>;
+}
+
+/** Request options accepted by {@link ImperioAuthClient.request}. */
+export interface ImperioAuthRequestOptions {
+  url: string;
+  method: string;
+  headers?: Record<string, string>;
+  params?: Record<string, string>;
+  responseType?: 'json' | 'stream';
+  body?: string;
+  signal?: AbortSignal;
+  retry?: boolean;
+  retryConfig?: ImperioAuthRetryConfig;
+}
+
+/** Response returned by {@link ImperioAuthClient.request}. */
+export interface ImperioAuthResponse<T> {
+  data: T;
+}
+
+/**
+ * Structural Império authenticated HTTP client.
+ *
+ * Only the `request` surface this server actually uses is modelled, so
+ * any client implementing it (including the legacy auth client supplied
+ * by existing callers) satisfies the type without this module depending
+ * on an external auth library.
+ */
+export interface ImperioAuthClient {
+  request<T>(
+    options: ImperioAuthRequestOptions,
+  ): Promise<ImperioAuthResponse<T>>;
+}
+
 export const CODE_ASSIST_ENDPOINT = 'https://cloudcode-pa.googleapis.com';
 export const CODE_ASSIST_API_VERSION = 'v1internal';
 const GENERATE_CONTENT_RETRY_DELAY_IN_MILLISECONDS = 1000;
 
 export class CodeAssistServer implements ContentGenerator {
   constructor(
-    readonly client: AuthClient,
+    readonly client: ImperioAuthClient,
     readonly projectId?: string,
     readonly httpOptions: HttpOptions = {},
     readonly sessionId?: string,

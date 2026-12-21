@@ -40,11 +40,13 @@ through its extension marketplace.
 
 The CLI bundle contains its runtime dependencies. The core package keeps its
 runtime dependency declarations for the A2A server and other consumers. Its
-Google libraries are intentional provider and cloud integrations:
-`@google/genai` implements the Gemini provider, while `@google-cloud/*` and
-`google-auth-library` support Google Cloud logging, tracing, storage, and auth.
-These dependencies are provider and cloud integrations, not a dependency on
-the retired upstream CLI package.
+Google libraries are optional legacy-provider integrations, not core runtime
+dependencies: `@google/genai`, `google-auth-library`, and `@google-cloud/*`
+are declared as optional dependencies and are loaded only by the legacy
+Google adapter (fail-closed when absent) for Gemini/Google Cloud auth,
+logging, tracing, and storage. The Império provider itself needs none of
+them. These dependencies are provider and cloud integrations, not a
+dependency on the retired upstream CLI package.
 
 ## `@imperio-pro/imperio-pro`
 

@@ -332,7 +332,7 @@ describe('GeminiAgent Session Resume', () => {
     });
     vi.mocked(mockConfig.getImperioClient().resumeChat).mockImplementation(
       async () => {
-        callOrder.push('geminiClient.resumeChat');
+        callOrder.push('imperioClient.resumeChat');
       },
     );
     (convertSessionToClientHistory as unknown as Mock).mockReturnValue([
@@ -348,7 +348,7 @@ describe('GeminiAgent Session Resume', () => {
     expect(callOrder).toEqual([
       'resolveSession',
       'config.initialize',
-      'geminiClient.resumeChat',
+      'imperioClient.resumeChat',
     ]);
     expect(mockConfig.getImperioClient().initialize).not.toHaveBeenCalled();
   });

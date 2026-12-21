@@ -82,7 +82,7 @@ const mockMessageBus = {
   unsubscribe: vi.fn(),
 };
 
-const MockedGeminiClientClass = vi.hoisted(() =>
+const MockedImperioClientClass = vi.hoisted(() =>
   vi.fn().mockImplementation(function (this: any, _config: any) {
     // _config
     this.startChat = mockStartChat;
@@ -178,7 +178,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
     ...actualCoreModule,
     isBackgroundExecutionData: mockIsBackgroundExecutionData,
     GitService: vi.fn(),
-    GeminiClient: MockedGeminiClientClass,
+    ImperioClient: MockedImperioClientClass,
     UserPromptEvent: MockedUserPromptEvent,
     ValidationRequiredError: MockValidationRequiredError,
     parseAndFormatApiError: mockParseAndFormatApiError,
@@ -312,8 +312,8 @@ describe('useImperioStream', () => {
   const mockOnCancelSubmit = vi.fn();
   const mockSetShellInputFocused = vi.fn();
 
-  const mockGetGeminiClient = vi.fn().mockImplementation(() => {
-    const clientInstance = new MockedGeminiClientClass(mockConfig);
+  const mockGetImperioClient = vi.fn().mockImplementation(() => {
+    const clientInstance = new MockedImperioClientClass(mockConfig);
     return clientInstance;
   });
 
@@ -350,7 +350,7 @@ describe('useImperioStream', () => {
     ),
     getProjectRoot: vi.fn(() => '/test/dir'),
     getCheckpointingEnabled: vi.fn(() => false),
-    getGeminiClient: mockGetGeminiClient,
+    getImperioClient: mockGetImperioClient,
     getMcpClientManager: () => mockMcpClientManager as any,
     getApprovalMode: vi.fn(() => ApprovalMode.DEFAULT),
     getUsageStatisticsEnabled: () => true,
@@ -410,8 +410,8 @@ describe('useImperioStream', () => {
       0, // lastToolOutputTime
     ]);
 
-    // Reset mocks for GeminiClient instance methods (startChat and sendMessageStream)
-    // The GeminiClient constructor itself is mocked at the module level.
+    // Reset mocks for ImperioClient instance methods (startChat and sendMessageStream)
+    // The ImperioClient constructor itself is mocked at the module level.
     mockStartChat.mockClear().mockResolvedValue({
       sendMessageStream: mockSendMessageStream,
     } as unknown as any); // GeminiChat -> any
@@ -436,10 +436,10 @@ describe('useImperioStream', () => {
 
   const renderTestHook = async (
     initialToolCalls: TrackedToolCall[] = [],
-    geminiClient?: any,
+    imperioClient?: any,
     loadedSettings: LoadedSettings = mockLoadedSettings,
   ) => {
-    const client = geminiClient || mockConfig.getGeminiClient();
+    const client = imperioClient || mockConfig.getImperioClient();
     let lastToolCalls = initialToolCalls;
 
     const initialProps = {
@@ -604,7 +604,7 @@ describe('useImperioStream', () => {
 
     return renderHookWithProviders(() =>
       useImperioStream(
-        new MockedGeminiClientClass(mockConfig),
+        new MockedImperioClientClass(mockConfig),
         [],
         mockAddItem,
         mockConfig,
@@ -790,7 +790,7 @@ describe('useImperioStream', () => {
 
     await renderHookWithProviders(() =>
       useImperioStream(
-        new MockedGeminiClientClass(mockConfig),
+        new MockedImperioClientClass(mockConfig),
         [],
         mockAddItem,
         mockConfig,
@@ -890,7 +890,7 @@ describe('useImperioStream', () => {
 
     await renderHookWithProviders(() =>
       useImperioStream(
-        new MockedGeminiClientClass(mockConfig),
+        new MockedImperioClientClass(mockConfig),
         [],
         mockAddItem,
         mockConfig,
@@ -1014,7 +1014,7 @@ describe('useImperioStream', () => {
 
     await renderHookWithProviders(() =>
       useImperioStream(
-        new MockedGeminiClientClass(mockConfig),
+        new MockedImperioClientClass(mockConfig),
         [],
         mockAddItem,
         mockConfig,
@@ -1102,7 +1102,7 @@ describe('useImperioStream', () => {
         },
       } as any,
     ];
-    const client = new MockedGeminiClientClass(mockConfig);
+    const client = new MockedImperioClientClass(mockConfig);
     client.setHistory([{ role: 'user', parts: [{ text: 'User prompt' }] }]);
 
     // Capture the onComplete callback
@@ -1204,7 +1204,7 @@ describe('useImperioStream', () => {
         },
       } as any,
     ];
-    const client = new MockedGeminiClientClass(mockConfig);
+    const client = new MockedImperioClientClass(mockConfig);
     const priorTurn = [
       { role: 'user', parts: [{ text: 'Earlier prompt' }] },
       { role: 'model', parts: [{ text: 'Earlier answer' }] },
@@ -1370,7 +1370,7 @@ describe('useImperioStream', () => {
       } as TrackedCompletedToolCall,
     ];
 
-    const client = new MockedGeminiClientClass(mockConfig);
+    const client = new MockedImperioClientClass(mockConfig);
     const mockConsumeUserHint = vi.fn(() => 'switch to the nprd database');
 
     let capturedOnComplete:
@@ -1462,7 +1462,7 @@ describe('useImperioStream', () => {
         invocation: { getDescription: () => 'Updating topic' },
       } as any,
     ];
-    const client = new MockedGeminiClientClass(mockConfig);
+    const client = new MockedImperioClientClass(mockConfig);
 
     // Capture the onComplete callback
     let capturedOnComplete:
@@ -1546,7 +1546,7 @@ describe('useImperioStream', () => {
         } as unknown as AnyToolInvocation,
       } as unknown as TrackedCompletedToolCall,
     ];
-    const client = new MockedGeminiClientClass(mockConfig);
+    const client = new MockedImperioClientClass(mockConfig);
 
     const { result } = await renderTestHook([], client);
 
@@ -1626,7 +1626,7 @@ describe('useImperioStream', () => {
         ui: { errorVerbosity: 'low' },
       },
     } as LoadedSettings;
-    const client = new MockedGeminiClientClass(mockConfig);
+    const client = new MockedImperioClientClass(mockConfig);
 
     const { result } = await renderTestHook([], client, lowVerbositySettings);
 
@@ -1723,7 +1723,7 @@ describe('useImperioStream', () => {
       responseSubmittedToGemini: false,
     };
     const allCancelledTools = [cancelledToolCall1, cancelledToolCall2];
-    const client = new MockedGeminiClientClass(mockConfig);
+    const client = new MockedImperioClientClass(mockConfig);
     client.setHistory([{ role: 'user', parts: [{ text: 'User prompt' }] }]);
 
     let capturedOnComplete:
@@ -1867,7 +1867,7 @@ describe('useImperioStream', () => {
 
     const { result, rerender } = await renderHookWithProviders(() =>
       useImperioStream(
-        new MockedGeminiClientClass(mockConfig),
+        new MockedImperioClientClass(mockConfig),
         [],
         mockAddItem,
         mockConfig,
@@ -2004,7 +2004,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          mockConfig.getGeminiClient(),
+          mockConfig.getImperioClient(),
           [],
           mockAddItem,
           mockConfig,
@@ -2045,7 +2045,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          mockConfig.getGeminiClient(),
+          mockConfig.getImperioClient(),
           [],
           mockAddItem,
           mockConfig,
@@ -2346,7 +2346,7 @@ describe('useImperioStream', () => {
     });
 
     it('should not auto-nudge or schedule follow-up tools when cancelled during a continuation stream', async () => {
-      // Simulate real GeminiClient.sendMessageStream behavior when aborted:
+      // Simulate real ImperioClient.sendMessageStream behavior when aborted:
       // Turn 1 (initial user prompt): requests SearchText tools
       // Turn 2 (continuation with SearchText results): waits for model, then when signal aborts, yields UserCancelled and ends
       // Turn 3 (erroneous auto-nudge after cancellation): model emits Shell tool calls (git status, git worktree list)
@@ -2838,7 +2838,7 @@ describe('useImperioStream', () => {
     it('should not call handleSlashCommand is shell mode is active', async () => {
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(mockConfig),
+          new MockedImperioClientClass(mockConfig),
           [],
           mockAddItem,
           mockConfig,
@@ -2868,7 +2868,7 @@ describe('useImperioStream', () => {
     });
 
     it('should record client-initiated tool calls in GeminiChat history', async () => {
-      const { result, client: mockGeminiClient } = await renderTestHook();
+      const { result, client: mockImperioClient } = await renderTestHook();
 
       mockHandleSlashCommand.mockResolvedValue({
         type: 'schedule_tool',
@@ -2914,7 +2914,7 @@ describe('useImperioStream', () => {
       });
 
       // Verify that the tool call and response were added to GeminiChat history
-      expect(mockGeminiClient.addHistory).toHaveBeenCalledWith({
+      expect(mockImperioClient.addHistory).toHaveBeenCalledWith({
         role: 'model',
         parts: [
           {
@@ -2925,14 +2925,14 @@ describe('useImperioStream', () => {
           },
         ],
       });
-      expect(mockGeminiClient.addHistory).toHaveBeenCalledWith({
+      expect(mockImperioClient.addHistory).toHaveBeenCalledWith({
         role: 'user',
         parts: completedTool.response.responseParts,
       });
     });
 
     it('should NOT record other client-initiated tool calls in history', async () => {
-      const { result, client: mockGeminiClient } = await renderTestHook();
+      const { result, client: mockImperioClient } = await renderTestHook();
 
       mockHandleSlashCommand.mockResolvedValue({
         type: 'schedule_tool',
@@ -2978,7 +2978,7 @@ describe('useImperioStream', () => {
       });
 
       // Verify that addHistory was NOT called
-      expect(mockGeminiClient.addHistory).not.toHaveBeenCalled();
+      expect(mockImperioClient.addHistory).not.toHaveBeenCalled();
     });
   });
 
@@ -3007,7 +3007,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(testConfig),
+          new MockedImperioClientClass(testConfig),
           [],
           mockAddItem,
           testConfig,
@@ -3376,7 +3376,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(mockConfig),
+          new MockedImperioClientClass(mockConfig),
           [],
           mockAddItem,
           mockConfig,
@@ -3481,7 +3481,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(mockConfig),
+          new MockedImperioClientClass(mockConfig),
           [],
           mockAddItem,
           mockConfig,
@@ -3689,7 +3689,7 @@ describe('useImperioStream', () => {
 
     const { result } = await renderHookWithProviders(() =>
       useImperioStream(
-        new MockedGeminiClientClass(mockConfig),
+        new MockedImperioClientClass(mockConfig),
         [],
         mockAddItem,
         mockConfig,
@@ -3760,7 +3760,7 @@ describe('useImperioStream', () => {
 
     const { result } = await renderHookWithProviders(() =>
       useImperioStream(
-        mockConfig.getGeminiClient(),
+        mockConfig.getImperioClient(),
         [],
         mockAddItem,
         mockConfig,
@@ -3925,7 +3925,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(mockConfig),
+          new MockedImperioClientClass(mockConfig),
           [],
           mockAddItem,
           mockConfig,
@@ -4025,7 +4025,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(mockConfig),
+          new MockedImperioClientClass(mockConfig),
           [],
           mockAddItem,
           mockConfig,
@@ -4107,7 +4107,7 @@ describe('useImperioStream', () => {
 
       const { result, rerender } = await renderHookWithProviders(() =>
         useImperioStream(
-          mockConfig.getGeminiClient(),
+          mockConfig.getImperioClient(),
           [],
           mockAddItem,
           mockConfig,
@@ -4178,7 +4178,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(mockConfig),
+          new MockedImperioClientClass(mockConfig),
           [],
           mockAddItem,
           mockConfig,
@@ -4235,7 +4235,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(mockConfig),
+          new MockedImperioClientClass(mockConfig),
           [],
           mockAddItem,
           mockConfig,
@@ -4303,7 +4303,7 @@ describe('useImperioStream', () => {
 
       const { result } = await renderHookWithProviders(() =>
         useImperioStream(
-          new MockedGeminiClientClass(mockConfig),
+          new MockedImperioClientClass(mockConfig),
           [],
           mockAddItem,
           mockConfig,
@@ -4347,8 +4347,8 @@ describe('useImperioStream', () => {
       const mockLoopDetectionService = {
         disableForSession: vi.fn(),
       };
-      mockConfig.getGeminiClient = vi.fn().mockReturnValue({
-        ...new MockedGeminiClientClass(mockConfig),
+      mockConfig.getImperioClient = vi.fn().mockReturnValue({
+        ...new MockedImperioClientClass(mockConfig),
         getLoopDetectionService: () => mockLoopDetectionService,
       });
     });
@@ -4385,10 +4385,10 @@ describe('useImperioStream', () => {
         disableForSession: vi.fn(),
       };
       const mockClient = {
-        ...new MockedGeminiClientClass(mockConfig),
+        ...new MockedImperioClientClass(mockConfig),
         getLoopDetectionService: () => mockLoopDetectionService,
       };
-      mockConfig.getGeminiClient = vi.fn().mockReturnValue(mockClient);
+      mockConfig.getImperioClient = vi.fn().mockReturnValue(mockClient);
 
       // Mock for the initial request
       mockSendMessageStream.mockReturnValueOnce(
@@ -4464,10 +4464,10 @@ describe('useImperioStream', () => {
         disableForSession: vi.fn(),
       };
       const mockClient = {
-        ...new MockedGeminiClientClass(mockConfig),
+        ...new MockedImperioClientClass(mockConfig),
         getLoopDetectionService: () => mockLoopDetectionService,
       };
-      mockConfig.getGeminiClient = vi.fn().mockReturnValue(mockClient);
+      mockConfig.getImperioClient = vi.fn().mockReturnValue(mockClient);
 
       mockSendMessageStream.mockReturnValue(
         (async function* () {
@@ -4686,10 +4686,10 @@ describe('useImperioStream', () => {
           disableForSession: vi.fn(),
         };
         const mockClient = {
-          ...new MockedGeminiClientClass(mockConfig),
+          ...new MockedImperioClientClass(mockConfig),
           getLoopDetectionService: () => mockLoopDetectionService,
         };
-        mockConfig.getGeminiClient = vi.fn().mockReturnValue(mockClient);
+        mockConfig.getImperioClient = vi.fn().mockReturnValue(mockClient);
 
         // First call triggers loop detection
         mockSendMessageStream.mockReturnValueOnce(
@@ -4926,7 +4926,7 @@ describe('useImperioStream', () => {
       setToolCalls(toolCalls);
       return renderHookWithProviders(() =>
         useImperioStream(
-          mockConfig.getGeminiClient(),
+          mockConfig.getImperioClient(),
           [],
           mockAddItem,
           mockConfig,

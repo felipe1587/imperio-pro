@@ -154,7 +154,7 @@ async function main() {
     '',
     '- Corrigir primeiro findings FAIL de identidade/branding/automação inválida, após conferir contexto e diff.',
     '- Revisar para migrar referências de identidade antiga, instalações, links, imagens de builder e registries legados, uma por uma.',
-    '- Preservar até existir substituto validado: APIs/SDKs/modelos Gemini, Google Cloud/Vertex, autenticação, arquivos .gemini, GEMINI.md e manifests gemini-extension.json que ainda tenham consumidores.',
+    '- Preservar até existir substituto validado: APIs/SDKs/modelos Gemini, Google Cloud/Vertex, autenticação, arquivos legados .gemini/GEMINI.md (fallback de leitura dual; canônico .imperio/IMPERIO.md) e manifests gemini-extension.json que ainda tenham consumidores.',
     '- Não remover fallback de segredo: GEMINI_CLI_ROBOT_GITHUB_PAT até pessoa autorizada confirmar IMPERIO_PRO_ROBOT_GITHUB_PAT nos secrets e os workflows dependentes passarem.',
     '',
     '## Findings profundos por arquivo e linha',

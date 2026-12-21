@@ -17,15 +17,15 @@
  *
  * The script will:
  *   1. Initialize Storage for the current working directory.
- *   2. Compute <projectMemoryDir> = ~/.gemini/tmp/<projectId>/memory/.
+ *   2. Compute <projectMemoryDir> = ~/.imperio/tmp/<projectId>/memory/.
  *   3. Seed `MEMORY.md` and TWO canonical inbox patches:
  *        - .inbox/private/extraction.patch  (multi-hunk: update MEMORY.md
  *          + create verify-workflow.md + add MEMORY.md pointer to it)
- *        - .inbox/global/extraction.patch   (creates ~/.gemini/GEMINI.md)
+ *        - .inbox/global/extraction.patch   (creates ~/.imperio/IMPERIO.md)
  *   4. Print a verification checklist + the launch command.
  *
  * To clean up later, delete `<projectMemoryDir>/.inbox/` and the seeded
- * MEMORY.md / GEMINI.md files.
+ * MEMORY.md / IMPERIO.md files.
  */
 
 import * as fs from 'node:fs/promises';
@@ -56,7 +56,7 @@ const memoryDir = storage.getProjectMemoryTempDir();
 const inboxPrivate = path.join(memoryDir, '.inbox', 'private');
 const inboxGlobal = path.join(memoryDir, '.inbox', 'global');
 const homeDir = os.homedir();
-const globalGeminiMd = path.join(homeDir, '.gemini', 'GEMINI.md');
+const globalImperioMd = path.join(homeDir, '.imperio', 'IMPERIO.md');
 
 console.log(`\n🔧 Seeding inbox for cwd: ${cwd}`);
 console.log(`   memoryDir = ${memoryDir}\n`);
@@ -112,34 +112,34 @@ await seed(
 );
 
 // --- 3. Canonical GLOBAL extraction.patch ---
-//     Creates ~/.gemini/GEMINI.md. Backs up any existing one first.
-let existingGlobalGemini = null;
+//     Creates ~/.imperio/IMPERIO.md. Backs up any existing one first.
+let existingGlobalImperio = null;
 try {
-  existingGlobalGemini = await fs.readFile(globalGeminiMd, 'utf-8');
+  existingGlobalImperio = await fs.readFile(globalImperioMd, 'utf-8');
 } catch {
   // Doesn't exist yet — fine.
 }
-if (existingGlobalGemini !== null) {
-  const backupPath = `${globalGeminiMd}.seed-test-backup-${Date.now()}`;
-  await fs.copyFile(globalGeminiMd, backupPath);
+if (existingGlobalImperio !== null) {
+  const backupPath = `${globalImperioMd}.seed-test-backup-${Date.now()}`;
+  await fs.copyFile(globalImperioMd, backupPath);
   console.log(
-    `   ℹ️  Backed up existing ${globalGeminiMd} → ${backupPath}\n` +
+    `   ℹ️  Backed up existing ${globalImperioMd} → ${backupPath}\n` +
       `       (restore manually after testing if you wish.)\n`,
   );
-  await fs.rm(globalGeminiMd, { force: true });
+  await fs.rm(globalImperioMd, { force: true });
 }
 await seed(
   path.join(inboxGlobal, 'extraction.patch'),
   [
     `--- /dev/null`,
-    `+++ ${globalGeminiMd}`,
+    `+++ ${globalImperioMd}`,
     `@@ -0,0 +1,3 @@`,
     `+# Global Personal Preferences`,
     `+`,
     `+- Prefer concise architecture summaries.`,
     ``,
   ].join('\n'),
-  'canonical GLOBAL extraction.patch (creates ~/.gemini/GEMINI.md)',
+  'canonical GLOBAL extraction.patch (creates ~/.imperio/IMPERIO.md)',
 );
 
 // --- Summary ---
@@ -155,13 +155,13 @@ console.log('━━━━━━━━━━━━━━━━━━━━━━�
 console.log(`
 1. Enable autoMemory in your settings (the inbox command requires it):
 
-     ~/.gemini/settings.json should contain:
+     ~/.imperio/settings.json should contain:
      {
        "experimental": { "autoMemory": true }
      }
 
    Or run this to set it:
-     node -e "const fs=require('fs'),p=require('os').homedir()+'/.gemini/settings.json';let s={};try{s=JSON.parse(fs.readFileSync(p,'utf-8'))}catch{}s.experimental=s.experimental||{};s.experimental.autoMemory=true;fs.mkdirSync(require('path').dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(s,null,2))"
+     node -e "const fs=require('fs'),p=require('os').homedir()+'/.imperio/settings.json';let s={};try{s=JSON.parse(fs.readFileSync(p,'utf-8'))}catch{}s.experimental=s.experimental||{};s.experimental.autoMemory=true;fs.mkdirSync(require('path').dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(s,null,2))"
 
 2. Launch the just-built CLI from THIS REPO ONLY. Do NOT use any globally
    installed "gemini" binary — it will be a stale build that doesn't know
@@ -206,14 +206,14 @@ console.log(`
    │                  │          │ MEMORY.md updated; verify-workflow.md │
    │                  │          │ created.                              │
    │ Global memory    │ Apply    │ "Applied all 1 global memory patch."  │
-   │                  │          │ ~/.gemini/GEMINI.md created.          │
+   │                  │          │ ~/.imperio/IMPERIO.md created.          │
    └──────────────────┴──────────┴───────────────────────────────────────┘
 
 7. Verify final state on disk:
 
      cat ${path.relative(cwd, memoryMd)}                    # should show new fact + pointer line
      cat ${path.relative(cwd, verifyWorkflowMd)}            # should exist
-     cat ${globalGeminiMd}                                  # should show "Prefer concise..."
+     cat ${globalImperioMd}                                  # should show "Prefer concise..."
      ls ${path.relative(cwd, inboxPrivate)}                 # should be empty
      ls ${path.relative(cwd, inboxGlobal)}                  # should be empty
 
@@ -222,5 +222,5 @@ console.log(`
      rm -rf ${path.relative(cwd, path.join(memoryDir, '.inbox'))}
      rm -f  ${path.relative(cwd, memoryMd)}
      rm -f  ${path.relative(cwd, verifyWorkflowMd)}
-     rm -f  ${globalGeminiMd}
+     rm -f  ${globalImperioMd}
 `);
