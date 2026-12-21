@@ -192,6 +192,9 @@ function removeStaleOutputs() {
     for (const entry of readdirSync(dir)) {
       if (
         entry.endsWith('.js') ||
+        entry.endsWith('.mjs') ||
+        entry.endsWith('.cjs') ||
+        entry.endsWith('.map') ||
         entry.endsWith('.node') ||
         entry === 'esbuild.json'
       ) {
@@ -218,16 +221,19 @@ Promise.allSettled([
   esbuild.build(a2aServerConfig),
 ]).then((results) => {
   const [cliResult, workerResult, a2aResult] = results;
-  if (cliResult.status === 'rejected') {
-    console.error('imperio.js build failed:', cliResult.reason);
-    process.exit(1);
-  }
-  if (workerResult.status === 'rejected') {
-    console.error('worker-entry.js build failed:', workerResult.reason);
-    process.exit(1);
-  }
-  if (a2aResult.status === 'rejected') {
-    console.error('a2a-server build failed:', a2aResult.reason);
+  const failures = [
+    ['imperio.js', cliResult],
+    ['worker-entry.js', workerResult],
+    ['a2a-server', a2aResult],
+  ].filter(([, result]) => result.status === 'rejected');
+  if (failures.length > 0) {
+    for (const [name, result] of failures) {
+      console.error(`${name} build failed:`, result.reason);
+    }
+    // A partial bundle (e.g. a fresh imperio.js next to a failed worker
+    // or a2a-server) must not stay in place looking runnable/publishable
+    // if the non-zero exit is ignored downstream.
+    removeStaleOutputs();
     process.exit(1);
   }
 });

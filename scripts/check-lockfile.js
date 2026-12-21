@@ -28,7 +28,23 @@ const lockfile = readJsonFile(lockfilePath);
 if (lockfile === null) {
   process.exit(1);
 }
-const packages = lockfile.packages || {};
+// A lockfile without a packages map (truncated, wrong file, pre-v2
+// format) must fail closed: iterating an empty map would otherwise
+// report "Lockfile check passed" having checked nothing.
+if (
+  !lockfile ||
+  typeof lockfile !== 'object' ||
+  !lockfile.packages ||
+  typeof lockfile.packages !== 'object' ||
+  !('' in lockfile.packages) ||
+  Object.keys(lockfile.packages).length < 2
+) {
+  console.error(
+    'Error: package-lock.json has no usable "packages" map (root entry plus dependencies). Refusing to pass an unchecked lockfile.',
+  );
+  process.exit(1);
+}
+const packages = lockfile.packages;
 const invalidPackages = [];
 
 for (const [location, details] of Object.entries(packages)) {
@@ -45,15 +61,26 @@ for (const [location, details] of Object.entries(packages)) {
     continue;
   }
 
-  // 3. Any remaining package should be a third-party dependency.
-  // 1) Registry package with both "resolved" and "integrity" fields is valid.
-  if (details.resolved && details.integrity) {
+  // 3. Any remaining package should be a third-party dependency with a
+  // version and a verifiable source. Presence alone is not enough:
+  // garbage "resolved"/"integrity" strings would otherwise pass.
+  if (!details || typeof details !== 'object' || !details.version) {
+    invalidPackages.push(location);
     continue;
   }
-  // 2) Git and file dependencies only need a "resolved" field.
+  // 1) Registry package: http(s) tarball URL plus a well-formed
+  // Subresource Integrity hash.
+  const isRegistryDep =
+    /^https?:\/\//.test(details.resolved || '') &&
+    /^sha(1|256|384|512)-[A-Za-z0-9+/=]+$/.test(details.integrity || '');
+  if (isRegistryDep) {
+    continue;
+  }
+  // 2) Git and file dependencies only need a well-formed "resolved" field.
   const isGitOrFileDep =
-    details.resolved?.startsWith('git') ||
-    details.resolved?.startsWith('file:');
+    /^(git\+(https?|ssh|git):\/\/|git@|github:|file:)/.test(
+      details.resolved || '',
+    );
   if (isGitOrFileDep) {
     continue;
   }

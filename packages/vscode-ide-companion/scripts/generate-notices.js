@@ -18,40 +18,70 @@ const noticeFilePath = path.join(packagePath, 'NOTICES.txt');
 // generation and leaves the existing NOTICES.txt untouched, instead of
 // silently overwriting it with placeholder entries at packaging time.
 function normalizeRepository(repository, depName) {
-  const raw =
-    typeof repository === 'string' ? repository : repository?.url;
+  const raw = (
+    typeof repository === 'string' ? repository : repository?.url
+  )?.trim();
   if (!raw) {
     throw new Error(`No repository found for ${depName}`);
   }
-  // npm shorthand: "owner/repo" means a GitHub repository.
-  if (/^[\w.-]+\/[\w.-]+$/.test(raw)) {
-    return `https://github.com/${raw}`;
+  // npm shorthand: "owner/repo" and "github:owner/repo" mean GitHub.
+  const shorthand = /^(?:github:)?([\w.-]+\/[\w.-]+)$/.exec(raw);
+  if (shorthand) {
+    return `https://github.com/${shorthand[1]}`;
   }
-  return raw;
+  let url = raw.replace(/^git\+/, '');
+  // SSH forms: git@github.com:owner/repo(.git), ssh://git@host/path.
+  const scpLike = /^[\w.-]+@([\w.-]+):(.+)$/.exec(url);
+  if (scpLike) {
+    url = `https://${scpLike[1]}/${scpLike[2]}`;
+  } else if (url.startsWith('ssh://')) {
+    url = `https://${url.slice('ssh://'.length).replace(/^[\w.-]+@/, '')}`;
+  } else if (url.startsWith('git://')) {
+    url = `https://${url.slice('git://'.length)}`;
+  }
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(
+      `Unparseable repository for ${depName}: ${JSON.stringify(raw)}`,
+    );
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error(
+      `Repository for ${depName} is not an http(s) URL: ${JSON.stringify(raw)}`,
+    );
+  }
+  // Never ship embedded credentials (https://user:token@host/...) in
+  // the packaged NOTICES.txt.
+  parsed.username = '';
+  parsed.password = '';
+  parsed.pathname = parsed.pathname.replace(/\.git$/, '');
+  parsed.search = '';
+  parsed.hash = '';
+  return parsed.toString().replace(/\/$/, '');
 }
 
-async function getDependencyLicense(depName, depVersion) {
-  const localDepPath = path.join(
-    packagePath,
-    'node_modules',
-    depName,
-    'package.json',
-  );
-  const rootDepPath = path.join(
+async function getDependencyLicense(entry) {
+  const { name: depName, version: depVersion, lockPath, optional } = entry;
+  // The lockfile path is the installed location (including nested
+  // node_modules), so the license text read here is the one for the
+  // exact copy that gets bundled, not a same-named hoisted copy.
+  const depPackageJsonPath = path.join(
     projectRoot,
-    'node_modules',
-    depName,
+    ...lockPath.split('/'),
     'package.json',
   );
 
-  let depPackageJsonPath;
-  if (await fs.stat(localDepPath).catch(() => false)) {
-    depPackageJsonPath = localDepPath;
-  } else if (await fs.stat(rootDepPath).catch(() => false)) {
-    depPackageJsonPath = rootDepPath;
-  } else {
+  if (!(await fs.stat(depPackageJsonPath).catch(() => false))) {
+    if (optional) {
+      // Optional dependency not installed on this platform: it is not
+      // bundled, so it needs no notice. If it is installed, it is
+      // collected and must produce a real entry below.
+      return null;
+    }
     throw new Error(
-      `Package ${depName}@${depVersion} not found in node_modules; ` +
+      `Package ${depName}@${depVersion} not found at ${lockPath}; ` +
         'refusing to generate an incomplete NOTICES.txt',
     );
   }
@@ -66,10 +96,7 @@ async function getDependencyLicense(depName, depVersion) {
         'NOTICES.txt from a different version',
     );
   }
-  const repositoryUrl = normalizeRepository(
-    depPackageJson.repository,
-    depName,
-  );
+  const repositoryUrl = normalizeRepository(depPackageJson.repository, depName);
 
   const packageDir = path.dirname(depPackageJsonPath);
   const licenseFileCandidates = [
@@ -77,20 +104,40 @@ async function getDependencyLicense(depName, depVersion) {
     'LICENSE',
     'LICENSE.md',
     'LICENSE.txt',
+    'LICENSE-MIT',
     'LICENSE-MIT.txt',
+    'MIT-LICENSE.txt',
+    'LICENCE',
+    'LICENCE.md',
+    'LICENCE.txt',
+    'COPYING',
+    'COPYING.md',
     'license.md',
     'license',
   ].filter(Boolean);
 
   let licenseContent;
   for (const candidate of licenseFileCandidates) {
-    const potentialFile = path.join(packageDir, candidate);
-    if (await fs.stat(potentialFile).catch(() => false)) {
-      licenseContent = (await fs.readFile(potentialFile, 'utf-8')).replace(
+    const potentialFile = path.resolve(packageDir, candidate);
+    // A licenseFile pointing outside the package (../../secret.txt)
+    // must never be read into the shipped NOTICES.txt.
+    const relative = path.relative(packageDir, potentialFile);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      throw new Error(
+        `License file for ${depName}@${depVersion} escapes its package ` +
+          `directory: ${JSON.stringify(candidate)}`,
+      );
+    }
+    const stat = await fs.stat(potentialFile).catch(() => false);
+    if (stat && stat.isFile()) {
+      const content = (await fs.readFile(potentialFile, 'utf-8')).replace(
         /\r\n/g,
         '\n',
       );
-      break;
+      if (content.trim().length > 0) {
+        licenseContent = content;
+        break;
+      }
     }
   }
   if (!licenseContent) {
@@ -108,84 +155,126 @@ async function getDependencyLicense(depName, depVersion) {
   };
 }
 
+// npm resolution from a dependent's lockfile path: the dependency may
+// be nested under the dependent, hoisted to an ancestor's
+// node_modules, or at the root. Checking only the workspace and root
+// copies silently attributes the wrong version's license when a
+// nested copy exists.
+function resolveLockPath(packageName, fromLockPath, packageLock) {
+  let current = fromLockPath;
+  for (;;) {
+    const candidate = current
+      ? `${current}/node_modules/${packageName}`
+      : `node_modules/${packageName}`;
+    if (packageLock.packages[candidate]) {
+      return candidate;
+    }
+    const nestedAt = current.lastIndexOf('/node_modules/');
+    if (nestedAt >= 0) {
+      current = current.slice(0, nestedAt);
+    } else if (current) {
+      current = '';
+    } else {
+      return undefined;
+    }
+  }
+}
+
 function collectDependencies(
   packageName,
+  fromLockPath,
   packageLock,
   dependenciesMap,
-  workspaceRelativePath,
+  optional = false,
 ) {
-  let packageInfo =
-    packageLock.packages[
-      `${workspaceRelativePath}/node_modules/${packageName}`
-    ];
-  if (!packageInfo) {
-    packageInfo = packageLock.packages[`node_modules/${packageName}`];
-  }
-
-  if (!packageInfo) {
+  const lockPath = resolveLockPath(packageName, fromLockPath, packageLock);
+  if (!lockPath) {
+    if (optional) {
+      return;
+    }
     throw new Error(
-      `Package ${packageName} not found in package-lock.json; refusing ` +
-        'to generate an incomplete NOTICES.txt',
+      `Package ${packageName} (required by ${fromLockPath || 'root'}) not ` +
+        'found in package-lock.json; refusing to generate an ' +
+        'incomplete NOTICES.txt',
+    );
+  }
+  const packageInfo = packageLock.packages[lockPath];
+  if (!packageInfo.version) {
+    throw new Error(
+      `Package ${packageName} at ${lockPath} has no version in ` +
+        'package-lock.json; refusing to generate NOTICES.txt',
     );
   }
 
-  const knownVersion = dependenciesMap.get(packageName);
-  if (knownVersion !== undefined) {
-    if (knownVersion !== packageInfo.version) {
-      throw new Error(
-        `Conflicting versions for ${packageName}: ${knownVersion} and ` +
-          `${packageInfo.version}; NOTICES.txt must list both, refusing ` +
-          'to silently keep only one',
-      );
-    }
+  // Keyed by name@version: two installed versions of the same package
+  // (nested copies) each get their own notice instead of aborting
+  // generation or silently keeping only the first.
+  const key = `${packageName}@${packageInfo.version}`;
+  if (dependenciesMap.has(key)) {
     return;
   }
+  dependenciesMap.set(key, {
+    name: packageName,
+    version: packageInfo.version,
+    lockPath,
+    optional,
+  });
 
-  dependenciesMap.set(packageName, packageInfo.version);
-
-  if (packageInfo.dependencies) {
-    for (const depName of Object.keys(packageInfo.dependencies)) {
-      collectDependencies(
-        depName,
-        packageLock,
-        dependenciesMap,
-        workspaceRelativePath,
-      );
-    }
+  for (const depName of Object.keys(packageInfo.dependencies ?? {})) {
+    collectDependencies(depName, lockPath, packageLock, dependenciesMap);
+  }
+  for (const depName of Object.keys(packageInfo.optionalDependencies ?? {})) {
+    collectDependencies(depName, lockPath, packageLock, dependenciesMap, true);
   }
 }
 
 async function main() {
   const packageJsonPath = path.join(packagePath, 'package.json');
-  const packageJson = JSON.parse(
-    await fs.readFile(packageJsonPath, 'utf-8'),
-  );
+  const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf-8'));
 
   const packageLockJsonPath = path.join(projectRoot, 'package-lock.json');
   const packageLockJson = JSON.parse(
     await fs.readFile(packageLockJsonPath, 'utf-8'),
   );
+  if (!packageLockJson.packages) {
+    throw new Error(
+      'package-lock.json has no "packages" map; refusing to generate ' +
+        'NOTICES.txt from an unsupported lockfile',
+    );
+  }
 
-  const workspaceRelativePath = path.relative(projectRoot, packagePath);
+  const directDependencies = Object.keys(packageJson.dependencies ?? {});
+  if (directDependencies.length === 0) {
+    throw new Error(
+      'No direct dependencies declared; refusing to generate an ' +
+        'empty NOTICES.txt',
+    );
+  }
+
+  // Lockfile keys always use forward slashes, including on Windows
+  // where path.relative returns backslashes.
+  const workspaceRelativePath = path
+    .relative(projectRoot, packagePath)
+    .split(path.sep)
+    .join('/');
   const allDependencies = new Map();
-  const directDependencies = Object.keys(packageJson.dependencies);
 
   for (const depName of directDependencies) {
     collectDependencies(
       depName,
+      workspaceRelativePath,
       packageLockJson,
       allDependencies,
-      workspaceRelativePath,
     );
   }
 
-  const dependencyEntries = Array.from(allDependencies.entries());
-
-  const dependencyLicenses = await Promise.all(
-    dependencyEntries.map(([depName, depVersion]) =>
-      getDependencyLicense(depName, depVersion),
-    ),
-  );
+  const dependencyLicenses = (
+    await Promise.all(
+      Array.from(allDependencies.values()).map((entry) =>
+        getDependencyLicense(entry),
+      ),
+    )
+  ).filter(Boolean);
 
   let noticeText =
     'This file contains third-party software notices and license terms.\n\n';
@@ -200,7 +289,11 @@ async function main() {
 
   // Only reached when every dependency resolved with a real license
   // text, so a failure above never overwrites the existing file.
-  await fs.writeFile(noticeFilePath, noticeText);
+  // Write via a temp file + rename so an interrupted run cannot
+  // leave a truncated NOTICES.txt behind.
+  const tempNoticePath = `${noticeFilePath}.tmp-${process.pid}`;
+  await fs.writeFile(tempNoticePath, noticeText);
+  await fs.rename(tempNoticePath, noticeFilePath);
   console.log(
     `NOTICES.txt generated at ${noticeFilePath} ` +
       `(${dependencyLicenses.length} dependencies)`,

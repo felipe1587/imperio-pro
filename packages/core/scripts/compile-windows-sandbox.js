@@ -61,10 +61,17 @@ function compileWindowsSandbox() {
   // would resolve through PATH / the current directory and run a
   // planted compiler unsandboxed. Keep in sync with
   // cscCandidatePaths in src/sandbox/windows/windowsSandboxPaths.ts.
-  const envSystemRoot = process.env['SystemRoot'];
+  const envSystemRoot = process.env['SystemRoot']?.replace(/\\+$/, '');
+  // A drive-letter prefix alone is not enough: "C:\\evil\\..\\planted"
+  // would point at a planted csc.exe. Reject traversal components.
   const systemRoot =
-    envSystemRoot && /^[a-zA-Z]:\\/.test(envSystemRoot)
-      ? envSystemRoot.replace(/\\+$/, '')
+    envSystemRoot &&
+    /^[a-zA-Z]:\\[^\\/:*?"<>|]+(\\[^\\/:*?"<>|]+)*$/.test(envSystemRoot) &&
+    !envSystemRoot
+      .slice(3)
+      .split('\\')
+      .some((component) => component === '.' || component === '..')
+      ? envSystemRoot
       : 'C:\\Windows';
   const cscPaths = [
     path.join(
@@ -92,6 +99,23 @@ function compileWindowsSandbox() {
   }
 
   if (!csc) {
+    // First-run compilation is the designed fallback only when no
+    // stale helper would ship: an exe older than ImperioSandbox.cs
+    // silently runs the previous protocol, so that build fails here
+    // instead of packaging the stale helper.
+    const stale =
+      fs.existsSync(srcHelperPath) &&
+      (fs.statSync(srcHelperPath).size === 0 ||
+        fs.statSync(sourcePath).mtimeMs > fs.statSync(srcHelperPath).mtimeMs);
+    if (stale) {
+      console.error(
+        'Windows C# compiler (csc.exe) not found and the existing ' +
+          'ImperioSandbox.exe is empty or older than ImperioSandbox.cs; ' +
+          'refusing to package a stale sandbox helper.',
+      );
+      process.exitCode = 1;
+      return;
+    }
     console.warn(
       'Windows C# compiler (csc.exe) not found. Native sandboxing will attempt to compile on first run.',
     );
@@ -108,7 +132,11 @@ function compileWindowsSandbox() {
     },
   );
 
-  if (result.status === 0 && fs.existsSync(srcHelperPath)) {
+  if (
+    result.status === 0 &&
+    fs.existsSync(srcHelperPath) &&
+    fs.statSync(srcHelperPath).size > 0
+  ) {
     console.log('Successfully compiled ImperioSandbox.exe to src');
     // Copy to dist if dist exists
     const distDir = path.resolve(__dirname, '../dist');
@@ -121,9 +149,19 @@ function compileWindowsSandbox() {
       console.log('Successfully copied ImperioSandbox.exe to dist');
     }
   } else {
-    // Fail closed: never let a Windows build pass without the helper.
-    // (csc.exe absent above stays a warning: first-run compilation in
-    // WindowsSandboxManager is the designed fallback for that case.)
+    // Fail closed: never let a Windows build pass without the helper,
+    // and remove any stale exe so a later packaging step that ignores
+    // this exit code cannot ship the previous protocol.
+    // (csc.exe absent above stays a warning only when no stale helper
+    // exists: first-run compilation in WindowsSandboxManager is the
+    // designed fallback for that case.)
+    for (const stalePath of [srcHelperPath, distHelperPath]) {
+      try {
+        fs.rmSync(stalePath, { force: true });
+      } catch {
+        // Best effort; the exit code below is the primary signal.
+      }
+    }
     console.error('Failed to compile Windows sandbox helper.');
     process.exitCode = 1;
   }

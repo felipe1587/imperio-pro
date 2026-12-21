@@ -34,11 +34,6 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 const bundleDir = join(root, 'bundle');
 
-// Create the bundle directory if it doesn't exist
-if (!existsSync(bundleDir)) {
-  mkdirSync(bundleDir);
-}
-
 // Required bundle assets must never be skipped silently: a bundle without
 // sandbox profiles, policies, docs, built-in skills or extension examples
 // is broken at runtime, so fail the build instead of shipping it incomplete
@@ -101,8 +96,19 @@ function replaceAssetDir(source, dest, description, options = {}) {
   );
 }
 
-// 1. Copy Sandbox definitions (.sb)
-const sbFiles = glob.sync('packages/**/*.sb', { cwd: root });
+// Validate every required asset BEFORE mutating bundle/: failing midway
+// (e.g. policies missing after .sb profiles were already replaced) would
+// destroy the previous bundle and leave a partial one next to the old
+// imperio.js, looking runnable. A failed run must leave bundle/ intact.
+//
+// Sandbox definitions live in package sources only: the copies that
+// scripts/copy_files.js puts in packages/*/dist/src (and anything under
+// node_modules) must not count, or bundling after a normal build finds
+// every profile twice and fails on duplicate basenames.
+const sbFiles = glob.sync('packages/**/*.sb', {
+  cwd: root,
+  ignore: ['**/node_modules/**', '**/dist/**'],
+});
 requireAsset(
   sbFiles.length > 0,
   'sandbox definitions (packages/**/*.sb)',
@@ -116,24 +122,9 @@ requireAsset(
   `unique sandbox profile names (${sbFiles.join(', ')})`,
   'Duplicate .sb basenames would overwrite each other in bundle/.',
 );
-// Drop profiles from a previous bundle whose source was renamed/removed.
-for (const entry of readdirSync(bundleDir)) {
-  if (entry.endsWith('.sb')) {
-    rmSync(join(bundleDir, entry), { force: true });
-  }
-}
 for (const file of sbFiles) {
   requireNonEmptyFile(join(root, file), 'sandbox definition');
-  copyFileSync(join(root, file), join(bundleDir, basename(file)));
 }
-
-// 2. Copy Policy definitions (.toml)
-const policyDir = join(bundleDir, 'policies');
-// Replace, never merge: stale policies from a previous bundle must not ship.
-rmSync(policyDir, { recursive: true, force: true });
-mkdirSync(policyDir);
-
-// Locate policy files specifically in the core package
 const policyFiles = glob.sync('packages/core/src/policy/policies/*.toml', {
   cwd: root,
 });
@@ -142,42 +133,19 @@ requireAsset(
   'policy definitions (packages/core/src/policy/policies/*.toml)',
   'Bundling with zero policies would ship a CLI/a2a-server without its policy engine definitions.',
 );
-
 for (const file of policyFiles) {
   requireNonEmptyFile(join(root, file), 'policy definition');
-  copyFileSync(join(root, file), join(policyDir, basename(file)));
 }
-
-console.log(`Copied ${policyFiles.length} policy files to bundle/policies/`);
-
-// Also copy policies to a2a-server dist directory for bundled execution
-const a2aPolicyDir = join(root, 'packages/a2a-server/dist/policies');
-rmSync(a2aPolicyDir, { recursive: true, force: true });
-mkdirSync(a2aPolicyDir, { recursive: true });
-for (const file of policyFiles) {
-  copyFileSync(join(root, file), join(a2aPolicyDir, basename(file)));
-}
-console.log(
-  `Copied ${policyFiles.length} policy files to packages/a2a-server/dist/policies/`,
-);
-
-// 3. Copy Documentation (docs/)
 const docsSrc = join(root, 'docs');
-const docsDest = join(bundleDir, 'docs');
 requireAssetDir(docsSrc, 'documentation');
-replaceAssetDir(docsSrc, docsDest, 'documentation');
-console.log('Copied docs to bundle/docs/');
-
-// 4. Copy Built-in Skills (packages/core/src/skills/builtin)
+requireAsset(countFiles(docsSrc) > 0, `documentation files (${docsSrc})`);
 const builtinSkillsSrc = join(root, 'packages/core/src/skills/builtin');
-const builtinSkillsDest = join(bundleDir, 'builtin');
 requireAssetDir(builtinSkillsSrc, 'built-in skills');
-replaceAssetDir(builtinSkillsSrc, builtinSkillsDest, 'built-in skills');
-console.log('Copied built-in skills to bundle/builtin/');
-
-// 5. Copy bundled chrome-devtools-mcp
+requireAsset(
+  countFiles(builtinSkillsSrc) > 0,
+  `built-in skill files (${builtinSkillsSrc})`,
+);
 const bundleMcpSrc = join(root, 'packages/core/dist/bundled');
-const bundleMcpDest = join(bundleDir, 'bundled');
 if (!existsSync(bundleMcpSrc) || readdirSync(bundleMcpSrc).length === 0) {
   console.error(
     `Error: chrome-devtools-mcp bundle not found or empty at ${bundleMcpSrc}.\n` +
@@ -195,18 +163,85 @@ requireNonEmptyFile(
   join(bundleMcpSrc, 'third_party', 'index.js'),
   'bundled chrome-devtools-mcp third_party assets',
 );
-replaceAssetDir(bundleMcpSrc, bundleMcpDest, 'bundled chrome-devtools-mcp');
-console.log('Copied bundled chrome-devtools-mcp to bundle/bundled/');
-
-// 6. Copy Extension Examples
 const extensionExamplesSrc = join(
   root,
   'packages/cli/src/commands/extensions/examples',
 );
-const extensionExamplesDest = join(bundleDir, 'examples');
 const EXCLUDED_EXAMPLE_DIRS = ['node_modules', 'dist'];
-
 requireAssetDir(extensionExamplesSrc, 'extension examples');
+function countExampleFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).reduce((total, entry) => {
+    if (EXCLUDED_EXAMPLE_DIRS.includes(entry.name)) {
+      return total;
+    }
+    return (
+      total +
+      (entry.isDirectory() ? countExampleFiles(join(dir, entry.name)) : 1)
+    );
+  }, 0);
+}
+requireAsset(
+  countExampleFiles(extensionExamplesSrc) > 0,
+  `extension example files (${extensionExamplesSrc})`,
+  'Examples holding only excluded directories would copy zero files.',
+);
+
+// All assets validated; only now mutate bundle/.
+if (!existsSync(bundleDir)) {
+  mkdirSync(bundleDir);
+}
+
+// 1. Copy Sandbox definitions (.sb)
+// Drop profiles from a previous bundle whose source was renamed/removed.
+for (const entry of readdirSync(bundleDir)) {
+  if (entry.endsWith('.sb')) {
+    rmSync(join(bundleDir, entry), { force: true });
+  }
+}
+for (const file of sbFiles) {
+  copyFileSync(join(root, file), join(bundleDir, basename(file)));
+}
+
+// 2. Copy Policy definitions (.toml)
+const policyDir = join(bundleDir, 'policies');
+// Replace, never merge: stale policies from a previous bundle must not ship.
+rmSync(policyDir, { recursive: true, force: true });
+mkdirSync(policyDir);
+
+for (const file of policyFiles) {
+  copyFileSync(join(root, file), join(policyDir, basename(file)));
+}
+
+console.log(`Copied ${policyFiles.length} policy files to bundle/policies/`);
+
+// Also copy policies to a2a-server dist directory for bundled execution
+const a2aPolicyDir = join(root, 'packages/a2a-server/dist/policies');
+rmSync(a2aPolicyDir, { recursive: true, force: true });
+mkdirSync(a2aPolicyDir, { recursive: true });
+for (const file of policyFiles) {
+  copyFileSync(join(root, file), join(a2aPolicyDir, basename(file)));
+}
+console.log(
+  `Copied ${policyFiles.length} policy files to packages/a2a-server/dist/policies/`,
+);
+
+// 3. Copy Documentation (docs/)
+const docsDest = join(bundleDir, 'docs');
+replaceAssetDir(docsSrc, docsDest, 'documentation');
+console.log('Copied docs to bundle/docs/');
+
+// 4. Copy Built-in Skills (packages/core/src/skills/builtin)
+const builtinSkillsDest = join(bundleDir, 'builtin');
+replaceAssetDir(builtinSkillsSrc, builtinSkillsDest, 'built-in skills');
+console.log('Copied built-in skills to bundle/builtin/');
+
+// 5. Copy bundled chrome-devtools-mcp
+const bundleMcpDest = join(bundleDir, 'bundled');
+replaceAssetDir(bundleMcpSrc, bundleMcpDest, 'bundled chrome-devtools-mcp');
+console.log('Copied bundled chrome-devtools-mcp to bundle/bundled/');
+
+// 6. Copy Extension Examples
+const extensionExamplesDest = join(bundleDir, 'examples');
 replaceAssetDir(
   extensionExamplesSrc,
   extensionExamplesDest,
