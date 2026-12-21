@@ -383,9 +383,6 @@ export async function loadConfig(
       respectImperioIgnore:
         resolvedFileFiltering?.respectImperioIgnore ??
         resolvedFileFiltering?.respectGeminiIgnore,
-      respectGeminiIgnore:
-        resolvedFileFiltering?.respectImperioIgnore ??
-        resolvedFileFiltering?.respectGeminiIgnore,
       enableRecursiveFileSearch:
         resolvedFileFiltering?.enableRecursiveFileSearch,
       customIgnoreFilePaths: [

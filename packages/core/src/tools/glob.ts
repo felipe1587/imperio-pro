@@ -234,9 +234,7 @@ class GlobToolInvocation extends BaseToolInvocation<
             this.params?.respect_imperio_ignore ??
             this.params?.respect_gemini_ignore ??
             this.config.getFileFilteringOptions().respectImperioIgnore ??
-            this.config.getFileFilteringOptions().respectGeminiIgnore ??
-            DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore ??
-            DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
+            DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore,
         });
 
       const filteredAbsolutePaths = new Set(

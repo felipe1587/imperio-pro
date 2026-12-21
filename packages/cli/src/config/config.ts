@@ -640,9 +640,18 @@ export async function loadCliConfig(
 
   const fileService = new FileDiscoveryService(cwd);
 
+  // Canonical key wins; the deprecated legacy key is still accepted.
+  // Resolved before spreading defaults so a legacy-only `false` is not
+  // overridden by the canonical default `true`.
+  const respectImperioIgnore =
+    settings.context?.fileFiltering?.respectImperioIgnore ??
+    settings.context?.fileFiltering?.respectGeminiIgnore ??
+    DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore;
   const fileFiltering = {
     ...DEFAULT_FILE_FILTERING_OPTIONS,
     ...settings.context?.fileFiltering,
+    respectImperioIgnore,
+    respectGeminiIgnore: respectImperioIgnore,
   };
 
   //changes the includeDirectories to be absolute paths based on the cwd, and also include any additional directories specified via CLI args

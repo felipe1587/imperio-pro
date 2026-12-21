@@ -120,12 +120,12 @@ vi.mock('@imperio-pro/imperio-pro-core', async () => {
     loadEnvironment: vi.fn(),
     DEFAULT_MEMORY_FILE_FILTERING_OPTIONS: {
       respectGitIgnore: false,
-      respectGeminiIgnore: true,
+      respectImperioIgnore: true,
       customIgnoreFilePaths: [],
     },
     DEFAULT_FILE_FILTERING_OPTIONS: {
       respectGitIgnore: true,
-      respectGeminiIgnore: true,
+      respectImperioIgnore: true,
       customIgnoreFilePaths: [],
     },
     createPolicyEngineConfig: vi.fn(
@@ -1006,8 +1006,8 @@ describe('loadCliConfig', () => {
     expect(config.getFileFilteringRespectGitIgnore()).toBe(
       DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore,
     );
-    expect(config.getFileFilteringRespectGeminiIgnore()).toBe(
-      DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
+    expect(config.getFileFilteringRespectImperioIgnore()).toBe(
+      DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore,
     );
     expect(config.getCustomIgnoreFilePaths()).toEqual(
       DEFAULT_FILE_FILTERING_OPTIONS.customIgnoreFilePaths,
@@ -3078,13 +3078,24 @@ describe('loadCliConfig fileFiltering', () => {
       value: false,
     },
     {
+      property: 'respectImperioIgnore',
+      getter: (c) => c.getFileFilteringRespectImperioIgnore(),
+      value: true,
+    },
+    {
+      property: 'respectImperioIgnore',
+      getter: (c) => c.getFileFilteringRespectImperioIgnore(),
+      value: false,
+    },
+    {
+      // Deprecated legacy settings key is still accepted.
       property: 'respectGeminiIgnore',
-      getter: (c) => c.getFileFilteringRespectGeminiIgnore(),
+      getter: (c) => c.getFileFilteringRespectImperioIgnore(),
       value: true,
     },
     {
       property: 'respectGeminiIgnore',
-      getter: (c) => c.getFileFilteringRespectGeminiIgnore(),
+      getter: (c) => c.getFileFilteringRespectImperioIgnore(),
       value: false,
     },
     {

@@ -35,7 +35,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: false,
-      respectGeminiIgnore: true,
+      respectImperioIgnore: true,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -69,7 +69,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: true,
-      respectGeminiIgnore: true,
+      respectImperioIgnore: true,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -100,7 +100,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: false,
-      respectGeminiIgnore: false,
+      respectImperioIgnore: false,
     });
     const ignore = loadIgnoreRules(service, ['logs']);
 
@@ -132,7 +132,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: true,
-      respectGeminiIgnore: false,
+      respectImperioIgnore: false,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -167,7 +167,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: true,
-      respectGeminiIgnore: false,
+      respectImperioIgnore: false,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -205,7 +205,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: true,
-      respectGeminiIgnore: false,
+      respectImperioIgnore: false,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -239,7 +239,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: true,
-      respectGeminiIgnore: false,
+      respectImperioIgnore: false,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -270,7 +270,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: true,
-      respectGeminiIgnore: true,
+      respectImperioIgnore: true,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -295,7 +295,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: true,
-      respectGeminiIgnore: false,
+      respectImperioIgnore: false,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -320,7 +320,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: false,
-      respectGeminiIgnore: false,
+      respectImperioIgnore: false,
     });
     const ignore = loadIgnoreRules(service, []);
 
@@ -351,7 +351,7 @@ describe('crawler', () => {
       tmpDir = await createTmpDir({ 'file1.js': '' });
       const service = new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       });
       const ignore = loadIgnoreRules(service, []);
       const options = {
@@ -390,7 +390,7 @@ describe('crawler', () => {
         loadIgnoreRules(
           new FileDiscoveryService(tmpDir, {
             respectGitIgnore: true,
-            respectGeminiIgnore: false,
+            respectImperioIgnore: false,
           }),
           [],
         );
@@ -424,7 +424,7 @@ describe('crawler', () => {
       tmpDir = await createTmpDir({ 'file1.js': '' });
       const service = new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       });
       const ignore = loadIgnoreRules(service, []);
       const options = {
@@ -454,7 +454,7 @@ describe('crawler', () => {
       tmpDir = await createTmpDir({ 'file1.js': '' });
       const service = new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       });
       const ignore = loadIgnoreRules(service, []);
       const getOptions = (maxDepth?: number) => ({
@@ -505,7 +505,7 @@ describe('crawler', () => {
     const getCrawlResults = async (maxDepth?: number) => {
       const service = new FileDiscoveryService(tmpDir, {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       });
       const ignore = loadIgnoreRules(service, []);
       const paths = await crawl({
@@ -580,7 +580,7 @@ describe('crawler', () => {
 
     const service = new FileDiscoveryService(tmpDir, {
       respectGitIgnore: false,
-      respectGeminiIgnore: false,
+      respectImperioIgnore: false,
     });
     const ignore = loadIgnoreRules(service, []);
 

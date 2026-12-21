@@ -568,7 +568,7 @@ their corresponding top-level category object in your `settings.json` file.
 
 - **`model.name`** (string):
 
-  - **Description:** The Gemini model to use for conversations.
+  - **Description:** The model to use for conversations.
   - **Default:** `undefined`
 
 - **`model.maxSessionTurns`** (number):
@@ -1816,7 +1816,8 @@ present).
 
 - **`context.fileFiltering.customIgnoreFilePaths`** (array):
   - **Description:** Additional ignore file paths to respect. These files take
-    precedence over .geminiignore and .gitignore. Files earlier in the array
+    precedence over .imperioignore (and legacy
+    .geminiignore) and .gitignore. Files earlier in the array
     take precedence over files later in the array, e.g. the first file takes
     precedence over the second one.
   - **Default:** `[]`

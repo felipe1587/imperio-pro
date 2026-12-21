@@ -102,7 +102,7 @@ describe('FileDiscoveryService', () => {
     it('should correctly resolve options passed to constructor', () => {
       const options = {
         respectGitIgnore: false,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
         customIgnoreFilePaths: ['custom/.ignore'],
       };
       const service = new FileDiscoveryService(projectRoot, options);
@@ -110,7 +110,7 @@ describe('FileDiscoveryService', () => {
       const defaults = (service as any).defaultFilterFileOptions;
 
       expect(defaults.respectGitIgnore).toBe(false);
-      expect(defaults.respectGeminiIgnore).toBe(false);
+      expect(defaults.respectImperioIgnore).toBe(false);
       expect(defaults.customIgnoreFilePaths).toStrictEqual(['custom/.ignore']);
     });
 
@@ -120,7 +120,7 @@ describe('FileDiscoveryService', () => {
       const defaults = (service as any).defaultFilterFileOptions;
 
       expect(defaults.respectGitIgnore).toBe(true);
-      expect(defaults.respectGeminiIgnore).toBe(true);
+      expect(defaults.respectImperioIgnore).toBe(true);
       expect(defaults.customIgnoreFilePaths).toStrictEqual([]);
     });
 
@@ -132,7 +132,7 @@ describe('FileDiscoveryService', () => {
       const defaults = (service as any).defaultFilterFileOptions;
 
       expect(defaults.respectGitIgnore).toBe(false);
-      expect(defaults.respectGeminiIgnore).toBe(true);
+      expect(defaults.respectImperioIgnore).toBe(true);
     });
   });
 
@@ -172,7 +172,7 @@ describe('FileDiscoveryService', () => {
 
       const filtered = service.filterFiles(files, {
         respectGitIgnore: false,
-        respectGeminiIgnore: true, // still respect this one
+        respectImperioIgnore: true, // still respect this one
       });
 
       expect(filtered).toEqual(
@@ -182,7 +182,28 @@ describe('FileDiscoveryService', () => {
       );
     });
 
-    it('should not filter files when respectGeminiIgnore is false', () => {
+    it('should not filter files when respectImperioIgnore is false', () => {
+      const files = [
+        'src/index.ts',
+        'node_modules/package/index.js',
+        'logs/latest.log',
+      ].map((f) => path.join(projectRoot, f));
+
+      const service = new FileDiscoveryService(projectRoot);
+
+      const filtered = service.filterFiles(files, {
+        respectGitIgnore: true,
+        respectImperioIgnore: false,
+      });
+
+      expect(filtered).toEqual(
+        ['src/index.ts', 'logs/latest.log'].map((f) =>
+          path.join(projectRoot, f),
+        ),
+      );
+    });
+
+    it('should not filter files when legacy respectGeminiIgnore is false', () => {
       const files = [
         'src/index.ts',
         'node_modules/package/index.js',
@@ -421,7 +442,7 @@ describe('FileDiscoveryService', () => {
       expect(filtered).toEqual([]);
     });
 
-    it('should use .gitignore rules if respectGeminiIgnore is false', async () => {
+    it('should use .gitignore rules if respectImperioIgnore is false', async () => {
       await createTestFile('.gitignore', '*.txt');
       await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '!important.txt');
 
@@ -432,7 +453,7 @@ describe('FileDiscoveryService', () => {
 
       const filtered = service.filterFiles(files, {
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       });
 
       expect(filtered).toEqual([]);
@@ -449,7 +470,7 @@ describe('FileDiscoveryService', () => {
 
       const filtered = service.filterFiles(files, {
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioIgnore: true,
       });
 
       // .gitignore is ignored, so *.txt is not applied.
@@ -532,9 +553,9 @@ describe('FileDiscoveryService', () => {
       expect(paths).toEqual([path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME)]);
     });
 
-    it('should not return .geminiignore path if respectGeminiIgnore is false', () => {
+    it('should not return .geminiignore path if respectImperioIgnore is false', () => {
       const service = new FileDiscoveryService(projectRoot, {
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       });
       const paths = service.getIgnoreFilePaths();
       expect(paths).toEqual([]);
@@ -714,7 +735,7 @@ describe('FileDiscoveryService', () => {
 
       const onlyGemini = await service.getIgnoredPaths({
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioIgnore: true,
       });
       expect(onlyGemini).toContain(
         path.join(projectRoot, 'ignored-by-gemini.txt'),
@@ -725,7 +746,7 @@ describe('FileDiscoveryService', () => {
 
       const onlyGit = await service.getIgnoredPaths({
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       });
       expect(onlyGit).toContain(path.join(projectRoot, 'ignored-by-git.txt'));
       expect(onlyGit).not.toContain(

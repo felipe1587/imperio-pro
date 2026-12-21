@@ -116,14 +116,14 @@ function createMockConfig(
     getDebugMode: () => false,
     getFileFilteringOptions: () => ({
       respectGitIgnore: true,
-      respectGeminiIgnore: true,
+      respectImperioIgnore: true,
       customIgnoreFilePaths: [],
     }),
     getFileFilteringRespectGitIgnore(this: Config) {
       return this.getFileFilteringOptions().respectGitIgnore;
     },
-    getFileFilteringRespectGeminiIgnore(this: Config) {
-      return this.getFileFilteringOptions().respectGeminiIgnore;
+    getFileFilteringRespectImperioIgnore(this: Config) {
+      return this.getFileFilteringOptions().respectImperioIgnore;
     },
     storage: {
       getProjectTempDir: vi.fn().mockReturnValue('/tmp/project'),
@@ -1316,7 +1316,7 @@ describe('RipGrepTool', () => {
         'getFileFilteringOptions',
       ).mockReturnValue({
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioIgnore: true,
         customIgnoreFilePaths: [],
       });
       const gitIgnoreDisabledTool = new RipGrepTool(
@@ -1356,17 +1356,17 @@ describe('RipGrepTool', () => {
       );
       await fs.writeFile(geminiIgnorePath, 'ignored.log');
 
-      const configWithGeminiIgnore = createMockConfig(tempRootDir);
+      const configWithImperioIgnore = createMockConfig(tempRootDir);
       vi.spyOn(
-        configWithGeminiIgnore,
+        configWithImperioIgnore,
         'getFileFilteringOptions',
       ).mockReturnValue({
         respectGitIgnore: true,
-        respectGeminiIgnore: true,
+        respectImperioIgnore: true,
         customIgnoreFilePaths: [],
       });
       const geminiIgnoreTool = new RipGrepTool(
-        configWithGeminiIgnore,
+        configWithImperioIgnore,
         createMockMessageBus(),
       );
 
@@ -1401,17 +1401,17 @@ describe('RipGrepTool', () => {
         path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
       );
       await fs.writeFile(geminiIgnorePath, 'ignored.log');
-      const configWithoutGeminiIgnore = createMockConfig(tempRootDir);
+      const configWithoutImperioIgnore = createMockConfig(tempRootDir);
       vi.spyOn(
-        configWithoutGeminiIgnore,
+        configWithoutImperioIgnore,
         'getFileFilteringOptions',
       ).mockReturnValue({
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
         customIgnoreFilePaths: [],
       });
       const geminiIgnoreTool = new RipGrepTool(
-        configWithoutGeminiIgnore,
+        configWithoutImperioIgnore,
         createMockMessageBus(),
       );
 

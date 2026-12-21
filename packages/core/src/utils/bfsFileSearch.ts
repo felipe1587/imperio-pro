@@ -186,7 +186,9 @@ function processDirEntries(
     if (
       options.fileService?.shouldIgnoreFile(fullPath, {
         respectGitIgnore: options.fileFilteringOptions?.respectGitIgnore,
-        respectGeminiIgnore: options.fileFilteringOptions?.respectGeminiIgnore,
+        respectImperioIgnore:
+          options.fileFilteringOptions?.respectImperioIgnore ??
+          options.fileFilteringOptions?.respectGeminiIgnore,
       })
     ) {
       continue;
