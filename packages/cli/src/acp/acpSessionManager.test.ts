@@ -24,7 +24,7 @@ import {
   type Config,
   CoreEvent,
   coreEvents,
-  GEMINI_MODEL_ALIAS_AUTO,
+  IMPERIO_MODEL_ALIAS_AUTO,
   type MessageBus,
   Storage,
 } from '@imperio-pro/imperio-pro-core';
@@ -80,7 +80,7 @@ describe('AcpSessionManager', () => {
       }),
       getApprovalMode: vi.fn().mockReturnValue('default'),
       isPlanEnabled: vi.fn().mockReturnValue(true),
-      getGemini31LaunchedSync: vi.fn().mockReturnValue(false),
+      getImperio31LaunchedSync: vi.fn().mockReturnValue(false),
       getHasAccessToPreviewModel: vi.fn().mockReturnValue(false),
       getCheckpointingEnabled: vi.fn().mockReturnValue(false),
       getDisableAlwaysAllow: vi.fn().mockReturnValue(false),
@@ -205,7 +205,7 @@ describe('AcpSessionManager', () => {
       apiKey: 'test-key',
     });
     mockConfig.getHasAccessToPreviewModel = vi.fn().mockReturnValue(true);
-    mockConfig.getGemini31LaunchedSync = vi.fn().mockReturnValue(true);
+    mockConfig.getImperio31LaunchedSync = vi.fn().mockReturnValue(true);
 
     const response = await manager.newSession(
       {
@@ -218,7 +218,7 @@ describe('AcpSessionManager', () => {
     expect(response.models?.availableModels).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          modelId: GEMINI_MODEL_ALIAS_AUTO,
+          modelId: IMPERIO_MODEL_ALIAS_AUTO,
           name: expect.stringContaining('Auto'),
         }),
       ]),
@@ -230,7 +230,7 @@ describe('AcpSessionManager', () => {
       apiKey: 'test-key',
     });
     mockConfig.getHasAccessToPreviewModel = vi.fn().mockReturnValue(true);
-    mockConfig.getGemini31LaunchedSync = vi.fn().mockReturnValue(true);
+    mockConfig.getImperio31LaunchedSync = vi.fn().mockReturnValue(true);
 
     const response = await manager.newSession(
       {

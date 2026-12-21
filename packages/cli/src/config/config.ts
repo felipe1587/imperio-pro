@@ -30,7 +30,7 @@ import {
   ASK_USER_TOOL_NAME,
   getVersion,
   coreEvents,
-  GEMINI_MODEL_ALIAS_AUTO,
+  IMPERIO_MODEL_ALIAS_AUTO,
   getAdminErrorMessage,
   isHeadlessMode,
   Config,
@@ -850,7 +850,7 @@ export async function loadCliConfig(
     interactive,
   );
 
-  const defaultModel = GEMINI_MODEL_ALIAS_AUTO;
+  const defaultModel = IMPERIO_MODEL_ALIAS_AUTO;
   const rawModel =
     argv.model || process.env['GEMINI_MODEL'] || settings.model?.name;
 
@@ -862,7 +862,7 @@ export async function loadCliConfig(
       : String(rawModel ?? '').trim() || '';
 
   const resolvedModel =
-    specifiedModel === GEMINI_MODEL_ALIAS_AUTO
+    specifiedModel === IMPERIO_MODEL_ALIAS_AUTO
       ? defaultModel
       : specifiedModel || defaultModel;
   const sandboxConfig = await loadSandboxConfig(settings, argv);

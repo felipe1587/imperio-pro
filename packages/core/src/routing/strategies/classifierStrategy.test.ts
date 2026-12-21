@@ -21,7 +21,7 @@ import {
   PREVIEW_IMPERIO_MODEL_AUTO,
   PREVIEW_IMPERIO_3_1_MODEL,
   PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
-  LATEST_GEMINI_FLASH_MODEL,
+  LATEST_IMPERIO_FLASH_MODEL,
   resetModelsForTesting,
 } from '../../config/models.js';
 import { promptIdContext } from '../../utils/promptIdContext.js';
@@ -62,9 +62,9 @@ describe('ClassifierStrategy', () => {
       },
       getModel: vi.fn().mockReturnValue(DEFAULT_IMPERIO_MODEL_AUTO),
       getNumericalRoutingEnabled: vi.fn().mockResolvedValue(false),
-      getGemini31Launched: vi.fn().mockResolvedValue(false),
+      getImperio31Launched: vi.fn().mockResolvedValue(false),
       getUseCustomToolModel: vi.fn().mockImplementation(async () => {
-        const launched = await mockConfig.getGemini31Launched();
+        const launched = await mockConfig.getImperio31Launched();
         const authType = mockConfig.getContentGeneratorConfig().authType;
         return launched && authType === AuthType.LEGACY_API_KEY;
       }),
@@ -484,7 +484,7 @@ describe('ClassifierStrategy', () => {
 
   describe('Gemini 3.1 and Custom Tools Routing', () => {
     it('should route to PREVIEW_IMPERIO_3_1_MODEL when Gemini 3.1 is launched', async () => {
-      vi.mocked(mockConfig.getGemini31Launched).mockResolvedValue(true);
+      vi.mocked(mockConfig.getImperio31Launched).mockResolvedValue(true);
       vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
       const mockApiResponse = {
         reasoning: 'Complex task',
@@ -505,7 +505,7 @@ describe('ClassifierStrategy', () => {
     });
 
     it('should route to PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL when Gemini 3.1 is launched and auth is USE_GEMINI', async () => {
-      vi.mocked(mockConfig.getGemini31Launched).mockResolvedValue(true);
+      vi.mocked(mockConfig.getImperio31Launched).mockResolvedValue(true);
       vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
       vi.mocked(mockConfig.getContentGeneratorConfig).mockReturnValue({
         authType: AuthType.LEGACY_API_KEY,
@@ -528,7 +528,7 @@ describe('ClassifierStrategy', () => {
       expect(decision?.model).toBe(PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL);
     });
 
-    it('should route to LATEST_GEMINI_FLASH_MODEL when hasLatestFlashGAAccess is true', async () => {
+    it('should route to LATEST_IMPERIO_FLASH_MODEL when hasLatestFlashGAAccess is true', async () => {
       mockConfig.hasLatestFlashGAAccess = vi.fn().mockReturnValue(true);
       vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
 
@@ -547,7 +547,7 @@ describe('ClassifierStrategy', () => {
         mockLocalLiteRtLmClient,
       );
 
-      expect(decision?.model).toBe(LATEST_GEMINI_FLASH_MODEL);
+      expect(decision?.model).toBe(LATEST_IMPERIO_FLASH_MODEL);
     });
   });
 });

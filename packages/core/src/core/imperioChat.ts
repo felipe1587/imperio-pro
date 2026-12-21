@@ -36,7 +36,7 @@ import type { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 import {
   resolveModel,
   supportsModernFeatures,
-  isGemini2Model,
+  isImperio2Model,
 } from '../config/models.js';
 import { hasCycleInSchema } from '../tools/tools.js';
 import type { StructuredError } from './turn.js';
@@ -1006,7 +1006,7 @@ export class ImperioChat {
 
     const apiCall = async () => {
       const useImperio3_1 =
-        (await this.context.config.getGemini31Launched?.()) ?? false;
+        (await this.context.config.getImperio31Launched?.()) ?? false;
       const hasAccessToPreview =
         this.context.config.getHasAccessToPreviewModel?.() ?? true;
       // Default to the last used model (which respects arguments/availability selection)
@@ -1016,7 +1016,7 @@ export class ImperioChat {
         false,
         hasAccessToPreview,
         this.context.config,
-        this.context.config.hasGemini35FlashGAAccess?.() ?? false,
+        this.context.config.hasLatestFlashGAAccess?.() ?? false,
       );
 
       // If the active model has changed (e.g. due to a fallback updating the config),
@@ -1028,7 +1028,7 @@ export class ImperioChat {
           false,
           hasAccessToPreview,
           this.context.config,
-          this.context.config.hasGemini35FlashGAAccess?.() ?? false,
+          this.context.config.hasLatestFlashGAAccess?.() ?? false,
         );
       }
 
@@ -1069,7 +1069,7 @@ export class ImperioChat {
       }
 
       let contentsToUse: Content[] =
-        supportsModernFeatures(modelToUse) || isGemini2Model(modelToUse)
+        supportsModernFeatures(modelToUse) || isImperio2Model(modelToUse)
           ? [...contentsForPreviewModel]
           : [...requestContents];
 
@@ -1113,12 +1113,12 @@ export class ImperioChat {
             false,
             hasAccessToPreview,
             this.context.config,
-            this.context.config.hasGemini35FlashGAAccess?.() ?? false,
+            this.context.config.hasLatestFlashGAAccess?.() ?? false,
           );
           lastModelToUse = modelToUse;
           // Re-evaluate contentsToUse based on the new model's feature support
           contentsToUse =
-            supportsModernFeatures(modelToUse) || isGemini2Model(modelToUse)
+            supportsModernFeatures(modelToUse) || isImperio2Model(modelToUse)
               ? [...contentsForPreviewModel]
               : [...requestContents];
           if (nudgeMessage) {
@@ -1287,7 +1287,7 @@ export class ImperioChat {
     }
 
     const model = this.context.config.getModel();
-    if (isGemini2Model(model) || supportsModernFeatures(model)) {
+    if (isImperio2Model(model) || supportsModernFeatures(model)) {
       return coalesceConsecutiveRoles(stripThoughts(history));
     }
 

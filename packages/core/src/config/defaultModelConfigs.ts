@@ -7,10 +7,10 @@
 import type { ModelConfigServiceConfig } from '../services/modelConfigService.js';
 import {
   DEFAULT_THINKING_MODE,
-  BASE_GEMINI_FLASH_MODEL,
-  LATEST_GEMINI_FLASH_MODEL,
-  BASE_GEMINI_FLASH_LITE_MODEL,
-  LATEST_GEMINI_FLASH_LITE_MODEL,
+  BASE_IMPERIO_FLASH_MODEL,
+  LATEST_IMPERIO_FLASH_MODEL,
+  BASE_IMPERIO_FLASH_LITE_MODEL,
+  LATEST_IMPERIO_FLASH_LITE_MODEL,
   DEFAULT_IMPERIO_MODEL,
 } from './models.js';
 
@@ -503,29 +503,29 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
       contexts: [
         {
           condition: { hasAccessToPreview: false, useLatestFlash: true },
-          target: LATEST_GEMINI_FLASH_MODEL,
+          target: LATEST_IMPERIO_FLASH_MODEL,
         },
         {
           condition: { hasAccessToPreview: false, useLatestFlash: false },
-          target: BASE_GEMINI_FLASH_MODEL,
+          target: BASE_IMPERIO_FLASH_MODEL,
         },
       ],
     },
-    [BASE_GEMINI_FLASH_MODEL]: {
-      default: BASE_GEMINI_FLASH_MODEL,
+    [BASE_IMPERIO_FLASH_MODEL]: {
+      default: BASE_IMPERIO_FLASH_MODEL,
       contexts: [
         {
           condition: { useLatestFlash: true },
-          target: LATEST_GEMINI_FLASH_MODEL,
+          target: LATEST_IMPERIO_FLASH_MODEL,
         },
       ],
     },
-    [LATEST_GEMINI_FLASH_MODEL]: {
-      default: LATEST_GEMINI_FLASH_MODEL,
+    [LATEST_IMPERIO_FLASH_MODEL]: {
+      default: LATEST_IMPERIO_FLASH_MODEL,
       contexts: [
         {
           condition: { useLatestFlash: false },
-          target: BASE_GEMINI_FLASH_MODEL,
+          target: BASE_IMPERIO_FLASH_MODEL,
         },
       ],
     },
@@ -534,7 +534,7 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
       contexts: [
         {
           condition: { useLatestFlash: true },
-          target: LATEST_GEMINI_FLASH_MODEL,
+          target: LATEST_IMPERIO_FLASH_MODEL,
         },
       ],
     },
@@ -580,21 +580,21 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
         },
       ],
     },
-    [BASE_GEMINI_FLASH_LITE_MODEL]: {
-      default: BASE_GEMINI_FLASH_LITE_MODEL,
+    [BASE_IMPERIO_FLASH_LITE_MODEL]: {
+      default: BASE_IMPERIO_FLASH_LITE_MODEL,
       contexts: [
         {
           condition: { useLatestFlashLite: true },
-          target: LATEST_GEMINI_FLASH_LITE_MODEL,
+          target: LATEST_IMPERIO_FLASH_LITE_MODEL,
         },
       ],
     },
-    [LATEST_GEMINI_FLASH_LITE_MODEL]: {
-      default: LATEST_GEMINI_FLASH_LITE_MODEL,
+    [LATEST_IMPERIO_FLASH_LITE_MODEL]: {
+      default: LATEST_IMPERIO_FLASH_LITE_MODEL,
       contexts: [
         {
           condition: { useLatestFlashLite: false },
-          target: BASE_GEMINI_FLASH_LITE_MODEL,
+          target: BASE_IMPERIO_FLASH_LITE_MODEL,
         },
       ],
     },
@@ -603,20 +603,20 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
       contexts: [
         {
           condition: { useLatestFlash: true },
-          target: LATEST_GEMINI_FLASH_MODEL,
+          target: LATEST_IMPERIO_FLASH_MODEL,
         },
         {
           condition: { hasAccessToPreview: false },
-          target: BASE_GEMINI_FLASH_MODEL,
+          target: BASE_IMPERIO_FLASH_MODEL,
         },
       ],
     },
     'flash-lite': {
-      default: BASE_GEMINI_FLASH_LITE_MODEL,
+      default: BASE_IMPERIO_FLASH_LITE_MODEL,
       contexts: [
         {
           condition: { useLatestFlashLite: true },
-          target: LATEST_GEMINI_FLASH_LITE_MODEL,
+          target: LATEST_IMPERIO_FLASH_LITE_MODEL,
         },
       ],
     },
@@ -644,15 +644,15 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
       contexts: [
         {
           condition: { useLatestFlash: true },
-          target: LATEST_GEMINI_FLASH_MODEL,
+          target: LATEST_IMPERIO_FLASH_MODEL,
         },
         {
           condition: { hasAccessToPreview: false },
-          target: BASE_GEMINI_FLASH_MODEL,
+          target: BASE_IMPERIO_FLASH_MODEL,
         },
         {
           condition: { requestedModels: ['gemini-2.5-pro', 'auto-gemini-2.5'] },
-          target: BASE_GEMINI_FLASH_MODEL,
+          target: BASE_IMPERIO_FLASH_MODEL,
         },
       ],
     },
@@ -765,7 +765,7 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
         },
       },
       {
-        model: BASE_GEMINI_FLASH_MODEL,
+        model: BASE_IMPERIO_FLASH_MODEL,
         isLastResort: true,
         maxAttempts: 10,
         actions: {
@@ -800,7 +800,7 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
         },
       },
       {
-        model: BASE_GEMINI_FLASH_MODEL,
+        model: BASE_IMPERIO_FLASH_MODEL,
         isLastResort: true,
         maxAttempts: 10,
         actions: {
@@ -819,7 +819,7 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
     ],
     lite: [
       {
-        model: BASE_GEMINI_FLASH_LITE_MODEL,
+        model: BASE_IMPERIO_FLASH_LITE_MODEL,
         actions: {
           terminal: 'silent',
           transient: 'silent',
@@ -834,7 +834,7 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
         },
       },
       {
-        model: BASE_GEMINI_FLASH_MODEL,
+        model: BASE_IMPERIO_FLASH_MODEL,
         actions: {
           terminal: 'silent',
           transient: 'silent',

@@ -72,11 +72,11 @@ export class PromptProvider {
 
     const desiredModel = resolveModel(
       context.config.getActiveModel(),
-      context.config.getGemini31LaunchedSync?.() ?? false,
+      context.config.getImperio31LaunchedSync?.() ?? false,
       false,
       context.config.getHasAccessToPreviewModel?.() ?? true,
       context.config,
-      context.config.hasGemini35FlashGAAccess?.() ?? false,
+      context.config.hasLatestFlashGAAccess?.() ?? false,
     );
     const isModernModel = supportsModernFeatures(desiredModel);
     const activeSnippets = isModernModel ? snippets : legacySnippets;
@@ -296,11 +296,11 @@ export class PromptProvider {
   getCompressionPrompt(context: AgentLoopContext): string {
     const desiredModel = resolveModel(
       context.config.getActiveModel(),
-      context.config.getGemini31LaunchedSync?.() ?? false,
+      context.config.getImperio31LaunchedSync?.() ?? false,
       false,
       context.config.getHasAccessToPreviewModel?.() ?? true,
       context.config,
-      context.config.hasGemini35FlashGAAccess?.() ?? false,
+      context.config.hasLatestFlashGAAccess?.() ?? false,
     );
     const isModernModel = supportsModernFeatures(desiredModel);
     const activeSnippets = isModernModel ? snippets : legacySnippets;

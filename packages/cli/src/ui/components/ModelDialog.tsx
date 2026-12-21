@@ -17,7 +17,7 @@ import {
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
-  GEMINI_MODEL_ALIAS_AUTO,
+  IMPERIO_MODEL_ALIAS_AUTO,
   GEMMA_4_31B_IT_MODEL,
   GEMMA_4_26B_A4B_IT_MODEL,
   ModelSlashCommandEvent,
@@ -63,10 +63,10 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
   }, [config]);
 
   // Determine the Preferred Model (read once when the dialog opens).
-  const preferredModel = config?.getModel() || GEMINI_MODEL_ALIAS_AUTO;
+  const preferredModel = config?.getModel() || IMPERIO_MODEL_ALIAS_AUTO;
 
   const shouldShowPreviewModels = config?.getHasAccessToPreviewModel() ?? false;
-  const useImperio31 = config?.getGemini31LaunchedSync?.() ?? false;
+  const useImperio31 = config?.getImperio31LaunchedSync?.() ?? false;
   const useLatestFlash = config?.hasLatestFlashGAAccess?.() ?? false;
   const useLatestFlashLite = config?.hasLatestFlashLiteGAAccess?.() ?? false;
   const selectedAuthType = settings.merged.security.auth.selectedType;
@@ -161,14 +161,14 @@ export function ModelDialog({ onClose }: ModelDialogProps): React.JSX.Element {
     // --- LEGACY PATH ---
     const list = [
       {
-        value: GEMINI_MODEL_ALIAS_AUTO,
-        title: getDisplayString(GEMINI_MODEL_ALIAS_AUTO),
+        value: IMPERIO_MODEL_ALIAS_AUTO,
+        title: getDisplayString(IMPERIO_MODEL_ALIAS_AUTO),
         description: getAutoModelDescription(
           shouldShowPreviewModels,
           useImperio31,
           useLatestFlash,
         ),
-        key: GEMINI_MODEL_ALIAS_AUTO,
+        key: IMPERIO_MODEL_ALIAS_AUTO,
       },
       {
         value: 'Manual',

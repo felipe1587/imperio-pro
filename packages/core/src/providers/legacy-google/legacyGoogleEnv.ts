@@ -4,8 +4,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { AuthType } from '../../core/contentGenerator.js';
-
 /**
  * Legacy Google/Gemini environment + endpoint resolution (heart
  * migration). Everything that reads a legacy Gemini/Google env name,
@@ -808,11 +806,7 @@ export function legacyVertexEnvKeyConflict(
 /** Code Assist auth kinds (OAuth personal / compute ADC), by enum value. */
 export function isLegacyCodeAssistAuthType(
   authType: string | undefined,
-): authType is Extract<
-  AuthType,
-  | typeof LegacyAuthValues.LEGACY_OAUTH_PERSONAL
-  | typeof LegacyAuthValues.LEGACY_COMPUTE_ADC
-> {
+): boolean {
   return (
     authType === LegacyAuthValues.LEGACY_OAUTH_PERSONAL ||
     authType === LegacyAuthValues.LEGACY_COMPUTE_ADC
@@ -829,7 +823,11 @@ export function isLegacyCodeAssistAuthType(
  */
 export async function resolveLegacyModelFlags(
   config: {
+    getImperio31Launched?: () => Promise<boolean>;
+    /** @deprecated Legacy spelling of getImperio31Launched; canonical wins. */
     getGemini31Launched?: () => Promise<boolean>;
+    hasLatestFlashGAAccess?: () => boolean;
+    /** @deprecated Legacy spelling of hasLatestFlashGAAccess; canonical wins. */
     hasGemini35FlashGAAccess?: () => boolean;
   },
   authType: string | undefined,
@@ -840,12 +838,18 @@ export async function resolveLegacyModelFlags(
   const legacyModelResolution =
     authType === LegacyAuthValues.LEGACY_API_KEY ||
     authType === LegacyAuthValues.LEGACY_CLOUD_AI ||
-    Boolean(await config.getGemini31Launched?.());
+    Boolean(
+      await (config.getImperio31Launched?.() ??
+        config.getGemini31Launched?.()),
+    );
   return {
     legacyModelResolution,
     // Coerced: a runtime accessor returning a truthy non-boolean
     // must not leak that value into model resolution as a "flag".
-    legacyFlashAccess: Boolean(config.hasGemini35FlashGAAccess?.()),
+    legacyFlashAccess: Boolean(
+      config.hasLatestFlashGAAccess?.() ??
+        config.hasGemini35FlashGAAccess?.(),
+    ),
   };
 }
 

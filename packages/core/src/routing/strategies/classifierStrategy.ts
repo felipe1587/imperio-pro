@@ -12,7 +12,7 @@ import type {
   RoutingDecision,
   RoutingStrategy,
 } from '../routingStrategy.js';
-import { resolveClassifierModel, isGemini3Model } from '../../config/models.js';
+import { resolveClassifierModel, isImperio3Model } from '../../config/models.js';
 import { createImperioUserContent as createUserContent } from '../../providers/contracts/conversation.js';
 import type { Config } from '../../config/config.js';
 import {
@@ -140,7 +140,7 @@ export class ClassifierStrategy implements RoutingStrategy {
       const model = context.requestedModel ?? config.getModel();
       if (
         (await config.getNumericalRoutingEnabled()) &&
-        isGemini3Model(model, config)
+        isImperio3Model(model, config)
       ) {
         return null;
       }
@@ -183,7 +183,7 @@ export class ClassifierStrategy implements RoutingStrategy {
       const reasoning = routerResponse.reasoning;
       const latencyMs = Date.now() - startTime;
       const [useImperio3_1, useCustomToolModel] = await Promise.all([
-        config.getGemini31Launched(),
+        config.getImperio31Launched(),
         config.getUseCustomToolModel(),
       ]);
       const useLatestFlash = config.hasLatestFlashGAAccess?.() ?? false;

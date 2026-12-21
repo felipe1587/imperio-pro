@@ -18,7 +18,7 @@
 // limitations under the License.
 
 import { copyFileSync, existsSync, mkdirSync, cpSync } from 'node:fs';
-import { dirname, join, basename } from 'node:path';
+import { dirname, join, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glob } from 'glob';
 
@@ -31,8 +31,28 @@ if (!existsSync(bundleDir)) {
   mkdirSync(bundleDir);
 }
 
+// Required bundle assets must never be skipped silently: a bundle without
+// sandbox profiles, policies, docs, built-in skills or extension examples
+// is broken at runtime, so fail the build instead of shipping it incomplete
+// (same fail-closed rule already applied to the chrome-devtools-mcp bundle
+// below and to the a2a-server esbuild step).
+function requireAsset(condition, description, hint) {
+  if (!condition) {
+    console.error(`Error: required bundle asset missing: ${description}.`);
+    if (hint) {
+      console.error(hint);
+    }
+    process.exit(1);
+  }
+}
+
 // 1. Copy Sandbox definitions (.sb)
 const sbFiles = glob.sync('packages/**/*.sb', { cwd: root });
+requireAsset(
+  sbFiles.length > 0,
+  'sandbox definitions (packages/**/*.sb)',
+  'The CLI sandbox profiles must be present in the checkout to bundle.',
+);
 for (const file of sbFiles) {
   copyFileSync(join(root, file), join(bundleDir, basename(file)));
 }
@@ -47,6 +67,11 @@ if (!existsSync(policyDir)) {
 const policyFiles = glob.sync('packages/core/src/policy/policies/*.toml', {
   cwd: root,
 });
+requireAsset(
+  policyFiles.length > 0,
+  'policy definitions (packages/core/src/policy/policies/*.toml)',
+  'Bundling with zero policies would ship a CLI/a2a-server without its policy engine definitions.',
+);
 
 for (const file of policyFiles) {
   copyFileSync(join(root, file), join(policyDir, basename(file)));
@@ -69,21 +94,22 @@ console.log(
 // 3. Copy Documentation (docs/)
 const docsSrc = join(root, 'docs');
 const docsDest = join(bundleDir, 'docs');
-if (existsSync(docsSrc)) {
-  cpSync(docsSrc, docsDest, { recursive: true, dereference: true });
-  console.log('Copied docs to bundle/docs/');
-}
+requireAsset(existsSync(docsSrc), `documentation (${docsSrc})`);
+cpSync(docsSrc, docsDest, { recursive: true, dereference: true });
+console.log('Copied docs to bundle/docs/');
 
 // 4. Copy Built-in Skills (packages/core/src/skills/builtin)
 const builtinSkillsSrc = join(root, 'packages/core/src/skills/builtin');
 const builtinSkillsDest = join(bundleDir, 'builtin');
-if (existsSync(builtinSkillsSrc)) {
-  cpSync(builtinSkillsSrc, builtinSkillsDest, {
-    recursive: true,
-    dereference: true,
-  });
-  console.log('Copied built-in skills to bundle/builtin/');
-}
+requireAsset(
+  existsSync(builtinSkillsSrc),
+  `built-in skills (${builtinSkillsSrc})`,
+);
+cpSync(builtinSkillsSrc, builtinSkillsDest, {
+  recursive: true,
+  dereference: true,
+});
+console.log('Copied built-in skills to bundle/builtin/');
 
 // 5. Copy bundled chrome-devtools-mcp
 const bundleMcpSrc = join(root, 'packages/core/dist/bundled');
@@ -106,13 +132,18 @@ const extensionExamplesSrc = join(
 const extensionExamplesDest = join(bundleDir, 'examples');
 const EXCLUDED_EXAMPLE_DIRS = ['node_modules', 'dist'];
 
-if (existsSync(extensionExamplesSrc)) {
-  cpSync(extensionExamplesSrc, extensionExamplesDest, {
-    recursive: true,
-    dereference: true,
-    filter: (src) => !EXCLUDED_EXAMPLE_DIRS.some((dir) => src.includes(dir)),
-  });
-  console.log('Copied extension examples to bundle/examples/');
-}
+requireAsset(
+  existsSync(extensionExamplesSrc),
+  `extension examples (${extensionExamplesSrc})`,
+);
+cpSync(extensionExamplesSrc, extensionExamplesDest, {
+  recursive: true,
+  dereference: true,
+  // Match whole path segments only: a substring match would also drop
+  // legitimate example files whose names merely contain e.g. "dist".
+  filter: (src) =>
+    !src.split(sep).some((segment) => EXCLUDED_EXAMPLE_DIRS.includes(segment)),
+});
+console.log('Copied extension examples to bundle/examples/');
 
 console.log('Assets copied to bundle/');

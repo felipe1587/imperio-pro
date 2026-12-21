@@ -70,21 +70,21 @@ export let PREVIEW_IMPERIO_FLASH_MODEL = 'gemini-3-flash-preview';
 export const DEFAULT_IMPERIO_MODEL = 'gemini-2.5-pro';
 
 // Flash Tier: Base (stable GA) vs. Latest (experiment-gated GA)
-export const BASE_GEMINI_FLASH_MODEL = 'gemini-3.5-flash';
-export const LATEST_GEMINI_FLASH_MODEL = 'gemini-3.8-flash';
+export const BASE_IMPERIO_FLASH_MODEL = 'gemini-3.5-flash';
+export const LATEST_IMPERIO_FLASH_MODEL = 'gemini-3.8-flash';
 export const LEGACY_CCPA_FLASH_MODEL = 'gemini-3-flash';
 
 // Backward-compatible aliases
-export const DEFAULT_GEMINI_3_5_FLASH_MODEL = BASE_GEMINI_FLASH_MODEL;
-export const SECONDARY_GEMINI_3_5_FLASH_MODEL = LEGACY_CCPA_FLASH_MODEL;
+export const DEFAULT_IMPERIO_3_5_FLASH_MODEL = BASE_IMPERIO_FLASH_MODEL;
+export const SECONDARY_IMPERIO_3_5_FLASH_MODEL = LEGACY_CCPA_FLASH_MODEL;
 
 // Flash Lite Tier: Base (stable GA) vs. Latest (experiment-gated GA)
-export const BASE_GEMINI_FLASH_LITE_MODEL = 'gemini-3.1-flash-lite';
-export const LATEST_GEMINI_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
+export const BASE_IMPERIO_FLASH_LITE_MODEL = 'gemini-3.1-flash-lite';
+export const LATEST_IMPERIO_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
 
 // Runtime active defaults (mutated when experiment flags are evaluated)
-export let DEFAULT_IMPERIO_FLASH_MODEL = BASE_GEMINI_FLASH_MODEL;
-export let DEFAULT_IMPERIO_FLASH_LITE_MODEL = BASE_GEMINI_FLASH_LITE_MODEL;
+export let DEFAULT_IMPERIO_FLASH_MODEL = BASE_IMPERIO_FLASH_MODEL;
+export let DEFAULT_IMPERIO_FLASH_LITE_MODEL = BASE_IMPERIO_FLASH_LITE_MODEL;
 
 export function setFlashModels(preview: string, defaultFlash: string) {
   PREVIEW_IMPERIO_FLASH_MODEL = preview;
@@ -101,8 +101,8 @@ export function setFlashLiteModel(defaultFlashLite: string) {
  */
 export function resetModelsForTesting() {
   PREVIEW_IMPERIO_FLASH_MODEL = 'gemini-3-flash-preview';
-  DEFAULT_IMPERIO_FLASH_MODEL = BASE_GEMINI_FLASH_MODEL;
-  DEFAULT_IMPERIO_FLASH_LITE_MODEL = BASE_GEMINI_FLASH_LITE_MODEL;
+  DEFAULT_IMPERIO_FLASH_MODEL = BASE_IMPERIO_FLASH_MODEL;
+  DEFAULT_IMPERIO_FLASH_LITE_MODEL = BASE_IMPERIO_FLASH_LITE_MODEL;
 }
 
 /** @deprecated Gemini 3.1 Flash Lite is now GA. Use DEFAULT_IMPERIO_FLASH_LITE_MODEL. */
@@ -111,7 +111,7 @@ export const PREVIEW_IMPERIO_FLASH_LITE_MODEL = 'none';
 export const GEMMA_4_31B_IT_MODEL = 'gemma-4-31b-it';
 export const GEMMA_4_26B_A4B_IT_MODEL = 'gemma-4-26b-a4b-it';
 
-export const VALID_GEMINI_MODELS = new Set([
+export const VALID_IMPERIO_MODELS = new Set([
   PREVIEW_IMPERIO_MODEL,
   PREVIEW_IMPERIO_3_1_MODEL,
   PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
@@ -119,14 +119,14 @@ export const VALID_GEMINI_MODELS = new Set([
   PREVIEW_IMPERIO_FLASH_LITE_MODEL,
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
-  DEFAULT_GEMINI_3_5_FLASH_MODEL,
-  SECONDARY_GEMINI_3_5_FLASH_MODEL,
+  DEFAULT_IMPERIO_3_5_FLASH_MODEL,
+  SECONDARY_IMPERIO_3_5_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
-  BASE_GEMINI_FLASH_MODEL,
-  LATEST_GEMINI_FLASH_MODEL,
+  BASE_IMPERIO_FLASH_MODEL,
+  LATEST_IMPERIO_FLASH_MODEL,
   LEGACY_CCPA_FLASH_MODEL,
-  BASE_GEMINI_FLASH_LITE_MODEL,
-  LATEST_GEMINI_FLASH_LITE_MODEL,
+  BASE_IMPERIO_FLASH_LITE_MODEL,
+  LATEST_IMPERIO_FLASH_LITE_MODEL,
 
   GEMMA_4_31B_IT_MODEL,
   GEMMA_4_26B_A4B_IT_MODEL,
@@ -139,11 +139,11 @@ export interface BackendMappingContext {
 
 /**
  * Dynamically maps model IDs for outbound backend requests:
- * - When LATEST_FLASH_GA_LAUNCHED is true: rewrites BASE_GEMINI_FLASH_MODEL ('gemini-3.5-flash')
- *   and LEGACY_CCPA_FLASH_MODEL ('gemini-3-flash') -> LATEST_GEMINI_FLASH_MODEL ('gemini-3.8-flash').
+ * - When LATEST_FLASH_GA_LAUNCHED is true: rewrites BASE_IMPERIO_FLASH_MODEL ('gemini-3.5-flash')
+ *   and LEGACY_CCPA_FLASH_MODEL ('gemini-3-flash') -> LATEST_IMPERIO_FLASH_MODEL ('gemini-3.8-flash').
  * - When LATEST_FLASH_GA_LAUNCHED is false on Code Assist (CCPA): maps 'gemini-3.5-flash' -> 'gemini-3-flash'.
- * - When LATEST_FLASH_LITE_GA_LAUNCHED is true: rewrites BASE_GEMINI_FLASH_LITE_MODEL ('gemini-3.1-flash-lite')
- *   -> LATEST_GEMINI_FLASH_LITE_MODEL ('gemini-3.5-flash-lite').
+ * - When LATEST_FLASH_LITE_GA_LAUNCHED is true: rewrites BASE_IMPERIO_FLASH_LITE_MODEL ('gemini-3.1-flash-lite')
+ *   -> LATEST_IMPERIO_FLASH_LITE_MODEL ('gemini-3.5-flash-lite').
  */
 export function getBackendModelMappings(
   context?: BackendMappingContext,
@@ -154,29 +154,29 @@ export function getBackendModelMappings(
   const useLatestFlashLite = context?.hasLatestFlashLiteGAAccess?.() ?? false;
 
   if (useLatestFlash) {
-    mappings[BASE_GEMINI_FLASH_MODEL] = LATEST_GEMINI_FLASH_MODEL;
-    mappings[LEGACY_CCPA_FLASH_MODEL] = LATEST_GEMINI_FLASH_MODEL;
+    mappings[BASE_IMPERIO_FLASH_MODEL] = LATEST_IMPERIO_FLASH_MODEL;
+    mappings[LEGACY_CCPA_FLASH_MODEL] = LATEST_IMPERIO_FLASH_MODEL;
   } else if (isCodeAssistBackend) {
-    mappings[BASE_GEMINI_FLASH_MODEL] = LEGACY_CCPA_FLASH_MODEL;
+    mappings[BASE_IMPERIO_FLASH_MODEL] = LEGACY_CCPA_FLASH_MODEL;
   }
 
   if (useLatestFlashLite) {
-    mappings[BASE_GEMINI_FLASH_LITE_MODEL] = LATEST_GEMINI_FLASH_LITE_MODEL;
+    mappings[BASE_IMPERIO_FLASH_LITE_MODEL] = LATEST_IMPERIO_FLASH_LITE_MODEL;
   }
 
   return mappings;
 }
 
-/** @deprecated Use GEMINI_MODEL_ALIAS_AUTO instead. */
+/** @deprecated Use IMPERIO_MODEL_ALIAS_AUTO instead. */
 export const PREVIEW_IMPERIO_MODEL_AUTO = 'auto-gemini-3';
-/** @deprecated Use GEMINI_MODEL_ALIAS_AUTO instead. */
+/** @deprecated Use IMPERIO_MODEL_ALIAS_AUTO instead. */
 export const DEFAULT_IMPERIO_MODEL_AUTO = 'auto-gemini-2.5';
 
 // Model aliases for user convenience.
-export const GEMINI_MODEL_ALIAS_AUTO = 'auto';
-export const GEMINI_MODEL_ALIAS_PRO = 'pro';
-export const GEMINI_MODEL_ALIAS_FLASH = 'flash';
-export const GEMINI_MODEL_ALIAS_FLASH_LITE = 'flash-lite';
+export const IMPERIO_MODEL_ALIAS_AUTO = 'auto';
+export const IMPERIO_MODEL_ALIAS_PRO = 'pro';
+export const IMPERIO_MODEL_ALIAS_FLASH = 'flash';
+export const IMPERIO_MODEL_ALIAS_FLASH_LITE = 'flash-lite';
 
 export const DEFAULT_IMPERIO_EMBEDDING_MODEL = 'gemini-embedding-001';
 
@@ -195,7 +195,7 @@ export function getAutoModelDescription(
     : DEFAULT_IMPERIO_MODEL;
   const flashModel = hasAccessToPreview
     ? useLatestFlash
-      ? LATEST_GEMINI_FLASH_MODEL
+      ? LATEST_IMPERIO_FLASH_MODEL
       : PREVIEW_IMPERIO_FLASH_MODEL
     : DEFAULT_IMPERIO_FLASH_MODEL;
   return `Let Imperio Pro decide the best model for the task: ${getDisplayString(proModel)}, ${getDisplayString(flashModel)}`;
@@ -248,13 +248,13 @@ export function resolveModel(
       // Fallback for unknown preview models.
       if (resolved.includes('flash-lite')) {
         return effectiveUseLatestFlashLite
-          ? LATEST_GEMINI_FLASH_LITE_MODEL
-          : BASE_GEMINI_FLASH_LITE_MODEL;
+          ? LATEST_IMPERIO_FLASH_LITE_MODEL
+          : BASE_IMPERIO_FLASH_LITE_MODEL;
       }
       if (resolved.includes('flash')) {
         return effectiveUseLatestFlash
-          ? LATEST_GEMINI_FLASH_MODEL
-          : BASE_GEMINI_FLASH_MODEL;
+          ? LATEST_IMPERIO_FLASH_MODEL
+          : BASE_IMPERIO_FLASH_MODEL;
       }
       return DEFAULT_IMPERIO_MODEL;
     }
@@ -264,8 +264,8 @@ export function resolveModel(
 
   let resolved: string;
   switch (normalizedModel) {
-    case GEMINI_MODEL_ALIAS_AUTO:
-    case GEMINI_MODEL_ALIAS_PRO: {
+    case IMPERIO_MODEL_ALIAS_AUTO:
+    case IMPERIO_MODEL_ALIAS_PRO: {
       if (!hasAccessToPreview) {
         resolved = DEFAULT_IMPERIO_MODEL;
         break;
@@ -287,16 +287,16 @@ export function resolveModel(
       resolved = DEFAULT_IMPERIO_MODEL;
       break;
     }
-    case GEMINI_MODEL_ALIAS_FLASH: {
+    case IMPERIO_MODEL_ALIAS_FLASH: {
       resolved = effectiveUseLatestFlash
-        ? LATEST_GEMINI_FLASH_MODEL
+        ? LATEST_IMPERIO_FLASH_MODEL
         : PREVIEW_IMPERIO_FLASH_MODEL;
       break;
     }
-    case GEMINI_MODEL_ALIAS_FLASH_LITE: {
+    case IMPERIO_MODEL_ALIAS_FLASH_LITE: {
       resolved = effectiveUseLatestFlashLite
-        ? LATEST_GEMINI_FLASH_LITE_MODEL
-        : BASE_GEMINI_FLASH_LITE_MODEL;
+        ? LATEST_IMPERIO_FLASH_LITE_MODEL
+        : BASE_IMPERIO_FLASH_LITE_MODEL;
       break;
     }
     default: {
@@ -307,8 +307,8 @@ export function resolveModel(
 
   if (resolved === 'none') {
     return effectiveUseLatestFlashLite
-      ? LATEST_GEMINI_FLASH_LITE_MODEL
-      : BASE_GEMINI_FLASH_LITE_MODEL;
+      ? LATEST_IMPERIO_FLASH_LITE_MODEL
+      : BASE_IMPERIO_FLASH_LITE_MODEL;
   }
 
   if (
@@ -316,11 +316,11 @@ export function resolveModel(
     isPromotableFlashModel(resolved) &&
     normalizedModel !== PREVIEW_IMPERIO_FLASH_MODEL
   ) {
-    return LATEST_GEMINI_FLASH_MODEL;
+    return LATEST_IMPERIO_FLASH_MODEL;
   }
 
   if (effectiveUseLatestFlashLite && isPromotableFlashLiteModel(resolved)) {
-    return LATEST_GEMINI_FLASH_LITE_MODEL;
+    return LATEST_IMPERIO_FLASH_LITE_MODEL;
   }
 
   if (!hasAccessToPreview && isPreviewModel(resolved)) {
@@ -328,8 +328,8 @@ export function resolveModel(
     switch (resolved) {
       case PREVIEW_IMPERIO_FLASH_MODEL:
         return effectiveUseLatestFlash
-          ? LATEST_GEMINI_FLASH_MODEL
-          : BASE_GEMINI_FLASH_MODEL;
+          ? LATEST_IMPERIO_FLASH_MODEL
+          : BASE_IMPERIO_FLASH_MODEL;
       case PREVIEW_IMPERIO_MODEL:
       case PREVIEW_IMPERIO_3_1_MODEL:
       case PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL:
@@ -338,13 +338,13 @@ export function resolveModel(
         // Fallback for unknown preview models, preserving original logic.
         if (resolved.includes('flash-lite')) {
           return effectiveUseLatestFlashLite
-            ? LATEST_GEMINI_FLASH_LITE_MODEL
-            : BASE_GEMINI_FLASH_LITE_MODEL;
+            ? LATEST_IMPERIO_FLASH_LITE_MODEL
+            : BASE_IMPERIO_FLASH_LITE_MODEL;
         }
         if (resolved.includes('flash')) {
           return effectiveUseLatestFlash
-            ? LATEST_GEMINI_FLASH_MODEL
-            : BASE_GEMINI_FLASH_MODEL;
+            ? LATEST_IMPERIO_FLASH_MODEL
+            : BASE_IMPERIO_FLASH_MODEL;
         }
         return DEFAULT_IMPERIO_MODEL;
     }
@@ -359,10 +359,10 @@ function isPromotableFlashModel(model: string): boolean {
   return (
     model === DEFAULT_IMPERIO_FLASH_MODEL ||
     model === PREVIEW_IMPERIO_FLASH_MODEL ||
-    model === DEFAULT_GEMINI_3_5_FLASH_MODEL ||
-    model === SECONDARY_GEMINI_3_5_FLASH_MODEL ||
-    model === GEMINI_MODEL_ALIAS_FLASH ||
-    model === BASE_GEMINI_FLASH_MODEL ||
+    model === DEFAULT_IMPERIO_3_5_FLASH_MODEL ||
+    model === SECONDARY_IMPERIO_3_5_FLASH_MODEL ||
+    model === IMPERIO_MODEL_ALIAS_FLASH ||
+    model === BASE_IMPERIO_FLASH_MODEL ||
     model === LEGACY_CCPA_FLASH_MODEL
   );
 }
@@ -370,8 +370,8 @@ function isPromotableFlashModel(model: string): boolean {
 function isPromotableFlashLiteModel(model: string): boolean {
   return (
     model === DEFAULT_IMPERIO_FLASH_LITE_MODEL ||
-    model === BASE_GEMINI_FLASH_LITE_MODEL ||
-    model === GEMINI_MODEL_ALIAS_FLASH_LITE
+    model === BASE_IMPERIO_FLASH_LITE_MODEL ||
+    model === IMPERIO_MODEL_ALIAS_FLASH_LITE
   );
 }
 
@@ -416,29 +416,29 @@ export function resolveClassifierModel(
     );
   }
 
-  if (modelAlias === GEMINI_MODEL_ALIAS_FLASH) {
+  if (modelAlias === IMPERIO_MODEL_ALIAS_FLASH) {
     if (
       requestedModel === DEFAULT_IMPERIO_MODEL_AUTO ||
       requestedModel === DEFAULT_IMPERIO_MODEL
     ) {
       return effectiveUseLatestFlash
-        ? LATEST_GEMINI_FLASH_MODEL
-        : BASE_GEMINI_FLASH_MODEL;
+        ? LATEST_IMPERIO_FLASH_MODEL
+        : BASE_IMPERIO_FLASH_MODEL;
     }
     if (
       requestedModel === PREVIEW_IMPERIO_MODEL_AUTO ||
       requestedModel === PREVIEW_IMPERIO_MODEL ||
-      requestedModel === GEMINI_MODEL_ALIAS_AUTO
+      requestedModel === IMPERIO_MODEL_ALIAS_AUTO
     ) {
       if (effectiveUseLatestFlash) {
-        return LATEST_GEMINI_FLASH_MODEL;
+        return LATEST_IMPERIO_FLASH_MODEL;
       }
       return effectiveHasAccessToPreview
         ? PREVIEW_IMPERIO_FLASH_MODEL
-        : BASE_GEMINI_FLASH_MODEL;
+        : BASE_IMPERIO_FLASH_MODEL;
     }
     return resolveModel(
-      GEMINI_MODEL_ALIAS_FLASH,
+      IMPERIO_MODEL_ALIAS_FLASH,
       false,
       false,
       effectiveHasAccessToPreview,
@@ -448,9 +448,9 @@ export function resolveClassifierModel(
     );
   }
 
-  if (modelAlias === GEMINI_MODEL_ALIAS_FLASH_LITE) {
+  if (modelAlias === IMPERIO_MODEL_ALIAS_FLASH_LITE) {
     return resolveModel(
-      GEMINI_MODEL_ALIAS_FLASH_LITE,
+      IMPERIO_MODEL_ALIAS_FLASH_LITE,
       false,
       false,
       effectiveHasAccessToPreview,
@@ -487,15 +487,15 @@ export function getDisplayString(
 
   switch (model) {
     case LEGACY_CCPA_FLASH_MODEL:
-    case BASE_GEMINI_FLASH_MODEL:
+    case BASE_IMPERIO_FLASH_MODEL:
       return useLatestFlash
-        ? LATEST_GEMINI_FLASH_MODEL
-        : BASE_GEMINI_FLASH_MODEL;
-    case BASE_GEMINI_FLASH_LITE_MODEL:
+        ? LATEST_IMPERIO_FLASH_MODEL
+        : BASE_IMPERIO_FLASH_MODEL;
+    case BASE_IMPERIO_FLASH_LITE_MODEL:
       return useLatestFlashLite
-        ? LATEST_GEMINI_FLASH_LITE_MODEL
-        : BASE_GEMINI_FLASH_LITE_MODEL;
-    case GEMINI_MODEL_ALIAS_AUTO:
+        ? LATEST_IMPERIO_FLASH_LITE_MODEL
+        : BASE_IMPERIO_FLASH_LITE_MODEL;
+    case IMPERIO_MODEL_ALIAS_AUTO:
       return 'Auto';
     case PREVIEW_IMPERIO_MODEL_AUTO:
       return 'Auto (Gemini 3)';
@@ -505,9 +505,9 @@ export function getDisplayString(
       return GEMMA_4_31B_IT_MODEL;
     case GEMMA_4_26B_A4B_IT_MODEL:
       return GEMMA_4_26B_A4B_IT_MODEL;
-    case GEMINI_MODEL_ALIAS_PRO:
+    case IMPERIO_MODEL_ALIAS_PRO:
       return PREVIEW_IMPERIO_MODEL;
-    case GEMINI_MODEL_ALIAS_FLASH:
+    case IMPERIO_MODEL_ALIAS_FLASH:
       return PREVIEW_IMPERIO_FLASH_MODEL;
     case PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL:
       return PREVIEW_IMPERIO_3_1_MODEL;
@@ -544,7 +544,7 @@ export function isPreviewModel(
     model === PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL ||
     model === PREVIEW_IMPERIO_FLASH_MODEL ||
     model === PREVIEW_IMPERIO_MODEL_AUTO ||
-    model === GEMINI_MODEL_ALIAS_AUTO ||
+    model === IMPERIO_MODEL_ALIAS_AUTO ||
     model === PREVIEW_IMPERIO_FLASH_LITE_MODEL
   );
 }
@@ -567,13 +567,13 @@ export function isProModel(
 }
 
 /**
- * Checks if the model is a Gemini 3 model.
+ * Checks if the model is an Imperio 3 (Gemini 3 family) model.
  *
  * @param model The model name to check.
  * @param config Optional config object for dynamic model configuration.
- * @returns True if the model is a Gemini 3 model.
+ * @returns True if the model is an Imperio 3 (Gemini 3 family) model.
  */
-export function isGemini3Model(
+export function isImperio3Model(
   model: string,
   config?: ModelCapabilityContext,
 ): boolean {
@@ -591,12 +591,12 @@ export function isGemini3Model(
 }
 
 /**
- * Checks if the model is a Gemini 2.x model.
+ * Checks if the model is an Imperio 2.x (Gemini 2 family) model.
  *
  * @param model The model name to check.
- * @returns True if the model is a Gemini-2.x model.
+ * @returns True if the model is an Imperio 2.x (Gemini 2 family) model.
  */
-export function isGemini2Model(model: string): boolean {
+export function isImperio2Model(model: string): boolean {
   // This is legacy behavior, will remove this when gemini 2 models are no
   // longer needed.
   return /^gemini-2(\.|$)/.test(model);
@@ -632,7 +632,7 @@ export function isCustomModel(
  * @returns True if the model supports modern features like thoughts.
  */
 export function supportsModernFeatures(model: string): boolean {
-  if (isGemini3Model(model)) return true;
+  if (isImperio3Model(model)) return true;
   return isCustomModel(model);
 }
 
@@ -651,7 +651,7 @@ export function isAutoModel(
     return config.modelConfigService.getModelDefinition(model)?.tier === 'auto';
   }
   return (
-    model === GEMINI_MODEL_ALIAS_AUTO ||
+    model === IMPERIO_MODEL_ALIAS_AUTO ||
     model === PREVIEW_IMPERIO_MODEL_AUTO ||
     model === DEFAULT_IMPERIO_MODEL_AUTO
   );
@@ -690,7 +690,7 @@ export function isActiveModel(
   useCustomToolModel: boolean = false,
   experimentalGemma: boolean = true,
 ): boolean {
-  if (!VALID_GEMINI_MODELS.has(model) || model === 'none') {
+  if (!VALID_IMPERIO_MODELS.has(model) || model === 'none') {
     return false;
   }
   if (model === GEMMA_4_31B_IT_MODEL || model === GEMMA_4_26B_A4B_IT_MODEL) {
@@ -717,7 +717,7 @@ export function isActiveModel(
 }
 
 export const CCPA_AI_MODEL_MAPPINGS: Record<string, string> = {
-  [DEFAULT_GEMINI_3_5_FLASH_MODEL]: SECONDARY_GEMINI_3_5_FLASH_MODEL,
+  [DEFAULT_IMPERIO_3_5_FLASH_MODEL]: SECONDARY_IMPERIO_3_5_FLASH_MODEL,
 };
 
 /**
@@ -749,3 +749,35 @@ export {
   PREVIEW_IMPERIO_FLASH_LITE_MODEL as PREVIEW_GEMINI_FLASH_LITE_MODEL,
   PREVIEW_IMPERIO_MODEL_AUTO as PREVIEW_GEMINI_MODEL_AUTO,
 };
+
+/**
+ * @deprecated Use the BASE_/LATEST_/DEFAULT_/SECONDARY_IMPERIO_* and
+ * VALID_IMPERIO_MODELS names. Aliases kept for existing package
+ * consumers; the model IDs themselves are real Gemini model names
+ * and are unchanged.
+ */
+export {
+  BASE_IMPERIO_FLASH_MODEL as BASE_GEMINI_FLASH_MODEL,
+  LATEST_IMPERIO_FLASH_MODEL as LATEST_GEMINI_FLASH_MODEL,
+  BASE_IMPERIO_FLASH_LITE_MODEL as BASE_GEMINI_FLASH_LITE_MODEL,
+  LATEST_IMPERIO_FLASH_LITE_MODEL as LATEST_GEMINI_FLASH_LITE_MODEL,
+  DEFAULT_IMPERIO_3_5_FLASH_MODEL as DEFAULT_GEMINI_3_5_FLASH_MODEL,
+  SECONDARY_IMPERIO_3_5_FLASH_MODEL as SECONDARY_GEMINI_3_5_FLASH_MODEL,
+  VALID_IMPERIO_MODELS as VALID_GEMINI_MODELS,
+};
+
+/**
+ * @deprecated Use the IMPERIO_MODEL_ALIAS_* names. The alias values
+ * ('auto', 'pro', 'flash', 'flash-lite') are unchanged.
+ */
+export {
+  IMPERIO_MODEL_ALIAS_AUTO as GEMINI_MODEL_ALIAS_AUTO,
+  IMPERIO_MODEL_ALIAS_PRO as GEMINI_MODEL_ALIAS_PRO,
+  IMPERIO_MODEL_ALIAS_FLASH as GEMINI_MODEL_ALIAS_FLASH,
+  IMPERIO_MODEL_ALIAS_FLASH_LITE as GEMINI_MODEL_ALIAS_FLASH_LITE,
+};
+
+/** @deprecated Use isImperio3Model. */
+export const isGemini3Model = isImperio3Model;
+/** @deprecated Use isImperio2Model. */
+export const isGemini2Model = isImperio2Model;

@@ -504,11 +504,11 @@ describe("legacyGoogleEnv regressions (frente C)", () => {
   });
 
   it("reads model flags with the original call pattern", async () => {
-    const getGemini31Launched = vi.fn(async () => true);
-    const hasGemini35FlashGAAccess = vi.fn(() => true);
+    const getImperio31Launched = vi.fn(async () => true);
+    const hasLatestFlashGAAccess = vi.fn(() => true);
     await expect(
       resolveLegacyModelFlags(
-        { getGemini31Launched, hasGemini35FlashGAAccess },
+        { getImperio31Launched, hasLatestFlashGAAccess },
         "gemini-api-key",
       ),
     ).resolves.toEqual({
@@ -516,17 +516,17 @@ describe("legacyGoogleEnv regressions (frente C)", () => {
       legacyFlashAccess: true,
     });
     // Legacy auth kind already implies the flag: accessor not read.
-    expect(getGemini31Launched).not.toHaveBeenCalled();
+    expect(getImperio31Launched).not.toHaveBeenCalled();
     await expect(
       resolveLegacyModelFlags(
-        { getGemini31Launched, hasGemini35FlashGAAccess },
+        { getImperio31Launched, hasLatestFlashGAAccess },
         "oauth-personal",
       ),
     ).resolves.toEqual({
       legacyModelResolution: true,
       legacyFlashAccess: true,
     });
-    expect(getGemini31Launched).toHaveBeenCalledTimes(1);
+    expect(getImperio31Launched).toHaveBeenCalledTimes(1);
     await expect(resolveLegacyModelFlags({}, undefined)).resolves.toEqual({
       legacyModelResolution: false,
       legacyFlashAccess: false,

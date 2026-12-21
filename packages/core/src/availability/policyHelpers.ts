@@ -26,7 +26,7 @@ import {
   DEFAULT_IMPERIO_MODEL_AUTO,
   PREVIEW_IMPERIO_MODEL_AUTO,
   isAutoModel,
-  isGemini3Model,
+  isImperio3Model,
   resolveModel,
 } from '../config/models.js';
 import { normalizeModelId } from '../utils/modelUtils.js';
@@ -52,14 +52,14 @@ export function resolvePolicyChain(
   const configuredModel = normalizeModelId(config.getModel());
 
   let chain: ModelPolicyChain | undefined;
-  const useImperio31 = config.getGemini31LaunchedSync?.() ?? false;
+  const useImperio31 = config.getImperio31LaunchedSync?.() ?? false;
   const useCustomToolModel = config.getUseCustomToolModelSync?.() ?? false;
   const hasAccessToPreview = config.getHasAccessToPreviewModel?.() ?? false;
   const useLatestFlash = config.hasLatestFlashGAAccess?.() ?? false;
   const useLatestFlashLite = config.hasLatestFlashLiteGAAccess?.() ?? false;
 
   // Capture the original family intent before any normalization or early downgrade.
-  const isOriginallyGemini3 = isGemini3Model(modelFromConfig, config);
+  const isOriginallyImperio3 = isImperio3Model(modelFromConfig, config);
 
   const resolvedModel = normalizeModelId(
     resolveModel(
@@ -80,7 +80,7 @@ export function resolvePolicyChain(
   // We always wrap around for Gemini 3 chains to ensure maximum availability
   // between models in the same family (e.g. fallback to Pro if Flash is exhausted).
   const effectiveWrapsAround =
-    wrapsAround || isAutoPreferred || isAutoConfigured || isOriginallyGemini3;
+    wrapsAround || isAutoPreferred || isAutoConfigured || isOriginallyImperio3;
 
   // --- DYNAMIC PATH ---
   if (config.getExperimentalDynamicModelConfiguration?.() === true) {
@@ -93,7 +93,7 @@ export function resolvePolicyChain(
 
     if (resolvedModel === DEFAULT_IMPERIO_FLASH_LITE_MODEL) {
       chain = config.modelConfigService.resolveChain('lite', context);
-    } else if (isOriginallyGemini3 || isAutoPreferred || isAutoConfigured) {
+    } else if (isOriginallyImperio3 || isAutoPreferred || isAutoConfigured) {
       // 1. Try to find a chain specifically for the current configured alias
       if (
         isAutoConfigured &&
@@ -110,7 +110,7 @@ export function resolvePolicyChain(
         const previewEnabled =
           hasAccessToPreview &&
           configuredModel !== DEFAULT_IMPERIO_MODEL_AUTO &&
-          (isGemini3Model(resolvedModel, config) ||
+          (isImperio3Model(resolvedModel, config) ||
             normalizedPreferredModel === PREVIEW_IMPERIO_MODEL_AUTO ||
             configuredModel === PREVIEW_IMPERIO_MODEL_AUTO);
         const autoPrefix = isAutoSelection ? 'auto-' : '';
@@ -131,12 +131,12 @@ export function resolvePolicyChain(
 
     if (resolvedModel === DEFAULT_IMPERIO_FLASH_LITE_MODEL) {
       chain = getFlashLitePolicyChain();
-    } else if (isOriginallyGemini3 || isAutoPreferred || isAutoConfigured) {
+    } else if (isOriginallyImperio3 || isAutoPreferred || isAutoConfigured) {
       const isAutoSelection = isAutoPreferred || isAutoConfigured;
       if (hasAccessToPreview) {
         const previewEnabled =
           configuredModel !== DEFAULT_IMPERIO_MODEL_AUTO &&
-          (isOriginallyGemini3 ||
+          (isOriginallyImperio3 ||
             normalizedPreferredModel === PREVIEW_IMPERIO_MODEL_AUTO ||
             configuredModel === PREVIEW_IMPERIO_MODEL_AUTO);
         chain = getModelPolicyChain({

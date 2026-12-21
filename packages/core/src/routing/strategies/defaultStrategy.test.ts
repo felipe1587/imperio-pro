@@ -14,7 +14,7 @@ import {
   PREVIEW_IMPERIO_MODEL,
   PREVIEW_IMPERIO_MODEL_AUTO,
   DEFAULT_IMPERIO_MODEL_AUTO,
-  GEMINI_MODEL_ALIAS_AUTO,
+  IMPERIO_MODEL_ALIAS_AUTO,
   PREVIEW_IMPERIO_FLASH_MODEL,
 } from '../../config/models.js';
 import type { Config } from '../../config/config.js';
@@ -76,7 +76,7 @@ describe('DefaultStrategy', () => {
     const strategy = new DefaultStrategy();
     const mockContext = {} as RoutingContext;
     const mockConfig = {
-      getModel: vi.fn().mockReturnValue(GEMINI_MODEL_ALIAS_AUTO),
+      getModel: vi.fn().mockReturnValue(IMPERIO_MODEL_ALIAS_AUTO),
     } as unknown as Config;
     const mockClient = {} as BaseLlmClient;
     const mockLocalLiteRtLmClient = {} as LocalLiteRtLmClient;

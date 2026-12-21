@@ -633,11 +633,11 @@ export class ImperioClient {
     // including any permanent fallbacks (config.setModel) or manual overrides.
     return resolveModel(
       this.config.getActiveModel(),
-      this.config.getGemini31LaunchedSync?.() ?? false,
+      this.config.getImperio31LaunchedSync?.() ?? false,
       false,
       this.config.getHasAccessToPreviewModel?.() ?? true,
       this.config,
-      this.config.hasGemini35FlashGAAccess?.() ?? false,
+      this.config.hasLatestFlashGAAccess?.() ?? false,
     );
   }
 

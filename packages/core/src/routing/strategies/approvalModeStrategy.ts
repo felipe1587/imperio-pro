@@ -8,8 +8,8 @@ import type { Config } from '../../config/config.js';
 import {
   isAutoModel,
   resolveClassifierModel,
-  GEMINI_MODEL_ALIAS_FLASH,
-  GEMINI_MODEL_ALIAS_PRO,
+  IMPERIO_MODEL_ALIAS_FLASH,
+  IMPERIO_MODEL_ALIAS_PRO,
 } from '../../config/models.js';
 import type { BaseLlmClient } from '../../core/baseLlmClient.js';
 import { ApprovalMode } from '../../policy/types.js';
@@ -50,7 +50,7 @@ export class ApprovalModeStrategy implements RoutingStrategy {
 
     const [useImperio3_1, useCustomToolModel, hasAccessToPreview] =
       await Promise.all([
-        config.getGemini31Launched(),
+        config.getImperio31Launched(),
         config.getUseCustomToolModel(),
         config.getHasAccessToPreviewModel(),
       ]);
@@ -61,7 +61,7 @@ export class ApprovalModeStrategy implements RoutingStrategy {
     if (approvalMode === ApprovalMode.PLAN) {
       const proModel = resolveClassifierModel(
         model,
-        GEMINI_MODEL_ALIAS_PRO,
+        IMPERIO_MODEL_ALIAS_PRO,
         useImperio3_1,
         useCustomToolModel,
         hasAccessToPreview,
@@ -81,7 +81,7 @@ export class ApprovalModeStrategy implements RoutingStrategy {
       // 2. Implementation Phase: If ApprovalMode !== PLAN AND an approved plan path is set, prefer the Flash model.
       const flashModel = resolveClassifierModel(
         model,
-        GEMINI_MODEL_ALIAS_FLASH,
+        IMPERIO_MODEL_ALIAS_FLASH,
         useImperio3_1,
         useCustomToolModel,
         hasAccessToPreview,

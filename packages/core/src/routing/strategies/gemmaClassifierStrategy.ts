@@ -213,7 +213,7 @@ ${formattedHistory}
 
       const [useImperio3_1, useCustomToolModel, hasAccessToPreview] =
         await Promise.all([
-          config.getGemini31Launched(),
+          config.getImperio31Launched(),
           config.getUseCustomToolModel(),
           config.getHasAccessToPreviewModel(),
         ]);

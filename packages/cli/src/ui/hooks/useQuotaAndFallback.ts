@@ -14,7 +14,7 @@ import {
   TerminalQuotaError,
   ModelNotFoundError,
   UserTierId,
-  VALID_GEMINI_MODELS,
+  VALID_IMPERIO_MODELS,
   isProModel,
   isOverageEligibleModel,
   getDisplayString,
@@ -174,7 +174,7 @@ export function useQuotaAndFallback({
         isModelNotFoundError = true;
         if (
           contentGeneratorConfig?.authType === AuthType.LEGACY_CLOUD_AI &&
-          VALID_GEMINI_MODELS.has(failedModel)
+          VALID_IMPERIO_MODELS.has(failedModel)
         ) {
           const location =
             process.env['GOOGLE_CLOUD_LOCATION'] || 'your configured region';
@@ -185,7 +185,7 @@ export function useQuotaAndFallback({
             `/model to switch models.`,
           ];
           message = messageLines.join('\n');
-        } else if (VALID_GEMINI_MODELS.has(failedModel)) {
+        } else if (VALID_IMPERIO_MODELS.has(failedModel)) {
           const detailMessage =
             userTier === UserTierId.FREE
               ? 'This model is not available for personal accounts.'
