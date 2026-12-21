@@ -20,7 +20,7 @@ vi.mock('../utils/memoryDiscovery.js', async (importOriginal) => {
     getUserProjectMemoryPaths: vi.fn(),
     getExtensionMemoryPaths: vi.fn(),
     getEnvironmentMemoryPaths: vi.fn(),
-    readGeminiMdFiles: vi.fn(),
+    readImperioMdFiles: vi.fn(),
     loadJitSubdirectoryMemory: vi.fn(),
     deduplicatePathsByFileIdentity: vi.fn(),
     concatenateInstructions: vi
@@ -81,7 +81,7 @@ describe('MemoryContextManager', () => {
         envPaths,
       );
 
-      vi.mocked(memoryDiscovery.readGeminiMdFiles).mockResolvedValue([
+      vi.mocked(memoryDiscovery.readImperioMdFiles).mockResolvedValue([
         { filePath: globalPaths[0], content: 'Global Content' },
         { filePath: envPaths[0], content: 'Env Content' },
       ]);
@@ -93,7 +93,7 @@ describe('MemoryContextManager', () => {
         ['/app'],
         ['.git'],
       );
-      expect(memoryDiscovery.readGeminiMdFiles).toHaveBeenCalledWith(
+      expect(memoryDiscovery.readImperioMdFiles).toHaveBeenCalledWith(
         expect.arrayContaining([...globalPaths, ...envPaths]),
         'tree',
         ['.git'],
@@ -120,7 +120,7 @@ describe('MemoryContextManager', () => {
       vi.mocked(memoryDiscovery.getEnvironmentMemoryPaths).mockResolvedValue([
         '/app/src/GEMINI.md',
       ]);
-      vi.mocked(memoryDiscovery.readGeminiMdFiles).mockResolvedValue([
+      vi.mocked(memoryDiscovery.readImperioMdFiles).mockResolvedValue([
         { filePath: '/app/GEMINI.md', content: 'content' },
         { filePath: '/app/src/GEMINI.md', content: 'env content' },
       ]);
@@ -137,7 +137,7 @@ describe('MemoryContextManager', () => {
       vi.mocked(memoryDiscovery.getGlobalMemoryPaths).mockResolvedValue([
         '/home/user/.gemini/GEMINI.md',
       ]);
-      vi.mocked(memoryDiscovery.readGeminiMdFiles).mockResolvedValue([
+      vi.mocked(memoryDiscovery.readImperioMdFiles).mockResolvedValue([
         { filePath: '/home/user/.gemini/GEMINI.md', content: 'Global Content' },
       ]);
 
@@ -169,7 +169,7 @@ describe('MemoryContextManager', () => {
         identityMap: new Map<string, string>(),
       });
 
-      vi.mocked(memoryDiscovery.readGeminiMdFiles).mockResolvedValue([
+      vi.mocked(memoryDiscovery.readImperioMdFiles).mockResolvedValue([
         { filePath: '/home/user/.gemini/GEMINI.md', content: 'Global Content' },
         { filePath: '/app/gemini.md', content: 'Project Content' },
       ]);
@@ -185,7 +185,7 @@ describe('MemoryContextManager', () => {
           '/app/GEMINI.md',
         ]),
       );
-      expect(memoryDiscovery.readGeminiMdFiles).toHaveBeenCalledWith(
+      expect(memoryDiscovery.readImperioMdFiles).toHaveBeenCalledWith(
         ['/home/user/.gemini/GEMINI.md', '/app/gemini.md'],
         'tree',
         ['.git'],

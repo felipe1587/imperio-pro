@@ -212,7 +212,7 @@ function calculateStreamingState(
       tc.status === CoreToolCallStatus.Cancelled
     ) {
       return !(tc as TrackedCompletedToolCall | TrackedCancelledToolCall)
-        .responseSubmittedToGemini;
+        .responseSubmittedToImperio;
     }
 
     return false;
@@ -909,7 +909,7 @@ export const useImperioStream = (
                 tc.status === CoreToolCallStatus.Error ||
                 tc.status === CoreToolCallStatus.Cancelled) &&
               (tc as TrackedCompletedToolCall | TrackedCancelledToolCall)
-                .responseSubmittedToGemini;
+                .responseSubmittedToImperio;
             if (isAlreadySubmitted) {
               seenCallIds.add(tc.request.callId);
               continue;

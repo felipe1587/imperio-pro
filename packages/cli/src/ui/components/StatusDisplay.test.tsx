@@ -49,7 +49,7 @@ const createMockUIState = (overrides: UIStateOverrides = {}): UIState =>
     queueErrorMessage: null,
     activeHooks: [],
     ideContextState: null,
-    geminiMdFileCount: 0,
+    imperioMdFileCount: 0,
     contextFileNames: [],
     backgroundTaskCount: 0,
     buffer: { text: '' },

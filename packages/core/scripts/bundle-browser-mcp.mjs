@@ -93,7 +93,18 @@ async function bundle() {
         },
       });
     } else {
-      console.warn(`Warning: third_party assets not found at ${srcThirdParty}`);
+      // The bundled MCP server loads third_party assets at runtime; a
+      // warning-only skip would ship an incomplete dist with exit 0.
+      throw new Error(
+        `third_party assets not found at ${srcThirdParty}. ` +
+          'Refusing to produce an incomplete chrome-devtools-mcp bundle.',
+      );
+    }
+    if (!fs.existsSync(path.join(destThirdParty, 'index.js'))) {
+      throw new Error(
+        `third_party/index.js missing after copy to ${destThirdParty}. ` +
+          'Refusing to produce an incomplete chrome-devtools-mcp bundle.',
+      );
     }
 
     // Sanitize any hardcoded sensitive API keys in the bundled and copied output files.

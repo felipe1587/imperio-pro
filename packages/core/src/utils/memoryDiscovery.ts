@@ -38,10 +38,13 @@ const logger = {
     debugLogger.error('[ERROR] [MemoryDiscovery]', ...args),
 };
 
-export interface GeminiFileContent {
+export interface ImperioFileContent {
   filePath: string;
   content: string | null;
 }
+
+/** @deprecated Use ImperioFileContent. */
+export type GeminiFileContent = ImperioFileContent;
 
 /**
  * Deduplicates file paths by file identity (device + inode) rather than string path.
@@ -206,19 +209,19 @@ async function findProjectRoot(
   }
 }
 
-export async function readGeminiMdFiles(
+export async function readImperioMdFiles(
   filePaths: string[],
   importFormat: 'flat' | 'tree' = 'tree',
   boundaryMarkers: readonly string[] = ['.git'],
-): Promise<GeminiFileContent[]> {
+): Promise<ImperioFileContent[]> {
   // Process files in parallel with concurrency limit to prevent EMFILE errors
   const CONCURRENT_LIMIT = 20; // Higher limit for file reads as they're typically faster
-  const results: GeminiFileContent[] = [];
+  const results: ImperioFileContent[] = [];
 
   for (let i = 0; i < filePaths.length; i += CONCURRENT_LIMIT) {
     const batch = filePaths.slice(i, i + CONCURRENT_LIMIT);
     const batchPromises = batch.map(
-      async (filePath): Promise<GeminiFileContent> => {
+      async (filePath): Promise<ImperioFileContent> => {
         try {
           const content = await fs.readFile(filePath, 'utf-8');
 
@@ -293,7 +296,7 @@ export async function readGeminiMdFiles(
 }
 
 export function concatenateInstructions(
-  instructionContents: GeminiFileContent[],
+  instructionContents: ImperioFileContent[],
 ): string {
   return instructionContents
     .filter((item) => typeof item.content === 'string')
@@ -421,7 +424,7 @@ export async function getEnvironmentMemoryPaths(
         ? `git root: ${ceiling})`
         : `trusted root: ${ceiling} — no git root found)`,
     );
-    return findUpwardGeminiFiles(resolvedRoot, ceiling);
+    return findUpwardImperioFiles(resolvedRoot, ceiling);
   });
 
   const pathArrays = await Promise.all(traversalPromises);
@@ -439,13 +442,13 @@ export function categorizeAndConcatenate(
     project: string[];
     userProjectMemory?: string[];
   },
-  contentsMap: Map<string, GeminiFileContent>,
+  contentsMap: Map<string, ImperioFileContent>,
 ): HierarchicalMemory {
   const getConcatenated = (pList: string[]) =>
     concatenateInstructions(
       pList
         .map((p) => contentsMap.get(p))
-        .filter((c): c is GeminiFileContent => !!c),
+        .filter((c): c is ImperioFileContent => !!c),
     );
 
   return {
@@ -462,7 +465,7 @@ export function categorizeAndConcatenate(
  * Files are ordered by directory level (root to leaf), with all filename
  * variants grouped together per directory.
  */
-async function findUpwardGeminiFiles(
+async function findUpwardImperioFiles(
   startDir: string,
   stopDir: string,
 ): Promise<string[]> {
@@ -512,6 +515,9 @@ async function findUpwardGeminiFiles(
   }
   return upwardPaths;
 }
+
+/** @deprecated Use readImperioMdFiles. */
+export const readGeminiMdFiles = readImperioMdFiles;
 
 export async function loadJitSubdirectoryMemory(
   targetPath: string,
@@ -573,7 +579,10 @@ export async function loadJitSubdirectoryMemory(
   }
 
   // Traverse from the resolved directory up to the ceiling
-  const potentialPaths = await findUpwardGeminiFiles(startDir, resolvedCeiling);
+  const potentialPaths = await findUpwardImperioFiles(
+    startDir,
+    resolvedCeiling,
+  );
 
   if (potentialPaths.length === 0) {
     return { files: [], fileIdentities: [] };
@@ -637,7 +646,7 @@ export async function loadJitSubdirectoryMemory(
     JSON.stringify(newPaths),
   );
 
-  const contents = await readGeminiMdFiles(newPaths, 'tree', boundaryMarkers);
+  const contents = await readImperioMdFiles(newPaths, 'tree', boundaryMarkers);
 
   return {
     files: contents

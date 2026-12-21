@@ -401,7 +401,7 @@ export class AppRig {
         tc.status === CoreToolCallStatus.Cancelled
       ) {
         return !(tc as TrackedCompletedToolCall | TrackedCancelledToolCall)
-          .responseSubmittedToGemini;
+          .responseSubmittedToImperio;
       }
       return false;
     });
@@ -427,7 +427,7 @@ export class AppRig {
             accountSuspensionInfo: null,
             themeError: null,
             shouldOpenAuthDialog: false,
-            geminiMdFileCount: 0,
+            imperioMdFileCount: 0,
           }}
         />,
         {

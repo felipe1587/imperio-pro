@@ -18,7 +18,13 @@
 // limitations under the License.
 
 import { execSync } from 'node:child_process';
-import { writeFileSync, existsSync, cpSync, rmSync } from 'node:fs';
+import {
+  writeFileSync,
+  existsSync,
+  cpSync,
+  rmSync,
+  readdirSync,
+} from 'node:fs';
 import { join, basename } from 'node:path';
 
 if (!process.cwd().includes('packages')) {
@@ -65,9 +71,9 @@ if (packageName === 'core') {
 if (packageName === 'core') {
   const docsSource = join(process.cwd(), '..', '..', 'docs');
   const docsTarget = join(process.cwd(), 'dist', 'docs');
-  if (!existsSync(docsSource)) {
+  if (!existsSync(docsSource) || readdirSync(docsSource).length === 0) {
     console.error(
-      `Required documentation directory not found: ${docsSource}. ` +
+      `Required documentation directory not found or empty: ${docsSource}. ` +
         'Refusing to produce an incomplete dist.',
     );
     process.exit(1);
