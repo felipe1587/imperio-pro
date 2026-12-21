@@ -29,13 +29,18 @@ const FORCE_INCLUDE_LABELS = ['🔒 maintainer only'];
 // item ids and repo names come from API responses and issue bodies, so they
 // must never be interpolated into a command line. Failures throw: treating a
 // failed fetch as "no issues" would plan the removal of every project item.
-function runGh(args) {
-  const output = execFileSync('gh', args, {
+const LIST_LIMIT = 3000;
+
+function runGhRaw(args) {
+  return execFileSync('gh', args, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 10 * 1024 * 1024,
   });
-  return JSON.parse(output);
+}
+
+function runGh(args) {
+  return JSON.parse(runGhRaw(args));
 }
 
 function assertIssueList(value, repo) {
@@ -46,10 +51,19 @@ function assertIssueList(value, repo) {
     if (
       !Number.isInteger(issue?.number) ||
       typeof issue?.url !== 'string' ||
-      !Array.isArray(issue?.labels)
+      !Array.isArray(issue?.labels) ||
+      issue.labels.some((label) => typeof label?.name !== 'string')
     ) {
       throw new Error(`Malformed issue entry from ${repo}`);
     }
+  }
+  if (value.length >= LIST_LIMIT) {
+    // A full page may be truncated: issues past the limit would look
+    // "not allowed" and their project items would be planned for removal.
+    throw new Error(
+      `Issue list for ${repo} hit the --limit ${LIST_LIMIT} cap; ` +
+        'refusing to plan removals from a possibly truncated list.',
+    );
   }
   return value;
 }
@@ -65,7 +79,7 @@ function getIssues(repo) {
       '--state',
       'open',
       '--limit',
-      '3000',
+      String(LIST_LIMIT),
       '--json',
       'number,title,url,labels',
     ]),
@@ -74,7 +88,7 @@ function getIssues(repo) {
 }
 
 function getIssueBody(repo, number) {
-  if (!Number.isInteger(number) || number <= 0) {
+  if (!Number.isInteger(number) || number <= 0 || number > 999999999) {
     throw new Error(`Invalid issue number: ${number}`);
   }
   const issue = runGh([
@@ -86,7 +100,12 @@ function getIssueBody(repo, number) {
     '--json',
     'body,title,url,number',
   ]);
-  if (!issue || typeof issue.url !== 'string') {
+  if (
+    !issue ||
+    issue.number !== number ||
+    (issue.body !== null && typeof issue.body !== 'string') ||
+    issue.url !== `https://github.com/${repo}/issues/${number}`
+  ) {
     throw new Error(`Malformed issue view output for ${repo}#${number}`);
   }
   return issue;
@@ -103,15 +122,24 @@ function getProjectItems() {
     '--format',
     'json',
     '--limit',
-    '3000',
+    String(LIST_LIMIT),
   ]);
   if (!Array.isArray(result?.items)) {
     throw new Error('Unexpected gh project item-list output');
   }
   for (const item of result.items) {
-    if (typeof item?.id !== 'string' || typeof item?.content?.url !== 'string') {
+    if (
+      typeof item?.id !== 'string' ||
+      typeof item?.content?.url !== 'string'
+    ) {
       throw new Error('Malformed project item entry');
     }
+  }
+  if (result.items.length >= LIST_LIMIT) {
+    throw new Error(
+      `Project item list hit the --limit ${LIST_LIMIT} cap; ` +
+        'refusing to plan changes from a possibly truncated list.',
+    );
   }
   return result.items;
 }
@@ -134,10 +162,18 @@ function shouldInclude(issue) {
 
 // Recursive function to find children
 const visitedParents = new Set();
+let hierarchyTruncated = false;
 async function findChildren(repo, number, depth = 0) {
   const key = `${repo}/${number}`;
-  if (visitedParents.has(key) || depth > 3) {
-    return []; // Avoid cycles and too deep
+  if (visitedParents.has(key)) {
+    return []; // Avoid cycles
+  }
+  if (depth > 3) {
+    // Descendants past the depth cap never become "allowed", so their
+    // project items would be planned for removal. Remember the truncation
+    // and refuse to execute (see run()).
+    hierarchyTruncated = true;
+    return [];
   }
   visitedParents.add(key);
 
@@ -150,7 +186,9 @@ async function findChildren(repo, number, depth = 0) {
   // Regex to find #1234 (local repo) and https://github.com/.../issues/1234 (cross repo)
   // 1. Local references: #1234
   const localMatches = [
-    ...body.matchAll(/(?<!issue\s)(?<!issues\/)(?<!pull\/)(?<!#)#(\d+)/g),
+    ...body.matchAll(
+      /(?<!issue\s)(?<!issues\/)(?<!pull\/)(?<!#)#(\d{1,9})(?!\d)/g,
+    ),
   ];
   for (const match of localMatches) {
     children.push({ repo, number: parseInt(match[1]) });
@@ -158,7 +196,9 @@ async function findChildren(repo, number, depth = 0) {
 
   // 2. Full URL references
   const urlMatches = [
-    ...body.matchAll(/https:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/(\d+)/g),
+    ...body.matchAll(
+      /https:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/(\d{1,9})(?!\d)/g,
+    ),
   ];
   for (const match of urlMatches) {
     children.push({ repo: match[1], number: parseInt(match[2]) });
@@ -189,6 +229,15 @@ async function findChildren(repo, number, depth = 0) {
 }
 
 async function run() {
+  const unknownArgs = process.argv
+    .slice(2)
+    .filter((arg) => arg !== '--execute');
+  if (unknownArgs.length > 0) {
+    console.error(`Unknown argument(s): ${unknownArgs.join(', ')}`);
+    process.exit(1);
+  }
+  const execute = process.argv.includes('--execute');
+
   const issues = getIssues(REPO);
   const currentItems = getProjectItems();
 
@@ -229,10 +278,15 @@ Total Open Imperio Pro Issues: ${issues.length}`);
   // 3. Removal Logic
   const toRemove = [];
   for (const item of currentItems) {
-    // Protect Maintainers Repo
+    // Protect Maintainers Repo: exact repository match only. A substring
+    // test would also protect items from any foreign repo whose name merely
+    // contains the maintainers repo name.
+    const urlRepo = item.content.url.match(
+      /^https:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/\d+$/,
+    )?.[1];
     if (
       item.content.repository === MAINTAINERS_REPO ||
-      (item.content.url && item.content.url.includes('maintainers-imperio-pro'))
+      urlRepo === MAINTAINERS_REPO
     ) {
       continue;
     }
@@ -263,15 +317,18 @@ Total Open Imperio Pro Issues: ${issues.length}`);
       .forEach((i) => console.log(`[-] ${i.content.title} (${i.status})`));
   }
 
-  const unknownArgs = process.argv
-    .slice(2)
-    .filter((arg) => arg !== '--execute');
-  if (unknownArgs.length > 0) {
-    console.error(`Unknown argument(s): ${unknownArgs.join(', ')}`);
-    process.exit(1);
+  if (hierarchyTruncated) {
+    console.error(
+      '\nWARNING: issue hierarchy exceeded the traversal depth cap; ' +
+        'the plan above may wrongly remove deep descendants.',
+    );
+    if (execute) {
+      console.error('Refusing to execute with a truncated hierarchy scan.');
+      process.exit(1);
+    }
   }
 
-  if (process.argv.includes('--execute')) {
+  if (execute) {
     console.log('\n--- EXECUTING CHANGES ---');
     let failures = 0;
 
@@ -313,7 +370,9 @@ Total Open Imperio Pro Issues: ${issues.length}`);
         continue;
       }
       try {
-        runGh([
+        // `gh project item-delete` prints nothing on success; requiring
+        // JSON here reported FAILED (and exit 1) after a real deletion.
+        runGhRaw([
           'project',
           'item-delete',
           String(PROJECT_ID),

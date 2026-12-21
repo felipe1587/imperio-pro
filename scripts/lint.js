@@ -20,8 +20,8 @@ import {
   lstatSync,
 } from 'node:fs';
 import https from 'node:https';
-import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { delimiter, join, parse, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ACTIONLINT_VERSION = '1.7.7';
@@ -92,12 +92,6 @@ function getPlatformArch() {
 const platformArch = getPlatformArch();
 
 const PYTHON_VENV_PATH = join(TEMP_DIR, 'python_venv');
-
-const pythonVenvPythonPath = join(
-  PYTHON_VENV_PATH,
-  process.platform === 'win32' ? 'Scripts' : 'bin',
-  process.platform === 'win32' ? 'python.exe' : 'python',
-);
 
 const isWindows = process.platform === 'win32';
 
@@ -197,19 +191,54 @@ function assertNoSymlinks(dir) {
  * given, extracts it into a fresh staging directory and only then moves it
  * into place. Any failure leaves the previous install untouched and throws.
  */
+function assertSafeTempDir() {
+  // TEMP_DIR comes from the environment and setup deletes/recreates it and
+  // installers delete subdirectories of it. Refuse values that would turn
+  // that into deleting the filesystem root, the home directory, the working
+  // tree or the shared temp root itself.
+  const resolved = resolve(TEMP_DIR);
+  const forbidden = new Set([
+    parse(resolved).root,
+    resolve(homedir()),
+    resolve(process.cwd()),
+    resolve(tmpdir()),
+  ]);
+  if (forbidden.has(resolved)) {
+    throw new Error(
+      `Refusing lint temp dir ${JSON.stringify(TEMP_DIR)}: ` +
+        'set IMPERIO_PRO_LINT_TEMP_DIR to a dedicated directory.',
+    );
+  }
+  try {
+    if (lstatSync(resolved).isSymbolicLink()) {
+      throw new Error(
+        `Refusing lint temp dir ${JSON.stringify(TEMP_DIR)}: it is a symlink.`,
+      );
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
 async function installArchive({ url, sha256, targetDir, stripComponents }) {
+  // A download without a pinned checksum is never installed: verification
+  // must not be skippable by passing an undefined digest.
+  if (!/^[0-9a-f]{64}$/.test(sha256 ?? '')) {
+    throw new Error(
+      `Refusing to download ${url} without a pinned SHA-256 checksum.`,
+    );
+  }
+  assertSafeTempDir();
   mkdirSync(TEMP_DIR, { recursive: true });
   const staging = mkdtempSync(join(TEMP_DIR, '.install-'));
   try {
     const archivePath = join(staging, 'archive');
     const buffer = await downloadToFile(url, archivePath);
-    if (sha256) {
-      const actual = sha256Hex(buffer);
-      if (actual !== sha256) {
-        throw new Error(
-          `Checksum mismatch for ${url}: expected ${sha256}, got ${actual}. Refusing to extract.`,
-        );
-      }
+    const actual = sha256Hex(buffer);
+    if (actual !== sha256) {
+      throw new Error(
+        `Checksum mismatch for ${url}: expected ${sha256}, got ${actual}. Refusing to extract.`,
+      );
     }
     const extractDir = join(staging, 'extract');
     mkdirSync(extractDir);
@@ -287,37 +316,28 @@ async function installShellcheck() {
 }
 
 async function installActionlint() {
-  // NOTE: actionlint is not checksum-pinned yet (upstream publishes a
-  // checksums.txt); the download is still HTTPS-only, host-allowlisted,
-  // size-capped and extracted without a shell, and symlink entries are
-  // rejected. Pinning it is tracked separately from the shellcheck fix.
-  const ext = isWindows ? 'zip' : 'tar.gz';
-  await installArchive({
-    url: `https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_${platformArch.actionlint}.${ext}`,
-    sha256: undefined,
-    targetDir: join(TEMP_DIR, 'actionlint'),
-    stripComponents: 0,
-  });
+  // Fail closed: no pinned SHA-256 checksum for the actionlint release
+  // assets exists in this repository, and downloading an executable without
+  // one is not acceptable (see installArchive). Install actionlint
+  // ${ACTIONLINT_VERSION} manually and put it on PATH, or pin the official
+  // per-platform checksums here first and restore the download.
+  throw new Error(
+    `Refusing to download actionlint ${ACTIONLINT_VERSION} ` +
+      `(${platformArch.actionlint}) without a pinned SHA-256 checksum ` +
+      'in this repository. Install actionlint manually and put it on PATH.',
+  );
 }
 
 function installYamllint() {
-  const python = isWindows ? 'python' : 'python3';
-  execFileSync(python, ['-m', 'venv', PYTHON_VENV_PATH], {
-    stdio: 'inherit',
-  });
-  // No unpinned `pip install --upgrade pip` step: install only the pinned
-  // yamllint from the official index, with argument arrays (no shell).
-  execFileSync(
-    pythonVenvPythonPath,
-    [
-      '-m',
-      'pip',
-      'install',
-      `yamllint==${YAMLLINT_VERSION}`,
-      '--index-url',
-      'https://pypi.org/simple',
-    ],
-    { stdio: 'inherit' },
+  // Fail closed: `pip install yamllint==${YAMLLINT_VERSION}` pins yamllint
+  // itself but resolves its transitive dependencies (pathspec, PyYAML)
+  // without hashes, and no hash-locked requirements file exists in this
+  // repository. Install yamllint ${YAMLLINT_VERSION} manually (on PATH or
+  // in the lint venv), or add a --require-hashes requirements file first
+  // and restore the install.
+  throw new Error(
+    `Refusing to pip-install yamllint ${YAMLLINT_VERSION} without ` +
+      'hash-locked dependencies. Install yamllint manually and put it on PATH.',
   );
 }
 
@@ -325,35 +345,16 @@ const LINTERS = {
   actionlint: {
     check: () => findExecutable('actionlint') !== undefined,
     installer: installActionlint,
-    run: `
-      actionlint \
-        -color \
-        -ignore 'SC2002:' \
-        -ignore 'SC2016:' \
-        -ignore 'SC2129:' \
-        -ignore 'label ".+" is unknown'
-    `,
   },
   shellcheck: {
     check: () => findExecutable('shellcheck') !== undefined,
     installer: installShellcheck,
   },
   yamllint: {
-    check: () => {
-      try {
-        return lstatSync(
-          join(
-            PYTHON_VENV_PATH,
-            isWindows ? 'Scripts' : 'bin',
-            isWindows ? 'yamllint.exe' : 'yamllint',
-          ),
-        ).isFile();
-      } catch {
-        return false;
-      }
-    },
+    // The lint venv (searched first by findExecutable) or a manual install
+    // on PATH both count; the installer itself fails closed (see above).
+    check: () => findExecutable('yamllint') !== undefined,
     installer: installYamllint,
-    run: "git ls-files | grep -E '\\.(yaml|yml)' | xargs yamllint --format github",
   },
 };
 
@@ -383,7 +384,16 @@ function runCommand(command, stdio = 'inherit') {
 
 export async function setupLinters() {
   console.log('Setting up linters...');
-  if (!process.env.IMPERIO_PRO_LINT_TEMP_DIR && !process.env.GEMINI_LINT_TEMP_DIR) {
+  try {
+    assertSafeTempDir();
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  if (
+    !process.env.IMPERIO_PRO_LINT_TEMP_DIR &&
+    !process.env.GEMINI_LINT_TEMP_DIR
+  ) {
     rmSync(TEMP_DIR, { recursive: true, force: true });
   }
   mkdirSync(TEMP_DIR, { recursive: true });
@@ -424,8 +434,31 @@ export function runESLint() {
 
 export function runActionlint() {
   console.log('\nRunning actionlint...');
-  if (!runCommand(LINTERS.actionlint.run)) {
+  const actionlint = findExecutable('actionlint');
+  if (!actionlint) {
+    console.error(
+      'actionlint not found. Install it manually and put it on PATH.',
+    );
     process.exit(1);
+  }
+  try {
+    execFileSync(
+      actionlint,
+      [
+        '-color',
+        '-ignore',
+        'SC2002:',
+        '-ignore',
+        'SC2016:',
+        '-ignore',
+        'SC2129:',
+        '-ignore',
+        'label ".+" is unknown',
+      ],
+      { stdio: 'inherit' },
+    );
+  } catch (error) {
+    process.exit(typeof error.status === 'number' ? error.status : 1);
   }
 }
 
@@ -451,7 +484,23 @@ export function runShellcheck() {
     )
       .split('\n')
       .filter(Boolean);
+    if (mimeTypes.length !== batch.length) {
+      console.error(
+        'Could not determine the type of every tracked file; refusing ' +
+          'to guess which shell scripts to lint.',
+      );
+      process.exit(1);
+    }
     batch.forEach((file, index) => {
+      if (mimeTypes[index].startsWith('cannot open')) {
+        // A tracked candidate missing from the worktree must not silently
+        // drop out of the lint set.
+        console.error(
+          `Tracked file is missing from the worktree: ${file}. ` +
+            'Refusing to lint a partial tree.',
+        );
+        process.exit(1);
+      }
       if (mimeTypes[index] === 'text/x-shellscript') {
         shellScripts.push(file);
       }
@@ -491,8 +540,43 @@ export function runShellcheck() {
 
 export function runYamllint() {
   console.log('\nRunning yamllint...');
-  if (!runCommand(LINTERS.yamllint.run)) {
+  // File names come from the repository (a pull request can add a YAML file
+  // named like a yamllint option, or with spaces), so they are passed as an
+  // argument array after `--`, never through a shell pipeline. The old
+  // `git ls-files | grep | xargs yamllint` split names on whitespace, let a
+  // file named `--config-file=x.yml` become an option, masked grep failures
+  // and ran yamllint with no files (reading stdin) when there were none.
+  const yamlFiles = execFileSync('git', ['ls-files', '-z'], {
+    encoding: 'utf-8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+    .split('\0')
+    .filter((file) => /\.(yaml|yml)$/.test(file));
+  if (yamlFiles.length === 0) {
+    console.log('No YAML files found.');
+    return;
+  }
+  const yamllint = findExecutable('yamllint');
+  if (!yamllint) {
+    console.error(
+      'yamllint not found. Install it manually and put it on PATH.',
+    );
     process.exit(1);
+  }
+  let exitCode = 0;
+  for (let i = 0; i < yamlFiles.length; i += 200) {
+    try {
+      execFileSync(
+        yamllint,
+        ['--format', 'github', '--', ...yamlFiles.slice(i, i + 200)],
+        { stdio: 'inherit' },
+      );
+    } catch (error) {
+      exitCode = typeof error.status === 'number' ? error.status : 1;
+    }
+  }
+  if (exitCode !== 0) {
+    process.exit(exitCode);
   }
 }
 
@@ -561,7 +645,13 @@ export function runSensitiveKeywordLinter() {
   let violationsFound = false;
 
   for (const file of changedFiles) {
-    if (!existsSync(file) || lstatSync(file).isDirectory()) {
+    if (!existsSync(file)) {
+      continue;
+    }
+    const stat = lstatSync(file);
+    // Never read through a symlink: a changed file can point outside the
+    // repository, and its target is not part of the change under review.
+    if (stat.isDirectory() || stat.isSymbolicLink()) {
       continue;
     }
     const content = readFileSync(file, 'utf-8');
@@ -700,7 +790,11 @@ export function runGithubActionsPinningLinter() {
   const SHA_PATTERN = /^[0-9a-f]{40}$/i;
 
   for (const file of files) {
-    if (!existsSync(file) || lstatSync(file).isDirectory()) {
+    if (!existsSync(file)) {
+      continue;
+    }
+    const stat = lstatSync(file);
+    if (stat.isDirectory() || stat.isSymbolicLink()) {
       continue;
     }
     const content = readFileSync(file, 'utf-8');
