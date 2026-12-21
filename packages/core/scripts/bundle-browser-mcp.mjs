@@ -23,6 +23,15 @@ const excludedToolsFiles = (manifest.exclude || []).map((t) => {
       'browser-tools-manifest.json: every "exclude" entry needs a name.',
     );
   }
+  // Names are bare tool module names: the filter below appends ".js"
+  // itself, so "performance.js" (or a path) would match nothing and
+  // silently exclude no tool while the bundle exits 0.
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(t.name)) {
+    throw new Error(
+      `browser-tools-manifest.json: invalid "exclude" name "${t.name}"; ` +
+        'use the bare tool name without extension or path.',
+    );
+  }
   return t.name;
 });
 
@@ -103,22 +112,86 @@ async function bundle() {
     );
 
     if (fs.existsSync(srcThirdParty)) {
+      // cpSync copies nested symlinks as links (rewritten to absolute
+      // build-machine paths): a broken link ships dangling, a link
+      // outside the checkout ships a pointer to the build machine, and
+      // the sanitizer below skips links entirely, so a key behind one
+      // is never scrubbed. Validate the tree and copy entry by entry,
+      // materializing validated in-repository content as regular files
+      // (same rule as scripts/copy_bundle_assets.js).
+      const repoRoot = fs.realpathSync(path.resolve(__dirname, '../../..'));
+      const excludedThirdParty = [
+        'lighthouse-devtools-mcp-bundle.js',
+        'devtools-formatter-worker.js',
+      ];
+      const copyThirdParty = (source, dest, ancestors) => {
+        const real = fs.realpathSync(source);
+        const rel = path.relative(repoRoot, real);
+        if (
+          rel === '..' ||
+          rel.startsWith('..' + path.sep) ||
+          path.isAbsolute(rel)
+        ) {
+          throw new Error(
+            `third_party asset resolves outside the repository: ${source} -> ${real}. ` +
+              'Refusing to ship files from outside the checkout.',
+          );
+        }
+        if (ancestors.has(real)) {
+          throw new Error(
+            `third_party asset symlink cycle: ${source} -> ${real}.`,
+          );
+        }
+        ancestors.add(real);
+        fs.mkdirSync(dest, { recursive: true });
+        for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+          // Skip large/unnecessary bundles that are either explicitly
+          // excluded or not required for the browser agent
+          // functionality. Match the exact basename: a substring match
+          // would also drop unrelated files whose names merely contain
+          // an excluded name.
+          if (excludedThirdParty.includes(entry.name)) {
+            continue;
+          }
+          const src = path.join(source, entry.name);
+          const dst = path.join(dest, entry.name);
+          let stat;
+          try {
+            stat = fs.statSync(src);
+          } catch {
+            throw new Error(
+              `Broken symlink in third_party assets: ${src}. ` +
+                'It would ship as a dangling symlink in the bundle.',
+            );
+          }
+          const entryReal = fs.realpathSync(src);
+          const entryRel = path.relative(repoRoot, entryReal);
+          if (
+            entryRel === '..' ||
+            entryRel.startsWith('..' + path.sep) ||
+            path.isAbsolute(entryRel)
+          ) {
+            throw new Error(
+              `third_party symlink points outside the repository: ${src} -> ${entryReal}. ` +
+                'Refusing to ship files from outside the checkout.',
+            );
+          }
+          if (stat.isDirectory()) {
+            copyThirdParty(src, dst, ancestors);
+          } else if (stat.isFile()) {
+            fs.copyFileSync(src, dst);
+          } else {
+            throw new Error(
+              `Only regular files and directories can be third_party assets: ${src}.`,
+            );
+          }
+        }
+        ancestors.delete(real);
+      };
       if (fs.existsSync(destThirdParty)) {
         fs.rmSync(destThirdParty, { recursive: true, force: true });
       }
-      fs.cpSync(srcThirdParty, destThirdParty, {
-        recursive: true,
-        filter: (src) => {
-          // Skip large/unnecessary bundles that are either explicitly excluded
-          // or not required for the browser agent functionality. Match the
-          // exact basename: a substring match would also drop unrelated
-          // files whose names merely contain an excluded name.
-          return ![
-            'lighthouse-devtools-mcp-bundle.js',
-            'devtools-formatter-worker.js',
-          ].includes(path.basename(src));
-        },
-      });
+      copyThirdParty(srcThirdParty, destThirdParty, new Set());
     } else {
       // The bundled MCP server loads third_party assets at runtime; a
       // warning-only skip would ship an incomplete dist with exit 0.

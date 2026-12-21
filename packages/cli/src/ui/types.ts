@@ -21,8 +21,8 @@ import {
   CoreToolCallStatus,
   checkExhaustive,
   type SubagentActivityItem,
+  type ImperioPartListUnion as PartListUnion,
 } from '@imperio-pro/imperio-pro-core';
-import type { ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
 import { type ReactNode } from 'react';
 
 export { CoreToolCallStatus };
@@ -475,6 +475,7 @@ export enum MessageType {
   // Legacy persisted value retained for saved-session compatibility.
   IMPERIO = 'gemini',
   /** @deprecated Use MessageType.IMPERIO. */
+  // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values -- legacy alias intentionally shares the persisted 'gemini' value
   GEMINI = 'gemini',
   COMPRESSION = 'compression',
   EXPORT_SESSION = 'export_session',

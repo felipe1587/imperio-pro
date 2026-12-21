@@ -7,7 +7,14 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { wasmLoader } from 'esbuild-plugin-wasm';
 
 let esbuild;
@@ -183,24 +190,71 @@ const a2aServerConfig = {
 // previous imperio.js in place looking runnable. Drop the outputs this
 // config owns before building; bundle assets copied afterwards by
 // scripts/copy_bundle_assets.js are not touched.
+//
+// Stale outputs are removed at any depth, not only bundle/ and
+// bundle/worker/ top level: a chunk left in a subdirectory by an older
+// layout (or a stray bundle/*.json) ships just the same. The asset
+// directories copy_bundle_assets.js owns (docs, builtin, bundled,
+// examples, policies) and the flat .sb profiles are spared, since
+// re-running this config after a full bundle must not eat the assets.
+const BUNDLE_ASSET_DIRS = ['docs', 'builtin', 'bundled', 'examples', 'policies'];
+const STALE_OUTPUT_EXTENSIONS = ['.js', '.mjs', '.cjs', '.map', '.node'];
+
+function requireRealDir(dir, description) {
+  if (!existsSync(dir)) {
+    return;
+  }
+  const lst = lstatSync(dir);
+  if (lst.isSymbolicLink() || !lst.isDirectory()) {
+    console.error(
+      `Refusing to build into ${description} (${dir}): it is not a real ` +
+        'directory (symlink or file); stale-output cleanup and esbuild ' +
+        'would delete and write through it, outside the repository.',
+    );
+    process.exit(1);
+  }
+}
+
 function removeStaleOutputs() {
   const bundleDir = path.resolve(__dirname, 'bundle');
-  for (const dir of [bundleDir, path.join(bundleDir, 'worker')]) {
-    if (!existsSync(dir)) {
-      continue;
-    }
-    for (const entry of readdirSync(dir)) {
-      if (
-        entry.endsWith('.js') ||
-        entry.endsWith('.mjs') ||
-        entry.endsWith('.cjs') ||
-        entry.endsWith('.map') ||
-        entry.endsWith('.node') ||
-        entry === 'esbuild.json'
+  requireRealDir(bundleDir, 'bundle directory');
+  requireRealDir(path.join(bundleDir, 'worker'), 'bundle worker directory');
+  requireRealDir(
+    path.resolve(__dirname, 'packages/a2a-server/dist'),
+    'a2a-server dist directory',
+  );
+  const sweep = (dir, isBundleRoot) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const entryPath = path.join(dir, entry.name);
+      if (entry.isSymbolicLink()) {
+        // Never follow links out of bundle/; a linked stale output is
+        // removed as a link, asset links are left for copy_bundle_assets
+        // to replace.
+        if (
+          STALE_OUTPUT_EXTENSIONS.some((ext) => entry.name.endsWith(ext)) ||
+          entry.name === 'esbuild.json'
+        ) {
+          rmSync(entryPath, { force: true });
+        }
+      } else if (entry.isDirectory()) {
+        if (isBundleRoot && BUNDLE_ASSET_DIRS.includes(entry.name)) {
+          continue;
+        }
+        sweep(entryPath, false);
+      } else if (
+        STALE_OUTPUT_EXTENSIONS.some((ext) => entry.name.endsWith(ext)) ||
+        entry.name === 'esbuild.json' ||
+        // At bundle/ top level this config owns every regular file
+        // except the .sb profiles copy_bundle_assets.js places there:
+        // a stray .json/.txt/.html from an older layout would ship.
+        (isBundleRoot && !entry.name.endsWith('.sb'))
       ) {
-        rmSync(path.join(dir, entry), { recursive: true, force: true });
+        rmSync(entryPath, { force: true });
       }
     }
+  };
+  if (existsSync(bundleDir)) {
+    sweep(bundleDir, true);
   }
   rmSync(path.resolve(__dirname, 'packages/a2a-server/dist/a2a-server.mjs'), {
     force: true,
@@ -233,6 +287,29 @@ Promise.allSettled([
     // A partial bundle (e.g. a fresh imperio.js next to a failed worker
     // or a2a-server) must not stay in place looking runnable/publishable
     // if the non-zero exit is ignored downstream.
+    removeStaleOutputs();
+    process.exit(1);
+  }
+  // A build promise resolving is not proof of output: an esbuild/plugin
+  // regression emitting nothing (or an empty file) would otherwise exit
+  // 0 and let copy_bundle_assets.js assemble a bundle with no CLI, no
+  // worker or no a2a-server. Require the exact outputs, non-empty.
+  const expectedOutputs = [
+    path.resolve(__dirname, 'bundle/imperio.js'),
+    path.resolve(__dirname, 'bundle/worker/worker-entry.js'),
+    path.resolve(__dirname, 'packages/a2a-server/dist/a2a-server.mjs'),
+  ];
+  const missing = expectedOutputs.filter((output) => {
+    try {
+      return !statSync(output).isFile() || statSync(output).size === 0;
+    } catch {
+      return true;
+    }
+  });
+  if (missing.length > 0) {
+    console.error(
+      `Bundle build reported success but outputs are missing or empty: ${missing.join(', ')}`,
+    );
     removeStaleOutputs();
     process.exit(1);
   }

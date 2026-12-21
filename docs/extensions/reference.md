@@ -130,7 +130,7 @@ The manifest file defines the extension's behavior and configuration.
   "excludeTools": ["run_shell_command"],
   "migratedTo": "https://github.com/new-owner/new-extension-repo",
   "plan": {
-    "directory": ".gemini/plans"
+    "directory": ".imperio/plans"
   }
 }
 ```
@@ -174,7 +174,7 @@ The manifest file defines the extension's behavior and configuration.
   - `directory`: The directory where planning artifacts are stored. This serves
     as a fallback if the user hasn't specified a plan directory in their
     settings. If not specified by either the extension or the user, the default
-    is `~/.gemini/tmp/<project>/<session-id>/plans/`.
+    is `~/.imperio/tmp/<project>/<session-id>/plans/`.
 
 When Imperio Pro starts, it loads all the extensions and merges their
 configurations. If there are any conflicts, the workspace configuration takes

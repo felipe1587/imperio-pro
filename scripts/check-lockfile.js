@@ -47,9 +47,42 @@ if (
 const packages = lockfile.packages;
 const invalidPackages = [];
 
+const DIGEST_LENGTHS = { sha1: 20, sha256: 32, sha384: 48, sha512: 64 };
+function isValidIntegrity(integrity) {
+  if (typeof integrity !== 'string' || integrity.trim() === '') {
+    return false;
+  }
+  // SRI allows several space-separated hashes; every one must be valid.
+  return integrity
+    .trim()
+    .split(/\s+/)
+    .every((entry) => {
+      const match = entry.match(
+        /^(sha1|sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})$/,
+      );
+      if (!match) {
+        return false;
+      }
+      const decoded = Buffer.from(match[2], 'base64');
+      return (
+        decoded.length === DIGEST_LENGTHS[match[1]] &&
+        decoded.toString('base64') === match[2]
+      );
+    });
+}
+
 for (const [location, details] of Object.entries(packages)) {
   // 1. Skip the root package itself.
   if (location === '') {
+    continue;
+  }
+
+  // A null/non-object entry is an invalid package, not a crash: the
+  // check must report it and fail, never die on details.link.
+  if (!details || typeof details !== 'object') {
+    if (location.includes('node_modules')) {
+      invalidPackages.push(location);
+    }
     continue;
   }
 
@@ -64,15 +97,17 @@ for (const [location, details] of Object.entries(packages)) {
   // 3. Any remaining package should be a third-party dependency with a
   // version and a verifiable source. Presence alone is not enough:
   // garbage "resolved"/"integrity" strings would otherwise pass.
-  if (!details || typeof details !== 'object' || !details.version) {
+  if (!details.version) {
     invalidPackages.push(location);
     continue;
   }
   // 1) Registry package: http(s) tarball URL plus a well-formed
-  // Subresource Integrity hash.
+  // Subresource Integrity hash. The base64 payload must decode to the
+  // digest length of its algorithm: "sha512-====" matches a loose
+  // character class but verifies nothing.
   const isRegistryDep =
     /^https?:\/\//.test(details.resolved || '') &&
-    /^sha(1|256|384|512)-[A-Za-z0-9+/=]+$/.test(details.integrity || '');
+    isValidIntegrity(details.integrity);
   if (isRegistryDep) {
     continue;
   }
@@ -136,6 +171,41 @@ if (gaxiosViolations.length > 0) {
   console.error(
     '\nPlease ensure gaxios resolves to a version containing the fix (>= 7.1.6).',
   );
+  process.exitCode = 1;
+}
+
+// A lockfile can be internally well-formed yet truncated: root
+// dependencies with no entry in the packages map were never checked
+// above and would only fail at install time. Every dependency the root
+// package declares (peer dependencies excluded: they are provided by
+// the consumer) must resolve to a lockfile entry, either installed
+// under some node_modules or provided by a workspace package.
+const rootEntry = packages[''] || {};
+const declaredDeps = new Set([
+  ...Object.keys(rootEntry.dependencies || {}),
+  ...Object.keys(rootEntry.devDependencies || {}),
+  ...Object.keys(rootEntry.optionalDependencies || {}),
+]);
+const providedNames = new Set();
+for (const [location, details] of Object.entries(packages)) {
+  if (details && typeof details === 'object' && details.name) {
+    providedNames.add(details.name);
+  }
+  const marker = 'node_modules/';
+  const idx = location.lastIndexOf(marker);
+  if (idx !== -1) {
+    providedNames.add(location.slice(idx + marker.length));
+  }
+}
+const missingDeps = [...declaredDeps].filter(
+  (name) => !providedNames.has(name),
+);
+if (missingDeps.length > 0) {
+  console.error(
+    '\nError: package-lock.json is missing entries for root dependencies:',
+  );
+  missingDeps.forEach((dep) => console.error(`- ${dep}`));
+  console.error('Regenerate the lockfile so every declared dependency is locked.');
   process.exitCode = 1;
 }
 

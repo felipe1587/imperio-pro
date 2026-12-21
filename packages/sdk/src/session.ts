@@ -9,7 +9,7 @@ import {
   Config,
   type ConfigParameters,
   AuthType,
-  PREVIEW_GEMINI_MODEL_AUTO,
+  PREVIEW_IMPERIO_MODEL_AUTO,
   ImperioEventType,
   type ToolCallRequestInfo,
   type ImperioStreamEvent,
@@ -76,7 +76,7 @@ export class ImperioProSession {
       targetDir: cwd,
       cwd,
       debugMode: options.debug ?? false,
-      model: options.model || PREVIEW_GEMINI_MODEL_AUTO,
+      model: options.model || PREVIEW_IMPERIO_MODEL_AUTO,
       userMemory: initialMemory,
       // Minimal config
       enableHooks: false,
