@@ -42,6 +42,7 @@ import { parseWindowsSandboxDenials } from './windowsSandboxDenialUtils.js';
 import {
   cscCandidatePaths,
   helperNeedsCompile,
+  isInheritedWritePath,
   isPathWithinDirectory,
   isSystemDirectoryPath,
   isUncOrDevicePath,
@@ -50,11 +51,11 @@ import {
 import {
   buildManifestContent,
   generateManifestKey,
+  helperSupportsManifestAuth,
   MANIFEST_KEY_ENV,
 } from './windowsSandboxManifest.js';
 import { isErrnoException } from '../utils/fsUtils.js';
 import {
-  isSubpath,
   resolveToRealPath,
   assertValidPathString,
 } from '../../utils/paths.js';
@@ -191,11 +192,24 @@ export class WindowsSandboxManager implements SandboxManager {
     // previous protocol (a pre-HMAC helper treats the manifest MAC
     // line as a path, defeating manifest authentication). Either
     // case recompiles from source and fails closed if that is not
-    // possible, instead of running the stale helper. A fresh legacy
-    // exe with no newer canonical source stays in use (read-only
-    // fallback; removing it is a product decision).
+    // possible, instead of running the stale helper. A legacy exe
+    // stays in use only when it carries the current protocol marker
+    // and no newer canonical source exists (read-only fallback;
+    // removing it is a product decision).
+    // Mtime alone cannot prove the exe speaks the current protocol:
+    // a pre-HMAC helper (e.g. a legacy GeminiSandbox.exe copied in
+    // with a fresh timestamp) is newer than the source yet treats
+    // the manifest MAC line as a path, defeating manifest
+    // authentication. Require the protocol marker in the exe bytes;
+    // without it the helper is recompiled or the command fails
+    // closed below, never run as-is.
+    const helperSpeaksProtocol =
+      !!helperStat &&
+      helperStat.size > 0 &&
+      helperSupportsManifestAuth(fs.readFileSync(this.helperPath));
     const needsCompile =
       !helperStat ||
+      !helperSpeaksProtocol ||
       helperNeedsCompile({
         helperSize: helperStat.size,
         helperMtimeMs: helperStat.mtimeMs,
@@ -433,10 +447,23 @@ export class WindowsSandboxManager implements SandboxManager {
       addWritableRoot(resolvedPaths.workspace.resolved);
 
       // If the workspace is writable and we're running a git command,
-      // automatically allow write access to the .git directory.
+      // automatically allow write access to the .git directory --
+      // only when it really lives inside the workspace. A .git
+      // junction/symlink pointing outside (planted by a previous
+      // sandboxed run, which had workspace write) must not turn the
+      // automatic grant into Low Integrity Modify on an arbitrary
+      // outside directory; an explicit policy grant can still allow
+      // an external git dir through the policy paths below.
       if (isGitCommand) {
         const gitDir = path.join(resolvedPaths.workspace.resolved, '.git');
-        addWritableRoot(gitDir);
+        if (
+          isPathWithinDirectory(
+            resolveToRealPath(gitDir),
+            resolvedPaths.workspace.resolved,
+          )
+        ) {
+          addWritableRoot(gitDir);
+        }
       }
     }
 
@@ -465,9 +492,17 @@ export class WindowsSandboxManager implements SandboxManager {
         addWritableRoot(writePath);
         continue;
       } catch {
-        // If the file doesn't exist, it's only allowed if it resides within a granted root.
-        const isInherited = Array.from(inheritanceRoots).some((root) =>
-          isSubpath(root, writePath),
+        // If the file doesn't exist, it's only allowed if it resides
+        // within a granted root. Compare the resolved path (existing
+        // ancestors realpathed), not the spelling: a junction inside
+        // the workspace pointing into a forbidden tree, or a ".. "
+        // traversal spelling, is lexically inside the root but
+        // really outside it, and the helper would create the file
+        // there before its final-path check could refuse.
+        const isInherited = isInheritedWritePath(
+          resolveToRealPath(writePath),
+          Array.from(inheritanceRoots),
+          Array.from(forbiddenManifest),
         );
 
         if (!isInherited) {

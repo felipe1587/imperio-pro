@@ -6,6 +6,10 @@ from google.cloud import storage
 from google.antigravity.types import Text
 
 BUCKET_NAME = os.environ.get("TRIAGE_DEBUG_LOGS_BUCKET")
+# Canonical persisted debug-log name; legacy gemini_cli_<issue>_debug.json
+# logs from older runs remain on disk/readable by dual-read consumers
+# (see evals/triage/helpers/issue_files.py), never written anymore.
+DEBUG_LOG_FILENAME_TEMPLATE = "imperio_cli_{issue_number}_debug.json"
 _storage_client = None
 
 
@@ -87,7 +91,8 @@ def log_agent_run(
                 return
             os.makedirs(local_dir, exist_ok=True)
             log_path = os.path.join(
-                local_dir, f"gemini_cli_{issue_number}_debug.json"
+                local_dir,
+                DEBUG_LOG_FILENAME_TEMPLATE.format(issue_number=issue_number),
             )
             with open(log_path, "w", encoding="utf-8") as f:
                 f.write(debug_log_str)

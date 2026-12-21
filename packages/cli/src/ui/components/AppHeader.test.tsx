@@ -265,8 +265,12 @@ describe('<AppHeader />', () => {
     );
     await waitUntilReady();
 
-    // Check for block characters from the logo
-    expect(lastFrame()).toContain('▗█▀▀▜▙');
+    // Check for the Imperio Pro identity art: </> circuit emblem,
+    // IMPERIO PRO wordmark and tagline; no legacy mascot/shield art.
+    expect(lastFrame()).toContain('</>');
+    expect(lastFrame()).toContain('AI CODING AGENT');
+    expect(lastFrame()).not.toContain('TROJAN');
+    expect(lastFrame()).not.toContain('( o.o )');
     expect(lastFrame()).toMatchSnapshot();
     unmount();
   });

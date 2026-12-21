@@ -382,7 +382,7 @@ describe('TableRenderer', () => {
         ['Bold', '**Bold Text**'],
         ['Italic', '_Italic Text_'],
         ['Combined', '***Bold and Italic***'],
-        ['Link', '[Google](https://google.com)'],
+        ['Link', '[Império](https://example.com)'],
         ['Code', '`const x = 1`'],
         ['Strikethrough', '~~Strike~~'],
         ['Underline', '<u>Underline</u>'],
@@ -395,9 +395,9 @@ describe('TableRenderer', () => {
         expect(output).not.toContain('_Italic Text_');
         expect(output).toContain('Italic Text');
         expect(output).toContain('Bold and Italic');
-        expect(output).toContain('Google');
-        expect(output).toContain('https://google.com');
-        expect(output).toContain('(https://google.com)');
+        expect(output).toContain('Império');
+        expect(output).toContain('https://example.com');
+        expect(output).toContain('(https://example.com)');
         expect(output).toContain('const x = 1');
         expect(output).not.toContain('`const x = 1`');
         expect(output).toContain('Strike');
@@ -441,24 +441,24 @@ describe('TableRenderer', () => {
       name: 'calculates width correctly for content with URLs and styles',
       headers: ['Col 1', 'Col 2', 'Col 3'],
       rows: [
-        ['Visit [Google](https://google.com)', 'Plain Text', 'More Info'],
+        ['Visit [Império](https://example.com)', 'Plain Text', 'More Info'],
         ['Info Here', 'Visit [Bing](https://bing.com)', 'Links'],
         ['Check This', 'Search', 'Visit [Yahoo](https://yahoo.com)'],
       ],
       terminalWidth: 120,
-      waitForText: 'Visit Google',
+      waitForText: 'Visit Império',
       assertions: (output: string) => {
-        expect(output).toContain('Visit Google');
+        expect(output).toContain('Visit Império');
         expect(output).toContain('Visit Bing');
         expect(output).toContain('Visit Yahoo');
-        expect(output).toContain('https://google.com');
+        expect(output).toContain('https://example.com');
         expect(output).toContain('https://bing.com');
         expect(output).toContain('https://yahoo.com');
-        expect(output).toContain('(https://google.com)');
+        expect(output).toContain('(https://example.com)');
         const dataLine = output
           .split('\n')
-          .find((l) => l.includes('Visit Google'));
-        expect(dataLine).toContain('Visit Google');
+          .find((l) => l.includes('Visit Império'));
+        expect(dataLine).toContain('Visit Império');
       },
     },
     {

@@ -160,6 +160,9 @@ public class ImperioSandbox {
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     static extern uint GetFinalPathNameByHandle(IntPtr hFile, [Out] StringBuilder lpszFilePath, uint cchFilePath, uint dwFlags);
 
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern IntPtr CreateFile(string lpFileName, uint dwDesiredAccess, uint dwShareMode, IntPtr lpSecurityAttributes, uint dwCreationDisposition, uint dwFlagsAndAttributes, IntPtr hTemplateFile);
+
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool AssignProcessToJobObject(IntPtr hJob, IntPtr hProcess);
 
@@ -468,6 +471,11 @@ public class ImperioSandbox {
                 }
                 string path = args[argIndex + 1];
                 if (!CheckForbidden(path, forbiddenPaths)) return 1;
+                // Before anything is created: OpenOrCreate below
+                // would create a new target inside a junction target
+                // (or through a broken symlink) before the final-path
+                // check on the opened handle could refuse the write.
+                if (!CheckWriteTargetBeforeCreate(path, forbiddenPaths)) return 1;
 
                 try {
                     using (MemoryStream ms = new MemoryStream()) {
@@ -927,8 +935,11 @@ public class ImperioSandbox {
     // string-match a forbidden root. Never throws for a missing
     // kernel32 (off Windows, in unit tests): callers fail closed.
     private static string TryGetFinalPath(FileStream stream) {
+        return TryGetFinalPath(stream.SafeFileHandle.DangerousGetHandle());
+    }
+
+    private static string TryGetFinalPath(IntPtr handle) {
         try {
-            IntPtr handle = stream.SafeFileHandle.DangerousGetHandle();
             StringBuilder buffer = new StringBuilder(1024);
             uint result = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Capacity, 0);
             if (result >= buffer.Capacity) {
@@ -959,6 +970,105 @@ public class ImperioSandbox {
         }
         if (IsForbiddenPath(finalPath, forbiddenPaths)) {
             Console.Error.WriteLine("Error: Access to forbidden path is denied: " + finalPath);
+            return false;
+        }
+        return true;
+    }
+
+    // Pure decision for __write through a reparse point whose target
+    // does not exist: OpenOrCreate would create the target file
+    // before the final-path check runs, so a broken symlink/junction
+    // pointing into a forbidden tree gets a file created there even
+    // though the write is then refused. Refuse instead; writing a
+    // new file through a broken link is not a supported flow.
+    private static bool ShouldRefuseBrokenReparseWrite(bool isReparsePoint, bool targetExists) {
+        return isReparsePoint && !targetExists;
+    }
+
+    private static bool IsBrokenReparsePoint(string path) {
+        try {
+            FileAttributes attributes = File.GetAttributes(path);
+            if ((attributes & FileAttributes.ReparsePoint) == 0) {
+                return false;
+            }
+            return ShouldRefuseBrokenReparseWrite(true,
+                File.Exists(path) || Directory.Exists(path));
+        } catch (Exception) {
+            // No object at the path (or it cannot be inspected): the
+            // parent final-path check below is the guard for a plain
+            // new file, and the open itself fails closed otherwise.
+            return false;
+        }
+    }
+
+    // Pure parent check for a not-yet-existing __write target: the
+    // file would be created at parentFinalPath + fileName, so that
+    // joined path is what must stay out of the forbidden trees.
+    private static bool IsForbiddenParentPath(string parentFinalPath, string fileName, HashSet<string> forbiddenPaths) {
+        if (parentFinalPath == null || string.IsNullOrEmpty(fileName)) {
+            return true;
+        }
+        string joined = parentFinalPath.EndsWith("\\")
+            ? parentFinalPath + fileName
+            : parentFinalPath + "\\" + fileName;
+        return IsForbiddenPath(joined, forbiddenPaths);
+    }
+
+    // Final DOS path of an existing directory (resolving junctions),
+    // or null when it cannot be determined. FILE_FLAG_BACKUP_SEMANTICS
+    // (0x02000000) is required to open a directory handle;
+    // OPEN_EXISTING (3) never creates anything. Callers fail closed
+    // on null: __write must not create a file whose real parent
+    // directory is unknown, because OpenOrCreate would create it
+    // inside a junction target before the final-path check runs.
+    private static string TryGetFinalPathForDirectory(string directoryPath) {
+        IntPtr handle = IntPtr.Zero;
+        try {
+            handle = CreateFile(directoryPath, 0, 0x00000001 | 0x00000002 | 0x00000004,
+                IntPtr.Zero, 3, 0x02000000, IntPtr.Zero);
+            if (handle == IntPtr.Zero || handle == new IntPtr(-1)) {
+                return null;
+            }
+            return TryGetFinalPath(handle);
+        } catch (DllNotFoundException) {
+            return null;
+        } catch (EntryPointNotFoundException) {
+            return null;
+        } finally {
+            if (handle != IntPtr.Zero && handle != new IntPtr(-1)) {
+                CloseHandle(handle);
+            }
+        }
+    }
+
+    // Pre-creation guard for __write: refuses a broken reparse point
+    // and, when the target does not exist yet, verifies the parent
+    // directory's final path before OpenOrCreate can create the file
+    // inside a junction target. An existing target needs no parent
+    // check: OpenOrCreate does not truncate it, and the final-path
+    // check on the opened handle runs before SetLength.
+    private static bool CheckWriteTargetBeforeCreate(string path, HashSet<string> forbiddenPaths) {
+        if (IsBrokenReparsePoint(path)) {
+            Console.Error.WriteLine("Error: Refusing __write through a broken symlink/junction: " + path);
+            return false;
+        }
+        if (File.Exists(path) || Directory.Exists(path)) {
+            return true;
+        }
+        string fullPath = Path.GetFullPath(path);
+        string parent = Path.GetDirectoryName(fullPath);
+        string fileName = Path.GetFileName(fullPath);
+        if (parent == null || string.IsNullOrEmpty(fileName)) {
+            Console.Error.WriteLine("Error: Could not resolve parent directory of __write target: " + path);
+            return false;
+        }
+        string parentFinalPath = TryGetFinalPathForDirectory(parent);
+        if (parentFinalPath == null) {
+            Console.Error.WriteLine("Error: Could not resolve final path of __write parent directory: " + parent);
+            return false;
+        }
+        if (IsForbiddenParentPath(parentFinalPath, fileName, forbiddenPaths)) {
+            Console.Error.WriteLine("Error: Access to forbidden path is denied: " + path);
             return false;
         }
         return true;

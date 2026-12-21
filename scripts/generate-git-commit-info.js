@@ -51,7 +51,7 @@ try {
 }
 if (
   typeof cliVersion !== 'string' ||
-  !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(
+  !/^[0-9]+\.[0-9]+\.[0-9]+(?:-(?:[0-9A-Za-z-]+\.)*[0-9A-Za-z-]+)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(
     cliVersion,
   )
 ) {
@@ -62,9 +62,43 @@ if (
   process.exit(1);
 }
 
+// A malformed GIT_COMMIT supplied explicitly (Docker build) must fail
+// instead of silently baking whatever `git rev-parse` finds -- or
+// 'N/A' -- into the bundle while exiting 0.
+if (
+  process.env.GIT_COMMIT &&
+  !/^[0-9a-f]{7,40}$/i.test(process.env.GIT_COMMIT)
+) {
+  console.error(
+    `Invalid GIT_COMMIT environment variable: ${JSON.stringify(process.env.GIT_COMMIT)}. ` +
+      'Refusing to generate version info.',
+  );
+  process.exit(1);
+}
+
 // A symlinked generated/ directory (or a symlinked git-commit.ts inside
 // it) would make the writes below land outside the repository while the
-// bundle silently keeps stale generated info.
+// bundle silently keeps stale generated info. The ancestors count too:
+// a symlinked packages/cli/src makes generated/ a real directory
+// *outside* the repository, which the generated/ check alone misses.
+for (const dir of [
+  join(root, 'packages'),
+  join(root, 'packages/cli'),
+  join(root, 'packages/cli/src'),
+  join(root, 'packages/core'),
+  join(root, 'packages/core/src'),
+]) {
+  if (existsSync(dir)) {
+    const lst = lstatSync(dir);
+    if (lst.isSymbolicLink() || !lst.isDirectory()) {
+      console.error(
+        `Refusing to generate through ${dir}: it is not a real directory ` +
+          '(symlink or file). Remove it and rebuild.',
+      );
+      process.exit(1);
+    }
+  }
+}
 for (const dir of [generatedCliDir, generatedCoreDir]) {
   if (existsSync(dir)) {
     const lst = lstatSync(dir);

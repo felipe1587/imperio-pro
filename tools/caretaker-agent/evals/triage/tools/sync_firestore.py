@@ -12,6 +12,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google.cloud import firestore
 from evals.triage.helpers.dataset import get_env_var
+from evals.triage.helpers.issue_files import (
+    find_issue_files,
+    issue_filename,
+    migrate_legacy_issue_files,
+)
 
 load_dotenv()
 
@@ -29,7 +34,12 @@ def _get_db():
 
 def sync_to_firestore():
     db, collection_name = _get_db()
-    json_files = sorted([f for f in GOLDEN_ISSUES_DIR.glob("**/gemini_cli_*.json") if not f.name.startswith(".")])
+    # Migrate persisted legacy gemini_cli_*.json golden issues to the
+    # canonical imperio_cli_*.json name (rename only when no canonical
+    # file exists, so nothing is lost), then dual-read both names with
+    # the canonical file winning any duplicate issue.
+    migrate_legacy_issue_files(GOLDEN_ISSUES_DIR, recursive=True)
+    json_files = find_issue_files(GOLDEN_ISSUES_DIR, recursive=True)
     if not json_files:
         print(f"[SYNC] No JSON files found in {GOLDEN_ISSUES_DIR}.")
         return
@@ -59,7 +69,9 @@ def sync_from_firestore():
         issue_num = data.get("issue_number")
         if not issue_num:
             continue
-        file_path = GOLDEN_ISSUES_DIR / f"gemini_cli_{int(issue_num)}.json"
+        # Write canonical name; a legacy file for the same issue is left
+        # on disk untouched and shadowed by this canonical copy on read.
+        file_path = GOLDEN_ISSUES_DIR / issue_filename(int(issue_num))
         file_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
         print(f"  -> Downloaded Issue #{issue_num} to '{file_path.name}'")
         count += 1

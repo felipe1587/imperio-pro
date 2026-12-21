@@ -17,8 +17,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { execSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { execFileSync, execSync } from 'node:child_process';
+import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,7 +26,21 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 
 // Interactive/local builds may restore dependencies, but the local CI profile must never install.
-if (!existsSync(join(root, 'node_modules'))) {
+// An empty directory, a file or a broken symlink named node_modules
+// is not an install: treating it as one skips npm install and lets
+// no-op build scripts report success with nothing built.
+function hasUsableNodeModules() {
+  try {
+    const dir = join(root, 'node_modules');
+    const lst = lstatSync(dir);
+    return (
+      lst.isDirectory() && !lst.isSymbolicLink() && readdirSync(dir).length > 0
+    );
+  } catch {
+    return false;
+  }
+}
+if (!hasUsableNodeModules()) {
   if (process.env.CI === 'true') {
     throw new Error(
       'node_modules is missing; refusing to install dependencies during CI validation. Prepare the checkout before running Imperio Pro CI.',
@@ -57,9 +71,33 @@ if (process.env.CI) {
   const parallelWorkspaces = workspaceInfo
     .map((w) => w.name)
     .filter((name) => name !== '@imperio-pro/imperio-pro-core');
+  // An empty list means npm query found nothing besides core (broken
+  // workspace config): npm-run-all with no tasks exits 0 and the rest
+  // of the packages would silently never build.
+  if (
+    parallelWorkspaces.length === 0 ||
+    parallelWorkspaces.some(
+      (name) =>
+        typeof name !== 'string' ||
+        !/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/.test(name),
+    )
+  ) {
+    throw new Error(
+      'npm query returned no (or invalid) non-core workspaces; ' +
+        'refusing to report a partial build as complete.',
+    );
+  }
 
-  execSync(
-    `npx --no-install npm-run-all --parallel ${parallelWorkspaces.map((w) => `"build -w ${w}"`).join(' ')}`,
+  // Argument array, never a shell string: a workspace name must not be
+  // able to inject shell syntax into the build.
+  execFileSync(
+    'npx',
+    [
+      '--no-install',
+      'npm-run-all',
+      '--parallel',
+      ...parallelWorkspaces.map((w) => `build -w ${w}`),
+    ],
     { stdio: 'inherit', cwd: root },
   );
 }

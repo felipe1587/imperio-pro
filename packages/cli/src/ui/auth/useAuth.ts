@@ -69,7 +69,9 @@ export const useAuthCommand = (
   );
 
   const reloadApiKey = useCallback(async () => {
-    const envKey = process.env['GEMINI_API_KEY'];
+    // Canonical name first; GEMINI_API_KEY remains a legacy alias.
+    const envKey =
+      process.env['IMPERIO_API_KEY'] ?? process.env['GEMINI_API_KEY'];
     if (envKey !== undefined) {
       setApiKeyDefaultValue(envKey);
       return envKey;
@@ -96,9 +98,9 @@ export const useAuthCommand = (
 
       const authType = settings.merged.security.auth.selectedType;
       if (!authType) {
-        if (process.env['GEMINI_API_KEY']) {
+        if (process.env['IMPERIO_API_KEY'] || process.env['GEMINI_API_KEY']) {
           onAuthError(
-            'Existing API key detected (GEMINI_API_KEY). Select "Gemini API Key" option to use it.',
+            'Existing API key detected (IMPERIO_API_KEY; legacy alias: GEMINI_API_KEY). Select "Use legacy Gemini API Key" option to use it.',
           );
         } else {
           onAuthError('No authentication method selected.');

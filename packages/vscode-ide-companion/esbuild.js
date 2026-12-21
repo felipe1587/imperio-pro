@@ -100,6 +100,31 @@ async function main() {
   } else {
     await ctx.rebuild();
     await ctx.dispose();
+    // A resolved rebuild is not proof of output: an entry renamed in
+    // the config (or an esbuild/plugin regression emitting nothing)
+    // would exit 0 and vsce would package a .vsix whose main
+    // (dist/extension.cjs) is missing or empty. Require every entry
+    // output as a regular non-empty file.
+    for (const output of [
+      'extension.cjs',
+      'integration-tests/run-test.cjs',
+      'integration-tests/focus.test.cjs',
+    ]) {
+      const outputPath = path.join(distDir, output);
+      let ok = false;
+      try {
+        const lst = fs.lstatSync(outputPath);
+        ok = lst.isFile() && !lst.isSymbolicLink() && lst.size > 0;
+      } catch {
+        ok = false;
+      }
+      if (!ok) {
+        throw new Error(
+          `Build output missing or empty: ${outputPath}. ` +
+            'Refusing to package an incomplete VS Code companion.',
+        );
+      }
+    }
   }
 }
 

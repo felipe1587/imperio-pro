@@ -32,12 +32,37 @@ const rootPackageJson = JSON.parse(
 );
 if (
   !Array.isArray(rootPackageJson.workspaces) ||
-  rootPackageJson.workspaces.some((w) => typeof w !== 'string')
+  rootPackageJson.workspaces.length === 0 ||
+  rootPackageJson.workspaces.some((w) => typeof w !== 'string' || w === '')
 ) {
   console.error(
-    'package.json "workspaces" must be an array of strings; refusing to clean.',
+    'package.json "workspaces" must be a non-empty array of strings; ' +
+      'refusing to clean (an empty list would leave every workspace ' +
+      'dist/ stale while exiting 0).',
   );
   process.exit(1);
+}
+// Only "dir/*" globs and exact workspace directories are understood.
+// Anything else (packages/**, packages/c*) must fail instead of
+// silently cleaning the wrong directories -- or none -- with exit 0:
+// the old dirname() handling cleaned every sibling of an exact
+// workspace and only one level of a recursive glob.
+for (const workspace of rootPackageJson.workspaces) {
+  const isStarGlob = workspace.endsWith('/*');
+  const base = isStarGlob ? workspace.slice(0, -2) : workspace;
+  if (
+    base === '' ||
+    base.includes('*') ||
+    base.includes('?') ||
+    base.startsWith('/') ||
+    base.split('/').includes('..')
+  ) {
+    console.error(
+      `Unsupported workspace pattern ${JSON.stringify(workspace)}; ` +
+        'refusing to clean.',
+    );
+    process.exit(1);
+  }
 }
 
 // rmSync on a symlink removes only the link, but rmSync on a path
@@ -70,15 +95,20 @@ if (isRealDirInsideRoot(join(root, 'packages/cli/src'))) {
 }
 // Dynamically clean dist directories in all workspaces
 for (const workspace of rootPackageJson.workspaces) {
-  // Note: this is a simple glob implementation that only supports "packages/*".
-  const workspaceDir = join(root, dirname(workspace));
-  if (!isRealDirInsideRoot(workspaceDir)) {
-    continue;
-  }
-  const packageDirs = readdirSync(workspaceDir);
-
-  for (const pkg of packageDirs) {
-    const pkgDir = join(workspaceDir, pkg);
+  if (workspace.endsWith('/*')) {
+    const workspaceDir = join(root, workspace.slice(0, -2));
+    if (!isRealDirInsideRoot(workspaceDir)) {
+      continue;
+    }
+    for (const pkg of readdirSync(workspaceDir)) {
+      const pkgDir = join(workspaceDir, pkg);
+      if (isRealDirInsideRoot(pkgDir)) {
+        rmSync(join(pkgDir, 'dist'), RMRF_OPTIONS);
+      }
+    }
+  } else {
+    // Exact workspace directory: clean only it, never its siblings.
+    const pkgDir = join(root, workspace);
     if (isRealDirInsideRoot(pkgDir)) {
       rmSync(join(pkgDir, 'dist'), RMRF_OPTIONS);
     }

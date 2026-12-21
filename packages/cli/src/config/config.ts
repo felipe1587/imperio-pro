@@ -407,7 +407,7 @@ export async function parseArguments(
         })
         .option('list-models', {
           type: 'boolean',
-          description: 'List available Gemini models and exit.',
+          description: 'List available models and exit.',
         })
         .option('resume', {
           alias: 'r',
@@ -661,7 +661,7 @@ export async function loadCliConfig(
 
   // When running inside VSCode with multiple workspace folders,
   // automatically add the other folders as include directories
-  // so Gemini has context of all open folders, not just the cwd.
+  // so Imperio Pro has context of all open folders, not just the cwd.
   const ideWorkspacePath = getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH');
   if (ideWorkspacePath) {
     const realCwd = resolveToRealPath(cwd);

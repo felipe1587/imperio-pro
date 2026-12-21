@@ -8,7 +8,9 @@ import { describe, it, expect } from 'vitest';
 import {
   buildManifestContent,
   generateManifestKey,
+  helperSupportsManifestAuth,
   verifyManifestContent,
+  MANIFEST_KEY_ENV,
   MANIFEST_MAC_PREFIX,
 } from './windowsSandboxManifest.js';
 
@@ -115,5 +117,53 @@ describe('windowsSandboxManifest', () => {
     ).toBeNull();
     expect(verifyManifestContent('C:\\ws\\.env', key, 'forbidden')).toBeNull();
     expect(verifyManifestContent('', key, 'forbidden')).toBeNull();
+  });
+
+  it('rejects empty, short and non-hex keys, mirroring the helper', () => {
+    // Buffer.from(key, 'hex') truncates silently; the helper requires
+    // at least 32 bytes of hex, and the TS side must not build or
+    // verify manifests under a weaker key than the helper accepts.
+    for (const weakKey of ['', 'abcd', 'zz'.repeat(32), '0'.repeat(63)]) {
+      expect(() =>
+        buildManifestContent(['C:\\ws'], weakKey, 'allowed'),
+      ).toThrow();
+      const content = buildManifestContent(['C:\\ws'], key, 'allowed');
+      expect(verifyManifestContent(content, weakKey, 'allowed')).toBeNull();
+    }
+  });
+
+  it('rejects a MAC with a non-hex suffix or wrong length', () => {
+    const content = buildManifestContent(['C:\\ws\\.env'], key, 'forbidden');
+    expect(
+      verifyManifestContent(content.replace(/\n$/, 'zz\n'), key, 'forbidden'),
+    ).toBeNull();
+    expect(
+      verifyManifestContent(content.replace(/\n$/, 'ab\n'), key, 'forbidden'),
+    ).toBeNull();
+    // Uppercase hex is accepted by the helper's HexToBytes; mirror it.
+    const upperMac = content.replace(
+      /([0-9a-f]{64})\n$/,
+      (m, mac: string) => `${mac.toUpperCase()}\n`,
+    );
+    expect(verifyManifestContent(upperMac, key, 'forbidden')).toEqual([
+      'C:\\ws\\.env',
+    ]);
+  });
+
+  it('detects the manifest-auth protocol marker in helper bytes', () => {
+    const currentHelper = Buffer.concat([
+      Buffer.from('MZ....', 'ascii'),
+      Buffer.from(MANIFEST_KEY_ENV, 'utf16le'),
+      Buffer.from('....', 'ascii'),
+    ]);
+    expect(helperSupportsManifestAuth(currentHelper)).toBe(true);
+    // Pre-HMAC helper: no marker, even with a fresh mtime it must be
+    // recompiled instead of run. ASCII spelling does not count: the
+    // .NET string literal is stored UTF-16LE.
+    expect(helperSupportsManifestAuth(Buffer.from('MZ....'))).toBe(false);
+    expect(
+      helperSupportsManifestAuth(Buffer.from(MANIFEST_KEY_ENV, 'ascii')),
+    ).toBe(false);
+    expect(helperSupportsManifestAuth(new Uint8Array(0))).toBe(false);
   });
 });

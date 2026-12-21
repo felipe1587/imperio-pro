@@ -36,6 +36,7 @@ vi.mock('../../config/auth.js', () => ({
 describe('useAuth', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    delete process.env['IMPERIO_API_KEY'];
     delete process.env['GEMINI_API_KEY'];
     delete process.env['IMPERIO_PRO_DEFAULT_AUTH_TYPE'];
     delete process.env['GEMINI_DEFAULT_AUTH_TYPE'];
@@ -182,7 +183,19 @@ describe('useAuth', () => {
       );
 
       expect(result.current.authError).toContain(
-        'Existing API key detected (GEMINI_API_KEY)',
+        'Existing API key detected (IMPERIO_API_KEY; legacy alias: GEMINI_API_KEY). Select "Use legacy Gemini API Key" option to use it.',
+      );
+      expect(result.current.authState).toBe(AuthState.Updating);
+    });
+
+    it('should set error if no auth type is selected but canonical env key exists', async () => {
+      process.env['IMPERIO_API_KEY'] = 'env-key';
+      const { result } = await renderHook(() =>
+        useAuthCommand(createSettings(undefined), mockConfig),
+      );
+
+      expect(result.current.authError).toContain(
+        'Existing API key detected (IMPERIO_API_KEY; legacy alias: GEMINI_API_KEY)',
       );
       expect(result.current.authState).toBe(AuthState.Updating);
     });

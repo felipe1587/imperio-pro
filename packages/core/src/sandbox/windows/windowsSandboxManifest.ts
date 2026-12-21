@@ -41,6 +41,42 @@ export function generateManifestKey(): string {
   return randomBytes(32).toString('hex');
 }
 
+/**
+ * Strict key shape, mirroring VerifyManifestMac in ImperioSandbox.cs:
+ * at least 32 bytes, even-length hex only. Buffer.from(key, 'hex')
+ * silently truncates invalid/short input, so without this check the
+ * TS side would build and verify manifests (even with an empty key)
+ * that the helper then rejects -- or, worse, that an attacker could
+ * forge under a known weak key.
+ */
+function isValidManifestKey(keyHex: string): boolean {
+  return (
+    typeof keyHex === 'string' &&
+    keyHex.length >= 64 &&
+    keyHex.length % 2 === 0 &&
+    /^[0-9a-fA-F]+$/.test(keyHex)
+  );
+}
+
+/**
+ * True when a helper executable speaks the authenticated-manifest
+ * protocol: the manifest key env name is a string literal in
+ * ImperioSandbox.cs, so a helper compiled from it carries the name
+ * as UTF-16LE in its metadata. A pre-HMAC helper (including a stale
+ * legacy GeminiSandbox.exe with a fresh mtime) lacks the marker and
+ * would treat the MAC line as a manifest path, silently dropping
+ * manifest authentication; it must be recompiled, never run as-is.
+ * Keep the marker in sync with ManifestKeyEnv in ImperioSandbox.cs
+ * and with packages/core/scripts/compile-windows-sandbox.js.
+ */
+export function helperSupportsManifestAuth(
+  helperBytes: Uint8Array,
+): boolean {
+  return Buffer.from(helperBytes).includes(
+    Buffer.from(MANIFEST_KEY_ENV, 'utf16le'),
+  );
+}
+
 function manifestMac(
   payload: string,
   keyHex: string,
@@ -57,6 +93,11 @@ export function buildManifestContent(
   keyHex: string,
   kind: ManifestKind,
 ): string {
+  if (!isValidManifestKey(keyHex)) {
+    // Fail closed here instead of spawning a helper that must reject
+    // the manifest (or, with a weak key, could be forged past).
+    throw new Error('Invalid sandbox manifest key');
+  }
   for (const manifestPath of paths) {
     // A path containing a line break would split into extra manifest
     // entries on the helper side; an empty path would be silently
@@ -91,13 +132,16 @@ export function verifyManifestContent(
   }
   const payload = withoutFinalNewline.slice(0, separator);
   const macLine = withoutFinalNewline.slice(separator + 1);
-  if (!macLine.startsWith(MANIFEST_MAC_PREFIX)) {
+  if (!macLine.startsWith(MANIFEST_MAC_PREFIX) || !isValidManifestKey(keyHex)) {
     return null;
   }
-  const expected = Buffer.from(
-    macLine.slice(MANIFEST_MAC_PREFIX.length),
-    'hex',
-  );
+  const macHex = macLine.slice(MANIFEST_MAC_PREFIX.length);
+  // Exactly 32 bytes of hex, mirroring HexToBytes in the helper:
+  // Buffer.from(hex) would silently ignore a non-hex suffix.
+  if (!/^[0-9a-fA-F]{64}$/.test(macHex)) {
+    return null;
+  }
+  const expected = Buffer.from(macHex, 'hex');
   const actual = Buffer.from(manifestMac(payload, keyHex, kind), 'hex');
   if (expected.length !== actual.length || !timingSafeEqual(actual, expected)) {
     return null;

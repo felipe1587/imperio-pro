@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import {
   cscCandidatePaths,
   helperNeedsCompile,
+  isInheritedWritePath,
   isPathWithinDirectory,
   isUncOrDevicePath,
   isSystemDirectoryPath,
@@ -175,6 +176,43 @@ describe('Win32 alias spellings', () => {
     // Ancestor of a forbidden secret (the workspace): stays allowed,
     // the explicit deny on the secret wins over the inherited allow.
     expect(isPathWithinDirectory('C:\\ws', 'C:\\ws\\.env')).toBe(false);
+  });
+});
+
+describe('isInheritedWritePath', () => {
+  const granted = ['C:\\ws'];
+  const forbidden = ['C:\\ws\\secret', 'C:\\outside-secret'];
+
+  it('allows a new file under a granted root', () => {
+    expect(
+      isInheritedWritePath('C:\\ws\\sub\\new.txt', granted, forbidden),
+    ).toBe(true);
+  });
+
+  it('refuses a resolved path outside every granted root', () => {
+    // Junction inside the workspace pointing out: the manager passes
+    // the resolved path, which no longer sits under the root.
+    expect(
+      isInheritedWritePath('C:\\outside-secret\\new.txt', granted, forbidden),
+    ).toBe(false);
+    expect(isInheritedWritePath('C:\\elsewhere\\new.txt', granted, [])).toBe(
+      false,
+    );
+  });
+
+  it('refuses a forbidden descendant even inside a granted root', () => {
+    expect(
+      isInheritedWritePath('C:\\ws\\secret\\new.txt', granted, forbidden),
+    ).toBe(false);
+    expect(
+      isInheritedWritePath('C:\\ws\\sub\\.. \\secret\\new.txt', granted, forbidden),
+    ).toBe(false);
+  });
+
+  it('refuses traversal spellings that leave the granted root', () => {
+    expect(
+      isInheritedWritePath('C:\\ws\\.. \\secret\\new.txt', granted, []),
+    ).toBe(false);
   });
 });
 

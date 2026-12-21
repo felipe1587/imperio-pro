@@ -15,6 +15,7 @@ from evals.triage.helpers.github_api import (
     resolve_target_version
 )
 from evals.triage.helpers.generate_golden_spec import generate_golden_spec
+from evals.triage.helpers.issue_files import issue_filename
 
 OUTPUT_DIR = Path(__file__).parent.parent / "dataset" / "golden-issues"
 
@@ -22,7 +23,7 @@ OUTPUT_DIR = Path(__file__).parent.parent / "dataset" / "golden-issues"
 def generate_golden_issue(owner: str, repo: str, issue_number: int, pr_number: int = None):
     """Main orchestrator for generating a brand-new Golden Issue JSON file."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    file_path = OUTPUT_DIR / f"gemini_cli_{issue_number}.json"
+    file_path = OUTPUT_DIR / issue_filename(issue_number)
 
     print(f"Fetching Issue #{issue_number} details from {owner}/{repo}...")
     issue_data = get_issue_details(owner, repo, issue_number)

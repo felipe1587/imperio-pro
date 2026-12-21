@@ -27,16 +27,23 @@ interface AppHeaderProps {
   showDetails?: boolean;
 }
 
-const DEFAULT_ICON = `ϟ`;
+/**
+ * Imperio Pro mark: the neon `</>` code symbol from the clean logo.
+ * The same mark is used in Apple Terminal and other terminals; there is
+ * no lightning/shield icon anymore.
+ */
+const DEFAULT_ICON = `</>`;
 
-/** Keep the same original lightning mark in Apple Terminal and other terminals. */
-const MAC_TERMINAL_ICON = `ϟ`;
+const MAC_TERMINAL_ICON = `</>`;
 
 /**
- * The horizontal padding (in columns) required for metadata (version, identity, etc.)
- * when rendered alongside the ASCII logo.
+ * Extra columns required beyond the ASCII logo width before showing it.
+ * Metadata renders below the logo (column layout), so this only covers
+ * the header's own left padding and a small safety margin. With the
+ * 59-column compact logo the art shows from 67 columns up, i.e. it fits
+ * common 80- and 100-column terminals.
  */
-const LOGO_METADATA_PADDING = 20;
+const LOGO_METADATA_PADDING = 8;
 
 /**
  * The terminal width below which we switch to a narrow/column layout to prevent
@@ -74,7 +81,9 @@ export const AppHeader = ({ version, showDetails = true }: AppHeaderProps) => {
       getAsciiArtWidth(longAsciiLogoCompactText) + LOGO_METADATA_PADDING;
 
     if (terminalWidth >= widthOfLongLogo) {
-      logoTextArt = longAsciiLogoCompactText.trim();
+      // Strip only the surrounding newlines so the art's own indentation
+      // (the circuit ring) is preserved line for line.
+      logoTextArt = longAsciiLogoCompactText.replace(/^\n|\n$/g, '');
     }
   }
 
@@ -82,18 +91,23 @@ export const AppHeader = ({ version, showDetails = true }: AppHeaderProps) => {
   // side-by-side, we switch to column mode to prevent wrapping.
   const isNarrow = terminalWidth < NARROW_TERMINAL_BREAKPOINT;
 
-  const renderLogo = () => (
-    <Box flexDirection="row">
+  const renderLogo = () => {
+    if (logoTextArt) {
+      // The full art already contains the </> circuit emblem, so the
+      // standalone icon is not repeated next to it. The gradient gives
+      // the neon look of the logo.
+      return (
+        <Box flexShrink={0}>
+          <ThemedGradient>{logoTextArt}</ThemedGradient>
+        </Box>
+      );
+    }
+    return (
       <Box flexShrink={0}>
         <ThemedGradient>{ICON}</ThemedGradient>
       </Box>
-      {logoTextArt && (
-        <Box marginLeft={3}>
-          <Text color={theme.text.primary}>{logoTextArt}</Text>
-        </Box>
-      )}
-    </Box>
-  );
+    );
+  };
 
   const renderMetadata = (isBelow = false) => (
     <Box marginLeft={isBelow ? 0 : 2} flexDirection="column">
