@@ -8,7 +8,10 @@ import { execFileSync } from "node:child_process";
 
 function checkRelease() {
   try {
-    // Step 1: Find the commit hash of the last release
+    // Step 1: Find the commit hash of the last release.
+    // External signed-release infrastructure: the bucket and the gcloud
+    // CLI are the release channel that exists today, not Imperio product
+    // identity. Replace only when the owner provides the new channel.
     const bucketUri = "gs://imperio-pro-vscode-extension/release/1p/signed";
     const gcloudOutput = execFileSync(
       "gcloud",
