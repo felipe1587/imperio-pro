@@ -40,7 +40,7 @@ export interface CoreToolSet {
     enableToolSandboxing: boolean,
   ) => ImperioFunctionDeclaration;
   replace: ImperioFunctionDeclaration;
-  google_web_search: ImperioFunctionDeclaration;
+  imperio_web_search: ImperioFunctionDeclaration;
   web_fetch: ImperioFunctionDeclaration;
   read_many_files: ImperioFunctionDeclaration;
   write_todos: ImperioFunctionDeclaration;

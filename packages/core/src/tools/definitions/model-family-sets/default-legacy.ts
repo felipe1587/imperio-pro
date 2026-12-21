@@ -320,7 +320,7 @@ export const DEFAULT_LEGACY_SET: CoreToolSet = {
         },
         [PARAM_FILE_FILTERING_OPTIONS]: {
           description:
-            'Optional: Whether to respect ignore patterns from .gitignore or .geminiignore',
+            'Optional: Whether to respect ignore patterns from .gitignore or .imperioignore',
           type: 'object',
           properties: {
             [PARAM_RESPECT_GIT_IGNORE]: {
@@ -330,7 +330,7 @@ export const DEFAULT_LEGACY_SET: CoreToolSet = {
             },
             [PARAM_RESPECT_GEMINI_IGNORE]: {
               description:
-                'Optional: Whether to respect .geminiignore patterns when listing files. Defaults to true.',
+                'Optional: Whether to respect .imperioignore patterns when listing files. Defaults to true.',
               type: 'boolean',
             },
           },
@@ -415,7 +415,7 @@ A good instruction should concisely answer:
     },
   },
 
-  google_web_search: {
+  imperio_web_search: {
     name: WEB_SEARCH_TOOL_NAME,
     description:
       'Performs a web search using Google Search (via the Gemini API) and returns the results. This tool is useful for finding information on the internet based on a query.',
@@ -498,7 +498,7 @@ Use this tool when the user's query implies needing the content of several files
         },
         [PARAM_FILE_FILTERING_OPTIONS]: {
           description:
-            'Whether to respect ignore patterns from .gitignore or .geminiignore',
+            'Whether to respect ignore patterns from .gitignore or .imperioignore',
           type: 'object',
           properties: {
             [PARAM_RESPECT_GIT_IGNORE]: {
@@ -508,7 +508,7 @@ Use this tool when the user's query implies needing the content of several files
             },
             [PARAM_RESPECT_GEMINI_IGNORE]: {
               description:
-                'Optional: Whether to respect .geminiignore patterns when listing files. Defaults to true.',
+                'Optional: Whether to respect .imperioignore patterns when listing files. Defaults to true.',
               type: 'boolean',
             },
           },

@@ -94,7 +94,7 @@ export interface GlobToolParams {
   respect_git_ignore?: boolean;
 
   /**
-   * Whether to respect .geminiignore patterns (optional, defaults to true)
+   * Whether to respect .imperioignore patterns (optional, defaults to true)
    */
   respect_imperio_ignore?: boolean;
   /** @deprecated Use respect_imperio_ignore. */
