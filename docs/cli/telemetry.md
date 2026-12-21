@@ -198,11 +198,11 @@ you want to track. This repository does not include a pre-configured Cloud
 Monitoring dashboard. The images below are illustrative layouts, not captured
 Cloud Console screens or live Imperio Pro telemetry.
 
-![Illustrative Imperio Pro telemetry overview](/docs/assets/monitoring-dashboard-overview.png)
+![Illustrative Imperio Pro telemetry overview](/docs/assets/monitoring-dashboard-overview.svg)
 
-![Illustrative Imperio Pro telemetry metrics](/docs/assets/monitoring-dashboard-metrics.png)
+![Illustrative Imperio Pro telemetry metrics](/docs/assets/monitoring-dashboard-metrics.svg)
 
-![Illustrative Imperio Pro telemetry logs](/docs/assets/monitoring-dashboard-logs.png)
+![Illustrative Imperio Pro telemetry logs](/docs/assets/monitoring-dashboard-logs.svg)
 
 ## Local telemetry
 

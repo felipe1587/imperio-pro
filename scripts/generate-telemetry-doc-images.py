@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate branded, clearly illustrative Imperio Pro telemetry PNGs."""
+"""Generate branded, clearly illustrative Imperio Pro telemetry SVGs."""
 
 from __future__ import annotations
 
@@ -111,7 +111,15 @@ class Canvas:
         png = b"\x89PNG\r\n\x1a\n"
         png += chunk(b"IHDR", struct.pack(">2I5B", self.width, self.height, 8, 6, 0, 0, 0))
         png += chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
-        path.write_bytes(png)
+        encoded = base64.b64encode(png).decode("ascii")
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{self.height}" '
+            f'viewBox="0 0 {self.width} {self.height}" role="img" aria-label="Imperio Pro telemetry">'
+            f'<title>Imperio Pro telemetry</title>'
+            f'<image width="{self.width}" height="{self.height}" href="data:image/png;base64,{encoded}"/>'
+            "</svg>\n"
+        )
+        path.write_text(svg, encoding="utf-8")
 
 
 def read_indexed_png(path: Path):
@@ -195,7 +203,7 @@ def main():
         ("LATENCY", PINK, [25, 39, 30, 54, 44, 70, 58, 65]),
     ]):
         card(overview, 20 + i * 192, 101, 180, 94, label, color, points)
-    overview.save(ASSETS / "monitoring-dashboard-overview.png")
+    overview.save(ASSETS / "monitoring-dashboard-overview.svg")
 
     metrics = Canvas(800, 242)
     header(metrics, "TELEMETRY / METRICS", "EXAMPLE LAYOUT  |  BUILD A DASHBOARD FROM YOUR EXPORTED METRICS")
@@ -214,7 +222,7 @@ def main():
     metrics.text(48, 108, "API REQUESTS", BLUE)
     metrics.text(196, 108, "TOOL CALLS", PURPLE)
     metrics.text(322, 108, "SESSION COUNT", GREEN)
-    metrics.save(ASSETS / "monitoring-dashboard-metrics.png")
+    metrics.save(ASSETS / "monitoring-dashboard-metrics.svg")
 
     logs = Canvas(800, 239)
     header(logs, "TELEMETRY / LOGS", "EXAMPLE LAYOUT  |  STRUCTURED EVENTS FROM AN IMPERIO PRO SESSION")
@@ -229,7 +237,7 @@ def main():
         logs.text(36, y, level, color)
         logs.text(130, y, event, TEXT)
         logs.text(450, y, detail, MUTED)
-    logs.save(ASSETS / "monitoring-dashboard-logs.png")
+    logs.save(ASSETS / "monitoring-dashboard-logs.svg")
 
 
 if __name__ == "__main__":
