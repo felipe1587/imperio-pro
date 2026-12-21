@@ -154,9 +154,9 @@ export const RIP_GREP_DEFINITION: ToolDefinition = {
 
 export const WEB_SEARCH_DEFINITION: ToolDefinition = {
   get base() {
-    return DEFAULT_LEGACY_SET.google_web_search;
+    return DEFAULT_LEGACY_SET.imperio_web_search;
   },
-  overrides: (modelId) => getToolSet(modelId).google_web_search,
+  overrides: (modelId) => getToolSet(modelId).imperio_web_search,
 };
 
 export const EDIT_DEFINITION: ToolDefinition = {

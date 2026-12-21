@@ -327,7 +327,7 @@ export const GEMINI_3_SET: CoreToolSet = {
         },
         [PARAM_FILE_FILTERING_OPTIONS]: {
           description:
-            'Optional: Whether to respect ignore patterns from .gitignore or .geminiignore',
+            'Optional: Whether to respect ignore patterns from .gitignore or .imperioignore',
           type: 'object',
           properties: {
             [PARAM_RESPECT_GIT_IGNORE]: {
@@ -337,7 +337,7 @@ export const GEMINI_3_SET: CoreToolSet = {
             },
             [PARAM_RESPECT_GEMINI_IGNORE]: {
               description:
-                'Optional: Whether to respect .geminiignore patterns when listing files. Defaults to true.',
+                'Optional: Whether to respect .imperioignore patterns when listing files. Defaults to true.',
               type: 'boolean',
             },
           },
@@ -398,7 +398,7 @@ The user has the ability to modify the \`new_string\` content. If modified, this
     },
   },
 
-  google_web_search: {
+  imperio_web_search: {
     name: WEB_SEARCH_TOOL_NAME,
     description: `Performs a grounded Google Search to find information across the internet. Returns a synthesized answer with citations (e.g., [1]) and source URIs. Best for finding up-to-date documentation, troubleshooting obscure errors, or broad research. Use this when you don't have a specific URL. If a search result requires deeper analysis, follow up by using '${WEB_FETCH_TOOL_NAME}' on the provided URI.`,
     parametersJsonSchema: {
@@ -481,7 +481,7 @@ Use this tool when the user's query implies needing the content of several files
         },
         [PARAM_FILE_FILTERING_OPTIONS]: {
           description:
-            'Whether to respect ignore patterns from .gitignore or .geminiignore',
+            'Whether to respect ignore patterns from .gitignore or .imperioignore',
           type: 'object',
           properties: {
             [PARAM_RESPECT_GIT_IGNORE]: {
@@ -491,7 +491,7 @@ Use this tool when the user's query implies needing the content of several files
             },
             [PARAM_RESPECT_GEMINI_IGNORE]: {
               description:
-                'Optional: Whether to respect .geminiignore patterns when listing files. Defaults to true.',
+                'Optional: Whether to respect .imperioignore patterns when listing files. Defaults to true.',
               type: 'boolean',
             },
           },

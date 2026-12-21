@@ -19,7 +19,7 @@ about it yet. You need to teach it.
 **Prompt:**
 `Search for the 'Bun 1.0' release notes and summarize the key changes.`
 
-Imperio Pro uses the `google_web_search` tool to find relevant pages and
+Imperio Pro uses the `imperio_web_search` tool to find relevant pages and
 synthesizes an answer. This "grounding" process ensures the agent isn't
 hallucinating features that don't exist.
 

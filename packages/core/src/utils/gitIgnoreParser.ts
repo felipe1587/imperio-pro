@@ -44,7 +44,7 @@ export class GitIgnoreParser implements GitIgnoreFilter {
     );
     this.processedExtraPatterns = ignore();
     if (this.extraPatterns) {
-      // extraPatterns are assumed to be from project root (like .geminiignore)
+      // extraPatterns are assumed to be from project root (like .imperioignore)
       this.processedExtraPatterns.add(
         this.processPatterns(this.extraPatterns, '.'),
       );
