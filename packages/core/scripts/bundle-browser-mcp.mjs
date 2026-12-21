@@ -11,8 +11,20 @@ const manifestPath = path.resolve(
 );
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
 
-// Only exclude tools explicitly mentioned in the manifest's exclude list
-const excludedToolsFiles = (manifest.exclude || []).map((t) => t.name);
+// Only exclude tools explicitly mentioned in the manifest's exclude list.
+// A malformed entry must fail the bundle instead of silently excluding
+// nothing (or a module whose name merely ends with the excluded name).
+if (manifest.exclude !== undefined && !Array.isArray(manifest.exclude)) {
+  throw new Error('browser-tools-manifest.json: "exclude" must be an array.');
+}
+const excludedToolsFiles = (manifest.exclude || []).map((t) => {
+  if (!t || typeof t.name !== 'string' || t.name.trim() === '') {
+    throw new Error(
+      'browser-tools-manifest.json: every "exclude" entry needs a name.',
+    );
+  }
+  return t.name;
+});
 
 // Basic esbuild plugin to empty out excluded modules
 const emptyModulePlugin = {
@@ -20,8 +32,15 @@ const emptyModulePlugin = {
   setup(build) {
     if (excludedToolsFiles.length === 0) return;
 
-    // Create a filter that matches any of the excluded tools
-    const excludeFilter = new RegExp(`(${excludedToolsFiles.join('|')})\\.js$`);
+    // Create a filter that matches any of the excluded tools. Escape the
+    // names and require a path boundary so excluding e.g. "performance"
+    // cannot also empty an unrelated "xperformance.js" module.
+    const escaped = excludedToolsFiles.map((name) =>
+      name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    );
+    const excludeFilter = new RegExp(
+      `(?:^|[/\\\\])(${escaped.join('|')})\\.js$`,
+    );
 
     build.onResolve({ filter: excludeFilter }, (args) => {
       // Check if we are inside a tools directory to avoid accidental matches
@@ -47,6 +66,12 @@ async function bundle() {
       __dirname,
       '../../../node_modules/chrome-devtools-mcp/build/src/index.js',
     );
+    // Replace the output directory outright: stale files from a previous
+    // bundle would otherwise persist in dist/bundled, be copied into the
+    // shipped bundle by copy_bundle_assets.js, and never pass through
+    // the API-key sanitizer below.
+    const bundledDir = path.resolve(__dirname, '../dist/bundled');
+    fs.rmSync(bundledDir, { recursive: true, force: true });
     await esbuild.build({
       entryPoints: [entryPoint],
       bundle: true,
@@ -107,43 +132,43 @@ async function bundle() {
       );
     }
 
-    // Sanitize any hardcoded sensitive API keys in the bundled and copied output files.
-    // Replace the plaintext Google CrUX API key with dynamic process.env lookup at runtime.
-    const bundleMcpFile = path.resolve(
-      __dirname,
-      '../dist/bundled/chrome-devtools-mcp.mjs',
-    );
-    const destThirdPartyIndex = path.resolve(
-      __dirname,
-      '../dist/bundled/third_party/index.js',
-    );
-
+    // Sanitize any hardcoded sensitive API keys in every bundled/copied
+    // output file, not only the two files known today: an upstream update
+    // adding another file carrying the key must not ship it unsanitized.
+    // Replace the plaintext Google CrUX API key with dynamic process.env
+    // lookup at runtime, and fail closed if any key pattern remains.
+    const keyPattern = /AIzaSy[A-Za-z0-9_-]{30,40}/;
     const sanitizeFile = (filePath) => {
-      if (fs.existsSync(filePath)) {
-        const content = fs.readFileSync(filePath, 'utf8');
-        const keyPattern = /AIzaSy[A-Za-z0-9_-]{30,40}/;
-        if (keyPattern.test(content)) {
-          console.log(`Sanitizing hardcoded API key in: ${filePath}`);
-          // Replace single-quoted, double-quoted, and backtick occurrences of any matching Google API key with process.env lookup
-          const quotedPattern = /([\x27\x22\x60])AIzaSy[A-Za-z0-9_-]{30,40}\1/g;
-          const sanitizedContent = content.replace(
-            quotedPattern,
-            '(process.env.CRUX_API_KEY || "")',
-          );
-
-          if (keyPattern.test(sanitizedContent)) {
-            throw new Error(
-              `Failed to fully sanitize API key in ${filePath}. The key pattern was detected but could not be safely replaced.`,
-            );
-          }
-
-          fs.writeFileSync(filePath, sanitizedContent, 'utf8');
+      const content = fs.readFileSync(filePath, 'utf8');
+      if (!keyPattern.test(content)) {
+        return;
+      }
+      console.log(`Sanitizing hardcoded API key in: ${filePath}`);
+      // Replace single-quoted, double-quoted, and backtick occurrences of
+      // any matching Google API key with process.env lookup.
+      const quotedPattern = /([\x27\x22\x60])AIzaSy[A-Za-z0-9_-]{30,40}\1/g;
+      const sanitizedContent = content.replace(
+        quotedPattern,
+        '(process.env.CRUX_API_KEY || "")',
+      );
+      if (keyPattern.test(sanitizedContent)) {
+        throw new Error(
+          `Failed to fully sanitize API key in ${filePath}. The key pattern was detected but could not be safely replaced.`,
+        );
+      }
+      fs.writeFileSync(filePath, sanitizedContent, 'utf8');
+    };
+    const sanitizeTree = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const entryPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          sanitizeTree(entryPath);
+        } else if (entry.isFile()) {
+          sanitizeFile(entryPath);
         }
       }
     };
-
-    sanitizeFile(bundleMcpFile);
-    sanitizeFile(destThirdPartyIndex);
+    sanitizeTree(bundledDir);
   } catch (error) {
     console.error('Error bundling chrome-devtools-mcp:', error);
     process.exit(1);

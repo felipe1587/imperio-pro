@@ -11,6 +11,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.AccessControl;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Reflection;
@@ -30,6 +31,32 @@ public class ImperioSandbox {
     private const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000;
     private const uint JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x00000400;
     private const uint JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x00000008;
+    private const uint JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x00000100;
+    private const uint JOB_OBJECT_LIMIT_JOB_MEMORY = 0x00000200;
+
+    // Generous anti-fork-bomb / anti-memory-exhaustion bounds for the
+    // job. They are deliberately far above a normal build or test run
+    // (hundreds of processes, several GiB in one process) so they only
+    // stop runaway sandboxed processes; tightening them is a product
+    // decision. No CPU-time limit: a long legitimate command must not
+    // be killed by the sandbox.
+    private const uint MaxActiveProcesses = 512;
+    private const ulong ProcessMemoryLimitBytes = 8UL * 1024 * 1024 * 1024;
+    private const ulong JobMemoryLimitBytes = 16UL * 1024 * 1024 * 1024;
+
+    // Manifest authentication. The manager writes the forbidden /
+    // allowed manifests into a per-run %TEMP% directory and passes a
+    // fresh random key in this environment variable; each manifest
+    // ends with an HMAC-SHA256 line over its payload (see
+    // VerifyManifestMac). A concurrent process that can write the
+    // temp directory therefore cannot silently drop forbidden paths
+    // or add allowed ones between the manager writing the manifest
+    // and this helper reading it. The helper removes the key from
+    // its own environment before spawning the sandboxed command, so
+    // the key never reaches the sandboxed process. Keep the name and
+    // prefix in sync with windowsSandboxManifest.ts.
+    private const string ManifestKeyEnv = "IMPERIO_SANDBOX_MANIFEST_KEY";
+    private const string ManifestMacPrefix = "#imperio-manifest-hmac-sha256:";
     
     private const int TokenIntegrityLevel = 25;
     private const uint SE_GROUP_INTEGRITY = 0x00000020;
@@ -128,6 +155,12 @@ public class ImperioSandbox {
     static extern bool SetInformationJobObject(IntPtr hJob, int JobObjectInfoClass, IntPtr lpJobObjectInfo, uint cbJobObjectInfoLength);
 
     [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool QueryInformationJobObject(IntPtr hJob, int JobObjectInfoClass, IntPtr lpJobObjectInfo, uint cbJobObjectInfoLength, IntPtr lpReturnLength);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern uint GetFinalPathNameByHandle(IntPtr hFile, [Out] StringBuilder lpszFilePath, uint cchFilePath, uint dwFlags);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool AssignProcessToJobObject(IntPtr hJob, IntPtr hProcess);
 
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -194,7 +227,7 @@ public class ImperioSandbox {
     // --- Main Entry Point ---
     static int Main(string[] args) {
         if (args.Length < 3) {
-            Console.Error.WriteLine("Usage: ImperioSandbox.exe <network:0|1> <cwd> [--forbidden-manifest <path>] [--allowed-manifest <path>] <command> [args...]");
+            Console.Error.WriteLine("Usage: ImperioSandbox.exe <network:0|1> <cwd> --forbidden-manifest <path> --allowed-manifest <path> <command> [args...]");
             Console.Error.WriteLine("Internal commands: __read <path>, __write <path>");
             return 1;
         }
@@ -205,6 +238,10 @@ public class ImperioSandbox {
         }
         bool networkAccess = args[0] == "1";
         string cwd = args[1];
+        // Take the manifest key out of the environment immediately:
+        // the sandboxed command inherits this process's environment,
+        // and it must never see the key that authenticates manifests.
+        string manifestKey = TakeManifestKeyFromEnvironment();
         HashSet<string> forbiddenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         HashSet<string> allowedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int argIndex = 2;
@@ -213,14 +250,40 @@ public class ImperioSandbox {
         // without a value, or a manifest that cannot be read, fails
         // closed: silently dropping the forbidden manifest would run
         // the command with no deny ACLs and no forbidden-path checks.
+        // Both manifests are mandatory in the manager/helper protocol:
+        // running without the forbidden manifest would mean no deny
+        // ACLs and no forbidden-path checks at all. Checked before
+        // parsing so a protocol error does not consume (delete) a
+        // manifest first.
+        bool sawForbiddenManifest = false;
+        bool sawAllowedManifest = false;
+        for (int scan = argIndex; scan + 1 < args.Length; scan += 2) {
+            if (args[scan] == "--forbidden-manifest") {
+                sawForbiddenManifest = true;
+            } else if (args[scan] == "--allowed-manifest") {
+                sawAllowedManifest = true;
+            } else {
+                break;
+            }
+        }
+        if (!sawForbiddenManifest || !sawAllowedManifest) {
+            Console.Error.WriteLine("Error: Both --forbidden-manifest and --allowed-manifest are required");
+            return 1;
+        }
         while (argIndex < args.Length) {
             if (args[argIndex] == "--forbidden-manifest" || args[argIndex] == "--allowed-manifest") {
                 if (argIndex + 1 >= args.Length) {
                     Console.Error.WriteLine("Error: Missing value for " + args[argIndex]);
                     return 1;
                 }
-                HashSet<string> target = args[argIndex] == "--forbidden-manifest" ? forbiddenPaths : allowedPaths;
-                if (!ParseManifest(args[argIndex + 1], target)) {
+                bool isForbidden = args[argIndex] == "--forbidden-manifest";
+                if (isForbidden) {
+                    sawForbiddenManifest = true;
+                } else {
+                    sawAllowedManifest = true;
+                }
+                HashSet<string> target = isForbidden ? forbiddenPaths : allowedPaths;
+                if (!ParseManifest(args[argIndex + 1], target, manifestKey)) {
                     return 1;
                 }
                 argIndex += 2;
@@ -307,8 +370,7 @@ public class ImperioSandbox {
                 return 1;
             }
 
-            JOBOBJECT_EXTENDED_LIMIT_INFORMATION jobLimits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
-            jobLimits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION jobLimits = BuildJobLimits();
 
             IntPtr lpJobLimits = Marshal.AllocHGlobal(Marshal.SizeOf(jobLimits));
             try {
@@ -317,15 +379,30 @@ public class ImperioSandbox {
                     Console.Error.WriteLine("Error: SetInformationJobObject(Limits) failed (" + Marshal.GetLastWin32Error() + ")");
                     return 1;
                 }
+                // Read the limits back: a set that silently did not
+                // take effect must not run the command unbounded.
+                if (!QueryInformationJobObject(hJob, JobObjectExtendedLimitInformation, lpJobLimits, (uint)Marshal.SizeOf(jobLimits), IntPtr.Zero)) {
+                    Console.Error.WriteLine("Error: QueryInformationJobObject(Limits) failed (" + Marshal.GetLastWin32Error() + ")");
+                    return 1;
+                }
+                JOBOBJECT_EXTENDED_LIMIT_INFORMATION actualJobLimits =
+                    (JOBOBJECT_EXTENDED_LIMIT_INFORMATION)Marshal.PtrToStructure(lpJobLimits, typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
+                if (!VerifyJobLimits(jobLimits, actualJobLimits)) {
+                    Console.Error.WriteLine("Error: Job limits did not take effect as requested");
+                    return 1;
+                }
             } finally {
                 Marshal.FreeHGlobal(lpJobLimits);
             }
 
             if (!networkAccess) {
-                JOBOBJECT_NET_RATE_CONTROL_INFORMATION netLimits = new JOBOBJECT_NET_RATE_CONTROL_INFORMATION();
-                netLimits.MaxBandwidth = 1;
-                netLimits.ControlFlags = 0x1 | 0x2; // ENABLE | MAX_BANDWIDTH
-                netLimits.DscpTag = 0;
+                // 1 byte/second outbound. MaxBandwidth = 0 is NOT used:
+                // its semantics are not documented by Microsoft (it
+                // could mean invalid or unlimited), so claiming zero
+                // network from it without a Windows machine to prove
+                // it would be a guess. 1 B/s is the documented-shape
+                // minimum; it throttles outbound traffic only.
+                JOBOBJECT_NET_RATE_CONTROL_INFORMATION netLimits = BuildNetRateLimits();
 
                 IntPtr lpNetLimits = Marshal.AllocHGlobal(Marshal.SizeOf(netLimits));
                 try {
@@ -334,6 +411,16 @@ public class ImperioSandbox {
                         // Fail closed: network was requested off, so running
                         // without the rate limit would silently grant it.
                         Console.Error.WriteLine("Error: SetInformationJobObject(NetRate) failed (" + Marshal.GetLastWin32Error() + ")");
+                        return 1;
+                    }
+                    if (!QueryInformationJobObject(hJob, JobObjectNetRateControlInformation, lpNetLimits, (uint)Marshal.SizeOf(netLimits), IntPtr.Zero)) {
+                        Console.Error.WriteLine("Error: QueryInformationJobObject(NetRate) failed (" + Marshal.GetLastWin32Error() + ")");
+                        return 1;
+                    }
+                    JOBOBJECT_NET_RATE_CONTROL_INFORMATION actualNetLimits =
+                        (JOBOBJECT_NET_RATE_CONTROL_INFORMATION)Marshal.PtrToStructure(lpNetLimits, typeof(JOBOBJECT_NET_RATE_CONTROL_INFORMATION));
+                    if (!VerifyNetRateLimits(netLimits, actualNetLimits)) {
+                        Console.Error.WriteLine("Error: Net rate limit did not take effect as requested");
                         return 1;
                     }
                 } finally {
@@ -351,9 +438,21 @@ public class ImperioSandbox {
                 if (!CheckForbidden(path, forbiddenPaths)) return 1;
                 return RunInImpersonation(hRestrictedToken, () => {
                     try {
-                        using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                        using (Stream stdout = Console.OpenStandardOutput()) {
-                            fs.CopyTo(stdout);
+                        using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+                            // Check the opened object's final path, not
+                            // just the spelling that was requested: a
+                            // symlink/junction swapped in after
+                            // CheckForbidden (or pointing into a
+                            // forbidden tree) resolves here, on the
+                            // same handle the bytes are read from, so
+                            // there is no check/use gap left. No byte
+                            // is emitted before this passes.
+                            if (!CheckForbiddenFinalPath(fs, forbiddenPaths)) {
+                                return 1;
+                            }
+                            using (Stream stdout = Console.OpenStandardOutput()) {
+                                fs.CopyTo(stdout);
+                            }
                         }
                         return 0;
                     } catch (Exception e) {
@@ -376,9 +475,21 @@ public class ImperioSandbox {
                         }
 
                         return RunInImpersonation(hRestrictedToken, () => {
-                            using (FileStream fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None)) {
+                            // OpenOrCreate, not Create: Create would
+                            // truncate the target before the final-path
+                            // check, so a symlink/junction swapped in
+                            // after CheckForbidden could destroy a
+                            // forbidden file even though the write is
+                            // then refused. Truncate only after the
+                            // opened object's final path passes.
+                            using (FileStream fs = new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None)) {
+                                if (!CheckForbiddenFinalPath(fs, forbiddenPaths)) {
+                                    return 1;
+                                }
+                                fs.SetLength(0);
                                 ms.Position = 0;
                                 ms.CopyTo(fs);
+                                fs.Flush();
                             }
                             return 0;
                         });
@@ -452,13 +563,121 @@ public class ImperioSandbox {
 
     // --- Helper Methods ---
 
-    private static bool ParseManifest(string manifestPath, HashSet<string> paths) {
+    // Reads the key the manager passed for manifest authentication
+    // and removes it from this process's environment, so the
+    // sandboxed command (which inherits the environment) never sees
+    // it. Returns null when absent; ParseManifest then fails closed.
+    private static string TakeManifestKeyFromEnvironment() {
+        string key = Environment.GetEnvironmentVariable(ManifestKeyEnv);
+        Environment.SetEnvironmentVariable(ManifestKeyEnv, null);
+        return key;
+    }
+
+    private static byte[] HexToBytes(string hex) {
+        if (hex == null || hex.Length == 0 || hex.Length % 2 != 0) {
+            return null;
+        }
+        byte[] bytes = new byte[hex.Length / 2];
+        for (int i = 0; i < bytes.Length; i++) {
+            int hi = HexDigit(hex[i * 2]);
+            int lo = HexDigit(hex[i * 2 + 1]);
+            if (hi < 0 || lo < 0) {
+                return null;
+            }
+            bytes[i] = (byte)((hi << 4) | lo);
+        }
+        return bytes;
+    }
+
+    private static int HexDigit(char c) {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    }
+
+    private static bool FixedTimeEquals(byte[] a, byte[] b) {
+        if (a == null || b == null || a.Length != b.Length) {
+            return false;
+        }
+        int diff = 0;
+        for (int i = 0; i < a.Length; i++) {
+            diff |= a[i] ^ b[i];
+        }
+        return diff == 0;
+    }
+
+    // Pure manifest authentication (no I/O) so it can be unit-tested
+    // off Windows. Wire format, written by the manager
+    // (windowsSandboxManifest.ts): the UTF-8 payload (paths joined
+    // with '\n', possibly empty), then '\n', then
+    // "#imperio-manifest-hmac-sha256:<hex HMAC-SHA256 of the payload
+    // bytes under the per-run key>", then '\n'. Returns the payload
+    // text, or null when the key is missing/short, the MAC line is
+    // absent, or the MAC does not match -- every caller fails closed
+    // on null, so a tampered manifest never runs a command with
+    // weakened forbidden/allowed lists.
+    private static string VerifyManifestMac(byte[] fileBytes, string keyHex) {
+        byte[] key = HexToBytes(keyHex);
+        if (key == null || key.Length < 32 || fileBytes == null) {
+            return null;
+        }
+        string text;
         try {
-            foreach (string line in File.ReadAllLines(manifestPath, Encoding.UTF8)) {
+            text = new UTF8Encoding(false, true).GetString(fileBytes);
+        } catch (DecoderFallbackException) {
+            return null;
+        }
+        if (!text.EndsWith("\n")) {
+            return null;
+        }
+        string withoutFinalNewline = text.Substring(0, text.Length - 1);
+        int separator = withoutFinalNewline.LastIndexOf('\n');
+        if (separator < 0) {
+            return null;
+        }
+        string payload = withoutFinalNewline.Substring(0, separator);
+        string macLine = withoutFinalNewline.Substring(separator + 1);
+        if (!macLine.StartsWith(ManifestMacPrefix, StringComparison.Ordinal)) {
+            return null;
+        }
+        byte[] expectedMac = HexToBytes(macLine.Substring(ManifestMacPrefix.Length));
+        if (expectedMac == null || expectedMac.Length != 32) {
+            return null;
+        }
+        byte[] actualMac;
+        using (HMACSHA256 hmac = new HMACSHA256(key)) {
+            actualMac = hmac.ComputeHash(new UTF8Encoding(false, true).GetBytes(payload));
+        }
+        if (!FixedTimeEquals(actualMac, expectedMac)) {
+            return null;
+        }
+        return payload;
+    }
+
+    private static bool ParseManifest(string manifestPath, HashSet<string> paths, string manifestKey) {
+        try {
+            byte[] fileBytes = File.ReadAllBytes(manifestPath);
+            string payload = VerifyManifestMac(fileBytes, manifestKey);
+            if (payload == null) {
+                Console.Error.WriteLine("Error: Manifest authentication failed: " + manifestPath);
+                return false;
+            }
+            // Consume the manifest: deleting it right after reading
+            // keeps the forbidden/allowed lists out of reach of the
+            // sandboxed process and shrinks the tamper window for
+            // any later reader. Best effort -- the manager's cleanup
+            // removes the whole temp directory either way.
+            try {
+                File.Delete(manifestPath);
+            } catch (Exception e) {
+                Console.Error.WriteLine("Warning: Failed to delete manifest " + manifestPath + ": " + e.Message);
+            }
+            foreach (string line in payload.Split('\n')) {
                 // No Trim(): leading spaces are a legal part of a
                 // Windows file name, and trimming would point the
                 // deny/allow ACL at a different path than the manager
-                // resolved. ReadAllLines already strips CR/LF and BOM.
+                // resolved.
                 if (line.Length > 0) {
                     paths.Add(GetNormalizedPath(line));
                 }
@@ -468,6 +687,51 @@ public class ImperioSandbox {
             Console.Error.WriteLine("Error: Failed to read manifest " + manifestPath + ": " + e.Message);
             return false;
         }
+    }
+
+    // Pure job-limit construction/verification (no P/Invoke) so the
+    // exact flags and values can be unit-tested off Windows; the
+    // read-back comparison in Main proves on Windows that the limits
+    // actually took effect.
+    private static JOBOBJECT_EXTENDED_LIMIT_INFORMATION BuildJobLimits() {
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
+        limits.BasicLimitInformation.LimitFlags =
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE |
+            JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION |
+            JOB_OBJECT_LIMIT_ACTIVE_PROCESS |
+            JOB_OBJECT_LIMIT_PROCESS_MEMORY |
+            JOB_OBJECT_LIMIT_JOB_MEMORY;
+        limits.BasicLimitInformation.ActiveProcessLimit = MaxActiveProcesses;
+        limits.ProcessMemoryLimit = (UIntPtr)ProcessMemoryLimitBytes;
+        limits.JobMemoryLimit = (UIntPtr)JobMemoryLimitBytes;
+        return limits;
+    }
+
+    private static bool VerifyJobLimits(
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION expected,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION actual) {
+        return (actual.BasicLimitInformation.LimitFlags & expected.BasicLimitInformation.LimitFlags) ==
+                   expected.BasicLimitInformation.LimitFlags &&
+               actual.BasicLimitInformation.ActiveProcessLimit == expected.BasicLimitInformation.ActiveProcessLimit &&
+               actual.ProcessMemoryLimit == expected.ProcessMemoryLimit &&
+               actual.JobMemoryLimit == expected.JobMemoryLimit;
+    }
+
+    private static JOBOBJECT_NET_RATE_CONTROL_INFORMATION BuildNetRateLimits() {
+        JOBOBJECT_NET_RATE_CONTROL_INFORMATION limits = new JOBOBJECT_NET_RATE_CONTROL_INFORMATION();
+        limits.MaxBandwidth = 1;
+        limits.ControlFlags = 0x1 | 0x2; // ENABLE | MAX_BANDWIDTH
+        limits.DscpTag = 0;
+        return limits;
+    }
+
+    private static bool VerifyNetRateLimits(
+        JOBOBJECT_NET_RATE_CONTROL_INFORMATION expected,
+        JOBOBJECT_NET_RATE_CONTROL_INFORMATION actual) {
+        // Exact MaxBandwidth match: a read-back of 0 has undocumented
+        // semantics and must not be accepted as "network off".
+        return (actual.ControlFlags & expected.ControlFlags) == expected.ControlFlags &&
+               actual.MaxBandwidth == expected.MaxBandwidth;
     }
 
     // Returns false when a deny ACL for an existing forbidden path could
@@ -569,7 +833,12 @@ public class ImperioSandbox {
         try {
             return action();
         } finally {
-            RevertToSelf();
+            if (!RevertToSelf()) {
+                // The process exits right after the internal command,
+                // so a failed revert cannot leak the Low Integrity
+                // impersonation into a child; still surface it.
+                Console.Error.WriteLine("Warning: RevertToSelf failed (" + Marshal.GetLastWin32Error() + ")");
+            }
         }
     }
 
@@ -640,6 +909,51 @@ public class ImperioSandbox {
     private static bool CheckForbidden(string path, HashSet<string> forbiddenPaths) {
         if (IsForbiddenPath(GetNormalizedPath(path), forbiddenPaths)) {
             Console.Error.WriteLine("Error: Access to forbidden path is denied: " + path);
+            return false;
+        }
+        return true;
+    }
+
+    // Final DOS path of an already-open file (resolving symlinks and
+    // junctions), or null when it cannot be determined. Flags 0 =
+    // FILE_NAME_NORMALIZED | VOLUME_NAME_DOS, so the result is a
+    // drive-letter path (in \\?\ form, which NormalizeForComparison
+    // already handles), not a volume-GUID path that would never
+    // string-match a forbidden root. Never throws for a missing
+    // kernel32 (off Windows, in unit tests): callers fail closed.
+    private static string TryGetFinalPath(FileStream stream) {
+        try {
+            IntPtr handle = stream.SafeFileHandle.DangerousGetHandle();
+            StringBuilder buffer = new StringBuilder(1024);
+            uint result = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Capacity, 0);
+            if (result >= buffer.Capacity) {
+                buffer = new StringBuilder((int)result);
+                result = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Capacity, 0);
+            }
+            if (result > 0 && result < buffer.Capacity) {
+                return buffer.ToString();
+            }
+            return null;
+        } catch (DllNotFoundException) {
+            return null;
+        } catch (EntryPointNotFoundException) {
+            return null;
+        }
+    }
+
+    // Forbidden check on the opened object itself. Fails closed when
+    // the final path cannot be determined: __read/__write must not
+    // proceed on a target whose real location is unknown. A hard
+    // link to a forbidden file still resolves to the link's own
+    // path; the deny ACL on the file object is the backstop there.
+    private static bool CheckForbiddenFinalPath(FileStream stream, HashSet<string> forbiddenPaths) {
+        string finalPath = TryGetFinalPath(stream);
+        if (finalPath == null) {
+            Console.Error.WriteLine("Error: Could not resolve final path of opened file");
+            return false;
+        }
+        if (IsForbiddenPath(finalPath, forbiddenPaths)) {
+            Console.Error.WriteLine("Error: Access to forbidden path is denied: " + finalPath);
             return false;
         }
         return true;

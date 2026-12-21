@@ -6,9 +6,9 @@
 
 import * as vscode from 'vscode';
 import { IDEServer } from './ide-server.js';
-import semver from 'semver';
 import { DiffContentProvider, DiffManager } from './diff-manager.js';
 import { createLogger } from './utils/logger.js';
+import { isNewerVersion } from './utils/is-newer-version.js';
 import {
   detectIdeFromEnv,
   IDE_DEFINITIONS,
@@ -88,7 +88,7 @@ async function checkForUpdates(
     if (
       !isManagedExtensionSurface &&
       latestVersion &&
-      semver.gt(latestVersion, currentVersion)
+      isNewerVersion(latestVersion, currentVersion)
     ) {
       const selection = await vscode.window.showInformationMessage(
         `A new version (${latestVersion}) of the Imperio Pro Companion extension is available.`,

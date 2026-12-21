@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { wasmLoader } from 'esbuild-plugin-wasm';
 
 let esbuild;
@@ -102,8 +102,10 @@ const cliConfig = {
   banner: {
     js: `const require = (await import('node:module')).createRequire(import.meta.url); const __chunk_filename = (await import('node:url')).fileURLToPath(import.meta.url); const __chunk_dirname = (await import('node:path')).dirname(__chunk_filename);`,
   },
-  entryPoints: { imperio: 'packages/cli/index.ts' },
-  outdir: 'bundle',
+  entryPoints: {
+    imperio: path.resolve(__dirname, 'packages/cli/index.ts'),
+  },
+  outdir: path.resolve(__dirname, 'bundle'),
   splitting: true,
   define: {
     __filename: '__chunk_filename',
@@ -140,7 +142,7 @@ const workerConfig = {
       'worker/worker-entry.js',
     ),
   },
-  outdir: 'bundle',
+  outdir: path.resolve(__dirname, 'bundle'),
   define: {
     __filename: '__chunk_filename',
     __dirname: '__chunk_dirname',
@@ -157,8 +159,10 @@ const a2aServerConfig = {
   banner: {
     js: `const require = (await import('node:module')).createRequire(import.meta.url); const __chunk_filename = (await import('node:url')).fileURLToPath(import.meta.url); const __chunk_dirname = (await import('node:path')).dirname(__chunk_filename);`,
   },
-  entryPoints: ['packages/a2a-server/src/http/server.ts'],
-  outfile: 'packages/a2a-server/dist/a2a-server.mjs',
+  entryPoints: [
+    path.resolve(__dirname, 'packages/a2a-server/src/http/server.ts'),
+  ],
+  outfile: path.resolve(__dirname, 'packages/a2a-server/dist/a2a-server.mjs'),
   define: {
     __filename: '__chunk_filename',
     __dirname: '__chunk_dirname',
@@ -172,10 +176,42 @@ const a2aServerConfig = {
   alias: commonAliases,
 };
 
+// esbuild only overwrites the outputs it emits: chunks, .node assets and
+// the DEV metafile from a previous bundle (renamed/removed sources, older
+// hashes) would otherwise persist in bundle/ -- which package.json ships
+// wholesale via "files": ["bundle/"] -- and a failed build would leave the
+// previous imperio.js in place looking runnable. Drop the outputs this
+// config owns before building; bundle assets copied afterwards by
+// scripts/copy_bundle_assets.js are not touched.
+function removeStaleOutputs() {
+  const bundleDir = path.resolve(__dirname, 'bundle');
+  for (const dir of [bundleDir, path.join(bundleDir, 'worker')]) {
+    if (!existsSync(dir)) {
+      continue;
+    }
+    for (const entry of readdirSync(dir)) {
+      if (
+        entry.endsWith('.js') ||
+        entry.endsWith('.node') ||
+        entry === 'esbuild.json'
+      ) {
+        rmSync(path.join(dir, entry), { recursive: true, force: true });
+      }
+    }
+  }
+  rmSync(path.resolve(__dirname, 'packages/a2a-server/dist/a2a-server.mjs'), {
+    force: true,
+  });
+}
+removeStaleOutputs();
+
 Promise.allSettled([
   esbuild.build(cliConfig).then(({ metafile }) => {
     if (process.env.DEV === 'true') {
-      writeFileSync('./bundle/esbuild.json', JSON.stringify(metafile, null, 2));
+      writeFileSync(
+        path.resolve(__dirname, 'bundle/esbuild.json'),
+        JSON.stringify(metafile, null, 2),
+      );
     }
   }),
   esbuild.build(workerConfig),

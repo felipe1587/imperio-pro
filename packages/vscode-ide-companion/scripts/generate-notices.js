@@ -14,76 +14,89 @@ const projectRoot = path.resolve(
 const packagePath = path.join(projectRoot, 'packages', 'vscode-ide-companion');
 const noticeFilePath = path.join(packagePath, 'NOTICES.txt');
 
+// Fail closed: a missing package, license text or repository aborts
+// generation and leaves the existing NOTICES.txt untouched, instead of
+// silently overwriting it with placeholder entries at packaging time.
+function normalizeRepository(repository, depName) {
+  const raw =
+    typeof repository === 'string' ? repository : repository?.url;
+  if (!raw) {
+    throw new Error(`No repository found for ${depName}`);
+  }
+  // npm shorthand: "owner/repo" means a GitHub repository.
+  if (/^[\w.-]+\/[\w.-]+$/.test(raw)) {
+    return `https://github.com/${raw}`;
+  }
+  return raw;
+}
+
 async function getDependencyLicense(depName, depVersion) {
+  const localDepPath = path.join(
+    packagePath,
+    'node_modules',
+    depName,
+    'package.json',
+  );
+  const rootDepPath = path.join(
+    projectRoot,
+    'node_modules',
+    depName,
+    'package.json',
+  );
+
   let depPackageJsonPath;
-  let licenseContent = 'License text not found.';
-  let repositoryUrl = 'No repository found';
-
-  try {
-    const localDepPath = path.join(
-      packagePath,
-      'node_modules',
-      depName,
-      'package.json',
+  if (await fs.stat(localDepPath).catch(() => false)) {
+    depPackageJsonPath = localDepPath;
+  } else if (await fs.stat(rootDepPath).catch(() => false)) {
+    depPackageJsonPath = rootDepPath;
+  } else {
+    throw new Error(
+      `Package ${depName}@${depVersion} not found in node_modules; ` +
+        'refusing to generate an incomplete NOTICES.txt',
     );
-    const rootDepPath = path.join(
-      projectRoot,
-      'node_modules',
-      depName,
-      'package.json',
+  }
+
+  const depPackageJson = JSON.parse(
+    await fs.readFile(depPackageJsonPath, 'utf-8'),
+  );
+  if (depPackageJson.version !== depVersion) {
+    throw new Error(
+      `Installed ${depName}@${depPackageJson.version} does not match ` +
+        `package-lock.json version ${depVersion}; refusing to generate ` +
+        'NOTICES.txt from a different version',
     );
+  }
+  const repositoryUrl = normalizeRepository(
+    depPackageJson.repository,
+    depName,
+  );
 
-    if (await fs.stat(localDepPath).catch(() => false)) {
-      depPackageJsonPath = localDepPath;
-    } else if (await fs.stat(rootDepPath).catch(() => false)) {
-      depPackageJsonPath = rootDepPath;
-    } else {
-      throw new Error(`Package ${depName} not found in node_modules`);
+  const packageDir = path.dirname(depPackageJsonPath);
+  const licenseFileCandidates = [
+    depPackageJson.licenseFile,
+    'LICENSE',
+    'LICENSE.md',
+    'LICENSE.txt',
+    'LICENSE-MIT.txt',
+    'license.md',
+    'license',
+  ].filter(Boolean);
+
+  let licenseContent;
+  for (const candidate of licenseFileCandidates) {
+    const potentialFile = path.join(packageDir, candidate);
+    if (await fs.stat(potentialFile).catch(() => false)) {
+      licenseContent = (await fs.readFile(potentialFile, 'utf-8')).replace(
+        /\r\n/g,
+        '\n',
+      );
+      break;
     }
-
-    const depPackageJsonContent = await fs.readFile(
-      depPackageJsonPath,
-      'utf-8',
-    );
-    const depPackageJson = JSON.parse(depPackageJsonContent);
-
-    repositoryUrl = depPackageJson.repository?.url || repositoryUrl;
-
-    const packageDir = path.dirname(depPackageJsonPath);
-    const licenseFileCandidates = [
-      depPackageJson.licenseFile,
-      'LICENSE',
-      'LICENSE.md',
-      'LICENSE.txt',
-      'LICENSE-MIT.txt',
-      'license.md',
-      'license',
-    ].filter(Boolean);
-
-    let licenseFile;
-    for (const candidate of licenseFileCandidates) {
-      const potentialFile = path.join(packageDir, candidate);
-      if (await fs.stat(potentialFile).catch(() => false)) {
-        licenseFile = potentialFile;
-        break;
-      }
-    }
-
-    if (licenseFile) {
-      try {
-        licenseContent = await fs.readFile(licenseFile, 'utf-8');
-        licenseContent = licenseContent.replace(/\r\n/g, '\n');
-      } catch (e) {
-        console.warn(
-          `Warning: Failed to read license file for ${depName}: ${e.message}`,
-        );
-      }
-    } else {
-      console.warn(`Warning: Could not find license file for ${depName}`);
-    }
-  } catch (e) {
-    console.warn(
-      `Warning: Could not find package.json for ${depName}: ${e.message}`,
+  }
+  if (!licenseContent) {
+    throw new Error(
+      `License text not found for ${depName}@${depVersion}; refusing ` +
+        'to generate an incomplete NOTICES.txt',
     );
   }
 
@@ -101,10 +114,6 @@ function collectDependencies(
   dependenciesMap,
   workspaceRelativePath,
 ) {
-  if (dependenciesMap.has(packageName)) {
-    return;
-  }
-
   let packageInfo =
     packageLock.packages[
       `${workspaceRelativePath}/node_modules/${packageName}`
@@ -114,9 +123,21 @@ function collectDependencies(
   }
 
   if (!packageInfo) {
-    console.warn(
-      `Warning: Could not find package info for ${packageName} in package-lock.json.`,
+    throw new Error(
+      `Package ${packageName} not found in package-lock.json; refusing ` +
+        'to generate an incomplete NOTICES.txt',
     );
+  }
+
+  const knownVersion = dependenciesMap.get(packageName);
+  if (knownVersion !== undefined) {
+    if (knownVersion !== packageInfo.version) {
+      throw new Error(
+        `Conflicting versions for ${packageName}: ${knownVersion} and ` +
+          `${packageInfo.version}; NOTICES.txt must list both, refusing ` +
+          'to silently keep only one',
+      );
+    }
     return;
   }
 
@@ -135,56 +156,58 @@ function collectDependencies(
 }
 
 async function main() {
-  try {
-    const packageJsonPath = path.join(packagePath, 'package.json');
-    const packageJsonContent = await fs.readFile(packageJsonPath, 'utf-8');
-    const packageJson = JSON.parse(packageJsonContent);
+  const packageJsonPath = path.join(packagePath, 'package.json');
+  const packageJson = JSON.parse(
+    await fs.readFile(packageJsonPath, 'utf-8'),
+  );
 
-    const packageLockJsonPath = path.join(projectRoot, 'package-lock.json');
-    const packageLockJsonContent = await fs.readFile(
-      packageLockJsonPath,
-      'utf-8',
+  const packageLockJsonPath = path.join(projectRoot, 'package-lock.json');
+  const packageLockJson = JSON.parse(
+    await fs.readFile(packageLockJsonPath, 'utf-8'),
+  );
+
+  const workspaceRelativePath = path.relative(projectRoot, packagePath);
+  const allDependencies = new Map();
+  const directDependencies = Object.keys(packageJson.dependencies);
+
+  for (const depName of directDependencies) {
+    collectDependencies(
+      depName,
+      packageLockJson,
+      allDependencies,
+      workspaceRelativePath,
     );
-    const packageLockJson = JSON.parse(packageLockJsonContent);
-
-    const workspaceRelativePath = path.relative(projectRoot, packagePath);
-    const allDependencies = new Map();
-    const directDependencies = Object.keys(packageJson.dependencies);
-
-    for (const depName of directDependencies) {
-      collectDependencies(
-        depName,
-        packageLockJson,
-        allDependencies,
-        workspaceRelativePath,
-      );
-    }
-
-    const dependencyEntries = Array.from(allDependencies.entries());
-
-    const licensePromises = dependencyEntries.map(([depName, depVersion]) =>
-      getDependencyLicense(depName, depVersion),
-    );
-
-    const dependencyLicenses = await Promise.all(licensePromises);
-
-    let noticeText =
-      'This file contains third-party software notices and license terms.\n\n';
-
-    for (const dep of dependencyLicenses) {
-      noticeText +=
-        '============================================================\n';
-      noticeText += `${dep.name}@${dep.version}\n`;
-      noticeText += `(${dep.repository})\n\n`;
-      noticeText += `${dep.license}\n\n`;
-    }
-
-    await fs.writeFile(noticeFilePath, noticeText);
-    console.log(`NOTICES.txt generated at ${noticeFilePath}`);
-  } catch (error) {
-    console.error('Error generating NOTICES.txt:', error);
-    process.exit(1);
   }
+
+  const dependencyEntries = Array.from(allDependencies.entries());
+
+  const dependencyLicenses = await Promise.all(
+    dependencyEntries.map(([depName, depVersion]) =>
+      getDependencyLicense(depName, depVersion),
+    ),
+  );
+
+  let noticeText =
+    'This file contains third-party software notices and license terms.\n\n';
+
+  for (const dep of dependencyLicenses) {
+    noticeText +=
+      '============================================================\n';
+    noticeText += `${dep.name}@${dep.version}\n`;
+    noticeText += `(${dep.repository})\n\n`;
+    noticeText += `${dep.license}\n\n`;
+  }
+
+  // Only reached when every dependency resolved with a real license
+  // text, so a failure above never overwrites the existing file.
+  await fs.writeFile(noticeFilePath, noticeText);
+  console.log(
+    `NOTICES.txt generated at ${noticeFilePath} ` +
+      `(${dependencyLicenses.length} dependencies)`,
+  );
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error('Error generating NOTICES.txt:', error.message);
+  process.exit(1);
+});

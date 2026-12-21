@@ -24,6 +24,7 @@ import {
   cpSync,
   readdirSync,
   rmSync,
+  statSync,
 } from 'node:fs';
 import { dirname, join, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,6 +62,17 @@ function requireAssetDir(dir, description) {
     existsSync(dir) && readdirSync(dir).length > 0,
     `${description} (${dir})`,
     'The directory must exist and be non-empty in the checkout to bundle.',
+  );
+}
+
+// A required asset that exists but is empty (truncated checkout/copy) or a
+// bundled directory holding only stray files copies "successfully" and
+// still ships a broken bundle, so required files must exist non-empty.
+function requireNonEmptyFile(file, description) {
+  requireAsset(
+    existsSync(file) && statSync(file).isFile() && statSync(file).size > 0,
+    `${description} (${file})`,
+    'The file must exist and be non-empty in the checkout to bundle.',
   );
 }
 
@@ -111,6 +123,7 @@ for (const entry of readdirSync(bundleDir)) {
   }
 }
 for (const file of sbFiles) {
+  requireNonEmptyFile(join(root, file), 'sandbox definition');
   copyFileSync(join(root, file), join(bundleDir, basename(file)));
 }
 
@@ -131,6 +144,7 @@ requireAsset(
 );
 
 for (const file of policyFiles) {
+  requireNonEmptyFile(join(root, file), 'policy definition');
   copyFileSync(join(root, file), join(policyDir, basename(file)));
 }
 
@@ -171,6 +185,16 @@ if (!existsSync(bundleMcpSrc) || readdirSync(bundleMcpSrc).length === 0) {
   );
   process.exit(1);
 }
+// A non-empty directory is not enough: without the exact outputs of
+// bundle-browser-mcp.mjs the shipped browser agent cannot start.
+requireNonEmptyFile(
+  join(bundleMcpSrc, 'chrome-devtools-mcp.mjs'),
+  'bundled chrome-devtools-mcp entry',
+);
+requireNonEmptyFile(
+  join(bundleMcpSrc, 'third_party', 'index.js'),
+  'bundled chrome-devtools-mcp third_party assets',
+);
 replaceAssetDir(bundleMcpSrc, bundleMcpDest, 'bundled chrome-devtools-mcp');
 console.log('Copied bundled chrome-devtools-mcp to bundle/bundled/');
 
