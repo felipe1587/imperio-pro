@@ -97,7 +97,7 @@ describe('Auto Routing Fallback Integration', () => {
     let attemptsPro = 0;
     let attemptsFlash = 0;
 
-    const mockGoogleApiError = {
+    const mockImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [],
@@ -111,14 +111,14 @@ describe('Auto Routing Fallback Integration', () => {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
-            mockGoogleApiError,
+            mockImperioApiError,
             0,
           );
         } else if (modelId === PREVIEW_IMPERIO_FLASH_MODEL) {
           attemptsFlash++;
           throw new RetryableQuotaError(
             'Quota exceeded for Flash',
-            mockGoogleApiError,
+            mockImperioApiError,
             0,
           );
         }
@@ -176,7 +176,7 @@ describe('Auto Routing Fallback Integration', () => {
 
     let attemptsPro = 0;
 
-    const mockGoogleApiError = {
+    const mockImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [],
@@ -190,7 +190,7 @@ describe('Auto Routing Fallback Integration', () => {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
-            mockGoogleApiError,
+            mockImperioApiError,
             0,
           );
         }
@@ -259,7 +259,7 @@ describe('Auto Routing Fallback Integration', () => {
     let attemptsPro = 0;
     let attemptsFlash = 0;
 
-    const mockGoogleApiError = {
+    const mockImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [],
@@ -272,7 +272,7 @@ describe('Auto Routing Fallback Integration', () => {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
-            mockGoogleApiError,
+            mockImperioApiError,
             0,
           );
         } else if (modelId === 'gemini-3.8-flash') {
@@ -343,7 +343,7 @@ describe('Auto Routing Fallback Integration', () => {
     let attemptsPro = 0;
     let attemptsFlash = 0;
 
-    const mockGoogleApiError = {
+    const mockImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [],
@@ -357,14 +357,14 @@ describe('Auto Routing Fallback Integration', () => {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
-            mockGoogleApiError,
+            mockImperioApiError,
             0,
           );
         } else if (modelId === PREVIEW_IMPERIO_FLASH_MODEL) {
           attemptsFlash++;
           throw new RetryableQuotaError(
             'Quota exceeded for Flash',
-            mockGoogleApiError,
+            mockImperioApiError,
             0,
           );
         }
@@ -422,7 +422,7 @@ describe('Auto Routing Fallback Integration', () => {
     let attemptsPro = 0;
     let attemptsFlash = 0;
 
-    const mockGoogleApiError = {
+    const mockImperioApiError = {
       code: 429,
       message: 'Quota exceeded',
       details: [],
@@ -436,7 +436,7 @@ describe('Auto Routing Fallback Integration', () => {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
-            mockGoogleApiError,
+            mockImperioApiError,
             0,
           );
         } else if (modelId === PREVIEW_IMPERIO_FLASH_MODEL) {
@@ -530,7 +530,7 @@ describe('Auto Routing Fallback Integration', () => {
     let attemptsPro = 0;
     let attemptsFlash = 0;
 
-    const mockGoogleApiError = {
+    const mockImperioApiError = {
       code: 429,
       message:
         'Automatically switching from gemini-2.5-pro to gemini-2.5-flash for faster responses for the remainder of this session. Possible reasons for this are...',
@@ -544,7 +544,7 @@ describe('Auto Routing Fallback Integration', () => {
           attemptsPro++;
           throw new RetryableQuotaError(
             'Quota exceeded for Pro',
-            mockGoogleApiError,
+            mockImperioApiError,
             0,
           );
         } else if (modelId === PREVIEW_IMPERIO_FLASH_MODEL) {

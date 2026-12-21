@@ -11,9 +11,9 @@ import type { ImperioClient } from '../core/client.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import {
   ImperioEventType,
-  type ServerGeminiContentEvent,
+  type ServerImperioContentEvent,
   type ServerImperioStreamEvent,
-  type ServerGeminiToolCallRequestEvent,
+  type ServerImperioToolCallRequestEvent,
 } from '../core/turn.js';
 import * as loggers from '../telemetry/loggers.js';
 import { LoopType } from '../telemetry/types.js';
@@ -53,7 +53,7 @@ describe('LoopDetectionService', () => {
   const createToolCallRequestEvent = (
     name: string,
     args: Record<string, unknown>,
-  ): ServerGeminiToolCallRequestEvent => ({
+  ): ServerImperioToolCallRequestEvent => ({
     type: ImperioEventType.ToolCallRequest,
     value: {
       name,
@@ -64,7 +64,7 @@ describe('LoopDetectionService', () => {
     },
   });
 
-  const createContentEvent = (content: string): ServerGeminiContentEvent => ({
+  const createContentEvent = (content: string): ServerImperioContentEvent => ({
     type: ImperioEventType.Content,
     value: content,
   });

@@ -1,6 +1,10 @@
 # Imperio Pro
 
 <p align="center">
+  <img src="docs/assets/imperio-pro-logo.svg" alt="Imperio Pro — logo do aplicativo" width="240" />
+</p>
+
+<p align="center">
   <img src="docs/assets/imperio-pro-banner.svg" alt="Imperio Pro — AI Coding Agent. Powerful. Local. Open Source." width="100%" />
 </p>
 

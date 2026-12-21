@@ -41,7 +41,10 @@ function compileWindowsSandbox() {
   );
 
   if (!fs.existsSync(sourcePath)) {
+    // Fail closed: a missing helper source is a broken tree, not a
+    // skippable build step.
     console.error(`Sandbox source not found at ${sourcePath}`);
+    process.exitCode = 1;
     return;
   }
 
@@ -104,7 +107,7 @@ function compileWindowsSandbox() {
     },
   );
 
-  if (result.status === 0) {
+  if (result.status === 0 && fs.existsSync(srcHelperPath)) {
     console.log('Successfully compiled ImperioSandbox.exe to src');
     // Copy to dist if dist exists
     const distDir = path.resolve(__dirname, '../dist');
@@ -117,7 +120,11 @@ function compileWindowsSandbox() {
       console.log('Successfully copied ImperioSandbox.exe to dist');
     }
   } else {
+    // Fail closed: never let a Windows build pass without the helper.
+    // (csc.exe absent above stays a warning: first-run compilation in
+    // WindowsSandboxManager is the designed fallback for that case.)
     console.error('Failed to compile Windows sandbox helper.');
+    process.exitCode = 1;
   }
 }
 

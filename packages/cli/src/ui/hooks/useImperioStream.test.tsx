@@ -41,7 +41,7 @@ import {
   CoreToolCallStatus,
   ApprovalMode,
   AuthType,
-  ImperioEventType as ServerGeminiEventType,
+  ImperioEventType as ServerImperioEventType,
   ToolErrorType,
   ToolConfirmationOutcome,
   MessageBusType,
@@ -782,7 +782,7 @@ describe('useImperioStream', () => {
     mockSendMessageStream.mockReturnValue(
       (async function* () {
         yield {
-          type: ServerGeminiEventType.Content,
+          type: ServerImperioEventType.Content,
           value: 'Visible response text',
         };
       })(),
@@ -867,7 +867,7 @@ describe('useImperioStream', () => {
     mockSendMessageStream.mockReturnValue(
       (async function* () {
         yield {
-          type: ServerGeminiEventType.Content,
+          type: ServerImperioEventType.Content,
           value: 'Applied the requested adjustment.',
         };
       })(),
@@ -989,7 +989,7 @@ describe('useImperioStream', () => {
       } else {
         return (async function* () {
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value:
               'I have analyzed the empty response. Here is the final answer.',
           };
@@ -1218,7 +1218,7 @@ describe('useImperioStream', () => {
       );
       client.setHistory([...client.getHistory(), { role: 'user', parts }]);
       return (async function* () {
-        yield { type: ServerGeminiEventType.Content, value: 'Working on it' };
+        yield { type: ServerImperioEventType.Content, value: 'Working on it' };
       })();
     });
 
@@ -2358,7 +2358,7 @@ describe('useImperioStream', () => {
           return (async function* () {
             if (currentTurn === 1) {
               yield {
-                type: ServerGeminiEventType.ToolCallRequest,
+                type: ServerImperioEventType.ToolCallRequest,
                 value: {
                   callId: 'search-1',
                   name: 'grep_search',
@@ -2368,7 +2368,7 @@ describe('useImperioStream', () => {
                 },
               };
               yield {
-                type: ServerGeminiEventType.ToolCallRequest,
+                type: ServerImperioEventType.ToolCallRequest,
                 value: {
                   callId: 'search-2',
                   name: 'grep_search',
@@ -2392,13 +2392,13 @@ describe('useImperioStream', () => {
                 });
               });
               // Real Turn.run yields UserCancelled and terminates when signal is aborted
-              yield { type: ServerGeminiEventType.UserCancelled };
+              yield { type: ServerImperioEventType.UserCancelled };
               return;
             }
 
             // Turn 3+: if auto-nudge erroneously fires after cancellation, model schedules Shell git status / git worktree list
             yield {
-              type: ServerGeminiEventType.ToolCallRequest,
+              type: ServerImperioEventType.ToolCallRequest,
               value: {
                 callId: 'shell-1',
                 name: 'run_shell_command',
@@ -2408,7 +2408,7 @@ describe('useImperioStream', () => {
               },
             };
             yield {
-              type: ServerGeminiEventType.ToolCallRequest,
+              type: ServerImperioEventType.ToolCallRequest,
               value: {
                 callId: 'shell-2',
                 name: 'run_shell_command',
@@ -2529,7 +2529,7 @@ describe('useImperioStream', () => {
         (_query: PartListUnion, signal: AbortSignal) =>
           (async function* () {
             yield {
-              type: ServerGeminiEventType.ToolCallRequest,
+              type: ServerImperioEventType.ToolCallRequest,
               value: {
                 callId: 'queued-shell-1',
                 name: 'run_shell_command',
@@ -2547,7 +2547,7 @@ describe('useImperioStream', () => {
                 once: true,
               });
             });
-            yield { type: ServerGeminiEventType.UserCancelled };
+            yield { type: ServerImperioEventType.UserCancelled };
           })(),
       );
 
@@ -2602,7 +2602,7 @@ describe('useImperioStream', () => {
 
       // Start a query to make isResponding true
       const mockStream = (async function* () {
-        yield { type: ServerGeminiEventType.Content, value: 'Part 1' };
+        yield { type: ServerImperioEventType.Content, value: 'Part 1' };
         await new Promise(() => {}); // Keep stream open
       })();
       mockSendMessageStream.mockReturnValue(mockStream);
@@ -2647,7 +2647,7 @@ describe('useImperioStream', () => {
       };
 
       const mockStream = (async function* () {
-        yield { type: ServerGeminiEventType.Content, value: 'Part 1' };
+        yield { type: ServerImperioEventType.Content, value: 'Part 1' };
         await new Promise(() => {}); // Keep stream open
       })();
       mockSendMessageStream.mockReturnValue(mockStream);
@@ -2713,7 +2713,7 @@ describe('useImperioStream', () => {
       });
     });
 
-    it('should stop processing and not call Gemini when a command is handled without a tool call', async () => {
+    it('should stop processing and not call Império when a command is handled without a tool call', async () => {
       const uiOnlyCommandResult: SlashCommandProcessorResult = {
         type: 'handled',
       };
@@ -2732,7 +2732,7 @@ describe('useImperioStream', () => {
       });
     });
 
-    it('should call Gemini with prompt content when slash command returns a `submit_prompt` action', async () => {
+    it('should call Império with prompt content when slash command returns a `submit_prompt` action', async () => {
       const customCommandResult: SlashCommandProcessorResult = {
         type: 'submit_prompt',
         content: 'This is the actual prompt from the command file.',
@@ -3049,7 +3049,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.InvalidStream,
+            type: ServerImperioEventType.InvalidStream,
             value: {
               type: 'NO_RESPONSE_TEXT',
               message: 'empty response text',
@@ -3080,7 +3080,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.InvalidStream,
+            type: ServerImperioEventType.InvalidStream,
             value: {
               type: 'MALFORMED_FUNCTION_CALL',
               message: 'Custom malformed function call message',
@@ -3364,11 +3364,11 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'This is a truncated response...',
           };
           yield {
-            type: ServerGeminiEventType.Finished,
+            type: ServerImperioEventType.Finished,
             value: { reason: 'MAX_TOKENS', usageMetadata: undefined },
           };
         })(),
@@ -3439,7 +3439,7 @@ describe('useImperioStream', () => {
           mockSendMessageStream.mockReturnValue(
             (async function* () {
               yield {
-                type: ServerGeminiEventType.ContextWindowWillOverflow,
+                type: ServerImperioEventType.ContextWindowWillOverflow,
                 value: {
                   estimatedRequestTokenCount: requestTokens,
                   remainingTokenCount: remainingTokens,
@@ -3470,7 +3470,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.ContextWindowWillOverflow,
+            type: ServerImperioEventType.ContextWindowWillOverflow,
             value: {
               estimatedRequestTokenCount: 100,
               remainingTokenCount: 50,
@@ -3518,7 +3518,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.ChatCompressed,
+            type: ServerImperioEventType.ChatCompressed,
             value: {
               originalTokenCount: 1000,
               newTokenCount: 500,
@@ -3605,11 +3605,11 @@ describe('useImperioStream', () => {
         mockSendMessageStream.mockReturnValue(
           (async function* () {
             yield {
-              type: ServerGeminiEventType.Content,
+              type: ServerImperioEventType.Content,
               value: `Response for ${reason}`,
             };
             yield {
-              type: ServerGeminiEventType.Finished,
+              type: ServerImperioEventType.Finished,
               value: { reason, usageMetadata: undefined },
             };
           })(),
@@ -3711,11 +3711,11 @@ describe('useImperioStream', () => {
 
     const mockStream = (async function* () {
       yield {
-        type: ServerGeminiEventType.Content,
+        type: ServerImperioEventType.Content,
         value: 'Rationale rationale.',
       };
       yield {
-        type: ServerGeminiEventType.ToolCallRequest,
+        type: ServerImperioEventType.ToolCallRequest,
         value: { callId: '1', name: 'test_tool', args: {} },
       };
     })();
@@ -3840,11 +3840,11 @@ describe('useImperioStream', () => {
     mockSendMessageStream.mockReturnValue(
       (async function* () {
         yield {
-          type: ServerGeminiEventType.Content,
+          type: ServerImperioEventType.Content,
           value: modelResponseContent,
         };
         yield {
-          type: ServerGeminiEventType.Finished,
+          type: ServerImperioEventType.Finished,
           value: { reason: 'STOP' },
         };
       })(),
@@ -3910,14 +3910,14 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Thought,
+            type: ServerImperioEventType.Thought,
             value: {
               subject: 'Full thought',
               description: 'Detailed thinking',
             },
           };
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'Response',
           };
         })(),
@@ -3961,18 +3961,18 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Thought,
+            type: ServerImperioEventType.Thought,
             value: {
               subject: 'Assessing intent',
               description: 'Inspecting context',
             },
           };
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'Model response content',
           };
           yield {
-            type: ServerGeminiEventType.Finished,
+            type: ServerImperioEventType.Finished,
             value: { reason: 'STOP', usageMetadata: undefined },
           };
         })(),
@@ -4006,18 +4006,18 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Thought,
+            type: ServerImperioEventType.Thought,
             value: {
               subject: 'Previous thought',
               description: 'Old description',
             },
           };
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'Some response content',
           };
           yield {
-            type: ServerGeminiEventType.Finished,
+            type: ServerImperioEventType.Finished,
             value: { reason: 'STOP', usageMetadata: undefined },
           };
         })(),
@@ -4065,11 +4065,11 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'New response content',
           };
           yield {
-            type: ServerGeminiEventType.Finished,
+            type: ServerImperioEventType.Finished,
             value: { reason: 'STOP', usageMetadata: undefined },
           };
         })(),
@@ -4169,10 +4169,10 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Thought,
+            type: ServerImperioEventType.Thought,
             value: { subject: 'Some thought', description: 'Description' },
           };
-          yield { type: ServerGeminiEventType.UserCancelled };
+          yield { type: ServerImperioEventType.UserCancelled };
         })(),
       );
 
@@ -4223,11 +4223,11 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Thought,
+            type: ServerImperioEventType.Thought,
             value: { subject: 'Some thought', description: 'Description' },
           };
           yield {
-            type: ServerGeminiEventType.Error,
+            type: ServerImperioEventType.Error,
             value: { error: { message: 'Test error' } },
           };
         })(),
@@ -4289,13 +4289,13 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Thought,
+            type: ServerImperioEventType.Thought,
             value: { subject: 'Thinking...', description: '' },
           };
           // Advance time for the next event
           vi.advanceTimersByTime(1000);
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'Hello',
           };
         })(),
@@ -4357,11 +4357,11 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'Some content',
           };
           yield {
-            type: ServerGeminiEventType.LoopDetected,
+            type: ServerImperioEventType.LoopDetected,
           };
         })(),
       );
@@ -4394,7 +4394,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValueOnce(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.LoopDetected,
+            type: ServerImperioEventType.LoopDetected,
           };
         })(),
       );
@@ -4403,11 +4403,11 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValueOnce(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'Retry successful',
           };
           yield {
-            type: ServerGeminiEventType.Finished,
+            type: ServerImperioEventType.Finished,
             value: { reason: 'STOP' },
           };
         })(),
@@ -4472,7 +4472,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.LoopDetected,
+            type: ServerImperioEventType.LoopDetected,
           };
         })(),
       );
@@ -4518,7 +4518,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValueOnce(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.LoopDetected,
+            type: ServerImperioEventType.LoopDetected,
           };
         })(),
       );
@@ -4551,7 +4551,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValueOnce(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.LoopDetected,
+            type: ServerImperioEventType.LoopDetected,
           };
         })(),
       );
@@ -4560,11 +4560,11 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValueOnce(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'Retry successful',
           };
           yield {
-            type: ServerGeminiEventType.Finished,
+            type: ServerImperioEventType.Finished,
             value: { reason: 'STOP' },
           };
         })(),
@@ -4612,11 +4612,11 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.Content,
+            type: ServerImperioEventType.Content,
             value: 'Some response content',
           };
           yield {
-            type: ServerGeminiEventType.LoopDetected,
+            type: ServerImperioEventType.LoopDetected,
           };
         })(),
       );
@@ -4650,7 +4650,7 @@ describe('useImperioStream', () => {
         mockSendMessageStream.mockReturnValue(
           (async function* () {
             yield {
-              type: ServerGeminiEventType.Content,
+              type: ServerImperioEventType.Content,
               value: 'First response',
             };
             // Keep the stream open
@@ -4695,7 +4695,7 @@ describe('useImperioStream', () => {
         mockSendMessageStream.mockReturnValueOnce(
           (async function* () {
             yield {
-              type: ServerGeminiEventType.LoopDetected,
+              type: ServerImperioEventType.LoopDetected,
             };
           })(),
         );
@@ -4704,11 +4704,11 @@ describe('useImperioStream', () => {
         mockSendMessageStream.mockReturnValueOnce(
           (async function* () {
             yield {
-              type: ServerGeminiEventType.Content,
+              type: ServerImperioEventType.Content,
               value: 'Retry success',
             };
             yield {
-              type: ServerGeminiEventType.Finished,
+              type: ServerImperioEventType.Finished,
               value: { reason: 'STOP' },
             };
           })(),
@@ -4759,7 +4759,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.AgentExecutionStopped,
+            type: ServerImperioEventType.AgentExecutionStopped,
             value: {
               reason: 'hook-reason',
               systemMessage: 'Custom stop message',
@@ -4790,7 +4790,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.AgentExecutionStopped,
+            type: ServerImperioEventType.AgentExecutionStopped,
             value: { reason: 'Stopped by hook' },
           };
         })(),
@@ -4818,7 +4818,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.AgentExecutionBlocked,
+            type: ServerImperioEventType.AgentExecutionBlocked,
             value: {
               reason: 'hook-reason',
               systemMessage: 'Custom block message',
@@ -4848,7 +4848,7 @@ describe('useImperioStream', () => {
       mockSendMessageStream.mockReturnValue(
         (async function* () {
           yield {
-            type: ServerGeminiEventType.AgentExecutionBlocked,
+            type: ServerImperioEventType.AgentExecutionBlocked,
             value: { reason: 'Blocked by hook' },
           };
         })(),
@@ -5055,7 +5055,7 @@ describe('useImperioStream', () => {
 
       mockSendMessageStream.mockReturnValue(
         (async function* () {
-          yield { type: ServerGeminiEventType.Content, value: 'test content' };
+          yield { type: ServerImperioEventType.Content, value: 'test content' };
         })(),
       );
 
@@ -5103,7 +5103,7 @@ describe('useImperioStream', () => {
 
       mockSendMessageStream.mockReturnValue(
         (async function* () {
-          yield { type: ServerGeminiEventType.Content, value: '   content' };
+          yield { type: ServerImperioEventType.Content, value: '   content' };
         })(),
       );
 
@@ -5137,7 +5137,7 @@ describe('useImperioStream', () => {
 
     mockSendMessageStream.mockReturnValue(
       (async function* () {
-        yield { type: ServerGeminiEventType.Content, value: 'Response' };
+        yield { type: ServerImperioEventType.Content, value: 'Response' };
       })(),
     );
 
@@ -5225,7 +5225,7 @@ describe('useImperioStream', () => {
         mockSendMessageStream.mockReturnValue(
           (async function* () {
             yield {
-              type: ServerGeminiEventType.ToolCallRequest,
+              type: ServerImperioEventType.ToolCallRequest,
               value: {
                 callId: 'call-hang',
                 name: 'hanging_tool',

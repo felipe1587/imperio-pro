@@ -48,7 +48,7 @@ interface HistoryItemDisplayProps {
   terminalWidth: number;
   isPending: boolean;
   commands?: readonly SlashCommand[];
-  availableTerminalHeightGemini?: number;
+  availableTerminalHeightImperio?: number;
   isExpandable?: boolean;
   isFirstThinking?: boolean;
   isFirstAfterThinking?: boolean;
@@ -61,7 +61,7 @@ export const HistoryItemDisplay: React.FC<HistoryItemDisplayProps> = ({
   terminalWidth,
   isPending,
   commands,
-  availableTerminalHeightGemini,
+  availableTerminalHeightImperio,
   isExpandable,
   isFirstThinking = false,
   isFirstAfterThinking = false,
@@ -110,7 +110,7 @@ export const HistoryItemDisplay: React.FC<HistoryItemDisplayProps> = ({
           text={itemForDisplay.text}
           isPending={isPending}
           availableTerminalHeight={
-            availableTerminalHeightGemini ?? effectiveAvailableTerminalHeight
+            availableTerminalHeightImperio ?? effectiveAvailableTerminalHeight
           }
           terminalWidth={terminalWidth}
         />
@@ -120,7 +120,7 @@ export const HistoryItemDisplay: React.FC<HistoryItemDisplayProps> = ({
           text={itemForDisplay.text}
           isPending={isPending}
           availableTerminalHeight={
-            availableTerminalHeightGemini ?? effectiveAvailableTerminalHeight
+            availableTerminalHeightImperio ?? effectiveAvailableTerminalHeight
           }
           terminalWidth={terminalWidth}
         />

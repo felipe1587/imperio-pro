@@ -289,14 +289,14 @@ describe('handleFallback', () => {
     });
 
     it('should pass TerminalQuotaError (429) correctly to the handler', async () => {
-      const mockGoogleApiError = {
+      const mockImperioApiError = {
         code: 429,
         message: 'mock error',
         details: [],
       };
       const terminalError = new TerminalQuotaError(
         'Quota error',
-        mockGoogleApiError,
+        mockImperioApiError,
         5,
       );
       policyHandler.mockResolvedValue('retry_always');
@@ -319,14 +319,14 @@ describe('handleFallback', () => {
     });
 
     it('should pass RetryableQuotaError correctly to the handler', async () => {
-      const mockGoogleApiError = {
+      const mockImperioApiError = {
         code: 503,
         message: 'mock error',
         details: [],
       };
       const retryableError = new RetryableQuotaError(
         'Service unavailable',
-        mockGoogleApiError,
+        mockImperioApiError,
         1000,
       );
       policyHandler.mockResolvedValue('retry_once');

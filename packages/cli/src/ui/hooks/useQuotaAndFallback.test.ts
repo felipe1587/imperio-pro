@@ -63,11 +63,11 @@ describe('useQuotaAndFallback', () => {
   let mockSetModelSwitchedFromQuotaError: Mock;
   let mockOnShowAuthSelection: Mock;
   let setFallbackHandlerSpy: SpyInstance;
-  let mockGoogleApiError: ImperioApiError;
+  let mockImperioApiError: ImperioApiError;
 
   beforeEach(() => {
     mockConfig = makeFakeConfig();
-    mockGoogleApiError = {
+    mockImperioApiError = {
       code: 429,
       message: 'mock error',
       details: [],
@@ -147,7 +147,7 @@ describe('useQuotaAndFallback', () => {
 
       const error = new TerminalQuotaError(
         'pro quota',
-        mockGoogleApiError,
+        mockImperioApiError,
         1000 * 60 * 5,
       );
 
@@ -180,7 +180,7 @@ describe('useQuotaAndFallback', () => {
       const intent = await handler(
         'gemini-pro',
         'gemini-flash',
-        new RetryableQuotaError('retryable quota', mockGoogleApiError, 5),
+        new RetryableQuotaError('retryable quota', mockImperioApiError, 5),
       );
 
       expect(intent).toBe('retry_once');
@@ -210,7 +210,7 @@ describe('useQuotaAndFallback', () => {
         promise = handler(
           'gemini-pro',
           'gemini-flash',
-          new TerminalQuotaError('pro quota', mockGoogleApiError),
+          new TerminalQuotaError('pro quota', mockImperioApiError),
         );
       });
 
@@ -243,7 +243,7 @@ describe('useQuotaAndFallback', () => {
         'gemini-flash',
         new TerminalQuotaError(
           'pro capacity exhausted',
-          mockGoogleApiError,
+          mockImperioApiError,
           undefined,
           'MODEL_CAPACITY_EXHAUSTED',
         ),
@@ -323,7 +323,7 @@ describe('useQuotaAndFallback', () => {
 
       const error = new TerminalQuotaError(
         'pro capacity exhausted',
-        mockGoogleApiError,
+        mockImperioApiError,
         undefined,
         'MODEL_CAPACITY_EXHAUSTED',
       );
@@ -362,7 +362,7 @@ describe('useQuotaAndFallback', () => {
         let promise: Promise<FallbackIntent | null>;
         const error = new TerminalQuotaError(
           'pro quota',
-          mockGoogleApiError,
+          mockImperioApiError,
           1000 * 60 * 5,
         ); // 5 minutes
         act(() => {
@@ -417,7 +417,7 @@ describe('useQuotaAndFallback', () => {
         let promise: Promise<FallbackIntent | null>;
         const error = new TerminalQuotaError(
           'flash quota',
-          mockGoogleApiError,
+          mockImperioApiError,
           1000 * 60 * 5,
         );
         act(() => {
@@ -456,7 +456,7 @@ describe('useQuotaAndFallback', () => {
           .calls[0][0] as FallbackModelHandler;
 
         let promise: Promise<FallbackIntent | null>;
-        const error = new TerminalQuotaError('no delay', mockGoogleApiError);
+        const error = new TerminalQuotaError('no delay', mockImperioApiError);
         act(() => {
           promise = handler('gemini-pro', 'gemini-flash', error);
         });
@@ -494,7 +494,7 @@ describe('useQuotaAndFallback', () => {
           promise1 = handler(
             'gemini-pro',
             'gemini-flash',
-            new TerminalQuotaError('pro quota 1', mockGoogleApiError),
+            new TerminalQuotaError('pro quota 1', mockImperioApiError),
           );
         });
 
@@ -506,7 +506,7 @@ describe('useQuotaAndFallback', () => {
           result2 = await handler(
             'gemini-pro',
             'gemini-flash',
-            new TerminalQuotaError('pro quota 2', mockGoogleApiError),
+            new TerminalQuotaError('pro quota 2', mockImperioApiError),
           );
         });
 
@@ -533,7 +533,7 @@ describe('useQuotaAndFallback', () => {
           description: 'retryable quota error',
           error: new RetryableQuotaError(
             'retryable quota',
-            mockGoogleApiError,
+            mockImperioApiError,
             5,
           ),
         },
@@ -876,7 +876,7 @@ describe('useQuotaAndFallback', () => {
 
       const error = new TerminalQuotaError(
         'pro quota',
-        mockGoogleApiError,
+        mockImperioApiError,
         1000 * 60 * 5,
       );
 
@@ -924,7 +924,7 @@ describe('useQuotaAndFallback', () => {
         promise = handler(
           PREVIEW_IMPERIO_MODEL,
           'gemini-flash',
-          new TerminalQuotaError('pro quota', mockGoogleApiError),
+          new TerminalQuotaError('pro quota', mockImperioApiError),
         );
       });
 
@@ -966,7 +966,7 @@ describe('useQuotaAndFallback', () => {
         promise = handler(
           PREVIEW_IMPERIO_MODEL,
           'gemini-flash',
-          new TerminalQuotaError('pro quota', mockGoogleApiError),
+          new TerminalQuotaError('pro quota', mockImperioApiError),
         );
       });
 
@@ -1006,7 +1006,7 @@ describe('useQuotaAndFallback', () => {
         promise = handler(
           PREVIEW_IMPERIO_MODEL,
           'gemini-flash',
-          new TerminalQuotaError('pro quota', mockGoogleApiError),
+          new TerminalQuotaError('pro quota', mockImperioApiError),
         );
       });
 
@@ -1049,7 +1049,7 @@ describe('useQuotaAndFallback', () => {
         promise = handler(
           PREVIEW_IMPERIO_MODEL,
           'gemini-flash',
-          new TerminalQuotaError('pro quota', mockGoogleApiError),
+          new TerminalQuotaError('pro quota', mockImperioApiError),
         );
       });
 
@@ -1114,7 +1114,7 @@ describe('useQuotaAndFallback', () => {
         promise = handler(
           'gemini-pro',
           'gemini-flash',
-          new TerminalQuotaError('pro quota', mockGoogleApiError),
+          new TerminalQuotaError('pro quota', mockImperioApiError),
         );
       });
 
@@ -1148,7 +1148,7 @@ describe('useQuotaAndFallback', () => {
         promise = handler(
           'gemini-pro',
           'gemini-flash',
-          new TerminalQuotaError('pro quota', mockGoogleApiError),
+          new TerminalQuotaError('pro quota', mockImperioApiError),
         );
       });
 

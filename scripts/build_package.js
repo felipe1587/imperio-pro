@@ -31,9 +31,18 @@ const packageName = basename(process.cwd());
 // build typescript files
 execSync('tsc --build', { stdio: 'inherit' });
 
-// Run package-specific bundling if the script exists
+// The core package must bundle the chrome devtools MCP server: a missing
+// bundling script would otherwise ship a core dist without it and still
+// exit 0 (fail closed, same rule as scripts/copy_bundle_assets.js).
 const bundleScript = join(process.cwd(), 'scripts', 'bundle-browser-mcp.mjs');
-if (packageName === 'core' && existsSync(bundleScript)) {
+if (packageName === 'core') {
+  if (!existsSync(bundleScript)) {
+    console.error(
+      `Required core bundling script not found: ${bundleScript}. ` +
+        'Refusing to produce an incomplete dist.',
+    );
+    process.exit(1);
+  }
   console.log('Running chrome devtools MCP bundling...');
   execSync('npm run bundle:browser-mcp', {
     stdio: 'inherit',
@@ -43,17 +52,31 @@ if (packageName === 'core' && existsSync(bundleScript)) {
 // copy .{md,json} files
 execSync('node ../../scripts/copy_files.js', { stdio: 'inherit' });
 
-// Copy documentation for the core package
+// Compile the native Windows sandbox helper (ImperioSandbox.exe) for the
+// core package. The script is a no-op off Windows and fails the build if
+// csc.exe is present but compilation fails; without csc.exe it warns and
+// first-run compilation in WindowsSandboxManager remains the fallback.
+if (packageName === 'core') {
+  execSync('node scripts/compile-windows-sandbox.js', { stdio: 'inherit' });
+}
+
+// Copy documentation for the core package (required asset: fail closed
+// instead of shipping a core dist without docs).
 if (packageName === 'core') {
   const docsSource = join(process.cwd(), '..', '..', 'docs');
   const docsTarget = join(process.cwd(), 'dist', 'docs');
-  if (existsSync(docsSource)) {
-    if (existsSync(docsTarget)) {
-      rmSync(docsTarget, { recursive: true, force: true });
-    }
-    cpSync(docsSource, docsTarget, { recursive: true, dereference: true });
-    console.log('Copied documentation to dist/docs');
+  if (!existsSync(docsSource)) {
+    console.error(
+      `Required documentation directory not found: ${docsSource}. ` +
+        'Refusing to produce an incomplete dist.',
+    );
+    process.exit(1);
   }
+  if (existsSync(docsTarget)) {
+    rmSync(docsTarget, { recursive: true, force: true });
+  }
+  cpSync(docsSource, docsTarget, { recursive: true, dereference: true });
+  console.log('Copied documentation to dist/docs');
 }
 
 // touch dist/.last_build

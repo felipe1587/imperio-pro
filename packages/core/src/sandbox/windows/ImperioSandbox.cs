@@ -13,6 +13,10 @@ using System.Security;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
+using System.Reflection;
+
+[assembly: AssemblyTitle("ImperioSandbox")]
+[assembly: AssemblyProduct("Imperio Pro")]
 
 /**
  * A native C# helper for the Imperio Pro sandbox on Windows.
@@ -251,7 +255,13 @@ public class ImperioSandbox {
 
             // 4. Lower Integrity Level to "Low" (S-1-16-4096)
             IntPtr lowIntegritySid = IntPtr.Zero;
-            if (ConvertStringSidToSid("S-1-16-4096", out lowIntegritySid)) {
+            if (!ConvertStringSidToSid("S-1-16-4096", out lowIntegritySid)) {
+                // Fail closed: without the Low integrity level the restricted
+                // token would run at the caller's integrity level.
+                Console.Error.WriteLine("Error: ConvertStringSidToSid failed (" + Marshal.GetLastWin32Error() + ")");
+                return 1;
+            }
+            try {
                 TOKEN_MANDATORY_LABEL tml = new TOKEN_MANDATORY_LABEL();
                 tml.Label.Sid = lowIntegritySid;
                 tml.Label.Attributes = SE_GROUP_INTEGRITY;
@@ -266,6 +276,8 @@ public class ImperioSandbox {
                 } finally {
                     Marshal.FreeHGlobal(pTml);
                 }
+            } finally {
+                LocalFree(lowIntegritySid);
             }
 
             // 5. Setup Job Object
@@ -313,7 +325,7 @@ public class ImperioSandbox {
                     return 1;
                 }
                 string path = args[argIndex + 1];
-                CheckForbidden(path, forbiddenPaths);
+                if (!CheckForbidden(path, forbiddenPaths)) return 1;
                 return RunInImpersonation(hRestrictedToken, () => {
                     try {
                         using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -332,7 +344,7 @@ public class ImperioSandbox {
                     return 1;
                 }
                 string path = args[argIndex + 1];
-                CheckForbidden(path, forbiddenPaths);
+                if (!CheckForbidden(path, forbiddenPaths)) return 1;
 
                 try {
                     using (MemoryStream ms = new MemoryStream()) {
@@ -514,13 +526,18 @@ public class ImperioSandbox {
         return fullPath;
     }
 
-    private static void CheckForbidden(string path, HashSet<string> forbiddenPaths) {
+    // Returns false (after reporting) when the path is forbidden, so
+    // __read/__write fail with a clean exit code instead of an unhandled
+    // UnauthorizedAccessException stack trace.
+    private static bool CheckForbidden(string path, HashSet<string> forbiddenPaths) {
         string fullPath = GetNormalizedPath(path);
         foreach (string forbidden in forbiddenPaths) {
             if (fullPath.Equals(forbidden, StringComparison.OrdinalIgnoreCase) || fullPath.StartsWith(forbidden + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {
-                throw new UnauthorizedAccessException("Access to forbidden path is denied: " + path);
+                Console.Error.WriteLine("Error: Access to forbidden path is denied: " + path);
+                return false;
             }
         }
+        return true;
     }
 
     private static string QuoteArgument(string arg) {

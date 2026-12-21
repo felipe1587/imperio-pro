@@ -585,10 +585,10 @@ export async function loadEnvironment(
   if (isTrusted) {
     envFilePath = await findEnvFile(workspacePath);
   } else {
-    const homeGeminiEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
+    const homeImperioEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
     try {
-      await fs.promises.access(homeGeminiEnvPath);
-      envFilePath = homeGeminiEnvPath;
+      await fs.promises.access(homeImperioEnvPath);
+      envFilePath = homeImperioEnvPath;
     } catch {
       const homeEnvPath = path.join(homedir(), '.env');
       try {
@@ -646,10 +646,10 @@ async function findEnvFile(startDir: string): Promise<string | null> {
     currentDir = parentDir;
   }
   // check .env under home as fallback, again preferring gemini-specific .env
-  const homeGeminiEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
+  const homeImperioEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
   try {
-    await fs.promises.access(homeGeminiEnvPath);
-    return homeGeminiEnvPath;
+    await fs.promises.access(homeImperioEnvPath);
+    return homeImperioEnvPath;
   } catch {
     // Ignore
   }
