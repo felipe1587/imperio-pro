@@ -20,65 +20,103 @@
 
 set -uo pipefail
 
+if (( $# > 3 )); then
+    echo "❌ Error: too many arguments (expected [SINCE] [LIMIT] [BRANCH])." >&2
+    exit 1
+fi
+
+os_type="$(uname || true)"
+TODAY="$(date -u +%Y-%m-%d)" || { echo "❌ Error: could not determine today's date." >&2; exit 1; }
+
 # Arguments & Defaults. An unrecognized SINCE is an error, not a silent
 # fallback to 7 days: a typo must not harvest the wrong window and report
 # success.
 if [[ -n "${1:-}" && "${1}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     SINCE="${1}"
+    # The shape alone accepts 2026-02-30; round-trip through date to require
+    # a real calendar date, and refuse future dates (they harvest nothing
+    # and would report a false "no data" success).
+    if [[ "${os_type}" == "darwin"* ]]; then
+        ROUNDTRIP="$(date -u -j -f %Y-%m-%d "${SINCE}" +%Y-%m-%d 2>/dev/null || true)"
+    else
+        ROUNDTRIP="$(date -u -d "${SINCE}" +%Y-%m-%d 2>/dev/null || true)"
+    fi
+    if [[ "${ROUNDTRIP}" != "${SINCE}" ]]; then
+        echo "❌ Error: invalid SINCE '${1}' (not a real calendar date)." >&2
+        exit 1
+    fi
+    if [[ "${SINCE}" > "${TODAY}" ]]; then
+        echo "❌ Error: invalid SINCE '${1}' (in the future)." >&2
+        exit 1
+    fi
 elif [[ -n "${1:-}" && "${1}" =~ ^([0-9]+)d$ ]]; then
     DAYS="${BASH_REMATCH[1]}"
-    if (( 10#${DAYS} > 3650 )); then
+    if (( ${#DAYS} > 10 || 10#${DAYS} > 3650 )); then
         echo "❌ Error: invalid SINCE '${1}' (more than 3650 days ago)." >&2
         exit 1
     fi
-    os_type="$(uname || true)"
+    DAYS=$((10#${DAYS}))
     if [[ "${os_type}" == "darwin"* ]]; then
-        SINCE=$(date -u -v-"${DAYS}"d +%Y-%m-%d)
+        SINCE=$(date -u -v-"${DAYS}"d +%Y-%m-%d) || { echo "❌ Error: could not compute SINCE." >&2; exit 1; }
     else
-        SINCE=$(date -u -d "${DAYS} days ago" +%Y-%m-%d)
+        SINCE=$(date -u -d "${DAYS} days ago" +%Y-%m-%d) || { echo "❌ Error: could not compute SINCE." >&2; exit 1; }
     fi
 elif [[ -n "${1:-}" ]]; then
     echo "❌ Error: invalid SINCE '${1}' (expected YYYY-MM-DD or <N>d)." >&2
     exit 1
 else
     # Default to 7 days ago in YYYY-MM-DD format (UTC)
-    os_type="$(uname || true)"
     if [[ "${os_type}" == "darwin"* ]]; then
-        SINCE=$(date -u -v-7d +%Y-%m-%d)
+        SINCE=$(date -u -v-7d +%Y-%m-%d) || { echo "❌ Error: could not compute SINCE." >&2; exit 1; }
     else
-        SINCE=$(date -u -d "7 days ago" +%Y-%m-%d)
+        SINCE=$(date -u -d "7 days ago" +%Y-%m-%d) || { echo "❌ Error: could not compute SINCE." >&2; exit 1; }
     fi
 fi
 
 LIMIT=${2:-300}
 BRANCH=${3:-""}
-if [[ ! "${LIMIT}" =~ ^[0-9]+$ ]] || (( 10#${LIMIT} < 1 || 10#${LIMIT} > 1000 )); then
+if [[ ! "${LIMIT}" =~ ^[0-9]+$ ]] || (( ${#LIMIT} > 10 || 10#${LIMIT} < 1 || 10#${LIMIT} > 1000 )); then
     echo "❌ Error: invalid LIMIT '${LIMIT}' (expected an integer between 1 and 1000)." >&2
     exit 1
 fi
-if [[ -n "${BRANCH}" && ! "${BRANCH}" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+LIMIT=$((10#${LIMIT}))
+if [[ -n "${BRANCH}" && ( ! "${BRANCH}" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ || "${BRANCH}" == *".."* || "${BRANCH}" == */ || "${BRANCH}" == *.lock ) ]]; then
     echo "❌ Error: invalid BRANCH '${BRANCH}'." >&2
     exit 1
 fi
 WORKFLOWS=("Testing: E2E (Chained)" "Evals: Nightly")
-DEST_DIR="$(mktemp -d -t imperio-reliability-XXXXXX)"
 MERGED_FILE="api-reliability-summary.jsonl"
+
+# A failed mktemp must stop the harvest: an empty DEST_DIR would download
+# artifacts into "/<run-id>" and still report success.
+if ! DEST_DIR="$(mktemp -d -t imperio-reliability-XXXXXX)" || [[ -z "${DEST_DIR}" || ! -d "${DEST_DIR}" ]]; then
+    echo "❌ Error: could not create a temporary directory." >&2
+    exit 1
+fi
 
 # Ensure cleanup on exit
 trap 'rm -rf "${DEST_DIR}"' EXIT
 
 if ! command -v gh &> /dev/null; then
-    echo "❌ Error: GitHub CLI (gh) is not installed."
+    echo "❌ Error: GitHub CLI (gh) is not installed." >&2
     exit 1
 fi
 
 if ! command -v jq &> /dev/null; then
-    echo "❌ Error: jq is not installed."
+    echo "❌ Error: jq is not installed." >&2
     exit 1
 fi
 
-# Clean start
-rm -f "${MERGED_FILE}"
+# Clean start. A pre-existing directory or symlink at the output path must
+# not turn appends into silent no-ops reported as "no data".
+if [[ -L "${MERGED_FILE}" ]] || [[ -e "${MERGED_FILE}" && ! -f "${MERGED_FILE}" ]]; then
+    echo "❌ Error: ${MERGED_FILE} exists and is not a regular file; refusing to overwrite it." >&2
+    exit 1
+fi
+if ! rm -f "${MERGED_FILE}" || ! : > "${MERGED_FILE}"; then
+    echo "❌ Error: could not create ${MERGED_FILE}." >&2
+    exit 1
+fi
 
 # gh run list --created expects a date (YYYY-MM-DD) or a range
 CREATED_QUERY=">=${SINCE}"
@@ -107,17 +145,29 @@ for WORKFLOW in "${WORKFLOWS[@]}"; do
             echo "❌ Error: unexpected run id '${ID}' from gh." >&2
             exit 1
         fi
-        # Download artifacts named 'eval-logs-*'
-        # Silencing output because many older runs won't have artifacts
-        gh run download "${ID}" -p "eval-logs-*" -D "${DEST_DIR}/${ID}" &>/dev/null || continue
-        
+        # Download artifacts named 'eval-logs-*'. Many older runs have no
+        # artifacts, which is fine; any other failure (auth, rate limit,
+        # network) must not be reported as "no data" with exit 0.
+        DOWNLOAD_ERR="${DEST_DIR}/download-${ID}.err"
+        if ! gh run download "${ID}" -p "eval-logs-*" -D "${DEST_DIR}/${ID}" 2>"${DOWNLOAD_ERR}" >/dev/null; then
+            if grep -qi "no artifacts" "${DOWNLOAD_ERR}"; then
+                continue
+            fi
+            echo "❌ Failed to download artifacts for run ${ID}:" >&2
+            cat "${DOWNLOAD_ERR}" >&2
+            exit 1
+        fi
+
         # Append to master log
         # Use find to locate api-reliability.jsonl in any subdirectory of $DEST_DIR/$ID
-        find "${DEST_DIR}/${ID}" -type f -name "api-reliability.jsonl" -exec cat {} + >> "${MERGED_FILE}" 2>/dev/null
+        if ! find "${DEST_DIR}/${ID}" -type f -name "api-reliability.jsonl" -exec cat {} + >> "${MERGED_FILE}"; then
+            echo "❌ Error: failed to merge reliability data from run ${ID}." >&2
+            exit 1
+        fi
     done
 done
 
-if [[ ! -f "${MERGED_FILE}" ]]; then
+if [[ ! -s "${MERGED_FILE}" ]]; then
     echo "📭 No reliability data found in the retrieved logs."
     exit 0
 fi
@@ -140,4 +190,4 @@ if ! jq -s '
 fi
 
 # shellcheck disable=SC2312
-echo -e "\n💡 Total events captured: $(wc -l < "${MERGED_FILE}")"
+echo -e "\n💡 Total events captured: $(grep -c '' "${MERGED_FILE}" || true)"
