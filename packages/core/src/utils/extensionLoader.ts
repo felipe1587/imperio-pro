@@ -140,9 +140,9 @@ export abstract class ExtensionLoader {
     extension: ImperioProExtension,
   ): Promise<void> {
     if (extension.excludeTools && extension.excludeTools.length > 0) {
-      const geminiClient = this.config?.geminiClient;
-      if (geminiClient?.isInitialized()) {
-        await geminiClient.setTools();
+      const imperioClient = this.config?.imperioClient;
+      if (imperioClient?.isInitialized()) {
+        await imperioClient.setTools();
       }
     }
   }

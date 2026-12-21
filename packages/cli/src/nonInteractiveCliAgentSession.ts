@@ -258,7 +258,7 @@ export async function runNonInteractive({
       // Handle EPIPE errors when the output is piped to a command that closes early.
       process.stdout.on('error', handleStdoutError);
 
-      const geminiClient = config.getImperioClient();
+      const imperioClient = config.getImperioClient();
       scheduler = new Scheduler({
         context: config,
         messageBus: config.getMessageBus(),
@@ -268,7 +268,7 @@ export async function runNonInteractive({
 
       // Initialize chat.  Resume if resume data is passed.
       if (resumedSessionData) {
-        await geminiClient.resumeChat(
+        await imperioClient.resumeChat(
           convertSessionToClientHistory(
             resumedSessionData.conversation.messages,
           ),
@@ -332,7 +332,7 @@ export async function runNonInteractive({
 
       // Create LegacyAgentSession — owns the agentic loop
       const session = new LegacyAgentSession({
-        client: geminiClient,
+        client: imperioClient,
         scheduler,
         config,
         promptId: prompt_id,
@@ -616,7 +616,7 @@ export async function runNonInteractive({
 
               // Log semantic error telemetry without double-counting requests
               uiTelemetryService.recordSemanticValidationError(
-                geminiClient.getCurrentSequenceModel() ?? config.getModel(),
+                imperioClient.getCurrentSequenceModel() ?? config.getModel(),
                 errorType || 'INVALID_STREAM',
               );
 

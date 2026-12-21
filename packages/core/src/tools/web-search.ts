@@ -87,10 +87,10 @@ class WebSearchToolInvocation extends BaseToolInvocation<
   async execute({
     abortSignal: signal,
   }: ExecuteOptions): Promise<WebSearchToolResult> {
-    const geminiClient = this.context.imperioClient ?? this.context.geminiClient;
+    const imperioClient = this.context.imperioClient;
 
     try {
-      const response = await geminiClient.generateContent(
+      const response = await imperioClient.generateContent(
         { model: 'web-search' },
         [{ role: 'user', parts: [{ text: this.params.query }] }],
         signal,

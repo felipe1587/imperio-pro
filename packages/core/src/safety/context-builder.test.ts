@@ -28,7 +28,7 @@ describe('ContextBuilder', () => {
       get config() {
         return this as unknown as Config;
       },
-      geminiClient: mockImperioClient as unknown as ImperioClient,
+      imperioClient: mockImperioClient as unknown as ImperioClient,
       getWorkspaceContext: vi.fn().mockReturnValue({
         getDirectories: vi.fn().mockReturnValue(mockWorkspaces),
       }),

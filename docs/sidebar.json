@@ -194,7 +194,7 @@
             "slug": "docs/cli/enterprise"
           },
           {
-            "label": "Ignore files (.geminiignore)",
+            "label": "Ignore files (.imperioignore)",
             "slug": "docs/cli/imperio-ignore"
           },
           {

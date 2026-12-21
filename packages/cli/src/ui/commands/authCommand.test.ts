@@ -26,7 +26,7 @@ describe('authCommand', () => {
     mockContext = createMockCommandContext({
       services: {
         agentContext: {
-          geminiClient: {
+          imperioClient: {
             stripThoughtsFromHistory: vi.fn(),
           },
         },
@@ -114,7 +114,7 @@ describe('authCommand', () => {
       await logoutCommand!.action!(mockContext, '');
 
       expect(
-        mockContext.services.agentContext?.geminiClient
+        mockContext.services.agentContext?.imperioClient
           .stripThoughtsFromHistory,
       ).toHaveBeenCalled();
     });

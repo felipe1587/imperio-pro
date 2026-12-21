@@ -206,7 +206,7 @@ export class ToolExecutor {
     if (this.config.isContextManagementEnabled()) {
       const distiller = new ToolOutputDistillationService(
         this.config,
-        (this.context.imperioClient ?? this.context.geminiClient),
+        (this.context.imperioClient),
         this.context.promptId,
       );
       return distiller.distill(call.request.name, call.request.callId, content);

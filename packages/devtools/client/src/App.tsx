@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useDevToolsData, type ConsoleLog, type NetworkLog } from './hooks';
+import { useDevToolsData, type ConsoleLog, type NetworkLog } from './hooks.js';
 
 type ThemeMode = 'light' | 'dark' | null; // null means follow system
 
@@ -145,7 +145,7 @@ export default function App() {
                   ...existing,
                   ...payload,
                   // Ensure we don't overwrite the original timestamp or type
-                  type: existing.type,
+                  type: 'network',
                   timestamp: existing.timestamp,
                 } as NetworkLog);
               }

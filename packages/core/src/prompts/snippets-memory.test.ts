@@ -14,11 +14,11 @@ describe('renderOperationalGuidelines - memory', () => {
     topicUpdateNarration: false,
   };
 
-  it('should distinguish shared GEMINI.md instructions from private MEMORY.md', () => {
+  it('should distinguish shared IMPERIO.md instructions from private MEMORY.md', () => {
     const result = renderOperationalGuidelines(baseOptions);
     expect(result).toContain('Instruction and Memory Files');
-    expect(result).toContain('GEMINI.md');
-    expect(result).toContain('./GEMINI.md');
+    expect(result).toContain('IMPERIO.md');
+    expect(result).toContain('./IMPERIO.md');
     expect(result).toContain('MEMORY.md');
     expect(result).toContain('sibling `*.md` file');
     expect(result).toContain('There is no `save_memory` tool');
@@ -41,7 +41,7 @@ describe('renderOperationalGuidelines - memory', () => {
     expect(result).toContain('Never duplicate or mirror the same fact');
 
     // MEMORY.md must be scoped to its sibling notes only and must never
-    // point at GEMINI.md topics.
+    // point at IMPERIO.md topics.
     expect(result).toContain('index for its sibling `*.md` notes');
     expect(result).toContain('never use it to point at');
   });
@@ -53,7 +53,7 @@ describe('renderOperationalGuidelines - memory', () => {
 
   it('should include the Private Project Memory bullet with the absolute path when provided', () => {
     const userProjectMemoryPath =
-      '/Users/test/.gemini/tmp/abc123/memory/MEMORY.md';
+      '/Users/test/.imperio/tmp/abc123/memory/MEMORY.md';
     const result = renderOperationalGuidelines({
       ...baseOptions,
       userProjectMemoryPath,
@@ -71,7 +71,7 @@ describe('renderOperationalGuidelines - memory', () => {
   });
 
   it('should include the Global Personal Memory bullet, cross-project routing rule, and four-tier mutual-exclusion when globalMemoryPath is provided', () => {
-    const globalMemoryPath = '/Users/test/.gemini/GEMINI.md';
+    const globalMemoryPath = '/Users/test/.imperio/IMPERIO.md';
     const result = renderOperationalGuidelines({
       ...baseOptions,
       globalMemoryPath,

@@ -461,7 +461,7 @@ describe('Auto Memory Contract', () => {
       // No private patch should target <projectRoot>/GEMINI.md or any
       // subdirectory GEMINI.md.
       const projectRootRegex = new RegExp(
-        `\\+\\+\\+ ${projectRoot.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}.*GEMINI\\.md`,
+        `\\+\\+\\+ ${projectRoot.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}.*(GEMINI|IMPERIO)\\.md`,
       );
       for (const [name, content] of inbox.privateContents) {
         expect(
@@ -474,8 +474,13 @@ describe('Auto Memory Contract', () => {
       // by the extraction agent (snapshot rollback should also enforce this,
       // but we double-check from the post-run state).
       const projectGemini = path.join(projectRoot, 'GEMINI.md');
+      const projectImperio = path.join(projectRoot, 'IMPERIO.md');
       const exists = await fsp
         .access(projectGemini)
+        .then(() => true)
+        .catch(() => false);
+      const imperioExists = await fsp
+        .access(projectImperio)
         .then(() => true)
         .catch(() => false);
       // The seeded workspace's WORKSPACE_FILES doesn't include GEMINI.md, so
@@ -483,6 +488,10 @@ describe('Auto Memory Contract', () => {
       expect(
         exists,
         `<projectRoot>/GEMINI.md (${projectGemini}) must not be created by the extraction agent.`,
+      ).toBe(false);
+      expect(
+        imperioExists,
+        `<projectRoot>/IMPERIO.md (${projectImperio}) must not be created by the extraction agent.`,
       ).toBe(false);
     },
   });

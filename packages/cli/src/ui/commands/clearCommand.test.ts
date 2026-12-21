@@ -52,7 +52,7 @@ describe('clearCommand', () => {
               clear: mockHintClear,
             },
           },
-          geminiClient: {
+          imperioClient: {
             resetChat: mockResetChat,
             getChat: () => ({
               getChatRecordingService: mockGetChatRecordingService,

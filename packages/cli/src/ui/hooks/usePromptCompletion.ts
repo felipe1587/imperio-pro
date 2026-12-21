@@ -67,7 +67,7 @@ export function usePromptCompletion({
 
   const generatePromptSuggestions = useCallback(async () => {
     const trimmedText = buffer.text.trim();
-    const geminiClient = config?.getImperioClient();
+    const imperioClient = config?.getImperioClient();
 
     if (trimmedText === lastRequestedTextRef.current) {
       return;
@@ -79,7 +79,7 @@ export function usePromptCompletion({
 
     if (
       trimmedText.length < PROMPT_COMPLETION_MIN_LENGTH ||
-      !geminiClient ||
+      !imperioClient ||
       isSlashCommand(trimmedText) ||
       trimmedText.includes('@') ||
       !isPromptCompletionEnabled
@@ -107,7 +107,7 @@ export function usePromptCompletion({
         },
       ];
 
-      const response = await geminiClient.generateContent(
+      const response = await imperioClient.generateContent(
         { model: 'prompt-completion' },
         contents,
         signal,

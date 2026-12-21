@@ -259,7 +259,7 @@ export class ShellToolInvocation extends BaseToolInvocation<
   }
 
   private getHistory(): readonly Content[] {
-    const clientFromProp = (this.context.imperioClient ?? this.context.geminiClient);
+    const clientFromProp = (this.context.imperioClient);
     if (clientFromProp && typeof clientFromProp.getHistory === 'function') {
       return clientFromProp.getHistory();
     }
@@ -1177,7 +1177,7 @@ export class ShellToolInvocation extends BaseToolInvocation<
           this.context.config,
           { model: 'summarizer-shell' },
           llmContent,
-          (this.context.imperioClient ?? this.context.geminiClient),
+          (this.context.imperioClient),
           signal,
         );
         return {

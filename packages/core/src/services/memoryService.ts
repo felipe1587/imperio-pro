@@ -843,7 +843,7 @@ function buildAgentLoopContext(config: Config): AgentLoopContext {
     promptRegistry: new PromptRegistry(),
     resourceRegistry: new ResourceRegistry(),
     messageBus: autoApproveBus,
-    geminiClient: config.getImperioClient(),
+    imperioClient: config.getImperioClient(),
     sandboxManager: config.sandboxManager,
   };
 }

@@ -230,7 +230,7 @@ function calculateStreamingState(
  * API interaction, and tool call lifecycle.
  */
 export const useImperioStream = (
-  geminiClient: ImperioClient,
+  imperioClient: ImperioClient,
   history: HistoryItem[],
   addItem: UseHistoryManagerReturn['addItem'],
   config: Config,
@@ -365,7 +365,7 @@ export const useImperioStream = (
 
         // Record tool calls with full metadata before sending responses.
         try {
-          const client = geminiClient ?? config.getImperioClient();
+          const client = imperioClient ?? config.getImperioClient();
           const currentModel =
             client?.getCurrentSequenceModel?.() ?? config.getModel();
           const normalizedCompletedCalls = completedToolCallsFromScheduler.map(
@@ -439,7 +439,7 @@ export const useImperioStream = (
     onExec,
     onDebugMessage,
     config,
-    geminiClient,
+    imperioClient,
     setShellInputFocused,
     terminalWidth,
     terminalHeight,
@@ -894,7 +894,7 @@ export const useImperioStream = (
       // session history so that even if the process exits or a tool hangs, the
       // session log does not end with an unanswered model functionCall turn.
       try {
-        const client = geminiClient ?? config.getImperioClient?.();
+        const client = imperioClient ?? config.getImperioClient?.();
         const chat = client?.getChat?.();
         if (chat) {
           const seenCallIds = new Set<string>();
@@ -1069,7 +1069,7 @@ export const useImperioStream = (
       toolCalls,
       activeShellPtyId,
       setIsResponding,
-      geminiClient,
+      imperioClient,
       config,
     ],
   );
@@ -1409,7 +1409,7 @@ export const useImperioStream = (
 
       // Log semantic error telemetry without double-counting requests
       uiTelemetryService.recordSemanticValidationError(
-        geminiClient.getCurrentSequenceModel() ?? config.getModel(),
+        imperioClient.getCurrentSequenceModel() ?? config.getModel(),
         eventValue?.type || 'INVALID_STREAM',
       );
 
@@ -1431,7 +1431,7 @@ export const useImperioStream = (
       maybeAddSuppressedToolErrorNote,
       maybeAddLowVerbosityFailureNote,
       config,
-      geminiClient,
+      imperioClient,
     ],
   );
 
@@ -1932,7 +1932,7 @@ export const useImperioStream = (
             lastPromptIdRef.current = prompt_id!;
 
             try {
-              const stream = geminiClient.sendMessageStream(
+              const stream = imperioClient.sendMessageStream(
                 queryToSend,
                 abortSignal,
                 prompt_id!,
@@ -2035,7 +2035,7 @@ export const useImperioStream = (
       addItem,
       setPendingHistoryItem,
       setInitError,
-      geminiClient,
+      imperioClient,
       onAuthError,
       config,
       startNewPrompt,
@@ -2057,9 +2057,9 @@ export const useImperioStream = (
         newApprovalMode !== ApprovalMode.PLAN &&
         streamingState === StreamingState.Idle
       ) {
-        if (geminiClient) {
+        if (imperioClient) {
           try {
-            await geminiClient.addHistory({
+            await imperioClient.addHistory({
               role: 'user',
               parts: [
                 {
@@ -2129,7 +2129,7 @@ export const useImperioStream = (
         }
       }
     },
-    [config, toolCalls, geminiClient, streamingState, addItem, onDebugMessage],
+    [config, toolCalls, imperioClient, streamingState, addItem, onDebugMessage],
   );
 
   const handleCompletedTools = useCallback(
@@ -2162,13 +2162,13 @@ export const useImperioStream = (
         const geminiTools = completedAndReadyToSubmitTools.filter(
           (t) => !t.request.isClientInitiated,
         );
-        if (geminiClient && geminiTools.length > 0) {
+        if (imperioClient && geminiTools.length > 0) {
           const combinedParts = geminiTools.flatMap(
             (toolCall) => toolCall.response.responseParts,
           );
           if (combinedParts.length > 0) {
             // eslint-disable-next-line @typescript-eslint/no-floating-promises
-            geminiClient.addHistory({
+            imperioClient.addHistory({
               role: 'user',
               parts: combinedParts,
             });
@@ -2188,7 +2188,7 @@ export const useImperioStream = (
       if (clientTools.length > 0) {
         markToolsAsSubmitted(clientTools.map((t) => t.request.callId));
 
-        if (geminiClient) {
+        if (imperioClient) {
           for (const tool of clientTools) {
             // Only manually record skill activations in the chat history.
             // Other client-initiated tools update context and don't strictly
@@ -2200,7 +2200,7 @@ export const useImperioStream = (
             // Add both the call (model turn) and the result (user turn) to history.
             // Client-initiated calls are essentially "synthetic" turns that let
             // subsequent model calls understand what just happened in the UI.
-            await geminiClient.addHistory({
+            await imperioClient.addHistory({
               role: 'model',
               parts: [
                 {
@@ -2211,7 +2211,7 @@ export const useImperioStream = (
                 },
               ],
             });
-            await geminiClient.addHistory({
+            await imperioClient.addHistory({
               role: 'user',
               parts: tool.response.responseParts,
             });
@@ -2294,7 +2294,7 @@ export const useImperioStream = (
         // Only roll back the unanswered model function call turn for this
         // cancelled batch. The originating user prompt and any tool rounds
         // that already completed (and may have changed files) stay in history.
-        geminiClient?.discardTrailingUnansweredToolCallTurn();
+        imperioClient?.discardTrailingUnansweredToolCallTurn();
 
         const callIdsToMarkAsSubmitted = geminiTools.map(
           (toolCall) => toolCall.request.callId,
@@ -2319,8 +2319,8 @@ export const useImperioStream = (
       // steering hint is deliberately left unconsumed so it rides along with
       // the next query the user actually submits.
       if (modelSwitchedFromQuotaError) {
-        if (geminiClient && responsesToSend.length > 0) {
-          await geminiClient.addHistory({
+        if (imperioClient && responsesToSend.length > 0) {
+          await imperioClient.addHistory({
             role: 'user',
             parts: responsesToSend,
           });
@@ -2331,8 +2331,8 @@ export const useImperioStream = (
       if (turnCancelledRef.current) {
         setIsResponding(false);
         pendingToolCallRequestsRef.current = [];
-        if (geminiClient && responsesToSend.length > 0) {
-          await geminiClient.addHistory({
+        if (imperioClient && responsesToSend.length > 0) {
+          await imperioClient.addHistory({
             role: 'user',
             parts: responsesToSend,
           });
@@ -2366,7 +2366,7 @@ export const useImperioStream = (
     [
       submitQuery,
       markToolsAsSubmitted,
-      geminiClient,
+      imperioClient,
       modelSwitchedFromQuotaError,
       addItem,
       registerBackgroundTask,
@@ -2411,7 +2411,7 @@ export const useImperioStream = (
         >(
           restorableToolCalls.map((call) => call.request),
           gitService,
-          geminiClient,
+          imperioClient,
           history,
         );
 
@@ -2437,7 +2437,7 @@ export const useImperioStream = (
     };
     // eslint-disable-next-line @typescript-eslint/no-floating-promises
     saveRestorableToolCalls();
-  }, [toolCalls, config, onDebugMessage, gitService, history, geminiClient]);
+  }, [toolCalls, config, onDebugMessage, gitService, history, imperioClient]);
 
   const lastOutputTime = Math.max(
     lastToolOutputTime,

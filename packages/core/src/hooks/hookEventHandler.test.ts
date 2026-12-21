@@ -74,7 +74,7 @@ describe('HookEventHandler', () => {
       get config() {
         return this;
       },
-      geminiClient: mockImperioClient,
+      imperioClient: mockImperioClient,
       getImperioClient: vi.fn().mockReturnValue(mockImperioClient),
       getSessionId: vi.fn().mockReturnValue('test-session'),
       getWorkingDir: vi.fn().mockReturnValue('/test/project'),

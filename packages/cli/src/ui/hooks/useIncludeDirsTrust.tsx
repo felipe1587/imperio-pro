@@ -40,7 +40,7 @@ async function finishAddingDirectories(
   }
 
   if (added.length > 0) {
-    const gemini = config.getGeminiClient();
+    const gemini = config.getImperioClient();
     if (gemini) {
       await gemini.addDirectoryContext();
     }

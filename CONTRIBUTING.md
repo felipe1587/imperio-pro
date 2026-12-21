@@ -186,7 +186,7 @@ If you are forking the repository you will be able to run the Build, Test and
 Integration test workflows. However in order to make the integration tests run
 you'll need to add a
 [GitHub Repository Secret](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions#creating-secrets-for-a-repository)
-with a value of `GEMINI_API_KEY` and set that to a valid API key that you have
+with a value of `IMPERIO_API_KEY` (legacy alias: `GEMINI_API_KEY`) and set that to a valid API key that you have
 available. Your key and secret are private to your repo; no one without access
 can see your key and you cannot see any secrets related to this repo.
 
@@ -349,7 +349,7 @@ npm run lint
 - Please adhere to the coding style, patterns, and conventions used throughout
   the existing codebase.
 - Consult
-  [GEMINI.md](https://github.com/imperio-pro/imperio-pro/blob/main/GEMINI.md)
+  [IMPERIO.md](https://github.com/imperio-pro/imperio-pro/blob/main/IMPERIO.md)
   (typically found in the project root) for specific instructions related to
   AI-assisted development, including conventions for React, comments, and Git
   usage.
@@ -383,7 +383,7 @@ DEBUG=1 imperio
 ```
 
 **Note:** If you have `DEBUG=true` in a project's `.env` file, it won't affect
-imperio-pro due to automatic exclusion. Use `.gemini/.env` files for imperio-pro
+imperio-pro due to automatic exclusion. Use `.imperio/.env` files for imperio-pro
 specific debug settings.
 
 ### React DevTools
@@ -431,8 +431,8 @@ Available built-in profiles are `permissive-{open,proxied}`,
 `restrictive-{open,proxied}`, and `strict-{open,proxied}` (see below for proxied
 networking). You can also switch to a custom profile
 `SEATBELT_PROFILE=<profile>` if you also create a file
-`.gemini/sandbox-macos-<profile>.sb` under your project settings directory
-`.gemini`.
+`.imperio/sandbox-macos-<profile>.sb` under your project settings directory
+`.imperio`.
 
 #### Container-based sandboxing (all platforms)
 
@@ -452,8 +452,8 @@ as you start/stop Imperio Pro. Files created within the sandbox should be
 automatically mapped to your user/group on host machine. You can easily specify
 additional mounts, ports, or environment variables by setting
 `SANDBOX_{MOUNTS,PORTS,ENV}` as needed. You can also fully customize the sandbox
-for your projects by creating the files `.gemini/sandbox.Dockerfile` and/or
-`.gemini/sandbox.bashrc` under your project settings directory (`.gemini`) and
+for your projects by creating the files `.imperio/sandbox.Dockerfile` and/or
+`.imperio/sandbox.bashrc` under your project settings directory (`.imperio`) and
 running `imperio` with `BUILD_SANDBOX=1` to trigger building of your custom
 sandbox.
 

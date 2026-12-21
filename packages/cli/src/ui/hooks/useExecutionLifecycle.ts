@@ -42,7 +42,7 @@ const RESTORE_VISIBILITY_DELAY_MS = 300;
 const MAX_OUTPUT_LENGTH = 10000;
 
 function addShellCommandToGeminiHistory(
-  geminiClient: ImperioClient,
+  imperioClient: ImperioClient,
   rawQuery: string,
   resultText: string,
 ) {
@@ -58,7 +58,7 @@ function addShellCommandToGeminiHistory(
     .replace(/\x60/g, '\\\x60');
 
   // eslint-disable-next-line @typescript-eslint/no-floating-promises
-  geminiClient.addHistory({
+  imperioClient.addHistory({
     role: 'user',
     parts: [
       {
@@ -80,7 +80,7 @@ export const useExecutionLifecycle = (
   onExec: (command: Promise<void>) => void,
   onDebugMessage: (message: string) => void,
   config: Config,
-  geminiClient: ImperioClient,
+  imperioClient: ImperioClient,
   setShellInputFocused: (value: boolean) => void,
   terminalWidth?: number,
   terminalHeight?: number,
@@ -619,7 +619,7 @@ export const useExecutionLifecycle = (
             );
           }
 
-          addShellCommandToGeminiHistory(geminiClient, rawQuery, mainContent);
+          addShellCommandToGeminiHistory(imperioClient, rawQuery, mainContent);
         } catch (err) {
           setPendingHistoryItem(null);
           const errorMessage = err instanceof Error ? err.message : String(err);
@@ -660,7 +660,7 @@ export const useExecutionLifecycle = (
       addItemToHistory,
       setPendingHistoryItem,
       onExec,
-      geminiClient,
+      imperioClient,
       setShellInputFocused,
       terminalHeight,
       terminalWidth,

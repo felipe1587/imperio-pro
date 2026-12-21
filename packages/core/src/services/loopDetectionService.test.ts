@@ -900,7 +900,7 @@ describe('LoopDetectionService LLM Checks', () => {
         return this;
       },
       getImperioClient: () => mockImperioClient,
-      get geminiClient() {
+      get imperioClient() {
         return mockImperioClient;
       },
       getBaseLlmClient: () => mockBaseLlmClient,

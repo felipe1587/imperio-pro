@@ -50,6 +50,12 @@ export function createMockConfig(
         (this as unknown as Config).getMessageBus?.() as unknown as MessageBus
       );
     },
+    get imperioClient() {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+      const config = this as unknown as Config;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+      return config.getImperioClient?.() as unknown as ImperioClient;
+    },
     get geminiClient() {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
       const config = this as unknown as Config;

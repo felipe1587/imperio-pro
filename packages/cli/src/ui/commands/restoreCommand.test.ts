@@ -47,7 +47,7 @@ describe('restoreCommand', () => {
         getProjectTempCheckpointsDir: vi.fn().mockReturnValue(checkpointsDir),
         getProjectTempDir: vi.fn().mockReturnValue(geminiTempDir),
       },
-      geminiClient: {
+      imperioClient: {
         setHistory: mockSetHistory,
       },
       get config() {

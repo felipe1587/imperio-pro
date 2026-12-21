@@ -280,7 +280,7 @@ describe('WebFetchTool', () => {
       get config() {
         return this;
       },
-      get geminiClient() {
+      get imperioClient() {
         return mockGetImperioClient();
       },
       getRetryFetchErrors: vi.fn().mockReturnValue(false),

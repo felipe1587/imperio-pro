@@ -1889,7 +1889,7 @@ describe('startInteractiveUI', () => {
     const mockChatRecordingService = {
       deleteCurrentSessionIfNotResumableAsync: mockDeleteIfNotResumable,
     };
-    const mockGeminiClient = {
+    const mockImperioClient = {
       getChatRecordingService: vi
         .fn()
         .mockReturnValue(mockChatRecordingService),
@@ -1897,7 +1897,7 @@ describe('startInteractiveUI', () => {
     const mockConfigWithClient = {
       // eslint-disable-next-line @typescript-eslint/no-misused-spread
       ...mockConfig,
-      getGeminiClient: vi.fn().mockReturnValue(mockGeminiClient),
+      getImperioClient: vi.fn().mockReturnValue(mockImperioClient),
     } as unknown as Config;
 
     const mockResumedData: ResumedSessionData = {

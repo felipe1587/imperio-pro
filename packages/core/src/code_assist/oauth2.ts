@@ -265,7 +265,7 @@ async function initOauthClient(
       throw new FatalAuthenticationError(
         'Manual authorization is required but the current session is non-interactive. ' +
           'Please run the Imperio Pro in an interactive terminal to log in, ' +
-          'provide a GEMINI_API_KEY, or ensure Application Default Credentials are configured.',
+          'provide an IMPERIO_API_KEY (legacy alias: GEMINI_API_KEY), or ensure Application Default Credentials are configured.',
       );
     }
     let success = false;

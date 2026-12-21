@@ -44,7 +44,7 @@ Use the `--worktree` (`-w`) flag to create an isolated worktree and start
 Imperio Pro in it.
 
 - **Start with a specific name:** The value you pass becomes both the directory
-  name (within `.gemini/worktrees/`) and the branch name.
+  name (within `.imperio/worktrees/`) and the branch name.
 
   ```bash
   imperio --worktree feature-search
@@ -84,7 +84,7 @@ To resume a session in a worktree, navigate to the worktree directory and start
 Imperio Pro with the `--resume` flag and the session ID:
 
 ```bash
-cd .gemini/worktrees/feature-search
+cd .imperio/worktrees/feature-search
 imperio --resume <session_id>
 ```
 
@@ -95,7 +95,7 @@ a preserved worktree, you can use Git directly:
 
 - **Clean up a preserved Git worktree:**
   ```bash
-  git worktree remove .gemini/worktrees/feature-search --force
+  git worktree remove .imperio/worktrees/feature-search --force
   git branch -D worktree-feature-search
   ```
 - **Create a Git worktree manually:**

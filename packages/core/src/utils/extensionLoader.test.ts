@@ -92,7 +92,7 @@ describe('SimpleExtensionLoader', () => {
     mockConfig = {
       getMcpClientManager: () => mockMcpClientManager,
       getEnableExtensionReloading: () => extensionReloadingEnabled,
-      geminiClient: {
+      imperioClient: {
         isInitialized: () => true,
         setTools: mockImperioClientSetTools,
         updateSystemInstruction: mockImperioClientUpdateSystemInstruction,

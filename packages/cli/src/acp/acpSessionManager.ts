@@ -139,11 +139,11 @@ export class AcpSessionManager {
       startupProfiler.flush(config);
       startAutoMemoryIfEnabled(config);
 
-      const geminiClient = config.getImperioClient();
+      const imperioClient = config.getImperioClient();
 
-      const chat = geminiClient.isInitialized?.()
-        ? geminiClient.getChat()
-        : await geminiClient.startChat();
+      const chat = imperioClient.isInitialized?.()
+        ? imperioClient.getChat()
+        : await imperioClient.startChat();
 
       session = new Session(
         sessionId,
@@ -248,15 +248,15 @@ export class AcpSessionManager {
       const messages = sessionData.messages ?? [];
       const clientHistory = convertSessionToClientHistory(messages);
 
-      const geminiClient = config.getImperioClient();
-      await geminiClient.resumeChat(clientHistory, {
+      const imperioClient = config.getImperioClient();
+      await imperioClient.resumeChat(clientHistory, {
         conversation: sessionData,
         filePath: sessionPath,
       });
 
       session = new Session(
         sessionId,
-        geminiClient.getChat(),
+        imperioClient.getChat(),
         config,
         this.connection,
         this.settings,

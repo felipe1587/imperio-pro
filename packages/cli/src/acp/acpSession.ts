@@ -431,7 +431,7 @@ export class Session {
       let turnThoughtTokens = 0;
 
       try {
-        const responseStream = (this.context.imperioClient ?? this.context.geminiClient).sendMessageStream(
+        const responseStream = (this.context.imperioClient).sendMessageStream(
           currentParts,
           pendingSend.signal,
           promptId,

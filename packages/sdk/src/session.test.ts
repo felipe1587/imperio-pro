@@ -181,7 +181,7 @@ describe('ImperioProSession initialize()', () => {
   });
 });
 
-// TODO(#24999): Mock uses getImperioClient() method but session.ts expects geminiClient property.
+// TODO(#24999): Mock uses getImperioClient() method but session.ts expects imperioClient property.
 describe.skip('ImperioProSession sendStream()', () => {
   it('auto-initializes if not yet initialized', async () => {
     const session = new ImperioProSession(
