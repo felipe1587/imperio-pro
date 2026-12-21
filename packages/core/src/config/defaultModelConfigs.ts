@@ -11,7 +11,7 @@ import {
   LATEST_GEMINI_FLASH_MODEL,
   BASE_GEMINI_FLASH_LITE_MODEL,
   LATEST_GEMINI_FLASH_LITE_MODEL,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL,
 } from './models.js';
 
 // The default model configs. We use `base` as the parent for all of our model
@@ -750,7 +750,7 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
     ],
     default: [
       {
-        model: DEFAULT_GEMINI_MODEL,
+        model: DEFAULT_IMPERIO_MODEL,
         actions: {
           terminal: 'prompt',
           transient: 'prompt',
@@ -784,7 +784,7 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
     ],
     'auto-default': [
       {
-        model: DEFAULT_GEMINI_MODEL,
+        model: DEFAULT_IMPERIO_MODEL,
         maxAttempts: 3,
         actions: {
           terminal: 'prompt',
@@ -849,7 +849,7 @@ export const DEFAULT_MODEL_CONFIGS: ModelConfigServiceConfig = {
         },
       },
       {
-        model: DEFAULT_GEMINI_MODEL,
+        model: DEFAULT_IMPERIO_MODEL,
         isLastResort: true,
         actions: {
           terminal: 'silent',

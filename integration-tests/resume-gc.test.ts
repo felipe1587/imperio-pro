@@ -8,8 +8,11 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { TestRig } from './test-helper.js';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-import { FinishReason, GenerateContentResponse } from '@google/genai';
-import type { FakeResponse } from '@imperio-pro/imperio-pro-core';
+import {
+  ImperioLegacyFinishReason,
+  type FakeResponse,
+  type ImperioGenerateContentResponse,
+} from '@imperio-pro/imperio-pro-core';
 
 describe('Context Management Resume E2E', () => {
   let rig: TestRig;
@@ -42,11 +45,11 @@ describe('Context Management Resume E2E', () => {
               ],
               role: 'model',
             },
-            finishReason: FinishReason.STOP,
+            finishReason: ImperioLegacyFinishReason.STOP,
             index: 0,
           },
         ],
-      } as unknown as GenerateContentResponse,
+      } as unknown as ImperioGenerateContentResponse,
     };
 
     const countTokensResponse: FakeResponse = {
@@ -61,12 +64,12 @@ describe('Context Management Resume E2E', () => {
           candidates: [
             {
               content: { parts: [{ text }], role: 'model' },
-              finishReason: FinishReason.STOP,
+              finishReason: ImperioLegacyFinishReason.STOP,
               index: 0,
             },
           ],
         },
-      ] as unknown as GenerateContentResponse[],
+      ] as unknown as ImperioGenerateContentResponse[],
     });
 
     const setupResponses = (fileName: string, mocks: FakeResponse[]) => {

@@ -13,7 +13,7 @@ import {
 } from '../tools/tool-names.js';
 import {
   DEFAULT_THINKING_MODE,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   PREVIEW_GEMINI_FLASH_MODEL,
   supportsModernFeatures,
 } from '../config/models.js';
@@ -54,7 +54,7 @@ export const CodebaseInvestigatorAgent = (
   // If the main model is not a modern model, use the default pro model.
   const model = supportsModernFeatures(config.getModel())
     ? PREVIEW_GEMINI_FLASH_MODEL
-    : DEFAULT_GEMINI_MODEL;
+    : DEFAULT_IMPERIO_MODEL;
 
   const listCommand =
     process.platform === 'win32'

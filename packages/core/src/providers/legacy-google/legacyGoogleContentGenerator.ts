@@ -15,9 +15,14 @@
  * adapter; removing this folder is the final migration phase and is the
  * operator's explicit decision. The SDK runtime is loaded lazily, only
  * when a legacy generator is actually constructed, so selecting the
- * Império local provider never loads (or requires) the legacy SDK —
- * the step that lets `@google/genai` leave the core dependencies once
- * the remaining full-tree runtime importers migrate.
+ * Império local provider never loads (or requires) the legacy SDK.
+ * `@google/genai` is therefore an optionalDependency of the core
+ * package, not a runtime dependency: installs that omit optional
+ * dependencies carry no Google SDK, and selecting this legacy
+ * provider without it refuses clearly (fail-closed below) instead
+ * of falling back to another provider. Request/response contracts
+ * are Império-owned structural types (`../imperio/imperioTypes.js`);
+ * this dynamic import is the sole runtime use of the SDK.
  *
  * Fail-closed: the Gemini API-key path requires an explicit non-empty key;
  * Vertex requires an explicit key or explicit ADC/project configuration
@@ -348,9 +353,11 @@ export function createLegacyContentGenerator(
     },
     (error: unknown) => {
       throw new Error(
-        'Legacy Google provider is selected but its SDK ' +
-          '(@google/genai) could not be loaded; refusing to fall ' +
-          'back to another provider (fail-closed).',
+        'Legacy Google provider is selected but its optional SDK ' +
+          '(@google/genai, an optionalDependency of the core ' +
+          'package) could not be loaded; install the optional ' +
+          'dependency or select the Império local provider. ' +
+          'Refusing to fall back to another provider (fail-closed).',
         { cause: error },
       );
     },

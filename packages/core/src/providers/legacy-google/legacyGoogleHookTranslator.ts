@@ -19,7 +19,7 @@ type ToolConfig = {
   };
 };
 type FunctionCallingConfig = NonNullable<ToolConfig['functionCallingConfig']>;
-import { DEFAULT_GEMINI_FLASH_MODEL } from '../../config/models.js';
+import { DEFAULT_IMPERIO_FLASH_MODEL } from '../../config/models.js';
 import { getResponseText } from '../../utils/partUtils.js';
 
 /**
@@ -217,7 +217,7 @@ export class HookTranslatorGenAIv1 extends HookTranslator {
     const config = extractGenerationConfig(sdkRequest);
 
     return {
-      model: sdkRequest.model || DEFAULT_GEMINI_FLASH_MODEL,
+      model: sdkRequest.model || DEFAULT_IMPERIO_FLASH_MODEL,
       messages,
       config: {
         temperature: config?.temperature,

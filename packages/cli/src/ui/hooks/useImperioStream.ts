@@ -15,7 +15,7 @@ import {
   UnauthorizedError,
   UserPromptEvent,
   uiTelemetryService,
-  DEFAULT_GEMINI_FLASH_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
   logConversationFinishedEvent,
   ConversationFinishedEvent,
   ApprovalMode,
@@ -59,10 +59,10 @@ import type {
   EditorType,
   ImperioClient,
   ServerImperioChatCompressedEvent,
-  ServerGeminiContentEvent as ContentEvent,
-  ServerGeminiFinishedEvent,
-  ImperioStreamEvent as GeminiEvent,
-  ServerGeminiInvalidStreamEvent,
+  ServerImperioContentEvent as ContentEvent,
+  ServerImperioFinishedEvent,
+  ImperioStreamEvent,
+  ServerImperioInvalidStreamEvent,
   ThoughtSummary,
   ToolCallRequestInfo,
   ToolCallResponseInfo,
@@ -1361,7 +1361,7 @@ export const useImperioStream = (
             config.getContentGeneratorConfig()?.authType,
             undefined,
             config.getModel(),
-            DEFAULT_GEMINI_FLASH_MODEL,
+            DEFAULT_IMPERIO_FLASH_MODEL,
           ),
         },
         userMessageTimestamp,
@@ -1382,7 +1382,7 @@ export const useImperioStream = (
 
   const handleInvalidStreamEvent = useCallback(
     (
-      eventValue: ServerGeminiInvalidStreamEvent['value'],
+      eventValue: ServerImperioInvalidStreamEvent['value'],
       userMessageTimestamp: number,
     ) => {
       if (pendingHistoryItemRef.current) {
@@ -1451,7 +1451,7 @@ export const useImperioStream = (
   );
 
   const handleFinishedEvent = useCallback(
-    (event: ServerGeminiFinishedEvent, userMessageTimestamp: number) => {
+    (event: ServerImperioFinishedEvent, userMessageTimestamp: number) => {
       const finishReason = event.value.reason;
       if (!finishReason) {
         return;
@@ -1664,7 +1664,7 @@ export const useImperioStream = (
 
   const processImperioStreamEvents = useCallback(
     async (
-      stream: AsyncIterable<GeminiEvent>,
+      stream: AsyncIterable<ImperioStreamEvent>,
       userMessageTimestamp: number,
       signal: AbortSignal,
       isContinuation?: boolean,
@@ -2011,7 +2011,7 @@ export const useImperioStream = (
                       config.getContentGeneratorConfig()?.authType,
                       undefined,
                       config.getModel(),
-                      DEFAULT_GEMINI_FLASH_MODEL,
+                      DEFAULT_IMPERIO_FLASH_MODEL,
                     ),
                   },
                   userMessageTimestamp,

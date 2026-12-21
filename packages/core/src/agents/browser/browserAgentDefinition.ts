@@ -20,7 +20,7 @@ import { z } from 'zod';
 import {
   isPreviewModel,
   PREVIEW_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_FLASH_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
 } from '../../config/models.js';
 
 /** Canonical agent name — used for routing and configuration lookup. */
@@ -137,7 +137,7 @@ export const BrowserAgentDefinition = (
   // If the main model is not a preview model, use the default flash model.
   const model = isPreviewModel(config.getModel(), config)
     ? PREVIEW_GEMINI_FLASH_MODEL
-    : DEFAULT_GEMINI_FLASH_MODEL;
+    : DEFAULT_IMPERIO_FLASH_MODEL;
 
   return {
     name: BROWSER_AGENT_NAME,

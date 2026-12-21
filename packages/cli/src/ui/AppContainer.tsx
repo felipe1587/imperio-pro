@@ -59,7 +59,7 @@ import {
   IdeClient,
   ideContextStore,
   getErrorMessage,
-  getAllGeminiMdFilenames,
+  getAllImperioMdFilenames,
   AuthType,
   clearCachedCredentialFile,
   type ResumedSessionData,
@@ -334,7 +334,7 @@ export const AppContainer = (props: AppContainerProps) => {
     useContext(InkAppContext);
   const recordingFilenameRef = useRef<string | null>(null);
   const historyManager = useHistory({
-    chatRecordingService: config.getGeminiClient()?.getChatRecordingService(),
+    chatRecordingService: config.getImperioClient()?.getChatRecordingService(),
   });
 
   useMemoryMonitor(historyManager);
@@ -603,9 +603,9 @@ export const AppContainer = (props: AppContainerProps) => {
 
       if (result) {
         const additionalContext = result.getAdditionalContext();
-        const geminiClient = config.getGeminiClient();
-        if (additionalContext && geminiClient) {
-          await geminiClient.addHistory({
+        const imperioClient = config.getImperioClient();
+        if (additionalContext && imperioClient) {
+          await imperioClient.addHistory({
             role: 'user',
             parts: [
               { text: `<hook_context>${additionalContext}</hook_context>` },
@@ -976,7 +976,7 @@ export const AppContainer = (props: AppContainerProps) => {
     settings.merged.security.auth.selectedType !== AuthType.LEGACY_API_KEY;
 
   // Session browser and resume functionality
-  const isImperioClientInitialized = config.getGeminiClient()?.isInitialized();
+  const isImperioClientInitialized = config.getImperioClient()?.isInitialized();
 
   const { loadHistoryForResume, isResuming } = useSessionResume({
     config,
@@ -1422,7 +1422,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       })
     : // eslint-disable-next-line react-hooks/rules-of-hooks
       useImperioStream(
-        config.getGeminiClient(),
+        config.getImperioClient(),
         historyManager.history,
         historyManager.addItem,
         config,
@@ -1811,12 +1811,12 @@ Logging in with Google... Restarting Imperio Pro to continue.
       ? Array.isArray(fromSettings)
         ? fromSettings
         : [fromSettings]
-      : getAllGeminiMdFilenames();
+      : getAllImperioMdFilenames();
   }, [settings.merged.context.fileName]);
   // Initial prompt handling
   const initialPrompt = useMemo(() => config.getQuestion(), [config]);
   const initialPromptSubmitted = useRef(false);
-  const geminiClient = config.getGeminiClient();
+  const imperioClient = config.getImperioClient();
 
   useEffect(() => {
     if (
@@ -1828,7 +1828,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       !isThemeDialogOpen &&
       !isEditorDialogOpen &&
       !showPrivacyNotice &&
-      geminiClient?.isInitialized?.()
+      imperioClient?.isInitialized?.()
     ) {
       void handleFinalSubmit(initialPrompt);
       initialPromptSubmitted.current = true;
@@ -1842,7 +1842,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
     isThemeDialogOpen,
     isEditorDialogOpen,
     showPrivacyNotice,
-    geminiClient,
+    imperioClient,
   ]);
 
   const [idePromptAnswered, setIdePromptAnswered] = useState(false);

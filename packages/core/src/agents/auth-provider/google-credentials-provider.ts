@@ -7,7 +7,10 @@
 import type { HttpHeaders } from '@a2a-js/sdk/client';
 import { BaseA2AAuthProvider } from './base-provider.js';
 import type { GoogleCredentialsAuthConfig } from './types.js';
-import { GoogleAuth } from 'google-auth-library';
+import {
+  loadGoogleAuthLibrary,
+  type LegacyGoogleAuth,
+} from '../../providers/legacy-google/googleAuthLibrary.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 import { OAuthUtils, FIVE_MIN_BUFFER_MS } from '../../mcp/oauth-utils.js';
 
@@ -19,10 +22,11 @@ const ALLOWED_HOSTS = [/^.+\.googleapis\.com$/, CLOUD_RUN_HOST_REGEX];
  * Automatically decides whether to use identity tokens or access tokens
  * based on the target endpoint URL.
  */
-export class GoogleCredentialsAuthProvider extends BaseA2AAuthProvider {
+export class ImperioCredentialsAuthProvider extends BaseA2AAuthProvider {
   readonly type = 'google-credentials';
 
-  private readonly auth: GoogleAuth;
+  private readonly scopes: string[];
+  private authPromise?: Promise<LegacyGoogleAuth>;
   private readonly useIdToken: boolean = false;
   private readonly audience?: string;
   private cachedToken?: string;
@@ -36,7 +40,7 @@ export class GoogleCredentialsAuthProvider extends BaseA2AAuthProvider {
 
     if (!targetUrl) {
       throw new Error(
-        'targetUrl must be provided to GoogleCredentialsAuthProvider to determine token audience.',
+        'targetUrl must be provided to ImperioCredentialsAuthProvider to determine token audience.',
       );
     }
 
@@ -70,9 +74,16 @@ export class GoogleCredentialsAuthProvider extends BaseA2AAuthProvider {
         ? this.config.scopes
         : ['https://www.googleapis.com/auth/cloud-platform'];
 
-    this.auth = new GoogleAuth({
-      scopes,
-    });
+    this.scopes = scopes;
+  }
+
+  private getAuth(): Promise<LegacyGoogleAuth> {
+    if (!this.authPromise) {
+      this.authPromise = loadGoogleAuthLibrary().then(
+        ({ GoogleAuth }) => new GoogleAuth({ scopes: this.scopes }),
+      );
+    }
+    return this.authPromise;
   }
 
   override async initialize(): Promise<void> {
@@ -96,7 +107,9 @@ export class GoogleCredentialsAuthProvider extends BaseA2AAuthProvider {
 
     if (this.useIdToken) {
       try {
-        const idClient = await this.auth.getIdTokenClient(this.audience!);
+        const idClient = await (await this.getAuth()).getIdTokenClient(
+          this.audience!,
+        );
         const idToken = await idClient.idTokenProvider.fetchIdToken(
           this.audience!,
         );
@@ -119,7 +132,7 @@ export class GoogleCredentialsAuthProvider extends BaseA2AAuthProvider {
 
     // Otherwise, access token
     try {
-      const client = await this.auth.getClient();
+      const client = await (await this.getAuth()).getClient();
       const token = await client.getAccessToken();
 
       if (token.token) {
@@ -156,7 +169,7 @@ export class GoogleCredentialsAuthProvider extends BaseA2AAuthProvider {
     this.authRetryCount++;
 
     debugLogger.debug(
-      '[GoogleCredentialsAuthProvider] Re-fetching token after auth failure',
+      '[ImperioCredentialsAuthProvider] Re-fetching token after auth failure',
     );
 
     // Clear cache to force a re-fetch
@@ -166,3 +179,6 @@ export class GoogleCredentialsAuthProvider extends BaseA2AAuthProvider {
     return this.headers();
   }
 }
+
+/** @deprecated Use ImperioCredentialsAuthProvider. */
+export { ImperioCredentialsAuthProvider as GoogleCredentialsAuthProvider };

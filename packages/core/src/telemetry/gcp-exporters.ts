@@ -4,10 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type JWTInput } from 'google-auth-library';
-import { TraceExporter } from '@google-cloud/opentelemetry-cloud-trace-exporter';
-import { MetricExporter } from '@google-cloud/opentelemetry-cloud-monitoring-exporter';
-import { Logging, type Log } from '@google-cloud/logging';
+import type {
+  LegacyGoogleJwtInput as JWTInput,
+} from '../providers/legacy-google/googleAuthLibrary.js';
 import {
   hrTimeToMilliseconds,
   ExportResultCode,
@@ -17,18 +16,86 @@ import type {
   ReadableLogRecord,
   LogRecordExporter,
 } from '@opentelemetry/sdk-logs';
-import type { ResourceMetrics } from '@opentelemetry/sdk-metrics';
+import type {
+  PushMetricExporter,
+  ResourceMetrics,
+} from '@opentelemetry/sdk-metrics';
+import type {
+  ReadableSpan,
+  SpanExporter,
+} from '@opentelemetry/sdk-trace-base';
 
 /**
- * Google Cloud Trace exporter that extends the official trace exporter
+ * Legacy GCP-direct telemetry exporters, isolated behind dynamic imports.
+ *
+ * Importing this module (directly or through the telemetry barrel) loads
+ * no `@google-cloud/*` package: each exporter loads its optional package
+ * only on first export, and fails that export closed when the package is
+ * absent. The default/OTLP telemetry path never touches this code.
  */
-export class GcpTraceExporter extends TraceExporter {
-  constructor(projectId?: string, credentials?: JWTInput) {
-    super({
-      projectId,
-      credentials,
-      resourceFilter: /^gcp\./,
-    });
+
+function loadFailure(packageName: string, error: unknown): Error {
+  return new Error(
+    `Legacy GCP telemetry requires the optional "${packageName}" package, ` +
+      'which could not be loaded. Install it or use the OTLP telemetry target.',
+    { cause: error },
+  );
+}
+
+/**
+ * Google Cloud Trace exporter delegating to the official trace exporter,
+ * loaded lazily on first export.
+ */
+export class GcpTraceExporter implements SpanExporter {
+  private innerPromise?: Promise<SpanExporter>;
+
+  constructor(
+    private readonly projectId?: string,
+    private readonly credentials?: JWTInput,
+  ) {}
+
+  private getInner(): Promise<SpanExporter> {
+    if (!this.innerPromise) {
+      this.innerPromise = import(
+        '@google-cloud/opentelemetry-cloud-trace-exporter'
+      )
+        .then(
+          ({ TraceExporter }) =>
+            new TraceExporter({
+              projectId: this.projectId,
+              credentials: this.credentials,
+              resourceFilter: /^gcp\./,
+            }),
+        )
+        .catch((error: unknown) => {
+          this.innerPromise = undefined;
+          throw loadFailure(
+            '@google-cloud/opentelemetry-cloud-trace-exporter',
+            error,
+          );
+        });
+    }
+    return this.innerPromise;
+  }
+
+  export(
+    spans: ReadableSpan[],
+    resultCallback: (result: ExportResult) => void,
+  ): void {
+    void this.getInner()
+      .then((inner) => inner.export(spans, resultCallback))
+      .catch((error: unknown) => {
+        resultCallback({
+          code: ExportResultCode.FAILED,
+          error: error instanceof Error ? error : new Error(String(error)),
+        });
+      });
+  }
+
+  async shutdown(): Promise<void> {
+    if (this.innerPromise) {
+      await (await this.innerPromise).shutdown();
+    }
   }
 
   async forceFlush(): Promise<void> {
@@ -37,38 +104,83 @@ export class GcpTraceExporter extends TraceExporter {
 }
 
 /**
- * Google Cloud Monitoring exporter that extends the official metrics exporter
+ * Google Cloud Monitoring exporter delegating to the official metrics
+ * exporter, loaded lazily on first export.
  */
-export class GcpMetricExporter extends MetricExporter {
-  constructor(projectId?: string, credentials?: JWTInput) {
-    super({
-      projectId,
-      credentials,
-      prefix: 'custom.googleapis.com/gemini_cli',
-    });
+export class GcpMetricExporter implements PushMetricExporter {
+  private innerPromise?: Promise<PushMetricExporter>;
+
+  constructor(
+    private readonly projectId?: string,
+    private readonly credentials?: JWTInput,
+  ) {}
+
+  private getInner(): Promise<PushMetricExporter> {
+    if (!this.innerPromise) {
+      this.innerPromise = import(
+        '@google-cloud/opentelemetry-cloud-monitoring-exporter'
+      )
+        .then(
+          ({ MetricExporter }) =>
+            new MetricExporter({
+              projectId: this.projectId,
+              credentials: this.credentials,
+              prefix: 'custom.googleapis.com/gemini_cli',
+            }),
+        )
+        .catch((error: unknown) => {
+          this.innerPromise = undefined;
+          throw loadFailure(
+            '@google-cloud/opentelemetry-cloud-monitoring-exporter',
+            error,
+          );
+        });
+    }
+    return this.innerPromise;
   }
 
-  override export(
+  export(
     metrics: ResourceMetrics,
     resultCallback: (result: ExportResult) => void,
   ): void {
-    super.export(metrics, (result: ExportResult) => {
-      if (result.code === ExportResultCode.FAILED && result.error) {
-        // Suppress errors related to writing too frequently, as they are
-        // expected when the CLI shuts down quickly after a periodic export.
-        const errorMessage = result.error.message || String(result.error);
-        if (
-          process.env['IMPERIO_PRO_STRICT_TELEMETRY_LIMITS'] === 'true' &&
-          errorMessage.includes(
-            'written more frequently than the maximum sampling period',
-          )
-        ) {
-          resultCallback({ code: ExportResultCode.SUCCESS });
-          return;
-        }
-      }
-      resultCallback(result);
-    });
+    void this.getInner()
+      .then((inner) => {
+        inner.export(metrics, (result: ExportResult) => {
+          if (result.code === ExportResultCode.FAILED && result.error) {
+            // Suppress errors related to writing too frequently, as they are
+            // expected when the CLI shuts down quickly after a periodic export.
+            const errorMessage = result.error.message || String(result.error);
+            if (
+              process.env['IMPERIO_PRO_STRICT_TELEMETRY_LIMITS'] === 'true' &&
+              errorMessage.includes(
+                'written more frequently than the maximum sampling period',
+              )
+            ) {
+              resultCallback({ code: ExportResultCode.SUCCESS });
+              return;
+            }
+          }
+          resultCallback(result);
+        });
+      })
+      .catch((error: unknown) => {
+        resultCallback({
+          code: ExportResultCode.FAILED,
+          error: error instanceof Error ? error : new Error(String(error)),
+        });
+      });
+  }
+
+  async forceFlush(): Promise<void> {
+    if (this.innerPromise) {
+      await (await this.innerPromise).forceFlush();
+    }
+  }
+
+  async shutdown(): Promise<void> {
+    if (this.innerPromise) {
+      await (await this.innerPromise).shutdown();
+    }
   }
 }
 
@@ -98,21 +210,58 @@ function truncateLogPayload(payload: unknown, limit = 200000): unknown {
 /**
  * Google Cloud Logging exporter that uses the Cloud Logging client
  */
+interface GcpLogClient {
+  projectId: string;
+  log(name: string): {
+    entry(
+      metadata: Record<string, unknown>,
+      payload: Record<string, unknown>,
+    ): unknown;
+    write(entries: unknown[]): Promise<unknown>;
+  };
+}
+
 export class GcpLogExporter implements LogRecordExporter {
-  private logging: Logging;
-  private log: Log;
+  private loggingPromise?: Promise<GcpLogClient>;
   private pendingWrites: Array<Promise<void>> = [];
 
-  constructor(projectId?: string, credentials?: JWTInput) {
-    this.logging = new Logging({ projectId, credentials });
-    this.log = this.logging.log('gemini_cli');
+  constructor(
+    private readonly projectId?: string,
+    private readonly credentials?: JWTInput,
+  ) {}
+
+  private getLogging(): Promise<GcpLogClient> {
+    if (!this.loggingPromise) {
+      this.loggingPromise = import('@google-cloud/logging')
+        .then(
+          ({ Logging }) =>
+            new Logging({
+              projectId: this.projectId,
+              credentials: this.credentials,
+            }) as unknown as GcpLogClient,
+        )
+        .catch((error: unknown) => {
+          this.loggingPromise = undefined;
+          throw loadFailure('@google-cloud/logging', error);
+        });
+    }
+    return this.loggingPromise;
   }
 
   export(
     logs: ReadableLogRecord[],
     resultCallback: (result: ExportResult) => void,
   ): void {
+    void this.exportAsync(logs, resultCallback);
+  }
+
+  private async exportAsync(
+    logs: ReadableLogRecord[],
+    resultCallback: (result: ExportResult) => void,
+  ): Promise<void> {
     try {
+      const logging = await this.getLogging();
+      const logClient = logging.log('gemini_cli');
       const entries = logs.map((log) => {
         const rawPayload = {
           ...log.attributes,
@@ -151,14 +300,14 @@ export class GcpLogExporter implements LogRecordExporter {
           finalPayload = safePayload;
         }
 
-        const entry = this.log.entry(
+        const entry = logClient.entry(
           {
             severity: this.mapSeverityToCloudLogging(log.severityNumber),
             timestamp: new Date(hrTimeToMilliseconds(log.hrTime)),
             resource: {
               type: 'global',
               labels: {
-                project_id: this.logging.projectId,
+                project_id: logging.projectId,
               },
             },
           },
@@ -168,7 +317,7 @@ export class GcpLogExporter implements LogRecordExporter {
         return entry;
       });
 
-      const writePromise = this.log
+      const writePromise = logClient
         .write(entries)
         .then(() => {
           resultCallback({ code: ExportResultCode.SUCCESS });

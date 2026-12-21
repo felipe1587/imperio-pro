@@ -29,12 +29,12 @@ import { type AgentLoopContext } from '../config/agent-loop-context.js';
 import { getCoreSystemPrompt } from './prompts.js';
 import { checkNextSpeaker } from '../utils/nextSpeakerChecker.js';
 import { reportError } from '../utils/errorReporting.js';
-import { ImperioChat } from './geminiChat.js';
+import { ImperioChat } from './imperioChat.js';
 import {
   retryWithBackoff,
   type RetryAvailabilityContext,
 } from '../utils/retry.js';
-import type { ValidationRequiredError } from '../utils/googleQuotaErrors.js';
+import type { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 import { getErrorMessage, isAbortError } from '../utils/errors.js';
 import { tokenLimit } from './tokenLimits.js';
 import type {

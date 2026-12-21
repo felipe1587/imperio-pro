@@ -8,7 +8,7 @@ import { type AgentLoopContext } from '../config/agent-loop-context.js';
 import { reportError } from '../utils/errorReporting.js';
 import { randomUUID } from 'node:crypto';
 import { ApprovalMode } from '../policy/types.js';
-import { ImperioChat, StreamEventType } from '../core/geminiChat.js';
+import { ImperioChat, StreamEventType } from '../core/imperioChat.js';
 import type {
   ImperioContent as Content,
   ImperioPart as Part,
@@ -71,7 +71,7 @@ import {
 } from './types.js';
 import { getErrorMessage } from '../utils/errors.js';
 import { templateString } from './utils.js';
-import { DEFAULT_GEMINI_MODEL, isAutoModel } from '../config/models.js';
+import { DEFAULT_IMPERIO_MODEL, isAutoModel } from '../config/models.js';
 import { tokenLimit } from '../core/tokenLimits.js';
 import { estimateTokenCountSync } from '../utils/tokenCalculation.js';
 import type { RoutingContext } from '../routing/routingStrategy.js';
@@ -916,7 +916,7 @@ export class LocalAgentExecutor<TOutput extends z.ZodTypeAny> {
     prompt_id: string,
     abortSignal?: AbortSignal,
   ): Promise<void> {
-    const model = this.definition.modelConfig.model ?? DEFAULT_GEMINI_MODEL;
+    const model = this.definition.modelConfig.model ?? DEFAULT_IMPERIO_MODEL;
     const threshold =
       (await this.context.config.getCompressionThreshold()) ??
       DEFAULT_COMPRESSION_TOKEN_THRESHOLD;
@@ -1025,7 +1025,7 @@ export class LocalAgentExecutor<TOutput extends z.ZodTypeAny> {
           modelToUse = decision.model;
         } catch (error) {
           debugLogger.warn(`Error during model routing: ${error}`);
-          modelToUse = DEFAULT_GEMINI_MODEL;
+          modelToUse = DEFAULT_IMPERIO_MODEL;
         }
         // Cache the result regardless of whether it succeeded or fell back
         this.cache.set('modelToUse', modelToUse);

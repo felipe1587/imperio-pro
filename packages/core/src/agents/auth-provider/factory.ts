@@ -12,7 +12,7 @@ import type {
 } from './types.js';
 import { ApiKeyAuthProvider } from './api-key-provider.js';
 import { HttpAuthProvider } from './http-provider.js';
-import { GoogleCredentialsAuthProvider } from './google-credentials-provider.js';
+import { ImperioCredentialsAuthProvider } from './google-credentials-provider.js';
 
 export interface CreateAuthProviderOptions {
   /** Required for OAuth/OIDC token storage. */
@@ -47,7 +47,7 @@ export class A2AAuthProviderFactory {
 
     switch (authConfig.type) {
       case 'google-credentials': {
-        const provider = new GoogleCredentialsAuthProvider(
+        const provider = new ImperioCredentialsAuthProvider(
           authConfig,
           options.targetUrl,
         );

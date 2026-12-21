@@ -8,7 +8,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { GoogleGenAI } from '@google/genai';
 import { createLegacyGoogleContentGenerator } from './legacyGoogleContentGenerator.js';
 
-vi.mock('@google/genai');
+// Factory mock: the SDK is an optionalDependency and must not need
+// to be installed (or loaded) for the adapter tests to run.
+vi.mock('@google/genai', () => ({ GoogleGenAI: vi.fn() }));
 
 describe('createLegacyGoogleContentGenerator (legacy adapter)', () => {
   beforeEach(() => vi.clearAllMocks());

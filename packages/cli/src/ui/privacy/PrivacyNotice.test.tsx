@@ -14,10 +14,10 @@ import type {
 } from '@imperio-pro/imperio-pro-core';
 
 // Mock child components
-vi.mock('./GeminiPrivacyNotice.js', async () => {
+vi.mock('./ImperioPrivacyNotice.js', async () => {
   const { Text } = await import('ink');
   return {
-    GeminiPrivacyNotice: () => <Text>GeminiPrivacyNotice</Text>,
+    ImperioPrivacyNotice: () => <Text>ImperioPrivacyNotice</Text>,
   };
 });
 
@@ -59,7 +59,7 @@ describe('PrivacyNotice', () => {
     },
     {
       authType: 'gemini-api-key' as AuthType,
-      expectedComponent: 'GeminiPrivacyNotice',
+      expectedComponent: 'ImperioPrivacyNotice',
     },
     {
       authType: 'vertex-ai' as AuthType,
