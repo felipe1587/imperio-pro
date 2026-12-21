@@ -39,6 +39,7 @@ import {
 } from './commandSafety.js';
 import { verifySandboxOverrides } from '../utils/commandUtils.js';
 import { parseWindowsSandboxDenials } from './windowsSandboxDenialUtils.js';
+import { isSystemDirectoryPath } from './windowsSandboxPaths.js';
 import { isErrnoException } from '../utils/fsUtils.js';
 import {
   isSubpath,
@@ -488,16 +489,13 @@ export class WindowsSandboxManager implements SandboxManager {
   }
 
   private isSystemDirectory(resolvedPath: string): boolean {
-    const systemRoot = process.env['SystemRoot'] || 'C:\\Windows';
-    const programFiles = process.env['ProgramFiles'] || 'C:\\Program Files';
-    const programFilesX86 =
-      process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
-
-    return (
-      resolvedPath.toLowerCase().startsWith(systemRoot.toLowerCase()) ||
-      resolvedPath.toLowerCase().startsWith(programFiles.toLowerCase()) ||
-      resolvedPath.toLowerCase().startsWith(programFilesX86.toLowerCase())
-    );
+    // Boundary-aware comparison: a plain startsWith also refused
+    // sibling directories like "C:\WindowsEvil".
+    return isSystemDirectoryPath(resolvedPath, [
+      process.env['SystemRoot'] || 'C:\\Windows',
+      process.env['ProgramFiles'] || 'C:\\Program Files',
+      process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
+    ]);
   }
 }
 

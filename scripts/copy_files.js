@@ -47,16 +47,11 @@ function copyFilesRecursive(source, target) {
   }
 }
 
-if (!fs.existsSync(sourceDir)) {
-  console.error(`Source directory ${sourceDir} not found.`);
-  process.exit(1);
-}
-
-copyFilesRecursive(sourceDir, targetDir);
-
 // Required package assets must fail closed: a missing or empty source
 // directory would otherwise produce an incomplete dist that still exits 0
-// (same rule as scripts/copy_bundle_assets.js).
+// (same rule as scripts/copy_bundle_assets.js). This applies to the
+// package source itself, not only to the cli/core asset subdirectories
+// below: an empty src/ copies "successfully" and exits 0 today.
 function requireAssetDir(source, label) {
   const hasFile =
     fs.existsSync(source) &&
@@ -71,6 +66,10 @@ function requireAssetDir(source, label) {
     process.exit(1);
   }
 }
+
+requireAssetDir(sourceDir, 'package source directory');
+
+copyFilesRecursive(sourceDir, targetDir);
 
 // Copy example extensions into the bundle.
 const packageName = path.basename(process.cwd());
