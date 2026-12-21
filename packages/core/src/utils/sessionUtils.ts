@@ -6,8 +6,8 @@
 
 import type { ImperioPart as Part, ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
 import { type ConversationRecord } from '../services/chatRecordingService.js';
-export { partListUnionToString } from '../core/geminiRequest.js';
-import { partListUnionToString } from '../core/geminiRequest.js';
+export { partListUnionToString } from '../core/imperioRequest.js';
+import { partListUnionToString } from '../core/imperioRequest.js';
 import { type HistoryTurn } from '../core/agentChatHistory.js';
 import { deriveStableId } from './cryptoUtils.js';
 
@@ -105,7 +105,7 @@ export function isIgnoredUserContent(trimmedContent: string): boolean {
 }
 
 /**
- * Converts session/conversation data into Gemini client history formats.
+ * Converts session/conversation data into Imperio client history formats.
  *
  * When a model (`gemini`) turn contains `toolCalls`, this function performs a
  * forward scan up to the next model turn to check whether subsequent `user`

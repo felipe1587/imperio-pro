@@ -488,7 +488,7 @@ export class Turn {
       ];
       await reportError(
         error,
-        'Error when talking to Gemini API',
+        'Error when talking to Imperio API',
         contextForReport,
         'Turn.run-sendMessageStream',
       );

@@ -372,8 +372,8 @@ extension.
 
 **Method: `commands/get`**
 
-This method allows the client to discover slash commands supported by Gemini
-CLI. The client should call this method during startup to dynamically populate
+This method allows the client to discover slash commands supported by Império
+Pro. The client should call this method during startup to dynamically populate
 its command list.
 
 ```proto

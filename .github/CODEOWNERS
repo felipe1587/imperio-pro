@@ -5,7 +5,7 @@
 # These patterns override the rule above.
 /package.json @imperio-pro/imperio-pro-askmode-approvers
 /package-lock.json @imperio-pro/imperio-pro-askmode-approvers
-/GEMINI.md @imperio-pro/imperio-pro-askmode-approvers
+/IMPERIO.md @imperio-pro/imperio-pro-askmode-approvers
 /SECURITY.md @imperio-pro/imperio-pro-askmode-approvers
 /LICENSE @imperio-pro/imperio-pro-askmode-approvers
 /.github/workflows/ @imperio-pro/imperio-pro-askmode-approvers

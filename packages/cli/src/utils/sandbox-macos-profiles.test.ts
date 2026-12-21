@@ -119,9 +119,26 @@ describe('macOS Seatbelt container runtime isolation', () => {
   });
 });
 
-describe('macOS Seatbelt Gemini configuration isolation', () => {
+describe('macOS Seatbelt Império Pro configuration isolation', () => {
   describe.each(ALL_PROFILES)('%s', (profile) => {
     const rules = readRules(profile);
+
+    it('does not allow writes to HOME_DIR/.imperio', () => {
+      const allowWriteMatch = rules.match(/\(allow file-write\*[\s\S]*?\n\)/);
+      expect(allowWriteMatch).not.toBeNull();
+      expect(allowWriteMatch![0]).not.toContain(
+        '(subpath (string-append (param "HOME_DIR") "/.imperio"))',
+      );
+      expect(rules).toContain(
+        '(subpath (string-append (param "HOME_DIR") "/.imperio"))',
+      );
+      expect(rules).toContain(
+        '(literal (string-append (param "HOME_DIR") "/.imperio/oauth_creds.json"))',
+      );
+      expect(rules).toContain(
+        '(literal (string-append (param "HOME_DIR") "/.imperio/google_accounts.json"))',
+      );
+    });
 
     it('does not allow writes to HOME_DIR/.gemini', () => {
       const allowWriteMatch = rules.match(/\(allow file-write\*[\s\S]*?\n\)/);
@@ -131,7 +148,7 @@ describe('macOS Seatbelt Gemini configuration isolation', () => {
       );
     });
 
-    it('denies writing to Gemini configuration directory and sensitive files', () => {
+    it('denies writing to Império Pro configuration directory and sensitive files', () => {
       expect(rules).toContain('(deny file-write*');
       expect(rules).toContain(
         '(subpath (string-append (param "HOME_DIR") "/.gemini"))',

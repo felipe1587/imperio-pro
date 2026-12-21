@@ -145,7 +145,7 @@ function safeResolveToRealPath(targetPath: string): string {
 
 /**
  * Checks if a host path is sensitive and should be prohibited from mounting
- * into the sandbox container. This protects ~/.gemini, user home directories,
+ * into the sandbox container. This protects ~/.imperio (and legacy ~/.gemini),
  * and sensitive credential files from being accessed or poisoned.
  */
 export function isSensitiveHostPath(hostPath: string): boolean {
@@ -158,6 +158,10 @@ export function isSensitiveHostPath(hostPath: string): boolean {
         hostPath === '~' ||
         hostPath === '~/' ||
         hostPath === '~\\' ||
+        hostPath === '~/.imperio' ||
+        hostPath.startsWith('~/.imperio/') ||
+        hostPath === '~\\.imperio' ||
+        hostPath.startsWith('~\\.imperio\\') ||
         hostPath === '~/.gemini' ||
         hostPath.startsWith('~/.gemini/') ||
         hostPath === '~\\.gemini' ||
@@ -190,8 +194,8 @@ export function isSensitiveHostPath(hostPath: string): boolean {
 
     const normalized = safeResolveToRealPath(expandedPath);
 
-    const geminiDirCandidate = path.join(home, IMPERIO_PRO_DIR);
-    const geminiDirOnHost = safeResolveToRealPath(geminiDirCandidate);
+    const imperioDirCandidate = path.join(home, IMPERIO_PRO_DIR);
+    const imperioDirOnHost = safeResolveToRealPath(imperioDirCandidate);
 
     const isWindows = os.platform() === 'win32';
     const arePathsEqual = (p1: string, p2: string) =>
@@ -214,11 +218,11 @@ export function isSensitiveHostPath(hostPath: string): boolean {
       return true;
     }
 
-    // Block mounting ~/.gemini, anything inside ~/.gemini, or any of its parent directories
+    // Block mounting the Império Pro dir, anything inside it, or any of its parent directories
     if (
-      arePathsEqual(normalized, geminiDirOnHost) ||
-      isSubpathOf(normalized, geminiDirOnHost) ||
-      isSubpathOf(geminiDirOnHost, normalized)
+      arePathsEqual(normalized, imperioDirOnHost) ||
+      isSubpathOf(normalized, imperioDirOnHost) ||
+      isSubpathOf(imperioDirOnHost, normalized)
     ) {
       return true;
     }
@@ -276,7 +280,7 @@ export function prepareIsolatedSettingsDir(
 ): string {
   const baseTmpDir = os.tmpdir() || '/tmp';
   const isolatedDir = fs.mkdtempSync(
-    path.join(baseTmpDir, 'gemini-sandbox-settings-'),
+    path.join(baseTmpDir, 'imperio-sandbox-settings-'),
   );
   fs.chmodSync(isolatedDir, 0o700);
 
@@ -430,8 +434,8 @@ export function entrypoint(workdir: string, cliArgs: string[]): string[] {
         ? 'npm run debug --'
         : 'npm rebuild && npm run start --'
       : isDebugMode
-        ? `node --inspect-brk=0.0.0.0:${process.env['DEBUG_PORT'] || '9229'} $(which gemini)`
-        : 'gemini';
+        ? `node --inspect-brk=0.0.0.0:${process.env['DEBUG_PORT'] || '9229'} $(which imperio)`
+        : 'imperio';
 
   const args = [...shellCmds, cliCmd, ...quotedCliArgs];
   return ['bash', '-c', args.join(' ')];

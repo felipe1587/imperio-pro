@@ -14,6 +14,10 @@ import { debugLogger } from '../utils/debugLogger.js';
 import { type SandboxPermissions } from '../services/sandboxManager.js';
 import { deduplicateAbsolutePaths } from '../utils/paths.js';
 import { normalizeCommand } from '../utils/shell-utils.js';
+import {
+  IMPERIO_DIR_NAME,
+  LEGACY_DIR_NAME,
+} from '../config/imperioNaming.js';
 
 export const SandboxModeConfigSchema = z.object({
   network: z.boolean(),
@@ -96,12 +100,19 @@ export class SandboxPolicyManager {
 
   private config: SandboxTomlSchemaType;
   private readonly configPath: string;
+  private readonly legacyConfigPath: string | undefined;
   private sessionApprovals: Record<string, SandboxPermissions> = {};
 
   constructor(customConfigPath?: string) {
+    // Canonical location is ~/.imperio/policies/sandbox.toml (new names are
+    // written); the legacy ~/.gemini location is only read as a fallback
+    // when no canonical file exists yet (dual-read).
     this.configPath =
       customConfigPath ??
-      path.join(os.homedir(), '.gemini', 'policies', 'sandbox.toml');
+      path.join(os.homedir(), IMPERIO_DIR_NAME, 'policies', 'sandbox.toml');
+    this.legacyConfigPath = customConfigPath
+      ? undefined
+      : path.join(os.homedir(), LEGACY_DIR_NAME, 'policies', 'sandbox.toml');
     this.config = this.loadConfig();
   }
 
@@ -110,12 +121,17 @@ export class SandboxPolicyManager {
   }
 
   private loadConfig(): SandboxTomlSchemaType {
-    if (!fs.existsSync(this.configPath)) {
+    const readPath = fs.existsSync(this.configPath)
+      ? this.configPath
+      : this.legacyConfigPath && fs.existsSync(this.legacyConfigPath)
+        ? this.legacyConfigPath
+        : undefined;
+    if (!readPath) {
       return SandboxPolicyManager.DEFAULT_CONFIG;
     }
 
     try {
-      const content = fs.readFileSync(this.configPath, 'utf8');
+      const content = fs.readFileSync(readPath, 'utf8');
       return SandboxTomlSchema.parse(toml.parse(content));
     } catch (e) {
       debugLogger.error(`Failed to parse sandbox.toml: ${e}`);

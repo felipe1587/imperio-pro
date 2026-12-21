@@ -21,6 +21,8 @@ export default defineConfig({
       },
     },
     env: {
+      IMPERIO_TEST_TYPE: 'integration',
+      // Legacy alias read by test-rig until it migrates to IMPERIO_TEST_TYPE.
       GEMINI_TEST_TYPE: 'integration',
     },
   },

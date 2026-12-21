@@ -1,4 +1,4 @@
----
+successfully downloaded text file (SHA: fa883870bb98c805964aa5f416bb2172fc570ca4)---
 name: worker
 description: General purpose agent for any tasks that need a scoped context window.
 ---

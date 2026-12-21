@@ -23,7 +23,7 @@ The final `workable_spec` object must conform strictly to this JSON Schema speci
   "properties": {
     "issue_id": {
       "type": "string",
-      "description": "The specific GitHub issue identifier in the canonical format: {owner}/{repo}#{number} (e.g., google/imperio-pro#245)."
+      "description": "The specific GitHub issue identifier in the canonical format: {owner}/{repo}#{number} (e.g., imperio-pro/imperio-pro#245)."
     },
     "summary": {
       "type": "object",

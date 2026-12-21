@@ -20,7 +20,7 @@
  * ```text
  *  host                                     container
  *  ┌─────────────────────────────┐          ┌─────────────────────────────┐
- *  │ IDE companion (127.0.0.1)   │          │ gemini (CLI)                │
+ *  │ IDE companion (127.0.0.1)   │          │ imperio (CLI)                │
  *  │        ▲ Streamable HTTP    │          │   │ stdio MCP               │
  *  │        │ + bearer token     │          │   ▼                         │
  *  │ IdeBridge (this file)       │          │ ide-bridge.js connect       │

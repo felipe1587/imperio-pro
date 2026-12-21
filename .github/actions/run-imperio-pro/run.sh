@@ -10,7 +10,7 @@ stdout_file="${RUNNER_TEMP}/imperio-pro-stdout.json"
 stderr_file="${RUNNER_TEMP}/imperio-pro-stderr.log"
 archive="${RUNNER_TEMP}/imperio-pro-bundle.zip"
 
-mkdir -p "$bundle_dir" "$artifact_dir" .gemini
+mkdir -p "$bundle_dir" "$artifact_dir" .imperio
 
 if [[ -n "${IMPERIO_SETTINGS:-}" ]]; then
   node --input-type=module -e '
@@ -19,7 +19,7 @@ if [[ -n "${IMPERIO_SETTINGS:-}" ]]; then
     if (!settings || Array.isArray(settings) || typeof settings !== "object") {
       throw new Error("settings input must be a JSON object");
     }
-    fs.writeFileSync(".gemini/settings.json", `${JSON.stringify(settings, null, 2)}\n`);
+    fs.writeFileSync(".imperio/settings.json", `${JSON.stringify(settings, null, 2)}\n`);
   '
 fi
 
@@ -47,8 +47,8 @@ set -e
 
 cp "$stdout_file" "$artifact_dir/stdout.json"
 cp "$stderr_file" "$artifact_dir/stderr.log"
-if [[ -f .gemini/telemetry.log ]]; then
-  cp .gemini/telemetry.log "$artifact_dir/telemetry.log"
+if [[ -f .imperio/telemetry.log ]]; then
+  cp .imperio/telemetry.log "$artifact_dir/telemetry.log"
 fi
 
 IMPERIO_STDOUT_FILE="$stdout_file" IMPERIO_STDERR_FILE="$stderr_file" node <<'NODE'

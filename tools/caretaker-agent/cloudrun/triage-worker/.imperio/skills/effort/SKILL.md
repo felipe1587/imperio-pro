@@ -1,4 +1,4 @@
----
+successfully downloaded text file (SHA: 543de5199b0823fad74ce3093230972132d54fbf)---
 name: effort
 description: Estimates the implementation effort required to address the given issue.
 ---

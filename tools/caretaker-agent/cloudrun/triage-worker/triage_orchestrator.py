@@ -25,7 +25,7 @@ def process_issue_triage(
     
     current_dir = os.path.dirname(os.path.abspath(__file__))
     system_prompt_path = os.path.join(
-        current_dir, ".gemini", "triage_orchestrator.md"
+        current_dir, ".imperio", "triage_orchestrator.md"
     )
     gcs_logging = os.environ.get("GCS_LOGGING", "GCS").upper()
 
@@ -45,7 +45,7 @@ def process_issue_triage(
     with open(system_prompt_path, "r", encoding="utf-8") as f:
         triage_instructions = f.read()
 
-    skills_dir = os.path.join(current_dir, ".gemini", "skills")
+    skills_dir = os.path.join(current_dir, ".imperio", "skills")
     comment = payload.get("comment", "")
     if comment:
         issue_prompt = (

@@ -561,7 +561,7 @@ export async function runNonInteractive(
             }
           }
 
-          // Record tool calls with full metadata before sending responses to Gemini
+          // Record tool calls with full metadata before sending responses to the model
           try {
             const currentModel =
               imperioClient.getCurrentSequenceModel() ?? config.getModel();

@@ -128,13 +128,34 @@ export function getStdioConfigFromEnv(): StdioConfig | undefined {
 
 const IDE_SERVER_FILE_REGEX = /^imperio-pro-ide-server-(\d+)-\d+\.json$/;
 
+/**
+ * Discovery directories under os.tmpdir(), in preference order. The canonical
+ * location is `imperio/ide` (see docs/ide-integration/ide-companion-spec.md);
+ * `imperio-pro/ide` (previous companion builds) and `gemini/ide` (legacy) are
+ * still read so older companion versions keep working.
+ */
+const IDE_DISCOVERY_DIR_NAMES = ['imperio', 'imperio-pro', 'gemini'] as const;
+
+function getIdeDiscoveryDirs(): string[] {
+  return IDE_DISCOVERY_DIR_NAMES.map((name) =>
+    path.join(os.tmpdir(), name, 'ide'),
+  );
+}
+
 async function verifyAndReadFile(
   filePath: string,
 ): Promise<string | undefined> {
   let handle: fs.promises.FileHandle | undefined;
   try {
+    const linkStat = await fs.promises.lstat(filePath);
+    if (!linkStat.isFile()) {
+      return undefined;
+    }
     handle = await fs.promises.open(filePath, 'r');
     const stat = await handle.stat();
+    if (!stat.isFile()) {
+      return undefined;
+    }
     if (process.getuid && stat.uid !== process.getuid()) {
       return undefined;
     }
@@ -153,52 +174,54 @@ export async function getConnectionConfigFromFile(
 ): Promise<
   (ConnectionConfig & { workspacePath?: string; ideInfo?: IdeInfo }) | undefined
 > {
-  // For backwards compatibility
-  try {
-    const portFile = path.join(
-      os.tmpdir(),
-      'gemini',
-      'ide',
-      `imperio-pro-ide-server-${pid}.json`,
-    );
-    const portFileContents = await verifyAndReadFile(portFile);
-    if (!portFileContents) {
-      throw new Error('Verification failed or file not found');
+  const discoveryDirs = getIdeDiscoveryDirs();
+
+  // For backwards compatibility, older extensions wrote a file named only by
+  // pid (no port). Check every discovery directory, canonical first.
+  for (const dir of discoveryDirs) {
+    try {
+      const portFile = path.join(dir, `imperio-pro-ide-server-${pid}.json`);
+      const portFileContents = await verifyAndReadFile(portFile);
+      if (!portFileContents) {
+        continue;
+      }
+      const parsed: unknown = JSON.parse(portFileContents);
+      type ConfigType = ConnectionConfig & {
+        workspacePath?: string;
+        ideInfo?: IdeInfo;
+      };
+      const isConfig = (val: unknown): val is ConfigType =>
+        typeof val === 'object' && val !== null;
+      if (isConfig(parsed)) {
+        return parsed;
+      }
+    } catch {
+      // Fall through to the directory scan below.
     }
-    const parsed: unknown = JSON.parse(portFileContents);
-    type ConfigType = ConnectionConfig & {
-      workspacePath?: string;
-      ideInfo?: IdeInfo;
-    };
-    const isConfig = (val: unknown): val is ConfigType =>
-      typeof val === 'object' && val !== null;
-    if (isConfig(parsed)) {
-      return parsed;
+  }
+
+  // Newer extension versions name the file
+  // /^imperio-pro-ide-server-${pid}-\d+\.json$/. If multiple IDE windows are
+  // open, multiple files matching the pattern are expected to exist. Scan the
+  // canonical directory first, then the legacy ones; when the same file name
+  // exists in more than one directory the canonical copy wins.
+  const dirByFile = new Map<string, string>();
+  for (const dir of discoveryDirs) {
+    let portFiles: string[];
+    try {
+      portFiles = await fs.promises.readdir(dir);
+    } catch (e) {
+      logger.debug('Failed to read IDE connection directory:', e);
+      continue;
     }
-    throw new Error('Invalid connection config format');
-  } catch {
-    // For newer extension versions, the file name matches the pattern
-    // /^imperio-pro-ide-server-${pid}-\d+\.json$/. If multiple IDE
-    // windows are open, multiple files matching the pattern are expected to
-    // exist.
+    for (const file of portFiles) {
+      if (IDE_SERVER_FILE_REGEX.test(file) && !dirByFile.has(file)) {
+        dirByFile.set(file, dir);
+      }
+    }
   }
 
-  const portFileDir = path.join(os.tmpdir(), 'gemini', 'ide');
-  let portFiles;
-  try {
-    portFiles = await fs.promises.readdir(portFileDir);
-  } catch (e) {
-    logger.debug('Failed to read IDE connection directory:', e);
-    return undefined;
-  }
-
-  if (!portFiles) {
-    return undefined;
-  }
-
-  const matchingFiles = portFiles.filter((file) =>
-    IDE_SERVER_FILE_REGEX.test(file),
-  );
+  const matchingFiles = [...dirByFile.keys()];
 
   if (matchingFiles.length === 0) {
     return undefined;
@@ -208,7 +231,7 @@ export async function getConnectionConfigFromFile(
 
   const fileContents = await Promise.all(
     matchingFiles.map((file) =>
-      verifyAndReadFile(path.join(portFileDir, file)),
+      verifyAndReadFile(path.join(dirByFile.get(file)!, file)),
     ),
   );
 

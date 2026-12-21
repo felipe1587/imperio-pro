@@ -6,7 +6,7 @@
 
 import type { MessageRecord } from './chatRecordingService.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
-import { partListUnionToString } from '../core/geminiRequest.js';
+import { partListUnionToString } from '../core/imperioRequest.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import type { ImperioContent as Content } from '../providers/contracts/conversation.js';
 import { getResponseText } from '../utils/partUtils.js';
@@ -42,7 +42,7 @@ export interface GenerateSummaryOptions {
 
 /**
  * Service for generating AI summaries of chat sessions.
- * Uses Gemini Flash Lite to create concise, user-intent-focused summaries.
+ * Uses the configured summarizer model to create concise, user-intent-focused summaries.
  */
 export class SessionSummaryService {
   constructor(private readonly baseLlmClient: BaseLlmClient) {}
@@ -61,7 +61,7 @@ export class SessionSummaryService {
     } = options;
 
     try {
-      // Filter to user/gemini messages only (exclude system messages)
+      // Filter to user/model messages only (exclude system messages; 'gemini' is the persisted legacy type)
       const filteredMessages = messages.filter((msg) => {
         // Skip system messages (info, error, warning)
         if (msg.type !== 'user' && msg.type !== 'gemini') {

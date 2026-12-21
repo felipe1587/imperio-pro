@@ -111,8 +111,17 @@ interactive = true
 
 # Allow write_file and replace for .md files in the plans directory (cross-platform).
 # This rule employs split, traversal-safe, and ReDoS-safe patterns to provide defense-in-depth:
-# - Absolute paths must strictly be inside the designated plans directory under `.gemini/tmp/`
+# - Absolute paths must strictly be inside the designated plans directory under `.imperio/tmp/`
+#   (legacy `.gemini/tmp/` plans paths are still allowed as a dual-read fallback)
 # - Relative paths must be clean (no path traversal `..` and no absolute prefixes)
+
+# 1c (canonical .imperio). Absolute paths with session ID
+[[rule]]
+toolName = ["write_file", "replace"]
+decision = "allow"
+priority = 70
+modes = ["plan"]
+argsPattern = "\\x00\"file_path\":\"[^\\\"]+[\\\\/]+\\.imperio[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
 
 # 1. Absolute paths with session ID
 [[rule]]
@@ -122,6 +131,14 @@ priority = 70
 modes = ["plan"]
 argsPattern = "\\x00\"file_path\":\"[^\\\"]+[\\\\/]+\\.gemini[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
 
+# 2c (canonical .imperio). Absolute paths without session ID
+[[rule]]
+toolName = ["write_file", "replace"]
+decision = "allow"
+priority = 70
+modes = ["plan"]
+argsPattern = "\\x00\"file_path\":\"[^\\\"]+[\\\\/]+\\.imperio[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
+
 # 2. Absolute paths without session ID
 [[rule]]
 toolName = ["write_file", "replace"]
@@ -129,6 +146,14 @@ decision = "allow"
 priority = 70
 modes = ["plan"]
 argsPattern = "\\x00\"file_path\":\"[^\\\"]+[\\\\/]+\\.gemini[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
+
+# 3c (canonical .imperio). Relative paths starting with .imperio (with session ID)
+[[rule]]
+toolName = ["write_file", "replace"]
+decision = "allow"
+priority = 70
+modes = ["plan"]
+argsPattern = "\\x00\"file_path\":\"\\.imperio[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
 
 # 3. Relative paths starting with .gemini (with session ID)
 [[rule]]
@@ -138,6 +163,14 @@ priority = 70
 modes = ["plan"]
 argsPattern = "\\x00\"file_path\":\"\\.gemini[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
 
+# 4c (canonical .imperio). Relative paths starting with .imperio (without session ID)
+[[rule]]
+toolName = ["write_file", "replace"]
+decision = "allow"
+priority = 70
+modes = ["plan"]
+argsPattern = "\\x00\"file_path\":\"\\.imperio[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
+
 # 4. Relative paths starting with .gemini (without session ID)
 [[rule]]
 toolName = ["write_file", "replace"]
@@ -146,6 +179,14 @@ priority = 70
 modes = ["plan"]
 argsPattern = "\\x00\"file_path\":\"\\.gemini[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
 
+# 5c (canonical .imperio). Relative paths starting with ./.imperio (with session ID)
+[[rule]]
+toolName = ["write_file", "replace"]
+decision = "allow"
+priority = 70
+modes = ["plan"]
+argsPattern = "\\x00\"file_path\":\"\\.[\\\\/]+\\.imperio[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
+
 # 5. Relative paths starting with ./.gemini (with session ID)
 [[rule]]
 toolName = ["write_file", "replace"]
@@ -153,6 +194,14 @@ decision = "allow"
 priority = 70
 modes = ["plan"]
 argsPattern = "\\x00\"file_path\":\"\\.[\\\\/]+\\.gemini[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
+
+# 6c (canonical .imperio). Relative paths starting with ./.imperio (without session ID)
+[[rule]]
+toolName = ["write_file", "replace"]
+decision = "allow"
+priority = 70
+modes = ["plan"]
+argsPattern = "\\x00\"file_path\":\"\\.[\\\\/]+\\.imperio[\\\\/]+tmp[\\\\/]+[\\w-]+[\\\\/]+plans[\\\\/]+[\\w-]+\\.md\"\\x00"
 
 # 6. Relative paths starting with ./.gemini (without session ID)
 [[rule]]

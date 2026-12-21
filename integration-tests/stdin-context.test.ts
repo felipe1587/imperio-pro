@@ -88,7 +88,7 @@ describe.skip('stdin context', () => {
     /*
       This simulates scenario where imperio gets stuck waiting for stdin.
       This happens in situations where process.stdin.isTTY is false
-      even though gemini is intended to run interactively.
+      even though imperio is intended to run interactively.
     */
 
     await rig.setup('should exit quickly if stdin stream does not end');

@@ -26,6 +26,7 @@ vi.mock('./settings.js', () => ({
 
 describe('validateAuthMethod', () => {
   beforeEach(() => {
+    vi.stubEnv('IMPERIO_API_KEY', undefined);
     vi.stubEnv('GEMINI_API_KEY', undefined);
     vi.stubEnv('GOOGLE_CLOUD_PROJECT', undefined);
     vi.stubEnv('GOOGLE_CLOUD_LOCATION', undefined);
@@ -54,18 +55,24 @@ describe('validateAuthMethod', () => {
       expected: null,
     },
     {
-      description: 'should return null for USE_GEMINI if GEMINI_API_KEY is set',
+      description: 'should return null for legacy API key if IMPERIO_API_KEY is set',
+      authType: AuthType.LEGACY_API_KEY,
+      envs: { IMPERIO_API_KEY: 'test-key' },
+      expected: null,
+    },
+    {
+      description: 'should return null for legacy API key if GEMINI_API_KEY is set',
       authType: AuthType.LEGACY_API_KEY,
       envs: { GEMINI_API_KEY: 'test-key' },
       expected: null,
     },
     {
       description:
-        'should return an error message for USE_GEMINI if GEMINI_API_KEY is not set',
+        'should return an error message for legacy API key if no API key is set',
       authType: AuthType.LEGACY_API_KEY,
       envs: {},
       expected:
-        'When using Gemini API, you must specify the GEMINI_API_KEY environment variable.\n' +
+        'When using the legacy Gemini API, you must specify the IMPERIO_API_KEY environment variable (legacy alias: GEMINI_API_KEY).\n' +
         'Update your environment and try again (no reload needed if using .env)!',
     },
     {
@@ -91,7 +98,7 @@ describe('validateAuthMethod', () => {
       authType: AuthType.LEGACY_CLOUD_AI,
       envs: {},
       expected:
-        'When using Vertex AI, you must specify either:\n' +
+        'When using legacy Vertex AI, you must specify either:\n' +
         '• GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION environment variables.\n' +
         '• GOOGLE_API_KEY environment variable (if using express mode).\n' +
         'Update your environment and try again (no reload needed if using .env)!',

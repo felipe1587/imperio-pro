@@ -69,12 +69,22 @@ function verifyIntegrity(dir, manifest, fsMod = fs, cryptoMod = crypto) {
       return hash.digest('hex');
     };
 
-    if (calculateHash(path.join(dir, 'imperio.mjs')) !== manifest.mainHash)
+    const resolveInside = (relPath) => {
+      if (typeof relPath !== 'string' || !relPath) return null;
+      const resolved = path.resolve(dir, relPath);
+      const root = path.resolve(dir);
+      if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+        return null;
+      }
+      return resolved;
+    };
+    const mainPath = resolveInside('imperio.mjs');
+    if (!mainPath || calculateHash(mainPath) !== manifest.mainHash)
       return false;
     if (manifest.files) {
       for (const file of manifest.files) {
-        if (calculateHash(path.join(dir, file.path)) !== file.hash)
-          return false;
+        const filePath = resolveInside(file.path);
+        if (!filePath || calculateHash(filePath) !== file.hash) return false;
       }
     }
     return true;
@@ -106,24 +116,39 @@ function prepareRuntime(manifest, getAssetFn, deps = {}) {
     userInfo.username || processEnv.USER || processUid || 'unknown';
   const safeUsername = getSafeName(username);
 
+  const platform = deps.platform || process.platform;
   let tempBase = osMod.tmpdir();
+  let legacyBase = null;
 
-  if (process.platform === 'win32' && processEnv.LOCALAPPDATA) {
-    const appDir = pathMod.join(processEnv.LOCALAPPDATA, 'Google', 'GeminiCLI');
+  if (platform === 'win32' && processEnv.LOCALAPPDATA) {
+    // Canonical: %LOCALAPPDATA%\Imperio\ImperioPro. The pre-migration
+    // location was %LOCALAPPDATA%\Google\GeminiCLI; a verified runtime
+    // directory there is migrated (renamed) instead of being re-extracted,
+    // and is only reused in place if the rename is not possible.
+    const appDir = pathMod.join(
+      processEnv.LOCALAPPDATA,
+      'Imperio',
+      'ImperioPro',
+    );
     try {
-      if (!fsMod.existsSync(appDir)) {
-        fsMod.mkdirSync(appDir, { recursive: true, mode: 0o700 });
+      fsMod.mkdirSync(appDir, { recursive: true, mode: 0o700 });
+      if (!fsMod.lstatSync(appDir).isDirectory()) {
+        throw new Error('Canonical runtime base is not a directory');
       }
       tempBase = appDir;
+      legacyBase = pathMod.join(
+        processEnv.LOCALAPPDATA,
+        'Google',
+        'GeminiCLI',
+      );
     } catch {
-      // Fallback to tmpdir
+      // Fallback to tmpdir; do not touch the legacy location in that case.
+      legacyBase = null;
     }
   }
 
-  const finalRuntimeDir = pathMod.join(
-    tempBase,
-    `imperio-runtime-${safeVersion}-${safeUsername}`,
-  );
+  const runtimeDirName = `imperio-runtime-${safeVersion}-${safeUsername}`;
+  const finalRuntimeDir = pathMod.join(tempBase, runtimeDirName);
 
   let runtimeDir;
   let useExisting = false;
@@ -134,25 +159,23 @@ function prepareRuntime(manifest, getAssetFn, deps = {}) {
       if (!stat.isDirectory()) return false;
       if (processUid !== 'unknown' && stat.uid !== processUid) return false;
       // Skip strict permission check on Windows as it's unreliable with standard fs.stat
-      if (process.platform !== 'win32' && (stat.mode & 0o777) !== 0o700)
+      if (platform !== 'win32' && (stat.mode & 0o777) !== 0o700)
         return false;
       return true;
     } catch {
       return false;
     }
   };
+
+  const isVerifiedRuntime = (dir) =>
+    fsMod.existsSync(dir) &&
+    isSecure(dir) &&
+    verifyIntegrity(dir, manifest, fsMod, deps.crypto || crypto);
+
   if (fsMod.existsSync(finalRuntimeDir)) {
-    if (isSecure(finalRuntimeDir)) {
-      if (
-        verifyIntegrity(finalRuntimeDir, manifest, fsMod, deps.crypto || crypto)
-      ) {
-        runtimeDir = finalRuntimeDir;
-        useExisting = true;
-      } else {
-        try {
-          fsMod.rmSync(finalRuntimeDir, { recursive: true, force: true });
-        } catch {}
-      }
+    if (isVerifiedRuntime(finalRuntimeDir)) {
+      runtimeDir = finalRuntimeDir;
+      useExisting = true;
     } else {
       try {
         fsMod.rmSync(finalRuntimeDir, { recursive: true, force: true });
@@ -160,23 +183,44 @@ function prepareRuntime(manifest, getAssetFn, deps = {}) {
     }
   }
 
-  if (!useExisting) {
-    const setupDir = pathMod.join(
-      tempBase,
-      `imperio-setup-${processPid}-${Date.now()}`,
-    );
+  if (!useExisting && legacyBase) {
+    const legacyRuntimeDir = pathMod.join(legacyBase, runtimeDirName);
+    // Only a secure, integrity-verified legacy runtime is migrated or
+    // reused. Anything else under the legacy path is left untouched: it may
+    // belong to another installation and is never deleted here.
+    if (isVerifiedRuntime(legacyRuntimeDir)) {
+      try {
+        fsMod.renameSync(legacyRuntimeDir, finalRuntimeDir);
+        runtimeDir = finalRuntimeDir;
+        useExisting = true;
+      } catch {
+        // Rename across devices or a locked directory: reuse the verified
+        // legacy runtime in place for this launch.
+        runtimeDir = legacyRuntimeDir;
+        useExisting = true;
+      }
+    }
+  }
 
+  if (!useExisting) {
+    let setupDir;
     try {
-      fsMod.mkdirSync(setupDir, { recursive: true, mode: 0o700 });
+      setupDir = fsMod.mkdtempSync(
+        pathMod.join(tempBase, `imperio-setup-${processPid}-`),
+      );
       const writeToSetup = (assetKey, relPath) => {
         const content = getAssetFn(assetKey);
         if (!content) return;
-        const destPath = pathMod.join(setupDir, relPath);
+        const destPath = pathMod.resolve(setupDir, relPath);
+        const setupRoot = pathMod.resolve(setupDir);
+        if (!destPath.startsWith(setupRoot + pathMod.sep)) {
+          throw new Error(`Asset path escapes runtime directory: ${relPath}`);
+        }
         const destDir = pathMod.dirname(destPath);
-        if (!fsMod.existsSync(destDir))
-          fsMod.mkdirSync(destDir, { recursive: true, mode: 0o700 });
+        fsMod.mkdirSync(destDir, { recursive: true, mode: 0o700 });
         fsMod.writeFileSync(destPath, new Uint8Array(content), {
           mode: 0o755,
+          flag: 'wx',
         });
       };
       writeToSetup('imperio.mjs', 'imperio.mjs');
@@ -189,16 +233,7 @@ function prepareRuntime(manifest, getAssetFn, deps = {}) {
         fsMod.renameSync(setupDir, finalRuntimeDir);
         runtimeDir = finalRuntimeDir;
       } catch (renameErr) {
-        if (
-          fsMod.existsSync(finalRuntimeDir) &&
-          isSecure(finalRuntimeDir) &&
-          verifyIntegrity(
-            finalRuntimeDir,
-            manifest,
-            fsMod,
-            deps.crypto || crypto,
-          )
-        ) {
+        if (isVerifiedRuntime(finalRuntimeDir)) {
           runtimeDir = finalRuntimeDir;
           try {
             fsMod.rmSync(setupDir, { recursive: true, force: true });
@@ -212,9 +247,11 @@ function prepareRuntime(manifest, getAssetFn, deps = {}) {
         'Fatal Error: Failed to setup secure runtime. Please try running again and if error persists please reinstall.',
         e,
       );
-      try {
-        fsMod.rmSync(setupDir, { recursive: true, force: true });
-      } catch {}
+      if (setupDir) {
+        try {
+          fsMod.rmSync(setupDir, { recursive: true, force: true });
+        } catch {}
+      }
       process.exit(1);
     }
   }

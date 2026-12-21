@@ -20,7 +20,7 @@ You MUST maintain `tools/imperio-pro-bot/lessons-learned.md` using the following
 structured Markdown format:
 
 ```markdown
-# Gemini Bot Brain: Memory & State
+# Imperio Pro Bot Brain: Memory & State
 
 ## 📋 Task Ledger
 

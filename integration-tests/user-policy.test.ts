@@ -22,12 +22,12 @@ describe('User Policy Regression Repro', () => {
     }
   });
 
-  it('should respect policies in ~/.gemini/policies/allowed-tools.toml', async () => {
+  it('should respect policies in ~/.imperio/policies/allowed-tools.toml', async () => {
     rig.setup('user-policy-test', {
       fakeResponsesPath: join(import.meta.dirname, 'user-policy.responses'),
     });
 
-    // Create ~/.gemini/policies/allowed-tools.toml
+    // Create ~/.imperio/policies/allowed-tools.toml
     const userPoliciesDir = join(rig.homeDir!, IMPERIO_PRO_DIR, 'policies');
     fs.mkdirSync(userPoliciesDir, { recursive: true });
     fs.writeFileSync(

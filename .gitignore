@@ -13,6 +13,11 @@
 !.imperio/commands/
 !.imperio/skills/
 !.imperio/settings.json
+# Bot/triage skills and agents are versioned under their canonical .imperio dirs.
+!tools/imperio-pro-bot/.imperio/
+!tools/imperio-pro-bot/.imperio/**
+!tools/caretaker-agent/cloudrun/triage-worker/.imperio/
+!tools/caretaker-agent/cloudrun/triage-worker/.imperio/**
 **/.gemini/
 !/.gemini/
 .gemini/*

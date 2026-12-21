@@ -716,7 +716,7 @@ describe('runNonInteractive', () => {
       processedQuery: processedParts,
     });
 
-    // Mock a simple stream response from the Gemini client
+    // Mock a simple stream response from the Império client
     const events: ServerImperioStreamEvent[] = [
       { type: ImperioEventType.Content, value: 'Summary complete.' },
       {

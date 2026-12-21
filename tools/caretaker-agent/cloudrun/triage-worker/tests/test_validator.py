@@ -11,8 +11,8 @@ VALID_TRIAGE_PAYLOAD = {
     "workable_spec": {
         "issue_id": "imperio-pro/imperio-pro#245",
         "summary": {
-            "problem": "Uncaught TypeError when running gemini triage with empty config.",
-            "root_cause": "Config loader assumes .gemini/settings.json always exists.",
+            "problem": "Uncaught TypeError when running imperio triage with empty config.",
+            "root_cause": "Config loader assumes .imperio/settings.json always exists.",
             "context": "Occurs during fresh installs before settings are initialized."
         },
         "implementation_plan": {

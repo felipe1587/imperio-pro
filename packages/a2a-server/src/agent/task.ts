@@ -39,7 +39,7 @@ import {
   processRestorableToolCalls,
   MessageBusType,
   type ToolCallsUpdateMessage,
-  type ImperioPart as genAiPart,
+  type ImperioPart,
   type ImperioPartUnion as PartUnion,
 } from '@imperio-pro/imperio-pro-core';
 import {
@@ -1194,7 +1194,7 @@ export class Task {
     logger.info(
       `[Task] Adding ${completedTools.length} tool responses to history without generating a new response.`,
     );
-    const parts: genAiPart[] = [];
+    const parts: ImperioPart[] = [];
     for (const toolCall of completedTools) {
       const response = toolCall.response?.responseParts;
       if (!response) {

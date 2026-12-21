@@ -478,7 +478,7 @@ export async function start_sandbox(
       const remedy =
         image === LOCAL_DEV_SANDBOX_IMAGE_NAME
           ? 'Try running `npm run build:all` or `npm run build:sandbox` under the imperio-pro repo to build it locally, or check the image name and your network connection.'
-          : 'Please check the image name, your network connection, or notify imperio-pro-dev@google.com if the issue persists.';
+          : 'Please check the image name and your network connection if the issue persists.';
       throw new FatalSandboxError(
         `Sandbox image '${image}' is missing or could not be pulled. ${remedy}`,
       );
@@ -792,7 +792,11 @@ export async function start_sandbox(
       );
     }
 
-    // copy GEMINI_MODEL
+    // Copy the model selection: IMPERIO_MODEL is canonical, GEMINI_MODEL is
+    // the legacy alias the CLI still reads as a fallback.
+    if (process.env['IMPERIO_MODEL']) {
+      args.push('--env', `IMPERIO_MODEL=${process.env['IMPERIO_MODEL']}`);
+    }
     if (process.env['GEMINI_MODEL']) {
       args.push('--env', `GEMINI_MODEL=${process.env['GEMINI_MODEL']}`);
     }
@@ -941,10 +945,10 @@ export async function start_sandbox(
 
       // Instead of passing --user to the main sandbox container, we let it
       // start as root, then create a user with the host's UID/GID, and
-      // finally switch to that user to run the gemini process. This is
+      // finally switch to that user to run the imperio process. This is
       // necessary on Linux to ensure the user exists within the
       // container's /etc/passwd file, which is required by os.userInfo().
-      const username = 'gemini';
+      const username = 'imperio';
       const homeDir = getContainerPath(homedir());
       const quotedHomeDir = quote([homeDir]);
 
@@ -1202,7 +1206,7 @@ async function start_lxc_sandbox(
   try {
     // Bind-mount the working directory into the container at the same path.
     // Using "lxc config device add" is idempotent when the device name matches.
-    const workspaceDeviceName = `gemini-workspace-${randomBytes(4).toString(
+    const workspaceDeviceName = `imperio-workspace-${randomBytes(4).toString(
       'hex',
     )}`;
     devicesToRemove.push(workspaceDeviceName);
@@ -1237,7 +1241,7 @@ async function start_lxc_sandbox(
             );
             continue;
           }
-          const allowedDeviceName = `gemini-allowed-${randomBytes(4).toString(
+          const allowedDeviceName = `imperio-allowed-${randomBytes(4).toString(
             'hex',
           )}`;
           devicesToRemove.push(allowedDeviceName);
@@ -1281,6 +1285,7 @@ async function start_lxc_sandbox(
       GOOGLE_GENAI_USE_GCA: process.env['GOOGLE_GENAI_USE_GCA'],
       GOOGLE_CLOUD_PROJECT: process.env['GOOGLE_CLOUD_PROJECT'],
       GOOGLE_CLOUD_LOCATION: process.env['GOOGLE_CLOUD_LOCATION'],
+      IMPERIO_MODEL: process.env['IMPERIO_MODEL'],
       GEMINI_MODEL: process.env['GEMINI_MODEL'],
       TERM: process.env['TERM'],
       COLORTERM: process.env['COLORTERM'],

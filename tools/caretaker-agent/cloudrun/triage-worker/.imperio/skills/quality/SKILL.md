@@ -1,4 +1,4 @@
----
+successfully downloaded text file (SHA: ba27f9ed89f8d75d3e2337266940d465efe34ad5)---
 name: quality
 description: Evaluates whether a GitHub issue is spam, empty, needs more information, or is OK to proceed.
 ---

@@ -21,7 +21,7 @@ describe('eval-report utility', () => {
   let tmpDir: string;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemini-eval-report-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-eval-report-test-'));
     vi.unstubAllEnvs();
   });
 

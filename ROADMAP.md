@@ -3,9 +3,9 @@
 The
 [Official Imperio Pro Roadmap](https://github.com/orgs/imperio-pro/projects/11/)
 
-Imperio Pro is an open-source AI agent that brings the power of Gemini directly
-into your terminal. It provides lightweight access to Gemini, giving you the
-most direct path from your prompt to our model.
+Imperio Pro is an open-source AI agent that brings advanced language models
+directly into your terminal. It provides lightweight access to the configured
+model provider, giving you the most direct path from your prompt to the model.
 
 This document outlines our approach to the Imperio Pro roadmap. Here, you'll
 find our guiding principles and a breakdown of the key areas we are focused on
@@ -31,7 +31,7 @@ roadmap based on community discussions as well as when our priorities evolve.
 
 Our development is guided by the following principles:
 
-- **Power & Simplicity:** Deliver access to state-of-the-art Gemini models with
+- **Power & Simplicity:** Deliver access to state-of-the-art models with
   an intuitive and easy-to-use lightweight command-line interface.
 - **Extensibility:** An adaptable agent to help you with a variety of use cases
   and environments along with the ability to run these agents anywhere.
@@ -65,9 +65,10 @@ To better organize our efforts, we categorize our work into several key feature
 areas. These labels are used on our GitHub Issues to help you filter and find
 initiatives that interest you.
 
-- **Authentication:** Secure user access via API keys, Gemini Code Assist login,
-  etc.
-- **Model:** Support new Gemini models, multi-modality, local execution, and
+- **Authentication:** Secure user access via the Império local provider, API
+  keys, legacy Gemini Code Assist login, etc.
+- **Model:** Support new models (including Gemini), multi-modality, local
+  execution, and
   performance tuning.
 - **User Experience:** Improve the CLI's usability, performance, interactive
   features, and documentation.

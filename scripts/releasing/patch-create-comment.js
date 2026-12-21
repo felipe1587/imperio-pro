@@ -11,63 +11,64 @@
  * Handles parsing create-patch-pr.js output and creating appropriate feedback.
  */
 
-import yargs from 'yargs';
-import { hideBin } from 'yargs/helpers';
+import yargs from "yargs";
+import { hideBin } from "yargs/helpers";
 
 async function main() {
   const argv = await yargs(hideBin(process.argv))
-    .option('original-pr', {
-      description: 'The original PR number to comment on',
-      type: 'number',
+    .option("original-pr", {
+      description: "The original PR number to comment on",
+      type: "number",
       demandOption: !process.env.GITHUB_ACTIONS,
     })
-    .option('exit-code', {
-      description: 'Exit code from patch creation step',
-      type: 'number',
+    .option("exit-code", {
+      description: "Exit code from patch creation step",
+      type: "number",
       demandOption: !process.env.GITHUB_ACTIONS,
     })
-    .option('commit', {
-      description: 'The commit SHA being patched',
-      type: 'string',
+    .option("commit", {
+      description: "The commit SHA being patched",
+      type: "string",
       demandOption: !process.env.GITHUB_ACTIONS,
     })
-    .option('channel', {
-      description: 'The channel (stable or preview)',
-      type: 'string',
-      choices: ['stable', 'preview'],
+    .option("channel", {
+      description: "The channel (stable or preview)",
+      type: "string",
+      choices: ["stable", "preview"],
       demandOption: !process.env.GITHUB_ACTIONS,
     })
-    .option('repository', {
-      description: 'The GitHub repository (owner/repo format)',
-      type: 'string',
+    .option("repository", {
+      description: "The GitHub repository (owner/repo format)",
+      type: "string",
       demandOption: !process.env.GITHUB_ACTIONS,
     })
-    .option('run-id', {
-      description: 'The GitHub workflow run ID',
-      type: 'string',
+    .option("run-id", {
+      description: "The GitHub workflow run ID",
+      type: "string",
     })
-    .option('environment', {
-      choices: ['prod', 'dev'],
-      type: 'string',
-      default: process.env.ENVIRONMENT || 'prod',
+    .option("environment", {
+      choices: ["prod", "dev"],
+      type: "string",
+      default: process.env.ENVIRONMENT || "prod",
     })
-    .option('test', {
-      description: 'Test mode - validate logic without GitHub API calls',
-      type: 'boolean',
+    .option("test", {
+      description: "Test mode - validate logic without GitHub API calls",
+      type: "boolean",
       default: false,
     })
     .example(
-      '$0 --original-pr 8655 --exit-code 0 --commit abc1234 --channel preview --repository imperio-pro/imperio-pro --test',
-      'Test success comment',
+      "$0 --original-pr 8655 --exit-code 0 --commit abc1234 --channel preview --repository imperio-pro/imperio-pro --test",
+      "Test success comment",
     )
     .example(
-      '$0 --original-pr 8655 --exit-code 1 --commit abc1234 --channel stable --repository imperio-pro/imperio-pro --test',
-      'Test failure comment',
+      "$0 --original-pr 8655 --exit-code 1 --commit abc1234 --channel stable --repository imperio-pro/imperio-pro --test",
+      "Test failure comment",
     )
+    .strict()
     .help()
-    .alias('help', 'h').argv;
+    .alias("help", "h").argv;
 
-  const testMode = argv.test || process.env.TEST_MODE === 'true';
+  const testMode = argv.test || process.env.TEST_MODE === "true";
 
   // GitHub CLI is available in the workflow environment
   const hasGitHubCli = !testMode;
@@ -77,36 +78,58 @@ async function main() {
   const exitCode =
     argv.exitCode !== undefined
       ? argv.exitCode
-      : parseInt(process.env.EXIT_CODE || '1');
+      : parseInt(process.env.EXIT_CODE || "1");
   const commit = argv.commit || process.env.COMMIT;
   const channel = argv.channel || process.env.CHANNEL;
   const environment = argv.environment;
   const repository =
-    argv.repository || process.env.REPOSITORY || 'imperio-pro/imperio-pro';
-  const runId = argv.runId || process.env.GITHUB_RUN_ID || '0';
+    argv.repository || process.env.REPOSITORY || "imperio-pro/imperio-pro";
+  const runId = argv.runId || process.env.GITHUB_RUN_ID || "0";
 
-  // Validate required parameters
-  if (!runId || runId === '0') {
+  // Validate the merged CLI/env inputs: env values bypass yargs choices,
+  // so CHANNEL=typo used to be reported as a preview release.
+  const originalPrNumber = Number(originalPr);
+  if (!Number.isInteger(originalPrNumber) || originalPrNumber <= 0) {
+    throw new Error(
+      `Invalid or missing original PR: ${originalPr}. Refusing to skip the comment silently.`,
+    );
+  }
+  if (!Number.isInteger(exitCode) || exitCode < 0 || exitCode > 255) {
+    throw new Error(`Invalid exit code: ${process.env.EXIT_CODE ?? exitCode}`);
+  }
+  if (!/^[0-9a-f]{7,40}$/i.test(commit ?? "")) {
+    throw new Error(`Invalid commit SHA: ${commit}`);
+  }
+  if (channel !== "stable" && channel !== "preview") {
+    throw new Error(`Invalid channel: ${channel}`);
+  }
+  if (environment !== "prod" && environment !== "dev") {
+    throw new Error(`Invalid environment: ${environment}`);
+  }
+  if (
+    !/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(repository)
+  ) {
+    throw new Error(`Invalid repository: ${repository}`);
+  }
+  if (!/^\d+$/.test(runId)) {
+    throw new Error(`Invalid run id: ${runId}`);
+  }
+  if (!runId || runId === "0") {
     console.warn(
-      'Warning: No valid GitHub run ID found, workflow links may not work correctly',
+      "Warning: No valid GitHub run ID found, workflow links may not work correctly",
     );
   }
 
-  if (!originalPr) {
-    console.log('No original PR specified, skipping comment');
-    return;
-  }
-
   console.log(
-    `Analyzing patch creation result for PR ${originalPr} (exit code: ${exitCode})`,
+    `Analyzing patch creation result for PR ${originalPrNumber} (exit code: ${exitCode})`,
   );
 
-  const [_owner, _repo] = repository.split('/');
-  const npmTag = channel === 'stable' ? 'latest' : 'preview';
+  const [_owner, _repo] = repository.split("/");
+  const npmTag = channel === "stable" ? "latest" : "preview";
 
   if (testMode) {
-    console.log('\n🧪 TEST MODE - No API calls will be made');
-    console.log('\n📋 Inputs:');
+    console.log("\n🧪 TEST MODE - No API calls will be made");
+    console.log("\n📋 Inputs:");
     console.log(`  - Original PR: ${originalPr}`);
     console.log(`  - Exit Code: ${exitCode}`);
     console.log(`  - Commit: ${commit}`);
@@ -116,7 +139,7 @@ async function main() {
   }
 
   let commentBody;
-  let logContent = '';
+  let logContent = "";
 
   // Get log content from environment variable or generate mock content for testing
   if (testMode && !process.env.LOG_CONTENT) {
@@ -124,25 +147,48 @@ async function main() {
     if (exitCode === 0) {
       logContent = `Creating hotfix branch hotfix/v0.5.3/${channel}/cherry-pick-${commit.substring(0, 7)} from release/v0.5.3`;
     } else {
-      logContent = 'Error: Failed to create patch';
+      logContent = "Error: Failed to create patch";
     }
   } else {
     // Use log content from environment variable
-    logContent = process.env.LOG_CONTENT || '';
+    logContent = process.env.LOG_CONTENT || "";
   }
+
+  const isSafeBranch = (branch) =>
+    /^hotfix\/[A-Za-z0-9][A-Za-z0-9._\/-]*$/.test(branch ?? "") &&
+    !branch.includes("..");
+  const isSafePrUrl = (url) =>
+    new RegExp(
+      `^https://github\\.com/${repository.replace("/", "\\/")}/pull/[1-9]\\d*$`,
+    ).test(url ?? "");
 
   if (
     logContent.includes(
-      'Failed to create release branch due to insufficient GitHub App permissions',
+      "Failed to create release branch due to insufficient GitHub App permissions",
     )
   ) {
     // GitHub App permission error - extract manual commands
     const manualCommandsMatch = logContent.match(
       /📋 Please run these commands manually to create the branch:[\s\S]*?```bash\s*([\s\S]*?)\s*```/,
     );
-    let manualCommands = '';
+    let manualCommands = "";
     if (manualCommandsMatch) {
-      manualCommands = manualCommandsMatch[1].trim();
+      const candidate = manualCommandsMatch[1].trim();
+      // The log is not a trusted source of shell commands to instruct a
+      // human to run: only the exact two git commands this flow emits.
+      const lines = candidate.split("\n").map((line) => line.trim());
+      const SAFE_MANUAL_COMMAND =
+        /^git (checkout -b|push origin) [A-Za-z0-9][A-Za-z0-9._\/-]*( [A-Za-z0-9][A-Za-z0-9._\/-]*)?$/;
+      if (
+        lines.length > 0 &&
+        lines.every((line) => SAFE_MANUAL_COMMAND.test(line))
+      ) {
+        manualCommands = lines.join("\n");
+      } else {
+        console.warn(
+          "Manual commands in the log did not match the expected git commands; omitting them from the comment.",
+        );
+      }
     }
 
     commentBody = `🔒 **[Step 2/4] GitHub App Permission Issue**
@@ -159,15 +205,15 @@ ${manualCommands}
 \`\`\`
 
 After running these commands, you can re-run the patch workflow.`
-    : 'Please check the workflow logs for manual commands to run.'
+    : "Please check the workflow logs for manual commands to run."
 }
 
 **🔗 Links:**
 - [View workflow run](https://github.com/${repository}/actions/runs/${runId})`;
-  } else if (logContent.includes('already has an open PR')) {
+  } else if (logContent.includes("already has an open PR")) {
     // Branch exists with existing PR
-    const prMatch = logContent.match(/Found existing PR #(\d+): (.*)/);
-    if (prMatch) {
+    const prMatch = logContent.match(/Found existing PR #(\d+): (\S+)/);
+    if (prMatch && isSafePrUrl(prMatch[2])) {
       const [, prNumber, prUrl] = prMatch;
       commentBody = `ℹ️ **[Step 2/4] Patch PR already exists!**
 
@@ -179,11 +225,13 @@ A patch PR for this change already exists: [#${prNumber}](${prUrl}).
 
 **🔗 Links:**
 - [View existing patch PR #${prNumber}](${prUrl})`;
+    } else {
+      commentBody = `ℹ️ **[Step 2/4] Patch PR already exists!**\n\nA patch PR for this change already exists.\n\n**🔗 Links:**\n- [View patch creation workflow run](https://github.com/${repository}/actions/runs/${runId})`;
     }
-  } else if (logContent.includes('exists but has no open PR')) {
+  } else if (logContent.includes("exists but has no open PR")) {
     // Branch exists but no PR
-    const branchMatch = logContent.match(/Hotfix branch (.*) already exists/);
-    if (branchMatch) {
+    const branchMatch = logContent.match(/Hotfix branch (\S+) already exists/);
+    if (branchMatch && isSafeBranch(branchMatch[1])) {
       const [, branch] = branchMatch;
       commentBody = `ℹ️ **[Step 2/4] Patch branch exists but no PR found!**
 
@@ -200,8 +248,8 @@ A patch branch [\`${branch}\`](https://github.com/${repository}/tree/${branch}) 
     }
   } else if (exitCode === 0) {
     // Success - extract branch info
-    const branchMatch = logContent.match(/Creating hotfix branch (.*) from/);
-    if (branchMatch) {
+    const branchMatch = logContent.match(/Creating hotfix branch (\S+) from/);
+    if (branchMatch && isSafeBranch(branchMatch[1])) {
       const [, branch] = branchMatch;
 
       if (testMode) {
@@ -210,8 +258,8 @@ A patch branch [\`${branch}\`](https://github.com/${repository}/tree/${branch}) 
         const mockPrUrl = `https://github.com/${repository}/pull/${mockPrNumber}`;
 
         const hasConflicts =
-          logContent.includes('Cherry-pick has conflicts') ||
-          logContent.includes('[CONFLICTS]');
+          logContent.includes("Cherry-pick has conflicts") ||
+          logContent.includes("[CONFLICTS]");
 
         commentBody = `🚀 **[Step 2/4] Patch PR Created!**
 
@@ -220,12 +268,12 @@ A patch branch [\`${branch}\`](https://github.com/${repository}/tree/${branch}) 
 - **Channel**: \`${channel}\` → will publish to npm tag \`${npmTag}\`
 - **Commit**: \`${commit}\`
 - **Hotfix Branch**: [\`${branch}\`](https://github.com/${repository}/tree/${branch})
-- **Hotfix PR**: [#${mockPrNumber}](${mockPrUrl})${hasConflicts ? '\n- **⚠️ Status**: Cherry-pick conflicts detected - manual resolution required' : ''}
+- **Hotfix PR**: [#${mockPrNumber}](${mockPrUrl})${hasConflicts ? "\n- **⚠️ Status**: Cherry-pick conflicts detected - manual resolution required" : ""}
 
 **📝 Next Steps:**
-1. ${hasConflicts ? '⚠️ **Resolve conflicts** in the hotfix PR first' : 'Review and approve the hotfix PR'}: [#${mockPrNumber}](${mockPrUrl})${hasConflicts ? '\n2. **Test your changes** after resolving conflicts' : ''}
-${hasConflicts ? '3' : '2'}. Once merged, the patch release will automatically trigger
-${hasConflicts ? '4' : '3'}. You'll receive updates here when the release completes
+1. ${hasConflicts ? "⚠️ **Resolve conflicts** in the hotfix PR first" : "Review and approve the hotfix PR"}: [#${mockPrNumber}](${mockPrUrl})${hasConflicts ? "\n2. **Test your changes** after resolving conflicts" : ""}
+${hasConflicts ? "3" : "2"}. Once merged, the patch release will automatically trigger
+${hasConflicts ? "4" : "3"}. You'll receive updates here when the release completes
 
 **🔗 Track Progress:**
 - [View hotfix PR #${mockPrNumber}](${mockPrUrl})
@@ -233,22 +281,22 @@ ${hasConflicts ? '4' : '3'}. You'll receive updates here when the release comple
       } else if (hasGitHubCli) {
         // Find the actual PR for the new branch using gh CLI
         try {
-          const { spawnSync } = await import('node:child_process');
+          const { spawnSync } = await import("node:child_process");
           const result = spawnSync(
-            'gh',
+            "gh",
             [
-              'pr',
-              'list',
-              '--head',
+              "pr",
+              "list",
+              "--head",
               branch,
-              '--state',
-              'open',
-              '--json',
-              'number,title,url',
-              '--limit',
-              '1',
+              "--state",
+              "open",
+              "--json",
+              "number,title,url",
+              "--limit",
+              "1",
             ],
-            { encoding: 'utf8' },
+            { encoding: "utf8" },
           );
 
           if (result.error) {
@@ -267,8 +315,8 @@ ${hasConflicts ? '4' : '3'}. You'll receive updates here when the release comple
           if (prList.length > 0) {
             const pr = prList[0];
             const hasConflicts =
-              logContent.includes('Cherry-pick has conflicts') ||
-              pr.title.includes('[CONFLICTS]');
+              logContent.includes("Cherry-pick has conflicts") ||
+              pr.title.includes("[CONFLICTS]");
 
             commentBody = `🚀 **[Step 2/4] Patch PR Created!**
 
@@ -277,12 +325,12 @@ ${hasConflicts ? '4' : '3'}. You'll receive updates here when the release comple
 - **Channel**: \`${channel}\` → will publish to npm tag \`${npmTag}\`
 - **Commit**: \`${commit}\`
 - **Hotfix Branch**: [\`${branch}\`](https://github.com/${repository}/tree/${branch})
-- **Hotfix PR**: [#${pr.number}](${pr.url})${hasConflicts ? '\n- **⚠️ Status**: Cherry-pick conflicts detected - manual resolution required' : ''}
+- **Hotfix PR**: [#${pr.number}](${pr.url})${hasConflicts ? "\n- **⚠️ Status**: Cherry-pick conflicts detected - manual resolution required" : ""}
 
 **📝 Next Steps:**
-1. ${hasConflicts ? '⚠️ **Resolve conflicts** in the hotfix PR first' : 'Review and approve the hotfix PR'}: [#${pr.number}](${pr.url})${hasConflicts ? '\n2. **Test your changes** after resolving conflicts' : ''}
-${hasConflicts ? '3' : '2'}. Once merged, the patch release will automatically trigger
-${hasConflicts ? '4' : '3'}. You'll receive updates here when the release completes
+1. ${hasConflicts ? "⚠️ **Resolve conflicts** in the hotfix PR first" : "Review and approve the hotfix PR"}: [#${pr.number}](${pr.url})${hasConflicts ? "\n2. **Test your changes** after resolving conflicts" : ""}
+${hasConflicts ? "3" : "2"}. Once merged, the patch release will automatically trigger
+${hasConflicts ? "4" : "3"}. You'll receive updates here when the release completes
 
 **🔗 Track Progress:**
 - [View hotfix PR #${pr.number}](${pr.url})
@@ -302,7 +350,7 @@ The patch release PR for this change has been created on branch [\`${branch}\`](
 - [This patch creation workflow run](https://github.com/${repository}/actions/runs/${runId})`;
           }
         } catch (error) {
-          console.log('Error finding PR for branch:', error.message);
+          console.log("Error finding PR for branch:", error.message);
           // Fallback
           commentBody = `🚀 **[Step 2/4] Patch PR Created!**
 
@@ -329,6 +377,15 @@ There was an error creating the patch release.
 - [View workflow run](https://github.com/${repository}/actions/runs/${runId})`;
   }
 
+  if (!commentBody && exitCode === 0) {
+    // The creation step succeeded; an unrecognized log format must not be
+    // reported to the PR as a failure.
+    console.warn(
+      "Patch creation exited 0 but its log was not recognized; posting a generic success comment.",
+    );
+    commentBody = `🚀 **[Step 2/4] Patch PR Created!**\n\nThe patch release PR for this change has been created.\n\n**🔗 Links:**\n- [View all patch PRs](https://github.com/${repository}/pulls?q=is%3Apr+is%3Aopen+label%3Apatch)\n- [This patch creation workflow run](https://github.com/${repository}/actions/runs/${runId})`;
+  }
+
   if (!commentBody) {
     commentBody = `❌ **[Step 2/4] Patch creation failed!**
 
@@ -339,26 +396,29 @@ No output was generated during patch creation.
   }
 
   if (testMode) {
-    console.log('\n💬 Would post comment:');
-    console.log('----------------------------------------');
+    console.log("\n💬 Would post comment:");
+    console.log("----------------------------------------");
     console.log(commentBody);
-    console.log('----------------------------------------');
-    console.log('\n✅ Comment generation working correctly!');
+    console.log("----------------------------------------");
+    console.log("\n✅ Comment generation working correctly!");
   } else if (hasGitHubCli) {
-    const { spawnSync } = await import('node:child_process');
-    const { writeFileSync, unlinkSync } = await import('node:fs');
-    const { join } = await import('node:path');
+    const { spawnSync } = await import("node:child_process");
+    const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
 
-    // Write comment to temporary file to avoid shell escaping issues
-    const tmpFile = join(process.cwd(), `comment-${Date.now()}.md`);
+    // Secure temp directory: a predictable name in the cwd could be a
+    // pre-planted symlink and the write would follow it.
+    const tempDir = mkdtempSync(join(tmpdir(), "patch-create-comment-"));
+    const tmpFile = join(tempDir, "comment.md");
     writeFileSync(tmpFile, commentBody);
 
     try {
       const result = spawnSync(
-        'gh',
-        ['pr', 'comment', originalPr.toString(), '--body-file', tmpFile],
+        "gh",
+        ["pr", "comment", originalPrNumber.toString(), "--body-file", tmpFile],
         {
-          stdio: 'inherit',
+          stdio: "inherit",
         },
       );
 
@@ -369,21 +429,20 @@ No output was generated during patch creation.
         throw new Error(`gh pr comment failed with status ${result.status}`);
       }
 
-      console.log(`Successfully commented on PR ${originalPr}`);
+      console.log(`Successfully commented on PR ${originalPrNumber}`);
     } finally {
-      // Clean up temp file
       try {
-        unlinkSync(tmpFile);
+        rmSync(tempDir, { recursive: true, force: true });
       } catch {
         // Ignore cleanup errors
       }
     }
   } else {
-    console.log('No GitHub CLI available');
+    throw new Error("No GitHub CLI available; comment was not posted.");
   }
 }
 
 main().catch((error) => {
-  console.error('Error commenting on PR:', error);
+  console.error("Error commenting on PR:", error);
   process.exit(1);
 });

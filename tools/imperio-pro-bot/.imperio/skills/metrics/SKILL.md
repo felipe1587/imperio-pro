@@ -48,8 +48,8 @@ advanced triage, or semantic labeling).
   the LLM only when heuristic or semantic understanding is required.
 - **Strict Role Separation**: Use Imperio Pro ONLY for **classification** (data
   labeling). Do not use it for execution or decision-making.
-- **Default Policy Enforcement**: When generating scripts that invoke Gemini
-  CLI, they MUST NOT use the specialized `tools/imperio-pro-bot/ci-policy.toml`.
+- **Default Policy Enforcement**: When generating scripts that invoke Imperio
+  Pro, they MUST NOT use the specialized `tools/imperio-pro-bot/ci-policy.toml`.
   They should rely on the default repository policies.
 
 ## Instructions
@@ -62,9 +62,9 @@ advanced triage, or semantic labeling).
   than closure rates).
 - **Proactive Opportunities**: Even if metrics are stable, identify areas where
   maintainability or productivity could be improved.
-- **Cost Savings (Lowest Priority)**: Monitor `actions_spend_minutes` and Gemini
+- **Cost Savings (Lowest Priority)**: Monitor `actions_spend_minutes` and model
   usage for significant anomalies. You may proactively recommend cost savings
-  for both Actions and Gemini usage, provided that other repository health and
+  for both Actions and model usage, provided that other repository health and
   latency priorities are satisfied first.
 
 ### 2. Hypothesis Testing & Deep Dive

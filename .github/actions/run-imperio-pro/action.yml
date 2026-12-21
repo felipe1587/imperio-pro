@@ -34,7 +34,7 @@ inputs:
     required: false
     default: 'false'
   settings:
-    description: 'JSON settings merged into the workspace .gemini/settings.json.'
+    description: 'JSON settings merged into the workspace .imperio/settings.json.'
     required: false
   upload_artifacts:
     description: 'Upload stdout/stderr artifacts.'

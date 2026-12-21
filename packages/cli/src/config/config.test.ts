@@ -172,11 +172,13 @@ vi.mock('./extension-manager.js', () => {
 // Global setup to ensure clean environment for all tests in this file
 const originalArgv = process.argv;
 const originalGeminiModel = process.env['GEMINI_MODEL'];
+const originalImperioModel = process.env['IMPERIO_MODEL'];
 const originalStdoutIsTTY = process.stdout.isTTY;
 const originalStdinIsTTY = process.stdin.isTTY;
 
 beforeEach(() => {
   delete process.env['GEMINI_MODEL'];
+  delete process.env['IMPERIO_MODEL'];
   // Restore ExtensionManager mocks by re-assigning them
   ExtensionManager.prototype.getExtensions = vi.fn().mockReturnValue([]);
   ExtensionManager.prototype.loadExtensions = vi
@@ -202,6 +204,11 @@ afterEach(() => {
     process.env['GEMINI_MODEL'] = originalGeminiModel;
   } else {
     delete process.env['GEMINI_MODEL'];
+  }
+  if (originalImperioModel !== undefined) {
+    process.env['IMPERIO_MODEL'] = originalImperioModel;
+  } else {
+    delete process.env['IMPERIO_MODEL'];
   }
   Object.defineProperty(process.stdout, 'isTTY', {
     value: originalStdoutIsTTY,
@@ -880,6 +887,102 @@ describe('loadCliConfig', () => {
       );
 
       expect(config.getModel()).toBe('true');
+    });
+
+    it.each([
+      ['IMPERIO_MODEL', 'imperio-env-model'],
+      ['GEMINI_MODEL', 'legacy-env-model'],
+    ])('should read the model from %s', async (envName, model) => {
+      vi.stubEnv(envName, model);
+      const argv = {
+        query: undefined,
+        model: undefined,
+        sandbox: undefined,
+        debug: false,
+        prompt: undefined,
+        promptInteractive: undefined,
+        yolo: undefined,
+        approvalMode: undefined,
+        policy: undefined,
+        adminPolicy: undefined,
+        allowedMcpServerNames: undefined,
+        allowedTools: undefined,
+        extensions: undefined,
+        listExtensions: false,
+        listSessions: false,
+        deleteSession: undefined,
+        screenReader: undefined,
+        isCommand: false,
+        rawOutput: false,
+        acceptRawOutputRisk: false,
+        startupMessages: [],
+        resume: undefined,
+        includeDirectories: [],
+        useWriteTodos: false,
+        outputFormat: undefined,
+        fakeResponses: undefined,
+        recordResponses: undefined,
+        skipTrust: false,
+      };
+
+      const settings = createTestMergedSettings();
+      const config = await loadCliConfig(
+        settings,
+        'test-session',
+        argv as unknown as CliArgs,
+        {
+          cwd: process.cwd(),
+        },
+      );
+
+      expect(config.getModel()).toBe(model);
+    });
+
+    it('should prefer IMPERIO_MODEL over the legacy GEMINI_MODEL', async () => {
+      vi.stubEnv('IMPERIO_MODEL', 'imperio-env-model');
+      vi.stubEnv('GEMINI_MODEL', 'legacy-env-model');
+      const argv = {
+        query: undefined,
+        model: undefined,
+        sandbox: undefined,
+        debug: false,
+        prompt: undefined,
+        promptInteractive: undefined,
+        yolo: undefined,
+        approvalMode: undefined,
+        policy: undefined,
+        adminPolicy: undefined,
+        allowedMcpServerNames: undefined,
+        allowedTools: undefined,
+        extensions: undefined,
+        listExtensions: false,
+        listSessions: false,
+        deleteSession: undefined,
+        screenReader: undefined,
+        isCommand: false,
+        rawOutput: false,
+        acceptRawOutputRisk: false,
+        startupMessages: [],
+        resume: undefined,
+        includeDirectories: [],
+        useWriteTodos: false,
+        outputFormat: undefined,
+        fakeResponses: undefined,
+        recordResponses: undefined,
+        skipTrust: false,
+      };
+
+      const settings = createTestMergedSettings();
+      const config = await loadCliConfig(
+        settings,
+        'test-session',
+        argv as unknown as CliArgs,
+        {
+          cwd: process.cwd(),
+        },
+      );
+
+      expect(config.getModel()).toBe('imperio-env-model');
     });
   });
 

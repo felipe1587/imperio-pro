@@ -173,7 +173,7 @@ Each run of it executes a test 3 times in a row, for each supported model. The
 result is then scored 0%, 33%, 66%, or 100% respectively, to indicate how many
 of the individual executions passed.
 
-Googlers can schedule a manual run against their branch by clicking the link
+Maintainers can schedule a manual run against their branch by clicking the link
 above.
 
 Tests should score at least 66% with key models including Gemini 3.1 pro, Gemini
@@ -299,8 +299,8 @@ setting the `IMPERIO_PRO_DEBUG_LOG_FILE` environment variable.
 It's highly recommended to manually review and/or ask the agent to iterate on
 any prompt changes, even if they pass all evals. The prompt should prefer
 positive traits ('do X') and resort to negative traits ('do not do X') only when
-unable to accomplish the goal with positive traits. Gemini is quite good at
-instrospecting on its prompt when asked the right questions.
+unable to accomplish the goal with positive traits. The model is quite good at
+introspecting on its prompt when asked the right questions.
 
 ## Promoting evaluations
 

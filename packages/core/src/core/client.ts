@@ -12,7 +12,7 @@ import type {
   ImperioToolDefinitionLike as Tool,
   ImperioGenerateContentResponse as GenerateContentResponse,
 } from '../providers/contracts/conversation.js';
-import { partListUnionToString } from './geminiRequest.js';
+import { partListUnionToString } from './imperioRequest.js';
 import {
   getDirectoryContextString,
   getInitialChatHistory,
