@@ -4,27 +4,27 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { HttpProxyAgent } from "http-proxy-agent";
-import { HttpsProxyAgent } from "https-proxy-agent";
-import * as os from "node:os";
-import { isCloudShell } from "../ide/detect-ide.js";
-import type { Config } from "../config/config.js";
-import { loadApiKey } from "./apiKeyCredentialStorage.js";
+import { HttpProxyAgent } from 'http-proxy-agent';
+import { HttpsProxyAgent } from 'https-proxy-agent';
+import * as os from 'node:os';
+import { isCloudShell } from '../ide/detect-ide.js';
+import type { Config } from '../config/config.js';
+import { loadApiKey } from './apiKeyCredentialStorage.js';
 
-import { LoggingContentGenerator } from "./loggingContentGenerator.js";
-import { InstallationManager } from "../utils/installationManager.js";
-import { FakeContentGenerator } from "./fakeContentGenerator.js";
-import { parseCustomHeaders } from "../utils/customHeaderUtils.js";
-import { determineSurface } from "../utils/surface.js";
-import { RecordingContentGenerator } from "./recordingContentGenerator.js";
-import { getVersion, resolveModel } from "../../index.js";
+import { LoggingContentGenerator } from './loggingContentGenerator.js';
+import { InstallationManager } from '../utils/installationManager.js';
+import { FakeContentGenerator } from './fakeContentGenerator.js';
+import { parseCustomHeaders } from '../utils/customHeaderUtils.js';
+import { determineSurface } from '../utils/surface.js';
+import { RecordingContentGenerator } from './recordingContentGenerator.js';
+import { getVersion, resolveModel } from '../../index.js';
 
-import { ModelMappingContentGenerator } from "./modelMappingContentGenerator.js";
-import { getBackendModelMappings } from "../config/models.js";
-import { getImperioProEnv } from "../utils/paths.js";
-import { createImperioLocalContentGenerator } from "../providers/imperio/imperioLocalContentGenerator.js";
-import { ProviderRegistry } from "../providers/contracts/providerRegistry.js";
-import { isImperioLocalSelected } from "../providers/imperio/imperioAuth.js";
+import { ModelMappingContentGenerator } from './modelMappingContentGenerator.js';
+import { getBackendModelMappings } from '../config/models.js';
+import { getImperioProEnv } from '../utils/paths.js';
+import { createImperioLocalContentGenerator } from '../providers/imperio/imperioLocalContentGenerator.js';
+import { ProviderRegistry } from '../providers/contracts/providerRegistry.js';
+import { isImperioLocalSelected } from '../providers/imperio/imperioAuth.js';
 import {
   LegacyAuthValues,
   buildLegacyHeaders,
@@ -45,7 +45,7 @@ import {
   resolveLegacyCustomHeadersEnv,
   resolveLegacyModelFlags,
   type LegacyRoutingConfig,
-} from "../providers/legacy-google/index.js";
+} from '../providers/legacy-google/index.js';
 
 /**
  * Heart migration: this file spells no legacy product name. The legacy
@@ -59,30 +59,31 @@ import {
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
  */
-export type { ContentGenerator } from "../providers/contracts/contentGenerator.js";
-import type { ContentGenerator } from "../providers/contracts/contentGenerator.js";
+export type { ContentGenerator } from '../providers/contracts/contentGenerator.js';
+import type { ContentGenerator } from '../providers/contracts/contentGenerator.js';
 
 /** Typed provider registry for provider construction owned by the core. */
-import type { LegacyContentGeneratorConfig } from "../providers/legacy-google/legacyGoogleContentGenerator.js";
+import type { LegacyContentGeneratorConfig } from '../providers/legacy-google/legacyGoogleContentGenerator.js';
 
 const providerRegistry = new ProviderRegistry<
   LegacyContentGeneratorConfig | undefined,
   ContentGenerator | Promise<ContentGenerator>
 >()
   .register({
-    id: "imperio-local",
+    id: 'imperio-local',
     create: () => createImperioLocalContentGenerator(),
   })
   .register({
-    id: "legacy-google",
+    id: 'legacy-google',
     create: (context) => {
       if (!context) {
-        throw new Error("Legacy Google provider requires an explicit configuration.");
+        throw new Error(
+          'Legacy Google provider requires an explicit configuration.',
+        );
       }
       return createLegacyContentGenerator(context);
     },
   });
-
 
 /**
  * Auth selection. Legacy members carry neutral names; their persisted
@@ -94,7 +95,7 @@ const providerRegistry = new ProviderRegistry<
 export const AuthType = Object.freeze({
   ...LegacyAuthValues,
   /** Império local provider: no credential, loopback model server. */
-  USE_IMPERIO_LOCAL: "imperio-local",
+  USE_IMPERIO_LOCAL: 'imperio-local',
 } as const);
 export type AuthType = (typeof AuthType)[keyof typeof AuthType];
 
@@ -117,8 +118,8 @@ export function getAuthTypeFromEnv(): AuthType | undefined {
   }
   if (
     hasLegacyCloudShellEnvSignal() ||
-    getImperioProEnv("IMPERIO_PRO_USE_COMPUTE_ADC")?.trim().toLowerCase() ===
-      "true"
+    getImperioProEnv('IMPERIO_PRO_USE_COMPUTE_ADC')?.trim().toLowerCase() ===
+      'true'
   ) {
     return AuthType.LEGACY_COMPUTE_ADC;
   }
@@ -156,10 +157,10 @@ export async function createContentGeneratorConfig(
       `Error creating contentGeneratorConfig: Unsupported authType: ${authType}`,
     );
   }
-  if (baseUrl !== undefined && typeof baseUrl !== "string") {
+  if (baseUrl !== undefined && typeof baseUrl !== 'string') {
     throw new Error(
-      "Error creating contentGeneratorConfig: baseUrl must be a " +
-        "string (fail-closed).",
+      'Error creating contentGeneratorConfig: baseUrl must be a ' +
+        'string (fail-closed).',
     );
   }
   const contentGeneratorConfig: ContentGeneratorConfig = {
@@ -221,16 +222,16 @@ export async function createContentGenerator(
   gcConfig: Config,
   sessionId?: string,
 ): Promise<ContentGenerator> {
-  if (!config || typeof config !== "object" || Array.isArray(config)) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new Error(
-      "Error creating contentGenerator: config must be an object " +
-        "(fail-closed).",
+      'Error creating contentGenerator: config must be an object ' +
+        '(fail-closed).',
     );
   }
-  if (!gcConfig || typeof gcConfig !== "object" || Array.isArray(gcConfig)) {
+  if (!gcConfig || typeof gcConfig !== 'object' || Array.isArray(gcConfig)) {
     throw new Error(
-      "Error creating contentGenerator: gcConfig must be an object " +
-        "(fail-closed).",
+      'Error creating contentGenerator: gcConfig must be an object ' +
+        '(fail-closed).',
     );
   }
   const generator = await (async () => {
@@ -251,7 +252,7 @@ export async function createContentGenerator(
       // Own provider: no model-name mapping (that rewrites to legacy
       // backend names) and no credential. Fail-closed inside the provider.
       return new LoggingContentGenerator(
-        await providerRegistry.create("imperio-local", undefined),
+        await providerRegistry.create('imperio-local', undefined),
         gcConfig,
       );
     }
@@ -284,7 +285,7 @@ export async function createContentGenerator(
       modelFlags.legacyFlashAccess,
     );
     const customHeadersEnv = resolveLegacyCustomHeadersEnv(
-      getImperioProEnv("IMPERIO_PRO_CUSTOM_HEADERS") || undefined,
+      getImperioProEnv('IMPERIO_PRO_CUSTOM_HEADERS') || undefined,
     );
     const clientName = gcConfig.getClientName();
     const surface = determineSurface();
@@ -293,7 +294,7 @@ export async function createContentGenerator(
     // Use unified format for VS Code traffic.
     // Note: We don't automatically assume a2a-server is VS Code,
     // as it could be used by other clients unless the surface explicitly says 'vscode'.
-    if (clientName === "acp-vscode" || surface === "vscode") {
+    if (clientName === 'acp-vscode' || surface === 'vscode') {
       userAgent = buildLegacyVsCodeUserAgent({
         version,
         platform: process.platform,
@@ -304,13 +305,13 @@ export async function createContentGenerator(
     } else {
       const userAgentPrefix = clientName
         ? `ImperioPro-${clientName}`
-        : "ImperioPro";
+        : 'ImperioPro';
       userAgent = `${userAgentPrefix}/${version}/${model} (${process.platform}; ${process.arch}; ${surface})`;
     }
 
     const customHeadersMap = parseCustomHeaders(customHeadersEnv);
     const baseHeaders: Record<string, string> = {
-      "User-Agent": userAgent,
+      'User-Agent': userAgent,
       ...customHeadersMap,
     };
     if (isLegacyCodeAssistAuthType(config.authType)) {
@@ -364,10 +365,10 @@ export async function createContentGenerator(
         httpOptions.baseUrl = baseUrl;
       }
 
-      if (config.proxy !== undefined && typeof config.proxy !== "string") {
+      if (config.proxy !== undefined && typeof config.proxy !== 'string') {
         throw new Error(
-          "Error creating contentGenerator: proxy must be a string " +
-            "(fail-closed).",
+          'Error creating contentGenerator: proxy must be a string ' +
+            '(fail-closed).',
         );
       }
       const proxyUrl = config.proxy?.trim();
@@ -381,20 +382,21 @@ export async function createContentGenerator(
           parsedProxy = new URL(proxyUrl);
         } catch {
           throw new Error(
-            "Error creating contentGenerator: invalid proxy URL " +
-              "(fail-closed).",
+            'Error creating contentGenerator: invalid proxy URL ' +
+              '(fail-closed).',
           );
         }
         if (
-          parsedProxy.protocol !== "http:" &&
-          parsedProxy.protocol !== "https:"
+          parsedProxy.protocol !== 'http:' &&
+          parsedProxy.protocol !== 'https:'
         ) {
           throw new Error(
-            "Error creating contentGenerator: proxy URL scheme must " +
-              "be http or https (fail-closed).",
+            'Error creating contentGenerator: proxy URL scheme must ' +
+              'be http or https (fail-closed).',
           );
         }
         if (
+          // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
           /[\s\0-\x1f\x7f\\]/.test(proxyUrl) ||
           parsedProxy.search ||
           parsedProxy.hash
@@ -404,21 +406,21 @@ export async function createContentGenerator(
           // URL parsing, so the proxy actually used may not be the
           // one configured. Never echo the value (credentials).
           throw new Error(
-            "Error creating contentGenerator: invalid proxy URL " +
-              "(fail-closed).",
+            'Error creating contentGenerator: invalid proxy URL ' +
+              '(fail-closed).',
           );
         }
       }
       const proxyAgent = proxyUrl
         ? // URL schemes are case-insensitive; "HTTP://…" is still a
           // plain-http destination and needs the http proxy agent.
-          baseUrl?.toLowerCase().startsWith("http://")
+          baseUrl?.toLowerCase().startsWith('http://')
           ? new HttpProxyAgent(proxyUrl)
           : new HttpsProxyAgent(proxyUrl)
         : undefined;
       // Legacy provider construction is isolated in the legacy
       // adapter; see that file for the fail-closed credential rules.
-      const legacyGenerator = await providerRegistry.create("legacy-google", {
+      const legacyGenerator = await providerRegistry.create('legacy-google', {
         authKind: legacyAuthKind,
         apiKey: config.apiKey,
         useCloudMode,

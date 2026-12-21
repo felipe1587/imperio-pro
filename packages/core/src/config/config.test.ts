@@ -698,17 +698,18 @@ describe('Server Config (config.ts)', () => {
     });
 
     describe('getImperio31LaunchedSync', () => {
-      it.each([AuthType.LEGACY_API_KEY, AuthType.LEGACY_CLOUD_AI, AuthType.LEGACY_GATEWAY])(
-        'should return true for %s',
-        async (authType) => {
-          const config = new Config(baseParams);
-          vi.mocked(createContentGeneratorConfig).mockResolvedValue({
-            authType,
-          });
-          await config.refreshAuth(authType);
-          expect(config.getImperio31LaunchedSync()).toBe(true);
-        },
-      );
+      it.each([
+        AuthType.LEGACY_API_KEY,
+        AuthType.LEGACY_CLOUD_AI,
+        AuthType.LEGACY_GATEWAY,
+      ])('should return true for %s', async (authType) => {
+        const config = new Config(baseParams);
+        vi.mocked(createContentGeneratorConfig).mockResolvedValue({
+          authType,
+        });
+        await config.refreshAuth(authType);
+        expect(config.getImperio31LaunchedSync()).toBe(true);
+      });
 
       it('should fallback to experiments for other auth types', async () => {
         vi.mocked(getExperiments).mockResolvedValue({
@@ -880,6 +881,10 @@ describe('Server Config (config.ts)', () => {
     });
 
     it('keeps imperioClient/geminiClient synchronized', () => {
+      const config = new Config({
+        ...baseParams,
+        checkpointing: false,
+      });
       const original = config.imperioClient;
       try {
         const viaLegacy = {} as typeof config.imperioClient;
@@ -889,7 +894,9 @@ describe('Server Config (config.ts)', () => {
         const viaCanonical = {} as typeof config.imperioClient;
         config.imperioClient = viaCanonical;
         expect(config.geminiClient).toBe(viaCanonical);
+        // eslint-disable-next-line @typescript-eslint/no-misused-spread -- spread of the class instance is the behavior under test / intentional snapshot of own properties
         expect({ ...config }.geminiClient).toBe(viaCanonical);
+        // eslint-disable-next-line @typescript-eslint/no-misused-spread -- spread of the class instance is the behavior under test / intentional snapshot of own properties
         expect({ ...config }.imperioClient).toBe(viaCanonical);
       } finally {
         config.imperioClient = original;
@@ -4553,7 +4560,9 @@ describe('hasLatestFlashGAAccess model setting', () => {
 
   it('should set DEFAULT_IMPERIO_FLASH_MODEL and PREVIEW_IMPERIO_FLASH_MODEL to gemini-3.8-flash if hasLatestFlashGAAccess returns true and authType is not USE_GEMINI', () => {
     const config = new Config(baseParams);
-    config['contentGeneratorConfig'] = { authType: AuthType.LEGACY_OAUTH_PERSONAL };
+    config['contentGeneratorConfig'] = {
+      authType: AuthType.LEGACY_OAUTH_PERSONAL,
+    };
 
     // Set experiment to return true for LATEST_FLASH_GA_LAUNCHED
     config.setExperiments({
@@ -4573,7 +4582,11 @@ describe('hasLatestFlashGAAccess model setting', () => {
     expect(PREVIEW_IMPERIO_FLASH_MODEL).toBe('gemini-3.8-flash');
   });
 
-  it.each([AuthType.LEGACY_API_KEY, AuthType.LEGACY_CLOUD_AI, AuthType.LEGACY_GATEWAY])(
+  it.each([
+    AuthType.LEGACY_API_KEY,
+    AuthType.LEGACY_CLOUD_AI,
+    AuthType.LEGACY_GATEWAY,
+  ])(
     'should return true even if experiment flag is false when authType is %s',
     (authType) => {
       const config = new Config(baseParams);
@@ -4603,7 +4616,9 @@ describe('hasLatestFlashGAAccess model setting', () => {
 
   it('should return false if experiment flag is false when authType is not in launch list (e.g. LOGIN_WITH_GOOGLE)', () => {
     const config = new Config(baseParams);
-    config['contentGeneratorConfig'] = { authType: AuthType.LEGACY_OAUTH_PERSONAL };
+    config['contentGeneratorConfig'] = {
+      authType: AuthType.LEGACY_OAUTH_PERSONAL,
+    };
 
     config.setExperiments({
       experimentIds: [],
@@ -4639,7 +4654,11 @@ describe('hasLatestFlashLiteGAAccess model setting', () => {
     resetModelsForTesting();
   });
 
-  it.each([AuthType.LEGACY_API_KEY, AuthType.LEGACY_CLOUD_AI, AuthType.LEGACY_GATEWAY])(
+  it.each([
+    AuthType.LEGACY_API_KEY,
+    AuthType.LEGACY_CLOUD_AI,
+    AuthType.LEGACY_GATEWAY,
+  ])(
     'should return true and set DEFAULT_IMPERIO_FLASH_LITE_MODEL even if experiment flag is false when authType is %s',
     (authType) => {
       const config = new Config(baseParams);
@@ -4662,7 +4681,9 @@ describe('hasLatestFlashLiteGAAccess model setting', () => {
 
   it('should return true and set DEFAULT_IMPERIO_FLASH_LITE_MODEL if experiment flag is true for other auth types', () => {
     const config = new Config(baseParams);
-    config['contentGeneratorConfig'] = { authType: AuthType.LEGACY_OAUTH_PERSONAL };
+    config['contentGeneratorConfig'] = {
+      authType: AuthType.LEGACY_OAUTH_PERSONAL,
+    };
 
     config.setExperiments({
       experimentIds: [],
@@ -4680,7 +4701,9 @@ describe('hasLatestFlashLiteGAAccess model setting', () => {
 
   it('should return false and keep base model if experiment flag is false for other auth types', () => {
     const config = new Config(baseParams);
-    config['contentGeneratorConfig'] = { authType: AuthType.LEGACY_OAUTH_PERSONAL };
+    config['contentGeneratorConfig'] = {
+      authType: AuthType.LEGACY_OAUTH_PERSONAL,
+    };
 
     config.setExperiments({
       experimentIds: [],

@@ -4,17 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  Config,
-  ToolRegistry,
-  ServerImperioStreamEvent,
-  SessionMetrics,
-  AnyDeclarativeTool,
-  AnyToolInvocation,
-  UserFeedbackPayload,
-  ToolCallRequestInfo,
-} from '@imperio-pro/imperio-pro-core';
 import {
+  type Config,
+  type ToolRegistry,
+  type ServerImperioStreamEvent,
+  type SessionMetrics,
+  type AnyDeclarativeTool,
+  type AnyToolInvocation,
+  type UserFeedbackPayload,
+  type ToolCallRequestInfo,
   ToolErrorType,
   ImperioEventType,
   OutputFormat,
@@ -24,8 +22,8 @@ import {
   CoreToolCallStatus,
   JsonStreamEventType,
   TRUE_EMPTY_RESPONSE_MESSAGE,
+  type ImperioPart as Part,
 } from '@imperio-pro/imperio-pro-core';
-import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 import { runNonInteractive } from './nonInteractiveCli.js';
 import {
   describe,

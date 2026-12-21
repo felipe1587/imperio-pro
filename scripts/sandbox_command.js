@@ -23,19 +23,19 @@ import {
   existsSync,
   readFileSync,
   statSync,
-} from "node:fs";
-import { join, dirname, delimiter, isAbsolute } from "node:path";
-import stripJsonComments from "strip-json-comments";
-import os from "node:os";
-import yargs from "yargs";
-import { hideBin } from "yargs/helpers";
-import dotenv from "dotenv";
-import { IMPERIO_PRO_DIR } from "@imperio-pro/imperio-pro-core";
+} from 'node:fs';
+import { join, dirname, delimiter, isAbsolute } from 'node:path';
+import stripJsonComments from 'strip-json-comments';
+import os from 'node:os';
+import yargs from 'yargs';
+import { hideBin } from 'yargs/helpers';
+import dotenv from 'dotenv';
+import { IMPERIO_PRO_DIR } from '@imperio-pro/imperio-pro-core';
 
 const argv = yargs(hideBin(process.argv))
-  .option("q", {
-    alias: "quiet",
-    type: "boolean",
+  .option('q', {
+    alias: 'quiet',
+    type: 'boolean',
     default: false,
   })
   .strict().argv;
@@ -49,30 +49,30 @@ function failConfigured(message) {
   process.exit(1);
 }
 
-const homedir = () => process.env["IMPERIO_PRO_HOME"] || os.homedir();
+const homedir = () => process.env['IMPERIO_PRO_HOME'] || os.homedir();
 
 let imperioSandbox = process.env.IMPERIO_PRO_SANDBOX;
 
 if (!imperioSandbox) {
-  const userSettingsFile = join(homedir(), IMPERIO_PRO_DIR, "settings.json");
+  const userSettingsFile = join(homedir(), IMPERIO_PRO_DIR, 'settings.json');
   if (existsSync(userSettingsFile)) {
     let settings;
     try {
       settings = JSON.parse(
-        stripJsonComments(readFileSync(userSettingsFile, "utf-8")),
+        stripJsonComments(readFileSync(userSettingsFile, 'utf-8')),
       );
     } catch (e) {
       failConfigured(
         `cannot parse ${userSettingsFile}: ${e.message}. Fix the settings file or unset the sandbox there.`,
       );
     }
-    if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
       failConfigured(`${userSettingsFile} does not contain a settings object.`);
     }
     if (settings.sandbox !== undefined) {
-      if (typeof settings.sandbox === "boolean") {
-        imperioSandbox = settings.sandbox ? "true" : "false";
-      } else if (typeof settings.sandbox === "string") {
+      if (typeof settings.sandbox === 'boolean') {
+        imperioSandbox = settings.sandbox ? 'true' : 'false';
+      } else if (typeof settings.sandbox === 'string') {
         imperioSandbox = settings.sandbox;
       } else {
         failConfigured(
@@ -86,8 +86,8 @@ if (!imperioSandbox) {
 if (!imperioSandbox) {
   let currentDir = process.cwd();
   while (true) {
-    const imperioEnv = join(currentDir, IMPERIO_PRO_DIR, ".env");
-    const regularEnv = join(currentDir, ".env");
+    const imperioEnv = join(currentDir, IMPERIO_PRO_DIR, '.env');
+    const regularEnv = join(currentDir, '.env');
     const envFile = existsSync(imperioEnv)
       ? imperioEnv
       : existsSync(regularEnv)
@@ -114,12 +114,12 @@ if (!imperioSandbox) {
   }
 }
 
-imperioSandbox = (imperioSandbox || "").trim().toLowerCase();
+imperioSandbox = (imperioSandbox || '').trim().toLowerCase();
 
 // A sandbox value is a command name or path, never a shell fragment. The
 // old implementation interpolated it into `command -v <value>`, so a value
 // like `x; touch /tmp/pwn` from settings/.env executed on every start.
-const COMMAND_PATTERN = /^[a-z0-9][a-z0-9._+\/-]*$/;
+const COMMAND_PATTERN = /^[a-z0-9][a-z0-9._+/-]*$/;
 if (imperioSandbox && !COMMAND_PATTERN.test(imperioSandbox)) {
   failConfigured(
     `invalid sandbox command '${imperioSandbox}' (from IMPERIO_PRO_SANDBOX/settings); expected a plain command name or path.`,
@@ -138,13 +138,13 @@ const isExecutableFile = (candidate) => {
 
 const commandExists = (cmd) => {
   const extensions =
-    os.platform() === "win32"
-      ? ["", ...(process.env.PATHEXT || ".EXE;.CMD;.BAT").split(";")]
-      : [""];
-  if (cmd.includes("/") || isAbsolute(cmd)) {
+    os.platform() === 'win32'
+      ? ['', ...(process.env.PATHEXT || '.EXE;.CMD;.BAT').split(';')]
+      : [''];
+  if (cmd.includes('/') || isAbsolute(cmd)) {
     return extensions.some((ext) => isExecutableFile(cmd + ext.toLowerCase()));
   }
-  for (const dir of (process.env.PATH || "").split(delimiter)) {
+  for (const dir of (process.env.PATH || '').split(delimiter)) {
     if (!dir) continue;
     for (const ext of extensions) {
       if (isExecutableFile(join(dir, cmd + ext.toLowerCase()))) return true;
@@ -153,18 +153,18 @@ const commandExists = (cmd) => {
   return false;
 };
 
-let command = "";
-if (["1", "true"].includes(imperioSandbox)) {
-  if (commandExists("docker")) {
-    command = "docker";
-  } else if (commandExists("podman")) {
-    command = "podman";
+let command = '';
+if (['1', 'true'].includes(imperioSandbox)) {
+  if (commandExists('docker')) {
+    command = 'docker';
+  } else if (commandExists('podman')) {
+    command = 'podman';
   } else {
     failConfigured(
-      "install docker or podman or specify command in IMPERIO_PRO_SANDBOX",
+      'install docker or podman or specify command in IMPERIO_PRO_SANDBOX',
     );
   }
-} else if (imperioSandbox && !["0", "false"].includes(imperioSandbox)) {
+} else if (imperioSandbox && !['0', 'false'].includes(imperioSandbox)) {
   if (commandExists(imperioSandbox)) {
     command = imperioSandbox;
   } else {
@@ -173,9 +173,9 @@ if (["1", "true"].includes(imperioSandbox)) {
     );
   }
 } else {
-  if (os.platform() === "darwin" && process.env.SEATBELT_PROFILE !== "none") {
-    if (commandExists("sandbox-exec")) {
-      command = "sandbox-exec";
+  if (os.platform() === 'darwin' && process.env.SEATBELT_PROFILE !== 'none') {
+    if (commandExists('sandbox-exec')) {
+      command = 'sandbox-exec';
     } else {
       failConfigured("missing sandbox command 'sandbox-exec' on macOS");
     }

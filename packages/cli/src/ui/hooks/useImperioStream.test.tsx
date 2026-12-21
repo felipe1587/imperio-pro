@@ -28,16 +28,14 @@ import {
   type TrackedCancelledToolCall,
   type TrackedWaitingToolCall,
 } from './useToolScheduler.js';
-import type {
-  Config,
-  EditorType,
-  AnyToolInvocation,
-  AnyDeclarativeTool,
-  SpanMetadata,
-  CompletedToolCall,
-  ToolCallRequestInfo,
-} from '@imperio-pro/imperio-pro-core';
 import {
+  type Config,
+  type EditorType,
+  type AnyToolInvocation,
+  type AnyDeclarativeTool,
+  type SpanMetadata,
+  type CompletedToolCall,
+  type ToolCallRequestInfo,
   CoreToolCallStatus,
   ApprovalMode,
   AuthType,
@@ -57,15 +55,17 @@ import {
   TRUE_EMPTY_RESPONSE_MESSAGE,
   DEFAULT_IMPERIO_FLASH_MODEL,
   Kind,
+  type ImperioPart as Part,
+  type ImperioPartListUnion as PartListUnion,
 } from '@imperio-pro/imperio-pro-core';
-import type { ImperioPart as Part, ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
 import type { UseHistoryManagerReturn } from './useHistoryManager.js';
-import type {
-  SlashCommandProcessorResult,
-  HistoryItemWithoutId,
-  HistoryItem,
+import {
+  type SlashCommandProcessorResult,
+  type HistoryItemWithoutId,
+  type HistoryItem,
+  MessageType,
+  StreamingState,
 } from '../types.js';
-import { MessageType, StreamingState } from '../types.js';
 
 import type { LoadedSettings } from '../../config/settings.js';
 import { findLastSafeSplitPoint } from '../utils/markdownUtilities.js';

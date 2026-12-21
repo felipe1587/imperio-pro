@@ -155,9 +155,7 @@ export function createLegacyContentGenerator(
   // endpoint behavior while ADC/env defaults were used instead.
   for (const key of Object.keys(config)) {
     if (!KNOWN_CONFIG_KEYS.has(key)) {
-      throw new Error(
-        `Unsupported legacy config key "${key}" (fail-closed).`,
-      );
+      throw new Error(`Unsupported legacy config key "${key}" (fail-closed).`);
     }
   }
   if (!KNOWN_AUTH_KINDS.has(config.authKind)) {
@@ -189,6 +187,7 @@ export function createLegacyContentGenerator(
     );
   }
   const trimmedKey = config.apiKey?.trim();
+  // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
   if (typeof trimmedKey === 'string' && /[\s\0-\x1f\x7f]/.test(trimmedKey)) {
     // Control characters are the same bad paste as embedded
     // whitespace: `\s` alone let a NUL/DEL-bearing key through to
@@ -365,5 +364,4 @@ export function createLegacyContentGenerator(
 }
 
 /** Historical name — adapter-only alias. */
-export const createLegacyGoogleContentGenerator =
-  createLegacyContentGenerator;
+export const createLegacyGoogleContentGenerator = createLegacyContentGenerator;

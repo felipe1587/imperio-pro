@@ -5,9 +5,11 @@
  */
 
 import * as path from 'node:path';
-import type { ImperioPartListUnion as PartListUnion, ImperioPartUnion as PartUnion } from '@imperio-pro/imperio-pro-core';
-import type { AnyToolInvocation, Config } from '@imperio-pro/imperio-pro-core';
 import {
+  type ImperioPartListUnion as PartListUnion,
+  type ImperioPartUnion as PartUnion,
+  type AnyToolInvocation,
+  type Config,
   debugLogger,
   getErrorMessage,
   unescapePath,

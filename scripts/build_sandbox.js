@@ -285,7 +285,7 @@ const sandboxCommand = (detection.stdout || '').trim();
 if (
   detection.error ||
   detection.status !== 0 ||
-  !/^[A-Za-z0-9_.\/-]+$/.test(sandboxCommand)
+  !/^[A-Za-z0-9_./-]+$/.test(sandboxCommand)
 ) {
   const message =
     'could not detect sandbox container command' +

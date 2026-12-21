@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { createImperioUserContent } from '../providers/contracts/conversation.js';
-import type {
-  ImperioContent as Content,
-  ImperioPartListUnion as PartListUnion,
-  ImperioGenerateContentResponse as GenerateContentResponse,
-  ImperioFunctionCall as FunctionCall,
-  ImperioFunctionDeclaration as FunctionDeclaration,
-  ImperioLegacyFinishReason as FinishReason,
-  ImperioUsageMetadata as GenerateContentResponseUsageMetadata,
+import {
+  createImperioUserContent,
+  type ImperioContent as Content,
+  type ImperioPartListUnion as PartListUnion,
+  type ImperioGenerateContentResponse as GenerateContentResponse,
+  type ImperioFunctionCall as FunctionCall,
+  type ImperioFunctionDeclaration as FunctionDeclaration,
+  type ImperioLegacyFinishReason as FinishReason,
+  type ImperioUsageMetadata as GenerateContentResponseUsageMetadata,
 } from '../providers/contracts/conversation.js';
 import type {
   ToolCallConfirmationDetails,
@@ -259,11 +259,14 @@ export type ServerImperioStreamEvent = ImperioStreamEvent;
 /** @deprecated Use ServerImperioRetryEvent. */
 export type ServerGeminiRetryEvent = ServerImperioRetryEvent;
 /** @deprecated Use ServerImperioAgentExecutionStoppedEvent. */
-export type ServerGeminiAgentExecutionStoppedEvent = ServerImperioAgentExecutionStoppedEvent;
+export type ServerGeminiAgentExecutionStoppedEvent =
+  ServerImperioAgentExecutionStoppedEvent;
 /** @deprecated Use ServerImperioAgentExecutionBlockedEvent. */
-export type ServerGeminiAgentExecutionBlockedEvent = ServerImperioAgentExecutionBlockedEvent;
+export type ServerGeminiAgentExecutionBlockedEvent =
+  ServerImperioAgentExecutionBlockedEvent;
 /** @deprecated Use ServerImperioContextWindowWillOverflowEvent. */
-export type ServerGeminiContextWindowWillOverflowEvent = ServerImperioContextWindowWillOverflowEvent;
+export type ServerGeminiContextWindowWillOverflowEvent =
+  ServerImperioContextWindowWillOverflowEvent;
 /** @deprecated Use ServerImperioInvalidStreamEvent. */
 export type ServerGeminiInvalidStreamEvent = ServerImperioInvalidStreamEvent;
 /** @deprecated Use ServerImperioModelInfoEvent. */
@@ -277,17 +280,21 @@ export type ServerGeminiContentEvent = ServerImperioContentEvent;
 /** @deprecated Use ServerImperioThoughtEvent. */
 export type ServerGeminiThoughtEvent = ServerImperioThoughtEvent;
 /** @deprecated Use ServerImperioToolCallRequestEvent. */
-export type ServerGeminiToolCallRequestEvent = ServerImperioToolCallRequestEvent;
+export type ServerGeminiToolCallRequestEvent =
+  ServerImperioToolCallRequestEvent;
 /** @deprecated Use ServerImperioToolCallResponseEvent. */
-export type ServerGeminiToolCallResponseEvent = ServerImperioToolCallResponseEvent;
+export type ServerGeminiToolCallResponseEvent =
+  ServerImperioToolCallResponseEvent;
 /** @deprecated Use ServerImperioToolCallConfirmationEvent. */
-export type ServerGeminiToolCallConfirmationEvent = ServerImperioToolCallConfirmationEvent;
+export type ServerGeminiToolCallConfirmationEvent =
+  ServerImperioToolCallConfirmationEvent;
 /** @deprecated Use ServerImperioUserCancelledEvent. */
 export type ServerGeminiUserCancelledEvent = ServerImperioUserCancelledEvent;
 /** @deprecated Use ServerImperioErrorEvent. */
 export type ServerGeminiErrorEvent = ServerImperioErrorEvent;
 /** @deprecated Use ServerImperioMaxSessionTurnsEvent. */
-export type ServerGeminiMaxSessionTurnsEvent = ServerImperioMaxSessionTurnsEvent;
+export type ServerGeminiMaxSessionTurnsEvent =
+  ServerImperioMaxSessionTurnsEvent;
 /** @deprecated Use ServerImperioFinishedEvent. */
 export type ServerGeminiFinishedEvent = ServerImperioFinishedEvent;
 /** @deprecated Use ServerImperioLoopDetectedEvent. */
@@ -381,6 +388,7 @@ export class Turn {
             typeof resp === 'object' &&
             resp !== null &&
             'metadata' in resp &&
+            // eslint-disable-next-line no-restricted-syntax -- typeof check on untrusted external payload before any typed access (fail-closed validation)
             typeof resp['metadata'] === 'object' &&
             resp['metadata'] !== null
           ) {

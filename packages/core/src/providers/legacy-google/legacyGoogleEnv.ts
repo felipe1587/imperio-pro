@@ -30,12 +30,12 @@
  * anywhere else.
  */
 export const LegacyAuthValues = Object.freeze({
-  LEGACY_OAUTH_PERSONAL: "oauth-personal",
-  LEGACY_API_KEY: "gemini-api-key",
-  LEGACY_CLOUD_AI: "vertex-ai",
-  LEGACY_CLOUD_SHELL: "cloud-shell",
-  LEGACY_COMPUTE_ADC: "compute-default-credentials",
-  LEGACY_GATEWAY: "gateway",
+  LEGACY_OAUTH_PERSONAL: 'oauth-personal',
+  LEGACY_API_KEY: 'gemini-api-key',
+  LEGACY_CLOUD_AI: 'vertex-ai',
+  LEGACY_CLOUD_SHELL: 'cloud-shell',
+  LEGACY_COMPUTE_ADC: 'compute-default-credentials',
+  LEGACY_GATEWAY: 'gateway',
 } as const);
 
 /**
@@ -53,10 +53,10 @@ export const LegacyAuthType = Object.freeze({
 } as const);
 
 export type LegacyGoogleAuthKind = (typeof LegacyAuthValues)[
-  | "LEGACY_OAUTH_PERSONAL"
-  | "LEGACY_API_KEY"
-  | "LEGACY_CLOUD_AI"
-  | "LEGACY_GATEWAY"];
+  | 'LEGACY_OAUTH_PERSONAL'
+  | 'LEGACY_API_KEY'
+  | 'LEGACY_CLOUD_AI'
+  | 'LEGACY_GATEWAY'];
 
 /**
  * The key-based subset handled by the legacy adapter itself (OAuth
@@ -89,8 +89,8 @@ export function legacyApiKeyAuthKindForAuthType(
     : undefined;
 }
 
-export type LegacyRoutingRequestType = "dedicated" | "shared";
-export type LegacyRoutingSharedRequestType = "priority" | "flex";
+export type LegacyRoutingRequestType = 'dedicated' | 'shared';
+export type LegacyRoutingSharedRequestType = 'priority' | 'flex';
 
 export interface LegacyRoutingConfig {
   requestType?: LegacyRoutingRequestType;
@@ -102,9 +102,9 @@ export type VertexAiRequestType = LegacyRoutingRequestType;
 export type VertexAiSharedRequestType = LegacyRoutingSharedRequestType;
 export type VertexAiRoutingConfig = LegacyRoutingConfig;
 
-const VERTEX_AI_REQUEST_TYPE_HEADER = "X-Vertex-AI-LLM-Request-Type";
+const VERTEX_AI_REQUEST_TYPE_HEADER = 'X-Vertex-AI-LLM-Request-Type';
 const VERTEX_AI_SHARED_REQUEST_TYPE_HEADER =
-  "X-Vertex-AI-LLM-Shared-Request-Type";
+  'X-Vertex-AI-LLM-Shared-Request-Type';
 
 /**
  * Vertex AI Representative Endpoints (REP) for US and EU multi-regions.
@@ -112,8 +112,8 @@ const VERTEX_AI_SHARED_REQUEST_TYPE_HEADER =
  * constructing default legacy hostnames instead of routing to the
  * official REP endpoints.
  */
-const VERTEX_AI_US_REP_ENDPOINT = "https://aiplatform.us.rep.googleapis.com";
-const VERTEX_AI_EU_REP_ENDPOINT = "https://aiplatform.eu.rep.googleapis.com";
+const VERTEX_AI_US_REP_ENDPOINT = 'https://aiplatform.us.rep.googleapis.com';
+const VERTEX_AI_EU_REP_ENDPOINT = 'https://aiplatform.eu.rep.googleapis.com';
 
 type EnvLike = Record<string, string | undefined>;
 
@@ -124,13 +124,13 @@ type EnvLike = Record<string, string | undefined>;
  * credential/endpoint then failed (or was sent blank) downstream.
  */
 function envValue(env: EnvLike, key: string): string | undefined {
-  if (!env || typeof env !== "object" || Array.isArray(env)) {
+  if (!env || typeof env !== 'object' || Array.isArray(env)) {
     // A non-object env (runtime caller) crashed on the index read
     // or silently detected nothing; refuse it (fail-closed).
-    throw new Error("Legacy env must be an object (fail-closed).");
+    throw new Error('Legacy env must be an object (fail-closed).');
   }
   const raw = env[key];
-  if (typeof raw !== "string") {
+  if (typeof raw !== 'string') {
     return undefined;
   }
   const trimmed = raw.trim();
@@ -145,7 +145,7 @@ function envValue(env: EnvLike, key: string): string | undefined {
  * silently selected the API-key provider instead of Vertex.
  */
 function envIsTrue(env: EnvLike, key: string): boolean {
-  return envValue(env, key)?.toLowerCase() === "true";
+  return envValue(env, key)?.toLowerCase() === 'true';
 }
 
 /**
@@ -164,7 +164,7 @@ function checkedCredential(
   if (candidate === undefined || candidate === null) {
     return undefined;
   }
-  if (typeof candidate !== "string") {
+  if (typeof candidate !== 'string') {
     // Runtime callers bypassing the type (settings JSON, a keychain
     // double) crashed on `.trim()` with a bare TypeError; refuse with
     // the same fail-closed contract as every other credential check.
@@ -174,6 +174,7 @@ function checkedCredential(
   if (!trimmed) {
     return undefined;
   }
+  // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
   if (/[\s\0-\x1f\x7f]/.test(trimmed)) {
     throw new Error(
       `Refusing to use a ${label} containing whitespace or control characters (fail-closed).`,
@@ -190,16 +191,16 @@ function checkedCredential(
 export function detectLegacyAuthKind(
   env: EnvLike = process.env,
 ): LegacyGoogleAuthKind | undefined {
-  if (envIsTrue(env, "GOOGLE_GENAI_USE_GCA")) {
+  if (envIsTrue(env, 'GOOGLE_GENAI_USE_GCA')) {
     return LegacyAuthValues.LEGACY_OAUTH_PERSONAL;
   }
-  if (envIsTrue(env, "GOOGLE_GENAI_USE_VERTEXAI")) {
+  if (envIsTrue(env, 'GOOGLE_GENAI_USE_VERTEXAI')) {
     return LegacyAuthValues.LEGACY_CLOUD_AI;
   }
-  if (envValue(env, "GOOGLE_GEMINI_BASE_URL")) {
+  if (envValue(env, 'GOOGLE_GEMINI_BASE_URL')) {
     return LegacyAuthValues.LEGACY_GATEWAY;
   }
-  if (envValue(env, "GEMINI_API_KEY")) {
+  if (envValue(env, 'GEMINI_API_KEY')) {
     return LegacyAuthValues.LEGACY_API_KEY;
   }
   return undefined;
@@ -230,16 +231,16 @@ export async function resolveLegacyApiKeyConfig(options: {
   getEnv: (key: string) => string | undefined;
   loadApiKey: () => Promise<string | null | undefined>;
 }): Promise<LegacyApiKeyResolution | undefined> {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error(
-      "Legacy API key resolution requires options (fail-closed).",
+      'Legacy API key resolution requires options (fail-closed).',
     );
   }
   const { authKind, apiKey, getEnv, loadApiKey } = options;
-  if (typeof getEnv !== "function" || typeof loadApiKey !== "function") {
+  if (typeof getEnv !== 'function' || typeof loadApiKey !== 'function') {
     throw new Error(
-      "Legacy API key resolution requires getEnv/loadApiKey " +
-        "functions (fail-closed).",
+      'Legacy API key resolution requires getEnv/loadApiKey ' +
+        'functions (fail-closed).',
     );
   }
   if (
@@ -256,30 +257,30 @@ export async function resolveLegacyApiKeyConfig(options: {
   }
   const env = (key: string): string | undefined => {
     const raw = getEnv(key);
-    return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
+    return typeof raw === 'string' && raw.trim() ? raw.trim() : undefined;
   };
   // Only a key-based kind consumes the explicit key; checking it for
   // OAuth/unknown kinds refused a credential nobody was going to use.
   const explicitKey =
     authKind !== undefined && LEGACY_API_KEY_AUTH_KINDS.has(authKind)
-      ? checkedCredential(apiKey, "legacy API key")
+      ? checkedCredential(apiKey, 'legacy API key')
       : undefined;
   const geminiApiKey =
     authKind === LegacyAuthValues.LEGACY_API_KEY
       ? explicitKey ||
-        checkedCredential(env("GEMINI_API_KEY"), "legacy API key") ||
-        checkedCredential(await loadApiKey(), "legacy API key")
+        checkedCredential(env('GEMINI_API_KEY'), 'legacy API key') ||
+        checkedCredential(await loadApiKey(), 'legacy API key')
       : undefined;
   // GOOGLE_API_KEY is a Vertex-only signal: reading/checking it for
   // the other kinds let a malformed leftover value break Gemini
   // API-key and gateway setups that never consume it.
   const googleApiKey =
     authKind === LegacyAuthValues.LEGACY_CLOUD_AI
-      ? checkedCredential(env("GOOGLE_API_KEY"), "legacy API key")
+      ? checkedCredential(env('GOOGLE_API_KEY'), 'legacy API key')
       : undefined;
   const googleCloudProject =
-    env("GOOGLE_CLOUD_PROJECT") || env("GOOGLE_CLOUD_PROJECT_ID");
-  const googleCloudLocation = env("GOOGLE_CLOUD_LOCATION");
+    env('GOOGLE_CLOUD_PROJECT') || env('GOOGLE_CLOUD_PROJECT_ID');
+  const googleCloudLocation = env('GOOGLE_CLOUD_LOCATION');
 
   if (authKind === LegacyAuthValues.LEGACY_API_KEY && geminiApiKey) {
     return { apiKey: geminiApiKey, useCloudMode: false };
@@ -297,8 +298,8 @@ export async function resolveLegacyApiKeyConfig(options: {
     return {
       apiKey:
         explicitKey ||
-        checkedCredential(env("GEMINI_API_KEY"), "legacy API key") ||
-        "",
+        checkedCredential(env('GEMINI_API_KEY'), 'legacy API key') ||
+        '',
       useCloudMode: false,
     };
   }
@@ -325,7 +326,7 @@ export function legacyCloudModeForAuthKind(
     throw new Error(
       `Legacy auth kind "${authKind}" contradicts the requested ` +
         `Vertex mode (${String(requested)}); refusing to mix legacy ` +
-        "endpoint, headers and SDK mode (fail-closed).",
+        'endpoint, headers and SDK mode (fail-closed).',
     );
   }
   return useCloudMode;
@@ -338,15 +339,15 @@ export const legacyUseVertexForAuthKind = legacyCloudModeForAuthKind;
 export function legacyRoutingHeaders(
   routing: LegacyRoutingConfig,
 ): Record<string, string> {
-  if (!routing || typeof routing !== "object" || Array.isArray(routing)) {
+  if (!routing || typeof routing !== 'object' || Array.isArray(routing)) {
     // A string/array routing value (settings JSON: `"dedicated"`
     // instead of `{ requestType: "dedicated" }`) destructured to
     // no fields and silently sent no routing headers — the
     // operator's routing selection dropped without a word. A null
     // routing crashed on the destructure instead.
     throw new Error(
-      "Refusing to build routing headers from a non-object routing " +
-        "config (fail-closed).",
+      'Refusing to build routing headers from a non-object routing ' +
+        'config (fail-closed).',
     );
   }
   const { requestType, sharedRequestType } = routing;
@@ -355,18 +356,18 @@ export function legacyRoutingHeaders(
   // a header the server then rejects or, worse, ignores.
   if (
     requestType !== undefined &&
-    requestType !== "dedicated" &&
-    requestType !== "shared"
+    requestType !== 'dedicated' &&
+    requestType !== 'shared'
   ) {
     throw new Error(
       `Unsupported legacy routing requestType: ${String(requestType)} ` +
-        "(fail-closed).",
+        '(fail-closed).',
     );
   }
   if (
     sharedRequestType !== undefined &&
-    sharedRequestType !== "priority" &&
-    sharedRequestType !== "flex"
+    sharedRequestType !== 'priority' &&
+    sharedRequestType !== 'flex'
   ) {
     throw new Error(
       `Unsupported legacy routing sharedRequestType: ` +
@@ -388,11 +389,12 @@ function validateBaseUrl(baseUrl: string): string {
   // Internal whitespace/control characters: `new URL` silently
   // percent-encodes some of them in the path, producing an endpoint
   // nobody configured.
+  // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
   if (/[\s\0-\x1f\x7f\\]/.test(baseUrl)) {
     // Backslash too: WHATWG URL parsing treats it as a path
     // separator for http(s), so the validated endpoint and the
     // string handed to the SDK could spell different hosts/paths.
-    throw new Error("Invalid custom base URL (fail-closed).");
+    throw new Error('Invalid custom base URL (fail-closed).');
   }
   let parsed: URL;
   try {
@@ -400,9 +402,9 @@ function validateBaseUrl(baseUrl: string): string {
   } catch {
     // Never echo the value: a malformed base URL can carry credentials
     // or a key in its query string, and errors get logged/reported.
-    throw new Error("Invalid custom base URL (fail-closed).");
+    throw new Error('Invalid custom base URL (fail-closed).');
   }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error(
       `Invalid custom base URL scheme "${parsed.protocol}" (fail-closed).`,
     );
@@ -413,8 +415,8 @@ function validateBaseUrl(baseUrl: string): string {
     // request, and a query/fragment corrupts the appended path.
     // Credentials belong in the credential channel, not the URL.
     throw new Error(
-      "Invalid custom base URL: credentials, query and fragment are " +
-        "not allowed in a base URL (fail-closed).",
+      'Invalid custom base URL: credentials, query and fragment are ' +
+        'not allowed in a base URL (fail-closed).',
     );
   }
   return baseUrl;
@@ -436,12 +438,12 @@ export function resolveLegacyBaseUrl(options: {
     // treating them as the Gemini branch picked the wrong env name.
     throw new Error(
       `Unsupported legacy auth kind: ${String(options.authKind)} ` +
-        "(fail-closed).",
+        '(fail-closed).',
     );
   }
   const env = options.env ?? process.env;
-  if (options.baseUrl !== undefined && typeof options.baseUrl !== "string") {
-    throw new Error("Invalid custom base URL (fail-closed).");
+  if (options.baseUrl !== undefined && typeof options.baseUrl !== 'string') {
+    throw new Error('Invalid custom base URL (fail-closed).');
   }
   const explicit = options.baseUrl?.trim();
   if (explicit) {
@@ -449,17 +451,17 @@ export function resolveLegacyBaseUrl(options: {
   }
   const envBaseUrl =
     options.authKind === LegacyAuthValues.LEGACY_CLOUD_AI
-      ? envValue(env, "GOOGLE_VERTEX_BASE_URL")
-      : envValue(env, "GOOGLE_GEMINI_BASE_URL");
+      ? envValue(env, 'GOOGLE_VERTEX_BASE_URL')
+      : envValue(env, 'GOOGLE_GEMINI_BASE_URL');
   if (envBaseUrl) {
     return validateBaseUrl(envBaseUrl);
   }
   if (options.authKind === LegacyAuthValues.LEGACY_CLOUD_AI) {
-    const location = envValue(env, "GOOGLE_CLOUD_LOCATION");
-    if (location === "us") {
+    const location = envValue(env, 'GOOGLE_CLOUD_LOCATION');
+    if (location === 'us') {
       return VERTEX_AI_US_REP_ENDPOINT;
     }
-    if (location === "eu") {
+    if (location === 'eu') {
       return VERTEX_AI_EU_REP_ENDPOINT;
     }
   }
@@ -473,12 +475,12 @@ export function resolveLegacyBaseUrl(options: {
  * default mechanism the operator did not select.
  */
 export function legacyApiKeyAuthMechanism(env: EnvLike = process.env): string {
-  const raw = envValue(env, "GEMINI_API_KEY_AUTH_MECHANISM");
+  const raw = envValue(env, 'GEMINI_API_KEY_AUTH_MECHANISM');
   if (!raw) {
-    return "x-goog-api-key";
+    return 'x-goog-api-key';
   }
   const mechanism = raw.toLowerCase();
-  if (mechanism !== "bearer" && mechanism !== "x-goog-api-key") {
+  if (mechanism !== 'bearer' && mechanism !== 'x-goog-api-key') {
     // Only these two mechanisms exist in this contract; anything
     // else (a typo like "bearrer") previously fell back silently to
     // the default the operator did not select.
@@ -500,10 +502,10 @@ export function legacyApiKeyAuthMechanism(env: EnvLike = process.env): string {
  */
 export function assertLegacyApiVersion(apiVersion: string): string {
   if (
-    typeof apiVersion !== "string" ||
+    typeof apiVersion !== 'string' ||
     !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(apiVersion)
   ) {
-    throw new Error("Invalid legacy API version (fail-closed).");
+    throw new Error('Invalid legacy API version (fail-closed).');
   }
   return apiVersion;
 }
@@ -512,7 +514,7 @@ export function assertLegacyApiVersion(apiVersion: string): string {
 export function legacyApiVersion(
   env: EnvLike = process.env,
 ): string | undefined {
-  const raw = envValue(env, "GOOGLE_GENAI_API_VERSION");
+  const raw = envValue(env, 'GOOGLE_GENAI_API_VERSION');
   return raw ? assertLegacyApiVersion(raw) : undefined;
 }
 
@@ -526,14 +528,14 @@ export function resolveLegacyCustomHeadersEnv(
   canonicalValue: string | undefined,
   env: EnvLike = process.env,
 ): string | undefined {
-  if (canonicalValue !== undefined && typeof canonicalValue !== "string") {
-    throw new Error("Invalid custom headers value (fail-closed).");
+  if (canonicalValue !== undefined && typeof canonicalValue !== 'string') {
+    throw new Error('Invalid custom headers value (fail-closed).');
   }
   const canonical = canonicalValue?.trim();
   if (canonical) {
     return canonical;
   }
-  return envValue(env, "GEMINI_CLI_CUSTOM_HEADERS");
+  return envValue(env, 'GEMINI_CLI_CUSTOM_HEADERS');
 }
 
 /**
@@ -547,28 +549,27 @@ export function legacyBearerAuthorizationHeaders(options: {
 }): Record<string, string> {
   const { authKind, apiKey, authMechanism } = options;
   if (
-    typeof authMechanism !== "string" ||
+    typeof authMechanism !== 'string' ||
     (apiKey !== undefined &&
-      (typeof apiKey !== "string" || /[\s\0-\x1f\x7f]/.test(apiKey.trim())))
+      // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
+      (typeof apiKey !== 'string' || /[\s\0-\x1f\x7f]/.test(apiKey.trim())))
   ) {
     // A malformed mechanism/key crashed on `.trim()` or was
     // interpolated into the Authorization header verbatim.
     throw new Error(
-      "Refusing to build a bearer header from a malformed legacy " +
-        "auth mechanism or API key (fail-closed).",
+      'Refusing to build a bearer header from a malformed legacy ' +
+        'auth mechanism or API key (fail-closed).',
     );
   }
   const mechanism = authMechanism.trim().toLowerCase();
-  if (mechanism !== "bearer" && mechanism !== "x-goog-api-key") {
+  if (mechanism !== 'bearer' && mechanism !== 'x-goog-api-key') {
     // Direct callers bypass legacyApiKeyAuthMechanism's env check:
     // a typo'd mechanism previously produced no credential header
     // at all instead of failing.
-    throw new Error(
-      "Unsupported legacy API key auth mechanism (fail-closed).",
-    );
+    throw new Error('Unsupported legacy API key auth mechanism (fail-closed).');
   }
   if (
-    mechanism === "bearer" &&
+    mechanism === 'bearer' &&
     (authKind === LegacyAuthValues.LEGACY_API_KEY ||
       authKind === LegacyAuthValues.LEGACY_CLOUD_AI) &&
     apiKey?.trim()
@@ -597,13 +598,13 @@ export function mergeLegacyHeaders(
     if (!record) {
       continue;
     }
-    if (typeof record !== "object" || Array.isArray(record)) {
+    if (typeof record !== 'object' || Array.isArray(record)) {
       // A string/array custom-headers value (settings JSON) used to
       // become index headers (`0: a`, `1: b`) sent to the legacy
       // endpoint instead of being refused as malformed config.
       throw new Error(
-        "Refusing to send headers from a non-object header record " +
-          "(fail-closed).",
+        'Refusing to send headers from a non-object header record ' +
+          '(fail-closed).',
       );
     }
     for (const [name, value] of Object.entries(record)) {
@@ -614,16 +615,17 @@ export function mergeLegacyHeaders(
         );
       }
       if (
-        typeof value !== "string" ||
+        typeof value !== 'string' ||
         // CR/LF is header injection; the other C0 controls and DEL
         // are equally unsendable and previously reached the SDK,
         // which failed later with a far less clear error. Tab is
         // the one control character HTTP allows in a field value.
+        // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
         /[\0-\x08\x0a-\x1f\x7f]/.test(value)
       ) {
         throw new Error(
           `Refusing to send header "${name}" with a non-string or ` +
-            "control-character-containing value (fail-closed).",
+            'control-character-containing value (fail-closed).',
         );
       }
       const lower = name.toLowerCase();
@@ -680,11 +682,11 @@ export function buildLegacyHeaders(options: {
       `Unsupported legacy auth kind: ${String(authKind)} (fail-closed).`,
     );
   }
-  if (privilegedUserId !== undefined && typeof privilegedUserId !== "string") {
+  if (privilegedUserId !== undefined && typeof privilegedUserId !== 'string') {
     // A non-string id crashed on `.trim()` below with a bare
     // TypeError instead of the fail-closed contract.
     throw new Error(
-      "Refusing to send a non-string privileged user id (fail-closed).",
+      'Refusing to send a non-string privileged user id (fail-closed).',
     );
   }
   return mergeLegacyHeaders(
@@ -695,13 +697,13 @@ export function buildLegacyHeaders(options: {
       : undefined,
     // A blank installation id is "no id", not an empty header to send.
     privilegedUserId?.trim()
-      ? { "x-gemini-api-privileged-user-id": privilegedUserId.trim() }
+      ? { 'x-gemini-api-privileged-user-id': privilegedUserId.trim() }
       : undefined,
     authMechanism !== undefined
       ? legacyBearerAuthorizationHeaders({ authKind, apiKey, authMechanism })
       : undefined,
-    authKind === LegacyAuthValues.LEGACY_GATEWAY && apiKey === ""
-      ? { "x-goog-api-key": "" }
+    authKind === LegacyAuthValues.LEGACY_GATEWAY && apiKey === ''
+      ? { 'x-goog-api-key': '' }
       : undefined,
   );
 }
@@ -721,28 +723,28 @@ export function legacyAuthOptions(options: {
   useCloudMode: boolean;
   baseUrl?: string;
 }): { googleAuthOptions: Record<string, unknown> } | undefined {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
-    throw new Error("Legacy auth options require an object (fail-closed).");
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+    throw new Error('Legacy auth options require an object (fail-closed).');
   }
   const { proxyAgent, useCloudMode, baseUrl } = options;
-  if (typeof useCloudMode !== "boolean") {
+  if (typeof useCloudMode !== 'boolean') {
     throw new Error(
-      "Legacy auth options useCloudMode must be a boolean (fail-closed).",
+      'Legacy auth options useCloudMode must be a boolean (fail-closed).',
     );
   }
   if (
     proxyAgent !== undefined &&
     proxyAgent !== null &&
-    typeof proxyAgent !== "object" &&
-    typeof proxyAgent !== "function"
+    typeof proxyAgent !== 'object' &&
+    typeof proxyAgent !== 'function'
   ) {
     throw new Error(
-      "Legacy auth options proxyAgent must be an agent object " +
-        "(fail-closed).",
+      'Legacy auth options proxyAgent must be an agent object ' +
+        '(fail-closed).',
     );
   }
-  if (baseUrl !== undefined && typeof baseUrl !== "string") {
-    throw new Error("Invalid custom base URL (fail-closed).");
+  if (baseUrl !== undefined && typeof baseUrl !== 'string') {
+    throw new Error('Invalid custom base URL (fail-closed).');
   }
   const trimmedBaseUrl = baseUrl?.trim();
   if (useCloudMode && trimmedBaseUrl) {
@@ -777,7 +779,7 @@ export const legacyGoogleAuthOptions = legacyAuthOptions;
 export function hasLegacyCloudShellEnvSignal(
   env: EnvLike = process.env,
 ): boolean {
-  return envIsTrue(env, "CLOUD_SHELL");
+  return envIsTrue(env, 'CLOUD_SHELL');
 }
 
 /**
@@ -796,10 +798,10 @@ export function legacyVertexEnvKeyConflict(
   env: EnvLike = process.env,
 ): boolean {
   return Boolean(
-    envValue(env, "GEMINI_API_KEY") &&
-      !envValue(env, "GOOGLE_API_KEY") &&
-      !envValue(env, "GOOGLE_CLOUD_PROJECT") &&
-      !envValue(env, "GOOGLE_CLOUD_LOCATION"),
+    envValue(env, 'GEMINI_API_KEY') &&
+      !envValue(env, 'GOOGLE_API_KEY') &&
+      !envValue(env, 'GOOGLE_CLOUD_PROJECT') &&
+      !envValue(env, 'GOOGLE_CLOUD_LOCATION'),
   );
 }
 
@@ -832,23 +834,21 @@ export async function resolveLegacyModelFlags(
   },
   authType: string | undefined,
 ): Promise<{ legacyModelResolution: boolean; legacyFlashAccess: boolean }> {
-  if (!config || typeof config !== "object" || Array.isArray(config)) {
-    throw new Error("Legacy model flags require a config (fail-closed).");
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new Error('Legacy model flags require a config (fail-closed).');
   }
   const legacyModelResolution =
     authType === LegacyAuthValues.LEGACY_API_KEY ||
     authType === LegacyAuthValues.LEGACY_CLOUD_AI ||
     Boolean(
-      await (config.getImperio31Launched?.() ??
-        config.getGemini31Launched?.()),
+      await (config.getImperio31Launched?.() ?? config.getGemini31Launched?.()),
     );
   return {
     legacyModelResolution,
     // Coerced: a runtime accessor returning a truthy non-boolean
     // must not leak that value into model resolution as a "flag".
     legacyFlashAccess: Boolean(
-      config.hasLatestFlashGAAccess?.() ??
-        config.hasGemini35FlashGAAccess?.(),
+      config.hasLatestFlashGAAccess?.() ?? config.hasGemini35FlashGAAccess?.(),
     ),
   };
 }
@@ -866,9 +866,9 @@ export function buildLegacyVsCodeUserAgent(options: {
   cloudShell?: boolean;
   env?: EnvLike;
 }): string {
-  if (!options || typeof options !== "object" || Array.isArray(options)) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) {
     throw new Error(
-      "Legacy VS Code user agent requires options (fail-closed).",
+      'Legacy VS Code user agent requires options (fail-closed).',
     );
   }
   const env = options.env ?? process.env;
@@ -880,24 +880,25 @@ export function buildLegacyVsCodeUserAgent(options: {
     options.platform,
     options.arch,
     options.release,
-    envValue(env, "TERM_PROGRAM_VERSION"),
-    envValue(env, "CLOUD_SHELL_VERSION"),
+    envValue(env, 'TERM_PROGRAM_VERSION'),
+    envValue(env, 'CLOUD_SHELL_VERSION'),
   ]) {
     if (
       field !== undefined &&
-      (typeof field !== "string" || /[\0-\x1f\x7f]/.test(field))
+      // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
+      (typeof field !== 'string' || /[\0-\x1f\x7f]/.test(field))
     ) {
       throw new Error(
-        "Legacy VS Code user agent field is malformed (fail-closed).",
+        'Legacy VS Code user agent field is malformed (fail-closed).',
       );
     }
   }
   const osType =
-    { darwin: "macOS", win32: "Windows", linux: "Linux" }[options.platform] ||
+    { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }[options.platform] ||
     options.platform;
-  let hostPath = `VSCode/${env["TERM_PROGRAM_VERSION"] || "unknown"}`;
+  let hostPath = `VSCode/${env['TERM_PROGRAM_VERSION'] || 'unknown'}`;
   if (options.cloudShell) {
-    hostPath += ` > CloudShell/${env["CLOUD_SHELL_VERSION"] || "unknown"}`;
+    hostPath += ` > CloudShell/${env['CLOUD_SHELL_VERSION'] || 'unknown'}`;
   }
   return `CloudCodeVSCode/${options.version} (aidev_client; os_type=${osType}; os_version=${options.release}; arch=${options.arch}; host_path=${hostPath}; proxy_client=geminicli)`;
 }

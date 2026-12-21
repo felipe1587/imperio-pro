@@ -33,7 +33,7 @@
     "@agentclientprotocol/sdk": "0.16.1",
     "@imperio-pro/imperio-pro-core": "file:../core",
     "@iarna/toml": "2.2.5",
-    "@modelcontextprotocol/sdk": "1.23.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "ansi-escapes": "7.3.0",
     "ansi-regex": "6.2.2",
     "chalk": "4.1.2",
@@ -58,15 +58,15 @@
     "prompts": "2.4.2",
     "proper-lockfile": "4.1.2",
     "react": "19.2.4",
-    "shell-quote": "1.8.3",
-    "simple-git": "3.28.0",
+    "shell-quote": "1.11.0",
+    "simple-git": "3.36.0",
     "string-width": "8.1.0",
     "strip-ansi": "7.1.0",
     "strip-json-comments": "3.1.1",
-    "tar": "7.5.8",
+    "tar": "7.5.24",
     "tinygradient": "1.1.5",
-    "undici": "7.10.0",
-    "ws": "8.16.0",
+    "undici": "7.30.5",
+    "ws": "8.23.4",
     "yargs": "17.7.2",
     "zod": "3.25.76"
   },
@@ -82,7 +82,7 @@
     "@types/yargs": "17.0.32",
     "@xterm/headless": "5.5.0",
     "typescript": "5.8.3",
-    "vitest": "3.2.4"
+    "vitest": "3.2.7"
   },
   "engines": {
     "node": ">=20"
