@@ -441,6 +441,10 @@ describe('OpenFilesManager', () => {
   it.each([
     '/test/.vscode/settings.json',
     '/Users/test/Library/Application Support/Code/User/settings.json',
+    '/test/.imperio/settings.json',
+    '/test/IMPERIO.md',
+    '/test/imperio.md',
+    // Legacy dual-read: pre-migration workspaces stay excluded too.
     '/test/.gemini/settings.json',
     '/test/GEMINI.md',
     '/test/gemini.md',
