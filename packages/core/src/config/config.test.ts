@@ -71,10 +71,10 @@ import type { McpClientManager } from '../tools/mcp-client-manager.js';
 import { DEFAULT_MODEL_CONFIGS } from './defaultModelConfigs.js';
 import {
   DEFAULT_IMPERIO_MODEL,
-  PREVIEW_GEMINI_3_1_MODEL,
+  PREVIEW_IMPERIO_3_1_MODEL,
   DEFAULT_IMPERIO_MODEL_AUTO,
-  PREVIEW_GEMINI_MODEL_AUTO,
-  PREVIEW_GEMINI_FLASH_MODEL,
+  PREVIEW_IMPERIO_MODEL_AUTO,
+  PREVIEW_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   resetModelsForTesting,
@@ -697,7 +697,7 @@ describe('Server Config (config.ts)', () => {
       });
     });
 
-    describe('getGemini31LaunchedSync', () => {
+    describe('getImperio31LaunchedSync', () => {
       it.each([AuthType.LEGACY_API_KEY, AuthType.LEGACY_CLOUD_AI, AuthType.LEGACY_GATEWAY])(
         'should return true for %s',
         async (authType) => {
@@ -706,7 +706,7 @@ describe('Server Config (config.ts)', () => {
             authType,
           });
           await config.refreshAuth(authType);
-          expect(config.getGemini31LaunchedSync()).toBe(true);
+          expect(config.getImperio31LaunchedSync()).toBe(true);
         },
       );
 
@@ -714,8 +714,8 @@ describe('Server Config (config.ts)', () => {
         vi.mocked(getExperiments).mockResolvedValue({
           experimentIds: [],
           flags: {
-            [ExperimentFlags.GEMINI_3_1_PRO_LAUNCHED]: {
-              flagId: ExperimentFlags.GEMINI_3_1_PRO_LAUNCHED,
+            [ExperimentFlags.IMPERIO_3_1_PRO_LAUNCHED]: {
+              flagId: ExperimentFlags.IMPERIO_3_1_PRO_LAUNCHED,
               boolValue: true,
             },
           },
@@ -728,7 +728,15 @@ describe('Server Config (config.ts)', () => {
         });
 
         await config.refreshAuth(AuthType.LEGACY_OAUTH_PERSONAL);
+        expect(config.getImperio31LaunchedSync()).toBe(true);
+        // Deprecated wrappers and flag alias keep the same result/id.
         expect(config.getGemini31LaunchedSync()).toBe(true);
+        expect(await config.getGemini31Launched()).toBe(
+          await config.getImperio31Launched(),
+        );
+        expect(ExperimentFlags.GEMINI_3_1_PRO_LAUNCHED).toBe(
+          ExperimentFlags.IMPERIO_3_1_PRO_LAUNCHED,
+        );
       });
     });
 
@@ -1057,14 +1065,14 @@ describe('Server Config (config.ts)', () => {
 
       const config = new Config({
         ...baseParams,
-        model: PREVIEW_GEMINI_MODEL_AUTO,
+        model: PREVIEW_IMPERIO_MODEL_AUTO,
       });
 
       await config.refreshAuth(AuthType.LEGACY_OAUTH_PERSONAL);
       await config.getExperimentsAsync();
 
       await vi.waitFor(() => {
-        expect(config.getModel()).toBe(PREVIEW_GEMINI_FLASH_MODEL);
+        expect(config.getModel()).toBe(PREVIEW_IMPERIO_FLASH_MODEL);
       });
     });
 
@@ -1080,12 +1088,12 @@ describe('Server Config (config.ts)', () => {
 
       const config = new Config({
         ...baseParams,
-        model: PREVIEW_GEMINI_MODEL_AUTO,
+        model: PREVIEW_IMPERIO_MODEL_AUTO,
       });
 
       await config.refreshAuth(AuthType.LEGACY_OAUTH_PERSONAL);
 
-      expect(config.getModel()).toBe(PREVIEW_GEMINI_MODEL_AUTO);
+      expect(config.getModel()).toBe(PREVIEW_IMPERIO_MODEL_AUTO);
     });
   });
 
@@ -4358,7 +4366,7 @@ describe('Model Persistence Bug Fix (#19864)', () => {
     cwd: '/tmp',
     targetDir: '/path/to/target',
     debugMode: false,
-    model: PREVIEW_GEMINI_3_1_MODEL, // User saved preview model
+    model: PREVIEW_IMPERIO_3_1_MODEL, // User saved preview model
   };
 
   it('should NOT reset preview model for CodeAssist auth when refreshUserQuota is not called (no projectId)', async () => {
@@ -4379,13 +4387,13 @@ describe('Model Persistence Bug Fix (#19864)', () => {
     const config = new Config(baseParams);
 
     // Verify initial model is the preview model
-    expect(config.getModel()).toBe(PREVIEW_GEMINI_3_1_MODEL);
+    expect(config.getModel()).toBe(PREVIEW_IMPERIO_3_1_MODEL);
 
     // Call refreshAuth to simulate restart (CodeAssist auth, no projectId)
     await config.refreshAuth(AuthType.LEGACY_OAUTH_PERSONAL);
 
     // Verify the model was NOT reset (bug fix)
-    expect(config.getModel()).toBe(PREVIEW_GEMINI_3_1_MODEL);
+    expect(config.getModel()).toBe(PREVIEW_IMPERIO_3_1_MODEL);
     expect(config.getModel()).not.toBe(DEFAULT_IMPERIO_MODEL_AUTO);
   });
 
@@ -4406,14 +4414,14 @@ describe('Model Persistence Bug Fix (#19864)', () => {
     const config = new Config(baseParams);
 
     // Verify initial model is the preview model
-    expect(config.getModel()).toBe(PREVIEW_GEMINI_3_1_MODEL);
+    expect(config.getModel()).toBe(PREVIEW_IMPERIO_3_1_MODEL);
 
     // Call refreshAuth
     await config.refreshAuth(AuthType.LEGACY_API_KEY);
 
     // For USE_GEMINI, hasAccessToPreviewModel should be set to true
     // So the model should NOT be reset
-    expect(config.getModel()).toBe(PREVIEW_GEMINI_3_1_MODEL);
+    expect(config.getModel()).toBe(PREVIEW_IMPERIO_3_1_MODEL);
     expect(config.getHasAccessToPreviewModel()).toBe(true);
   });
 
@@ -4426,11 +4434,11 @@ describe('Model Persistence Bug Fix (#19864)', () => {
     });
 
     // User selects preview model with persist mode enabled
-    config.setModel(PREVIEW_GEMINI_3_1_MODEL, false); // isTemporary = false
+    config.setModel(PREVIEW_IMPERIO_3_1_MODEL, false); // isTemporary = false
 
     // Verify onModelChange was called to persist the model
-    expect(onModelChange).toHaveBeenCalledWith(PREVIEW_GEMINI_3_1_MODEL);
-    expect(config.getModel()).toBe(PREVIEW_GEMINI_3_1_MODEL);
+    expect(onModelChange).toHaveBeenCalledWith(PREVIEW_IMPERIO_3_1_MODEL);
+    expect(config.getModel()).toBe(PREVIEW_IMPERIO_3_1_MODEL);
   });
 });
 
@@ -4505,7 +4513,7 @@ describe('hasLatestFlashGAAccess model setting', () => {
     cwd: '.',
   };
 
-  it('should set DEFAULT_IMPERIO_FLASH_MODEL to gemini-3.8-flash and PREVIEW_GEMINI_FLASH_MODEL to gemini-3-flash-preview if hasLatestFlashGAAccess returns true and authType is USE_GEMINI', () => {
+  it('should set DEFAULT_IMPERIO_FLASH_MODEL to gemini-3.8-flash and PREVIEW_IMPERIO_FLASH_MODEL to gemini-3-flash-preview if hasLatestFlashGAAccess returns true and authType is USE_GEMINI', () => {
     const config = new Config(baseParams);
     config['contentGeneratorConfig'] = { authType: AuthType.LEGACY_API_KEY };
 
@@ -4524,10 +4532,10 @@ describe('hasLatestFlashGAAccess model setting', () => {
     expect(result).toBe(true);
 
     expect(DEFAULT_IMPERIO_FLASH_MODEL).toBe('gemini-3.8-flash');
-    expect(PREVIEW_GEMINI_FLASH_MODEL).toBe('gemini-3-flash-preview');
+    expect(PREVIEW_IMPERIO_FLASH_MODEL).toBe('gemini-3-flash-preview');
   });
 
-  it('should set DEFAULT_IMPERIO_FLASH_MODEL and PREVIEW_GEMINI_FLASH_MODEL to gemini-3.8-flash if hasLatestFlashGAAccess returns true and authType is not USE_GEMINI', () => {
+  it('should set DEFAULT_IMPERIO_FLASH_MODEL and PREVIEW_IMPERIO_FLASH_MODEL to gemini-3.8-flash if hasLatestFlashGAAccess returns true and authType is not USE_GEMINI', () => {
     const config = new Config(baseParams);
     config['contentGeneratorConfig'] = { authType: AuthType.LEGACY_OAUTH_PERSONAL };
 
@@ -4546,7 +4554,7 @@ describe('hasLatestFlashGAAccess model setting', () => {
     expect(result).toBe(true);
 
     expect(DEFAULT_IMPERIO_FLASH_MODEL).toBe('gemini-3.8-flash');
-    expect(PREVIEW_GEMINI_FLASH_MODEL).toBe('gemini-3.8-flash');
+    expect(PREVIEW_IMPERIO_FLASH_MODEL).toBe('gemini-3.8-flash');
   });
 
   it.each([AuthType.LEGACY_API_KEY, AuthType.LEGACY_CLOUD_AI, AuthType.LEGACY_GATEWAY])(
@@ -4569,10 +4577,10 @@ describe('hasLatestFlashGAAccess model setting', () => {
 
       if (authType === AuthType.LEGACY_API_KEY) {
         expect(DEFAULT_IMPERIO_FLASH_MODEL).toBe('gemini-3.8-flash');
-        expect(PREVIEW_GEMINI_FLASH_MODEL).toBe('gemini-3-flash-preview');
+        expect(PREVIEW_IMPERIO_FLASH_MODEL).toBe('gemini-3-flash-preview');
       } else {
         expect(DEFAULT_IMPERIO_FLASH_MODEL).toBe('gemini-3.8-flash');
-        expect(PREVIEW_GEMINI_FLASH_MODEL).toBe('gemini-3.8-flash');
+        expect(PREVIEW_IMPERIO_FLASH_MODEL).toBe('gemini-3.8-flash');
       }
     },
   );
@@ -4594,7 +4602,7 @@ describe('hasLatestFlashGAAccess model setting', () => {
     expect(result).toBe(false);
 
     expect(DEFAULT_IMPERIO_FLASH_MODEL).toBe('gemini-3.5-flash');
-    expect(PREVIEW_GEMINI_FLASH_MODEL).toBe('gemini-3-flash-preview');
+    expect(PREVIEW_IMPERIO_FLASH_MODEL).toBe('gemini-3-flash-preview');
   });
 });
 

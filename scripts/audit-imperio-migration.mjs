@@ -117,7 +117,7 @@ for (const { file, data } of manifests) {
 add('INFO', 'packages', `Inspected ${manifests.length} package manifests (${packageFiles.length} package workspaces).`);
 const runtimePackageSummary = manifests
   .filter(({ file }) => file !== 'package.json')
-  .map(({ file, data }) => `${data.name}: ${Object.keys(data.dependencies ?? {}).length} runtime dependencies${data.optionalDependencies ? `, ${Object.keys(data.optionalDependencies).length} optional` : ''}`)
+  .map(({ data }) => `${data.name}: ${Object.keys(data.dependencies ?? {}).length} runtime dependencies${data.optionalDependencies ? `, ${Object.keys(data.optionalDependencies).length} optional` : ''}`)
   .join('; ');
 add('INFO', 'dependencies', 'Direct workspace runtime dependency counts.', runtimePackageSummary);
 

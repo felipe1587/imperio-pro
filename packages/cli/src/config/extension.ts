@@ -10,7 +10,6 @@ import type {
   CustomTheme,
 } from '@imperio-pro/imperio-pro-core';
 import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { resolveInstallMetadataPath } from './extensions/variables.js';
 import type { ExtensionSetting } from './extensions/extensionSettings.js';
 

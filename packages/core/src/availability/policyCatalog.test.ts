@@ -18,7 +18,7 @@ import {
   PREVIEW_IMPERIO_MODEL,
   setFlashLiteModel,
   resetModelsForTesting,
-  LATEST_GEMINI_FLASH_LITE_MODEL,
+  LATEST_IMPERIO_FLASH_LITE_MODEL,
 } from '../config/models.js';
 
 describe('policyCatalog', () => {
@@ -83,9 +83,9 @@ describe('policyCatalog', () => {
   });
 
   it('updates getFlashLitePolicyChain head when setFlashLiteModel is called', () => {
-    setFlashLiteModel(LATEST_GEMINI_FLASH_LITE_MODEL);
+    setFlashLiteModel(LATEST_IMPERIO_FLASH_LITE_MODEL);
     const chain = getFlashLitePolicyChain();
-    expect(chain[0]?.model).toBe(LATEST_GEMINI_FLASH_LITE_MODEL);
+    expect(chain[0]?.model).toBe(LATEST_IMPERIO_FLASH_LITE_MODEL);
   });
 
   it('passes when there is exactly one last-resort policy', () => {

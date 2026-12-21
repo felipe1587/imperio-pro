@@ -10,7 +10,7 @@ import {
   type ToolCallConfirmationDetails,
   Kind,
   ApprovalMode,
-  GEMINI_MODEL_ALIAS_AUTO,
+  IMPERIO_MODEL_ALIAS_AUTO,
   DEFAULT_IMPERIO_MODEL,
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
@@ -262,9 +262,9 @@ export function buildAvailableModels(
   }>;
   currentModelId: string;
 } {
-  const preferredModel = config.getModel() || GEMINI_MODEL_ALIAS_AUTO;
+  const preferredModel = config.getModel() || IMPERIO_MODEL_ALIAS_AUTO;
   const shouldShowPreviewModels = config.getHasAccessToPreviewModel();
-  const useImperio31 = config.getGemini31LaunchedSync?.() ?? false;
+  const useImperio31 = config.getImperio31LaunchedSync?.() ?? false;
   const useLatestFlash = config.hasLatestFlashGAAccess?.() ?? false;
   const useLatestFlashLite = config.hasLatestFlashLiteGAAccess?.() ?? false;
   const selectedAuthType = settings.merged.security.auth.selectedType;
@@ -293,8 +293,8 @@ export function buildAvailableModels(
   // --- LEGACY PATH ---
   const mainOptions = [
     {
-      value: GEMINI_MODEL_ALIAS_AUTO,
-      title: getDisplayString(GEMINI_MODEL_ALIAS_AUTO),
+      value: IMPERIO_MODEL_ALIAS_AUTO,
+      title: getDisplayString(IMPERIO_MODEL_ALIAS_AUTO),
       description: getAutoModelDescription(
         shouldShowPreviewModels,
         useImperio31,

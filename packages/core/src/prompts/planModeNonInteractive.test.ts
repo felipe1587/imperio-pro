@@ -150,7 +150,7 @@ describe('Plan Mode Non-Interactive Workflow', () => {
         getApprovalMode: vi.fn().mockReturnValue(ApprovalMode.PLAN),
         isTrackerEnabled: vi.fn().mockReturnValue(false),
         getHasAccessToPreviewModel: vi.fn().mockReturnValue(true),
-        getGemini31LaunchedSync: vi.fn().mockReturnValue(true),
+        getImperio31LaunchedSync: vi.fn().mockReturnValue(true),
       } as unknown as Config;
     });
 

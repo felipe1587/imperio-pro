@@ -30,11 +30,11 @@ import {
   PREVIEW_IMPERIO_FLASH_MODEL,
   PREVIEW_IMPERIO_3_1_MODEL,
   PREVIEW_IMPERIO_FLASH_LITE_MODEL,
-  BASE_GEMINI_FLASH_MODEL,
-  LATEST_GEMINI_FLASH_MODEL,
+  BASE_IMPERIO_FLASH_MODEL,
+  LATEST_IMPERIO_FLASH_MODEL,
   LEGACY_CCPA_FLASH_MODEL,
-  BASE_GEMINI_FLASH_LITE_MODEL,
-  LATEST_GEMINI_FLASH_LITE_MODEL,
+  BASE_IMPERIO_FLASH_LITE_MODEL,
+  LATEST_IMPERIO_FLASH_LITE_MODEL,
 } from '../config/models.js';
 import { PreCompressTrigger } from '../hooks/types.js';
 
@@ -327,15 +327,15 @@ export function modelStringToModelConfigAlias(model: string): string {
     case PREVIEW_IMPERIO_3_1_MODEL:
       return 'chat-compression-3-pro';
     case PREVIEW_IMPERIO_FLASH_MODEL:
-    case BASE_GEMINI_FLASH_MODEL:
-    case LATEST_GEMINI_FLASH_MODEL:
+    case BASE_IMPERIO_FLASH_MODEL:
+    case LATEST_IMPERIO_FLASH_MODEL:
     case LEGACY_CCPA_FLASH_MODEL:
       return 'chat-compression-3-flash';
     case PREVIEW_IMPERIO_FLASH_LITE_MODEL:
     // fallthrough
-    case BASE_GEMINI_FLASH_LITE_MODEL:
+    case BASE_IMPERIO_FLASH_LITE_MODEL:
     case DEFAULT_IMPERIO_FLASH_LITE_MODEL:
-    case LATEST_GEMINI_FLASH_LITE_MODEL:
+    case LATEST_IMPERIO_FLASH_LITE_MODEL:
       return 'chat-compression-3.1-flash-lite';
     case 'gemini-2.5-flash-lite':
       return 'chat-compression-2.5-flash-lite';

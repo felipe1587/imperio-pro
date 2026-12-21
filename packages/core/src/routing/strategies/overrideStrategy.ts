@@ -37,7 +37,7 @@ export class OverrideStrategy implements RoutingStrategy {
     return {
       model: resolveModel(
         overrideModel,
-        config.getGemini31LaunchedSync?.() ?? false,
+        config.getImperio31LaunchedSync?.() ?? false,
         false,
         config.getHasAccessToPreviewModel?.() ?? true,
         config,

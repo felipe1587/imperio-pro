@@ -9,7 +9,11 @@ import * as path from 'node:path';
 import { SandboxPolicyManager } from '../policy/sandboxPolicyManager.js';
 import { inspect } from 'node:util';
 import process from 'node:process';
-import { getImperioProEnv } from '../utils/paths.js';
+import {
+  getImperioProEnv,
+  isSubpath,
+  resolveToRealPath,
+} from '../utils/paths.js';
 import { z } from 'zod';
 import type { ConversationRecord } from '../services/chatRecordingService.js';
 import type {
@@ -90,15 +94,15 @@ import {
   DEFAULT_IMPERIO_MODEL_AUTO,
   isAutoModel,
   isPreviewModel,
-  isGemini2Model,
+  isImperio2Model,
   PREVIEW_IMPERIO_FLASH_MODEL,
   resolveModel,
   setFlashModels,
-  BASE_GEMINI_FLASH_MODEL,
-  LATEST_GEMINI_FLASH_MODEL,
+  BASE_IMPERIO_FLASH_MODEL,
+  LATEST_IMPERIO_FLASH_MODEL,
   LEGACY_CCPA_FLASH_MODEL,
-  BASE_GEMINI_FLASH_LITE_MODEL,
-  LATEST_GEMINI_FLASH_LITE_MODEL,
+  BASE_IMPERIO_FLASH_LITE_MODEL,
+  LATEST_IMPERIO_FLASH_LITE_MODEL,
   setFlashLiteModel,
 } from './models.js';
 import { shouldAttemptBrowserLaunch } from '../utils/browser.js';
@@ -190,7 +194,6 @@ import { SkillManager, type SkillDefinition } from '../skills/skillManager.js';
 import { startupProfiler } from '../telemetry/startupProfiler.js';
 import type { AgentDefinition } from '../agents/types.js';
 import { fetchAdminControls } from '../code_assist/admin/admin_controls.js';
-import { isSubpath, resolveToRealPath } from '../utils/paths.js';
 import { validatePath } from '../utils/path-validator.js';
 import { InjectionService } from './injectionService.js';
 import { ExecutionLifecycleService } from '../services/executionLifecycleService.js';
@@ -1327,9 +1330,9 @@ export class Config implements McpContext, AgentLoopContext {
     this.truncateToolOutputThreshold =
       params.truncateToolOutputThreshold ??
       DEFAULT_TRUNCATE_TOOL_OUTPUT_THRESHOLD;
-    const isGemini2 = isGemini2Model(this.model);
+    const isImperio2 = isImperio2Model(this.model);
     this.useWriteTodos =
-      isGemini2 && !isPreviewModel(this.model, this) && !this.trackerEnabled
+      isImperio2 && !isPreviewModel(this.model, this) && !this.trackerEnabled
         ? (params.useWriteTodos ?? true)
         : false;
     this.workspacePoliciesDir = params.workspacePoliciesDir;
@@ -1626,7 +1629,7 @@ export class Config implements McpContext, AgentLoopContext {
     // Reset availability status when switching auth (e.g. from limited key to OAuth)
     this.modelAvailabilityService.reset();
 
-    // Clear stale authType to ensure getGemini31LaunchedSync doesn't return stale results
+    // Clear stale authType to ensure getImperio31LaunchedSync doesn't return stale results
     // during the transition.
     if (this.contentGeneratorConfig) {
       this.contentGeneratorConfig.authType = undefined;
@@ -2111,7 +2114,7 @@ export class Config implements McpContext, AgentLoopContext {
 
     const primaryModel = resolveModel(
       model,
-      this.getGemini31LaunchedSync(),
+      this.getImperio31LaunchedSync(),
       this.getUseCustomToolModelSync(),
       this.getHasAccessToPreviewModel(),
       this,
@@ -2152,7 +2155,7 @@ export class Config implements McpContext, AgentLoopContext {
     }
     const primaryModel = resolveModel(
       this.getModel(),
-      this.getGemini31LaunchedSync(),
+      this.getImperio31LaunchedSync(),
       this.getUseCustomToolModelSync(),
       this.getHasAccessToPreviewModel(),
       this,
@@ -2169,7 +2172,7 @@ export class Config implements McpContext, AgentLoopContext {
     }
     const primaryModel = resolveModel(
       this.getModel(),
-      this.getGemini31LaunchedSync(),
+      this.getImperio31LaunchedSync(),
       this.getUseCustomToolModelSync(),
       this.getHasAccessToPreviewModel(),
       this,
@@ -2186,7 +2189,7 @@ export class Config implements McpContext, AgentLoopContext {
     }
     const primaryModel = resolveModel(
       this.getModel(),
-      this.getGemini31LaunchedSync(),
+      this.getImperio31LaunchedSync(),
       this.getUseCustomToolModelSync(),
       this.getHasAccessToPreviewModel(),
       this,
@@ -2377,19 +2380,19 @@ export class Config implements McpContext, AgentLoopContext {
           let modelId = bucket.modelId;
           if (
             modelId === LEGACY_CCPA_FLASH_MODEL ||
-            modelId === BASE_GEMINI_FLASH_MODEL ||
-            modelId === LATEST_GEMINI_FLASH_MODEL
+            modelId === BASE_IMPERIO_FLASH_MODEL ||
+            modelId === LATEST_IMPERIO_FLASH_MODEL
           ) {
             modelId = this.hasLatestFlashGAAccess()
-              ? LATEST_GEMINI_FLASH_MODEL
-              : BASE_GEMINI_FLASH_MODEL;
+              ? LATEST_IMPERIO_FLASH_MODEL
+              : BASE_IMPERIO_FLASH_MODEL;
           } else if (
-            modelId === BASE_GEMINI_FLASH_LITE_MODEL ||
-            modelId === LATEST_GEMINI_FLASH_LITE_MODEL
+            modelId === BASE_IMPERIO_FLASH_LITE_MODEL ||
+            modelId === LATEST_IMPERIO_FLASH_LITE_MODEL
           ) {
             modelId = this.hasLatestFlashLiteGAAccess()
-              ? LATEST_GEMINI_FLASH_LITE_MODEL
-              : BASE_GEMINI_FLASH_LITE_MODEL;
+              ? LATEST_IMPERIO_FLASH_LITE_MODEL
+              : BASE_IMPERIO_FLASH_LITE_MODEL;
           }
 
           let remaining: number;
@@ -3614,19 +3617,24 @@ export class Config implements McpContext, AgentLoopContext {
   }
 
   /**
-   * Returns whether Gemini 3.1 Pro has been launched.
+   * Returns whether Imperio 3.1 (Gemini 3.1 Pro) has been launched.
    * This method is async and ensures that experiments are loaded before returning the result.
    */
-  async getGemini31Launched(): Promise<boolean> {
+  async getImperio31Launched(): Promise<boolean> {
     await this.ensureExperimentsLoaded();
-    return this.getGemini31LaunchedSync();
+    return this.getImperio31LaunchedSync();
+  }
+
+  /** @deprecated Use getImperio31Launched() */
+  async getGemini31Launched(): Promise<boolean> {
+    return this.getImperio31Launched();
   }
 
   /**
    * Returns whether the custom tool model should be used.
    */
   async getUseCustomToolModel(): Promise<boolean> {
-    const useImperio3_1 = await this.getGemini31Launched();
+    const useImperio3_1 = await this.getImperio31Launched();
     const authType = this.contentGeneratorConfig?.authType;
     return useImperio3_1 && authType === AuthType.LEGACY_API_KEY;
   }
@@ -3637,12 +3645,12 @@ export class Config implements McpContext, AgentLoopContext {
    * Note: This method should only be called after startup, once experiments have been loaded.
    */
   getUseCustomToolModelSync(): boolean {
-    const useImperio3_1 = this.getGemini31LaunchedSync();
+    const useImperio3_1 = this.getImperio31LaunchedSync();
     const authType = this.contentGeneratorConfig?.authType;
     return useImperio3_1 && authType === AuthType.LEGACY_API_KEY;
   }
 
-  private isGemini31LaunchedForAuthType(authType?: AuthType): boolean {
+  private isImperio31LaunchedForAuthType(authType?: AuthType): boolean {
     return (
       authType === AuthType.LEGACY_API_KEY ||
       authType === AuthType.LEGACY_CLOUD_AI ||
@@ -3656,7 +3664,7 @@ export class Config implements McpContext, AgentLoopContext {
   hasLatestFlashGAAccess(): boolean {
     const authType = this.contentGeneratorConfig?.authType;
     const hasAccess = (() => {
-      if (this.isGemini31LaunchedForAuthType(authType)) {
+      if (this.isImperio31LaunchedForAuthType(authType)) {
         return true;
       }
       return (
@@ -3667,12 +3675,12 @@ export class Config implements McpContext, AgentLoopContext {
 
     if (hasAccess) {
       if (authType === AuthType.LEGACY_API_KEY) {
-        setFlashModels('gemini-3-flash-preview', LATEST_GEMINI_FLASH_MODEL);
+        setFlashModels('gemini-3-flash-preview', LATEST_IMPERIO_FLASH_MODEL);
       } else {
-        setFlashModels(LATEST_GEMINI_FLASH_MODEL, LATEST_GEMINI_FLASH_MODEL);
+        setFlashModels(LATEST_IMPERIO_FLASH_MODEL, LATEST_IMPERIO_FLASH_MODEL);
       }
     } else {
-      setFlashModels('gemini-3-flash-preview', BASE_GEMINI_FLASH_MODEL);
+      setFlashModels('gemini-3-flash-preview', BASE_IMPERIO_FLASH_MODEL);
     }
     return hasAccess;
   }
@@ -3688,7 +3696,7 @@ export class Config implements McpContext, AgentLoopContext {
   hasLatestFlashLiteGAAccess(): boolean {
     const authType = this.contentGeneratorConfig?.authType;
     const hasAccess = (() => {
-      if (this.isGemini31LaunchedForAuthType(authType)) {
+      if (this.isImperio31LaunchedForAuthType(authType)) {
         return true;
       }
       return (
@@ -3698,27 +3706,32 @@ export class Config implements McpContext, AgentLoopContext {
     })();
 
     setFlashLiteModel(
-      hasAccess ? LATEST_GEMINI_FLASH_LITE_MODEL : BASE_GEMINI_FLASH_LITE_MODEL,
+      hasAccess ? LATEST_IMPERIO_FLASH_LITE_MODEL : BASE_IMPERIO_FLASH_LITE_MODEL,
     );
     return hasAccess;
   }
 
   /**
-   * Returns whether Gemini 3.1 has been launched.
+   * Returns whether Imperio 3.1 (Gemini 3.1) has been launched.
    *
    * Note: This method should only be called after startup, once experiments have been loaded.
    * If you need to call this during startup or from an async context, use
-   * getGemini31Launched instead.
+   * getImperio31Launched instead.
    */
-  getGemini31LaunchedSync(): boolean {
+  getImperio31LaunchedSync(): boolean {
     const authType = this.contentGeneratorConfig?.authType;
-    if (this.isGemini31LaunchedForAuthType(authType)) {
+    if (this.isImperio31LaunchedForAuthType(authType)) {
       return true;
     }
     return (
-      this.experiments?.flags[ExperimentFlags.GEMINI_3_1_PRO_LAUNCHED]
+      this.experiments?.flags[ExperimentFlags.IMPERIO_3_1_PRO_LAUNCHED]
         ?.boolValue ?? false
     );
+  }
+
+  /** @deprecated Use getImperio31LaunchedSync() */
+  getGemini31LaunchedSync(): boolean {
+    return this.getImperio31LaunchedSync();
   }
 
   /**

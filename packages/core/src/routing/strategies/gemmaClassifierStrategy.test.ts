@@ -13,7 +13,7 @@ import {
   DEFAULT_IMPERIO_FLASH_MODEL,
   DEFAULT_IMPERIO_MODEL,
   PREVIEW_IMPERIO_MODEL_AUTO,
-  LATEST_GEMINI_FLASH_MODEL,
+  LATEST_IMPERIO_FLASH_MODEL,
   resetModelsForTesting,
 } from '../../config/models.js';
 import type { ImperioContent as Content } from '../../providers/contracts/conversation.js';
@@ -42,7 +42,7 @@ describe('GemmaClassifierStrategy', () => {
       }),
       getModel: () => DEFAULT_IMPERIO_MODEL,
       getPreviewFeatures: () => false,
-      getGemini31Launched: vi.fn().mockResolvedValue(false),
+      getImperio31Launched: vi.fn().mockResolvedValue(false),
       getUseCustomToolModel: vi.fn().mockResolvedValue(false),
       getHasAccessToPreviewModel: vi.fn().mockReturnValue(true),
       hasLatestFlashGAAccess: vi.fn().mockReturnValue(false),
@@ -330,7 +330,7 @@ second message
     expect(lastTurn!.parts!.at(0)!.text).toEqual(expectedLastTurn);
   });
 
-  it('should route to LATEST_GEMINI_FLASH_MODEL when hasLatestFlashGAAccess is true', async () => {
+  it('should route to LATEST_IMPERIO_FLASH_MODEL when hasLatestFlashGAAccess is true', async () => {
     mockConfig.hasLatestFlashGAAccess = vi.fn().mockReturnValue(true);
     mockConfig.getModel = () => PREVIEW_IMPERIO_MODEL_AUTO;
 
@@ -347,6 +347,6 @@ second message
       mockLocalLiteRtLmClient,
     );
 
-    expect(decision?.model).toBe(LATEST_GEMINI_FLASH_MODEL);
+    expect(decision?.model).toBe(LATEST_IMPERIO_FLASH_MODEL);
   });
 });

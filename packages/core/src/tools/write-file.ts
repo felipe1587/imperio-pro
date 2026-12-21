@@ -57,8 +57,8 @@ import { resolveToolDeclaration } from './definitions/resolver.js';
 import { detectOmissionPlaceholders } from './omissionPlaceholderDetector.js';
 import { resolveAndValidatePlanPath } from '../utils/planUtils.js';
 import {
-  isGemini3Model,
-  isGemini2Model,
+  isImperio3Model,
+  isImperio2Model,
   isCustomModel,
   resolveModel,
 } from '../config/models.js';
@@ -208,8 +208,8 @@ export async function getCorrectedFileContent(
     const resolvedModel = resolveModel(activeModel, false, false, true, config);
 
     const aggressiveUnescape =
-      !isGemini3Model(resolvedModel, config) &&
-      !isGemini2Model(resolvedModel) &&
+      !isImperio3Model(resolvedModel, config) &&
+      !isImperio2Model(resolvedModel) &&
       !isCustomModel(resolvedModel, config);
 
     correctedContent = await ensureCorrectFileContent(
