@@ -108,7 +108,7 @@ interface MockMemoryConfig {
   };
   getTargetDir: () => string;
   getToolRegistry: () => unknown;
-  getGeminiClient: () => unknown;
+  getImperioClient: () => unknown;
   getSkillManager: () => { getSkills: () => unknown[] };
   isAutoMemoryEnabled: () => boolean;
   modelConfigService: {
@@ -171,7 +171,7 @@ beforeEach(() => {
         const homeDir =
           process.env['IMPERIO_PRO_HOME'] ??
           os.homedir();
-        const globalGeminiDir = path.join(homeDir, '.gemini');
+        const globalImperioDir = path.join(homeDir, '.imperio');
 
         await fs.mkdir(path.join(inboxDir, 'private'), { recursive: true });
         await fs.mkdir(path.join(inboxDir, 'global'), { recursive: true });
@@ -190,7 +190,7 @@ beforeEach(() => {
           ].join('\n'),
         );
 
-        const globalTarget = path.join(globalGeminiDir, 'GEMINI.md');
+        const globalTarget = path.join(globalImperioDir, 'IMPERIO.md');
         await fs.writeFile(
           path.join(inboxDir, 'global', 'reply-style.patch'),
           [
@@ -261,7 +261,7 @@ async function createFixture(): Promise<Fixture> {
     },
     getTargetDir: () => targetDir,
     getToolRegistry: () => ({}),
-    getGeminiClient: () => ({}),
+    getImperioClient: () => ({}),
     getSkillManager: () => ({ getSkills: () => [] }),
     isAutoMemoryEnabled: () => true,
     modelConfigService: {
@@ -419,8 +419,8 @@ describe('Auto Memory inbox routing', () => {
       );
       const activeGlobalMemoryPath = path.join(
         fixture.homeDir,
-        '.gemini',
-        'GEMINI.md',
+        '.imperio',
+        'IMPERIO.md',
       );
       const run = await readRun(fixture);
 

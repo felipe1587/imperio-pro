@@ -28,8 +28,10 @@ export function parseTelemetryTargetValue(
   if (value === TelemetryTarget.LOCAL || value === 'local') {
     return TelemetryTarget.LOCAL;
   }
-  if (value === TelemetryTarget.GCP || value === 'gcp') {
-    return TelemetryTarget.GCP;
+  // Legacy direct-cloud target: existing 'gcp' configs keep working by
+  // mapping to the local OTLP/file/console exporters instead of failing.
+  if (value === 'gcp') {
+    return TelemetryTarget.LOCAL;
   }
   return undefined;
 }
@@ -256,7 +258,7 @@ export async function resolveTelemetrySettings(options: {
     throw new FatalConfigError(
       `Invalid telemetry target: ${String(
         rawTarget,
-      )}. Valid values are: local, gcp`,
+      )}. Valid values are: local`,
     );
   }
 

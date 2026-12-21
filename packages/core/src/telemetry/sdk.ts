@@ -36,7 +36,6 @@ import {
   PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics';
 import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
-import type { JWTInput } from 'google-auth-library';
 import type { Config } from '../config/config.js';
 import { SERVICE_NAME } from './constants.js';
 import { initializeMetrics } from './metrics.js';
@@ -46,12 +45,6 @@ import {
   FileMetricExporter,
   FileSpanExporter,
 } from './file-exporters.js';
-import {
-  GcpTraceExporter,
-  GcpMetricExporter,
-  GcpLogExporter,
-} from './gcp-exporters.js';
-import { TelemetryTarget } from './index.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import {
   startGlobalMemoryMonitoring,
@@ -68,6 +61,19 @@ import type {
   KeychainAvailabilityEvent,
   TokenStorageInitializationEvent,
 } from './types.js';
+
+/**
+ * Structural Império credentials identity for telemetry.
+ *
+ * Telemetry export goes through the OTLP/file/console exporters below,
+ * which do not consume external auth credentials, so only the account
+ * identity used to detect credential changes is modelled here. Any credential
+ * object carrying an optional `client_email` (including the legacy
+ * post-auth payload) satisfies this type structurally.
+ */
+export interface ImperioTelemetryCredentials {
+  client_email?: string;
+}
 
 // For troubleshooting, set the log level to DiagLogLevel.DEBUG
 class DiagLoggerAdapter {
@@ -100,8 +106,9 @@ let logRecordProcessor: BatchLogRecordProcessor | undefined;
 let metricReader: PeriodicExportingMetricReader | undefined;
 let telemetryInitialized = false;
 let callbackRegistered = false;
-let authListener: ((newCredentials: JWTInput) => Promise<void>) | undefined =
-  undefined;
+let authListener:
+  | ((newCredentials: ImperioTelemetryCredentials) => Promise<void>)
+  | undefined = undefined;
 let keychainAvailabilityListener:
   | ((event: KeychainAvailabilityEvent) => void)
   | undefined = undefined;
@@ -165,7 +172,7 @@ function parseOtlpEndpoint(
 
 export async function initializeTelemetry(
   config: Config,
-  credentials?: JWTInput,
+  credentials?: ImperioTelemetryCredentials,
 ): Promise<void> {
   if (!config.getTelemetryEnabled()) {
     return;
@@ -198,7 +205,7 @@ export async function initializeTelemetry(
     // This is done only once.
     if (!callbackRegistered) {
       callbackRegistered = true;
-      authListener = async (newCredentials: JWTInput) => {
+      authListener = async (newCredentials: ImperioTelemetryCredentials) => {
         if (config.getTelemetryEnabled() && config.getTelemetryUseCliAuth()) {
           debugLogger.log('Telemetry reinit with credentials.');
           await initializeTelemetry(config, newCredentials);
@@ -240,46 +247,23 @@ export async function initializeTelemetry(
 
   const otlpEndpoint = config.getTelemetryOtlpEndpoint();
   const otlpProtocol = config.getTelemetryOtlpProtocol();
-  const telemetryTarget = config.getTelemetryTarget();
-  const useCollector = config.getTelemetryUseCollector();
 
   const parsedEndpoint = parseOtlpEndpoint(otlpEndpoint, otlpProtocol);
   const telemetryOutfile = config.getTelemetryOutfile();
   const useOtlp = !!parsedEndpoint && !telemetryOutfile;
 
-  const gcpProjectId =
-    process.env['OTLP_GOOGLE_CLOUD_PROJECT'] ||
-    process.env['GOOGLE_CLOUD_PROJECT'];
-  const useDirectGcpExport =
-    telemetryTarget === TelemetryTarget.GCP && !useCollector;
-
   let spanExporter:
     | OTLPTraceExporter
     | OTLPTraceExporterHttp
-    | GcpTraceExporter
     | FileSpanExporter
     | ConsoleSpanExporter;
   let logExporter:
     | OTLPLogExporter
     | OTLPLogExporterHttp
-    | GcpLogExporter
     | FileLogExporter
     | ConsoleLogRecordExporter;
 
-  if (useDirectGcpExport) {
-    debugLogger.log(
-      'Creating GCP exporters with projectId:',
-      gcpProjectId,
-      'using',
-      credentials ? 'provided credentials' : 'ADC',
-    );
-    spanExporter = new GcpTraceExporter(gcpProjectId, credentials);
-    logExporter = new GcpLogExporter(gcpProjectId, credentials);
-    metricReader = new PeriodicExportingMetricReader({
-      exporter: new GcpMetricExporter(gcpProjectId, credentials),
-      exportIntervalMillis: 30000,
-    });
-  } else if (useOtlp) {
+  if (useOtlp) {
     const otlpHeaders = config.getTelemetryOtlpHeaders?.() ?? {};
     const hasHeaders = Object.keys(otlpHeaders).length > 0;
 

@@ -1,12 +1,18 @@
 # Império Pro migration: Google provider and compatibility boundary
 
 ## Dependency decision
-No Google SDK was removed. The repository still contains active Google/Gemini provider, auth, Vertex AI, telemetry, and storage integration points. Removing dependencies at this stage would break supported provider paths.
+Google SDKs are no longer core runtime dependencies: `@google/genai`,
+`google-auth-library`, and `@google-cloud/*` are optional dependencies
+loaded only by the legacy Google adapter (fail-closed when absent). They
+have not been deleted outright because the repository still contains
+supported Google/Gemini provider, auth, Vertex AI, telemetry, and storage
+integration points; removing the optional declarations entirely would
+break those supported provider paths.
 
 ## Keep as provider-owned dependencies
-- `@google/genai`: legacy Google content generator and provider-specific API contracts.
-- `google-auth-library`: Google OAuth and Application Default Credentials.
-- `@google-cloud/*`: cloud logging, monitoring, trace, and storage integrations where referenced.
+- `@google/genai` (optional): legacy Google content generator and provider-specific API contracts, adapter-only.
+- `google-auth-library` (optional): Google OAuth and Application Default Credentials, adapter-only.
+- `@google-cloud/*` (optional): cloud logging, monitoring, trace, and storage integrations where referenced, adapter-only.
 - `@grpc/grpc-js`: transport required by cloud integration packages.
 
 ## Compatibility identifiers that are not product branding

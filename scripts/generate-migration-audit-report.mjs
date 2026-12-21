@@ -120,7 +120,7 @@ lines.push(
   '',
   '- Scanners não provam que secrets do GitHub estão configurados nem que tokens têm permissão.',
   '- Scanners não confirmam permissões do Artifact Registry/Cloud Build nem autenticação de publicação npm.',
-  '- APIs/modelos Google/Gemini, arquivos .gemini, GEMINI.md e manifests de extensão podem ser compatibilidade ou integração ativa; avaliar consumidores antes de remover.',
+  '- APIs/modelos Google/Gemini, arquivos legados .gemini/GEMINI.md (fallback de leitura dual; canônico .imperio/IMPERIO.md) e manifests de extensão podem ser compatibilidade ou integração ativa; avaliar consumidores antes de remover.',
   '- Scanners aprovados não provam o fluxo ponta a ponta. Depois de revisar o relatório, executar testes/build relevantes e validar workflows em ambiente seguro.',
   '- Este gerador não altera código de produto, secrets, releases, branches de destino ou configuração externa.',
   '',

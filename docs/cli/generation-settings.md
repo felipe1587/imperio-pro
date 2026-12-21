@@ -133,11 +133,13 @@ Defines the actual parameters for the model.
 | Property                | Type     | Description                                                               |
 | :---------------------- | :------- | :------------------------------------------------------------------------ |
 | `model`                 | `string` | The identifier of the model to be called (for example, `gemini-2.5-pro`). |
-| `generateContentConfig` | `object` | The configuration object passed to the `@google/genai` SDK.               |
+| `generateContentConfig` | `object` | The configuration object passed to the Império provider contract (`ImperioGenerateContentConfig`). |
 
 ### `GenerateContentConfig` (Common Parameters)
 
-Directly maps to the SDK's `GenerateContentConfig`. Common parameters include:
+Directly maps to the Império provider contract's `ImperioGenerateContentConfig`
+(the legacy Google adapter translates it for the Google SDK when that
+provider is selected). Common parameters include:
 
 - **`temperature`**: (`number`) Controls output randomness. Lower values (0.0)
   are deterministic; higher values (>0.7) are creative.

@@ -312,7 +312,7 @@ describe('Session', () => {
     });
   });
 
-  it('should pass current session information directly onto geminiClient.sendMessageStream', async () => {
+  it('should pass current session information directly onto imperioClient.sendMessageStream', async () => {
     const stream = createMockStream([
       {
         type: ImperioEventType.Content,

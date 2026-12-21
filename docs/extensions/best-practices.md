@@ -44,9 +44,9 @@ imperio extensions link .
 Changes to your code are immediately available in the CLI after you rebuild the
 project and restart the session.
 
-### Use `GEMINI.md` effectively
+### Use `IMPERIO.md` effectively
 
-Your `GEMINI.md` file provides essential context to the model.
+Your `IMPERIO.md` file provides essential context to the model.
 
 - **Focus on goals:** Explain the high-level purpose of the extension and how to
   interact with its tools.
