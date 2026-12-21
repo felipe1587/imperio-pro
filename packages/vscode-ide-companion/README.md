@@ -1,7 +1,7 @@
 # Imperio Pro Companion
 
 The Imperio Pro Companion extension pairs with
-[Imperio Pro](https://github.com/imperio-pro/imperio-pro). This extension is
+[Imperio Pro](https://github.com/felipe1587/imperio-pro). This extension is
 compatible with both VS Code and VS Code forks.
 
 # Features

@@ -9,6 +9,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { WindowsSandboxManager } from './WindowsSandboxManager.js';
+import {
+  MANIFEST_KEY_ENV,
+  MANIFEST_MAC_PREFIX,
+  verifyManifestContent,
+} from './windowsSandboxManifest.js';
 import * as sandboxManager from '../../services/sandboxManager.js';
 import * as paths from '../../utils/paths.js';
 import type { SandboxRequest } from '../../services/sandboxManager.js';
@@ -51,14 +56,13 @@ describe('WindowsSandboxManager', () => {
   } {
     const forbiddenPath = args[3];
     const allowedPath = args[5];
-    const forbidden = fs
-      .readFileSync(forbiddenPath, 'utf8')
-      .split('\n')
-      .filter(Boolean);
-    const allowed = fs
-      .readFileSync(allowedPath, 'utf8')
-      .split('\n')
-      .filter(Boolean);
+    // Manifests end with an HMAC authentication line, not a path.
+    const stripMacLine = (content: string) =>
+      content
+        .split('\n')
+        .filter((line) => line && !line.startsWith(MANIFEST_MAC_PREFIX));
+    const forbidden = stripMacLine(fs.readFileSync(forbiddenPath, 'utf8'));
+    const allowed = stripMacLine(fs.readFileSync(allowedPath, 'utf8'));
     return { forbidden, allowed };
   }
 
@@ -565,6 +569,40 @@ describe('WindowsSandboxManager', () => {
 
     expect(result.args[6]).toBe('__read');
     expect(result.args[7]).toBe(filePath);
+  });
+
+  it('authenticates both manifests with a per-run key in the helper env', async () => {
+    const req: SandboxRequest = {
+      command: 'test',
+      args: [],
+      cwd: testCwd,
+      env: {},
+    };
+
+    const result = await manager.prepareCommand(req);
+    const key = result.env[MANIFEST_KEY_ENV];
+    expect(key).toMatch(/^[0-9a-f]{64}$/);
+
+    const forbiddenContent = fs.readFileSync(result.args[3], 'utf8');
+    const allowedContent = fs.readFileSync(result.args[5], 'utf8');
+    const { forbidden, allowed } = getManifestPaths(result.args);
+    expect(verifyManifestContent(forbiddenContent, key)).toEqual(forbidden);
+    expect(verifyManifestContent(allowedContent, key)).toEqual(allowed);
+    // A tampered manifest (extra path injected) must not verify.
+    expect(
+      verifyManifestContent(
+        forbiddenContent.replace(
+          MANIFEST_MAC_PREFIX,
+          `C:\\evil\n${MANIFEST_MAC_PREFIX}`,
+        ),
+        key,
+      ),
+    ).toBeNull();
+    // Each run gets a fresh key.
+    const second = await manager.prepareCommand(req);
+    expect(second.env[MANIFEST_KEY_ENV]).not.toBe(key);
+    result.cleanup?.();
+    second.cleanup?.();
   });
 
   it('should return a cleanup function that deletes the temporary manifest directory', async () => {

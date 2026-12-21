@@ -7,13 +7,13 @@
   "icon": "assets/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/imperio-pro/imperio-pro.git",
+    "url": "https://github.com/felipe1587/imperio-pro.git",
     "directory": "packages/vscode-ide-companion"
   },
   "engines": {
     "vscode": "^1.99.0"
   },
-  "license": "LICENSE",
+  "license": "Apache-2.0",
   "preview": true,
   "categories": [
     "AI"
@@ -104,8 +104,8 @@
   "main": "./dist/extension.cjs",
   "type": "module",
   "scripts": {
-    "prepackage": "npm run generate:icon && npm run generate:notices && npm run check-types && npm run lint && npm run build:prod",
-    "vscode:prepublish": "npm run generate:icon && npm run generate:notices && npm run build:prod",
+    "prepackage": "npm run generate:icon && npm run generate:notices && npm run validate:notices && npm run check-types && npm run lint && npm run build:prod",
+    "vscode:prepublish": "npm run generate:icon && npm run generate:notices && npm run validate:notices && npm run build:prod",
     "build": "npm run build:dev",
     "build:dev": "node esbuild.js",
     "build:prod": "node esbuild.js --production",

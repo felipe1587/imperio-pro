@@ -45,6 +45,11 @@ import {
   isSystemDirectoryPath,
   systemDirectoryRoots,
 } from './windowsSandboxPaths.js';
+import {
+  buildManifestContent,
+  generateManifestKey,
+  MANIFEST_KEY_ENV,
+} from './windowsSandboxManifest.js';
 import { isErrnoException } from '../utils/fsUtils.js';
 import {
   isSubpath,
@@ -455,21 +460,32 @@ export class WindowsSandboxManager implements SandboxManager {
       // No-op for read access on Windows.
     }
 
-    // 5. Generate Manifests
+    // 5. Generate Manifests. Each manifest is authenticated with a
+    // fresh per-run key (see windowsSandboxManifest.ts): the temp
+    // directory is writable by other processes of the same user, and
+    // an unauthenticated manifest could be tampered with between
+    // this write and the helper reading it, silently dropping
+    // forbidden paths or adding allowed ones. The key reaches the
+    // helper through its environment; the helper removes it before
+    // spawning the sandboxed command and deletes each manifest
+    // after reading it.
     const tempDir = await fs.promises.mkdtemp(
       path.join(os.tmpdir(), 'imperio-pro-sandbox-'),
     );
+    const manifestKey = generateManifestKey();
 
     const forbiddenManifestPath = path.join(tempDir, 'forbidden.txt');
     await fs.promises.writeFile(
       forbiddenManifestPath,
-      Array.from(forbiddenManifest).join('\n'),
+      buildManifestContent(Array.from(forbiddenManifest), manifestKey),
+      { mode: 0o600 },
     );
 
     const allowedManifestPath = path.join(tempDir, 'allowed.txt');
     await fs.promises.writeFile(
       allowedManifestPath,
-      Array.from(allowedManifest).join('\n'),
+      buildManifestContent(Array.from(allowedManifest), manifestKey),
+      { mode: 0o600 },
     );
 
     // 6. Construct the helper command
@@ -486,7 +502,10 @@ export class WindowsSandboxManager implements SandboxManager {
       ...args,
     ];
 
-    const finalEnv = { ...sanitizedEnv };
+    // Helper-only: added after sanitization on purpose, and removed
+    // by the helper from its environment before the sandboxed
+    // command is spawned, so the command never sees the key.
+    const finalEnv = { ...sanitizedEnv, [MANIFEST_KEY_ENV]: manifestKey };
 
     return {
       program,
