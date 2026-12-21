@@ -7,9 +7,11 @@
 /**
  * Imperio Pro terminal identity, drawn from the clean logo
  * (docs/assets/imperio-pro-logo.svg): the neon `</>` code symbol inside a
- * circuit ring with node terminals (`o─╮ ╭─o`), the IMPERIO PRO wordmark,
- * and the wooden horse suggested by the plank mane (`╱│╱│╱╲`) at the right.
- * No person, no shield, no lightning bolt, no cat.
+ * circuit ring with node terminals (`o─╮ ╭─o`) and the IMPERIO PRO
+ * wordmark. The compact long art (the opening header) adds the hooded
+ * figure with glowing eyes (`● ●`) and the SECURE · CONTAIN · PROTECT
+ * seal line from the Império Secure visual, in the same neon register.
+ * No shield, no lightning bolt, no cat, no third-party mark.
  *
  * Widths (columns): long 65, short 41, tiny 14, compact long 59,
  * compact short 29, compact tiny 5. The compact long art therefore fits
@@ -53,10 +55,10 @@ o╯ ╰o ── AI CODING AGENT ──
 `;
 
 export const longAsciiLogoCompactText = `
-  o─╮ ╭─o   ╦ ╔╦╗ ╦═╗ ╔═╗ ╦═╗ ╦ ╔═╗  ╔═╗ ╦═╗ ╔═╗   ╱│╱│╱╲
- ╭─╯</>╰─╮  ║ ║║║ ╠═╝ ╠═  ╠╦╝ ║ ║ ║  ╠═╝ ╠╦╝ ║ ║  ╱│╱│╱│╲__
- ╰─╮   ╭─╯  ╩ ╩ ╩ ╩   ╚═╝ ╩╚═ ╩ ╚═╝  ╩   ╩╚═ ╚═╝  │╱│╱│╱│╱╲
-  o─╯ ╰─o   ───── AI CODING AGENT ─────            ╲│╲│╱_╱
+  o─╮ ╭─o   ╦ ╔╦╗ ╦═╗ ╔═╗ ╦═╗ ╦ ╔═╗  ╔═╗ ╦═╗ ╔═╗    ╭───╮
+ ╭─╯</>╰─╮  ║ ║║║ ╠═╝ ╠═  ╠╦╝ ║ ║ ║  ╠═╝ ╠╦╝ ║ ║   ╱ ● ● ╲
+ ╰─╮   ╭─╯  ╩ ╩ ╩ ╩   ╚═╝ ╩╚═ ╩ ╚═╝  ╩   ╩╚═ ╚═╝   │  ▽  │
+  o─╯ ╰─o   ── SECURE · CONTAIN · PROTECT ──        ╰───╯
 `;
 
 export const tinyAsciiLogoCompactText = `

@@ -54,6 +54,9 @@ describe("AsciiArt Imperio Pro identity", () => {
   it("keeps the compact long art at four lines for the header layout", () => {
     const lines = longAsciiLogoCompactText.replace(/^\n|\n$/g, "").split("\n");
     expect(lines).toHaveLength(4);
-    expect(longAsciiLogoCompactText).toContain("AI CODING AGENT");
+    expect(longAsciiLogoCompactText).toContain("SECURE · CONTAIN · PROTECT");
+    // Hooded figure with glowing eyes from the Império Secure visual.
+    expect(longAsciiLogoCompactText).toContain("● ●");
+    expect(longAsciiLogoCompactText).not.toContain("@");
   });
 });

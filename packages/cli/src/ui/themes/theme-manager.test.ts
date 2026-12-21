@@ -100,6 +100,18 @@ describe('ThemeManager', () => {
     ).toBe(true);
   });
 
+  it('should offer the Império Secure neon-green dark theme', () => {
+    const available = themeManager.getAvailableThemes();
+    expect(
+      available.some(
+        (t: { name: string; type: string }) =>
+          t.name === 'Império Secure' && t.type === 'dark',
+      ),
+    ).toBe(true);
+    expect(themeManager.setActiveTheme('Império Secure')).toBe(true);
+    expect(themeManager.getActiveTheme().name).toBe('Império Secure');
+  });
+
   it('should get a theme by name', () => {
     expect(themeManager.getTheme('Ayu')).toBeDefined();
     themeManager.loadCustomThemes({ MyCustomTheme: validCustomTheme });
