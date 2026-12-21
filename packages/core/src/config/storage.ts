@@ -9,6 +9,11 @@ import * as os from 'node:os';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import {
+  IMPERIO_DIR_NAME,
+  LEGACY_DIR_NAME,
+  LEGACY_EXTENSION_MANIFEST,
+} from './imperioNaming.js';
+import {
   IMPERIO_PRO_DIR,
   getImperioProEnv,
   homedir,
@@ -235,8 +240,13 @@ export class Storage {
     return path.join(Storage.getGlobalTempDir(), BIN_DIR_NAME);
   }
 
-  getGeminiDir(): string {
+  getImperioDir(): string {
     return path.join(this.targetDir, IMPERIO_PRO_DIR);
+  }
+
+  /** @deprecated Use getImperioDir. */
+  getGeminiDir(): string {
+    return this.getImperioDir();
   }
 
   /**
@@ -269,7 +279,7 @@ export class Storage {
   }
 
   getWorkspacePoliciesDir(): string {
-    return path.join(this.getGeminiDir(), 'policies');
+    return path.join(this.getImperioDir(), 'policies');
   }
 
   getWorkspaceAutoSavedPolicyPath(): string {
@@ -320,6 +330,30 @@ export class Storage {
       }
 
       await Storage.ensureGlobalRuntimeDirExists();
+
+      // Copy legacy Gemini-era configuration into the canonical .imperio
+      // directory before any consumers resolve settings or credentials.
+      // The migration is non-destructive: source files remain, symlinks are
+      // skipped, destination files win, and copied secrets receive 0600/0700.
+      const homeDir = homedir() || os.tmpdir();
+      const legacyGlobalDir = path.join(homeDir, LEGACY_DIR_NAME);
+      const canonicalGlobalDir = Storage.getGlobalImperioProDir();
+      await StorageMigration.migrateLegacyGlobalConfigDirectory(
+        legacyGlobalDir,
+        canonicalGlobalDir,
+      );
+
+      // Workspace state follows the same policy. Avoid running the same
+      // migration twice when the workspace itself is the user's home.
+      if (
+        normalizePath(path.resolve(this.targetDir)) !==
+        normalizePath(path.resolve(homeDir))
+      ) {
+        await StorageMigration.migrateLegacyGlobalConfigDirectory(
+          path.join(this.targetDir, LEGACY_DIR_NAME),
+          path.join(this.targetDir, IMPERIO_DIR_NAME),
+        );
+      }
 
       const registryPath = path.join(
         Storage.getGlobalRuntimeDir(),
@@ -509,7 +543,8 @@ export class Storage {
   }
 
   getExtensionsConfigPath(): string {
-    return path.join(this.getExtensionsDir(), 'gemini-extension.json');
+    // Provider ecosystem compatibility filename (legacy spelling).
+    return path.join(this.getExtensionsDir(), LEGACY_EXTENSION_MANIFEST);
   }
 
   getHistoryFilePath(): string {

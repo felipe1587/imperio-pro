@@ -1488,14 +1488,24 @@ const SETTINGS_SCHEMA = {
             description: 'Respect .gitignore files when searching.',
             showInDialog: true,
           },
-          respectGeminiIgnore: {
+          respectImperioIgnore: {
             type: 'boolean',
-            label: 'Respect .geminiignore',
+            label: 'Respect .imperioignore',
             category: 'Context',
             requiresRestart: true,
             default: true,
-            description: 'Respect .geminiignore files when searching.',
+            description: 'Respect .imperioignore and legacy .geminiignore files when searching.',
             showInDialog: true,
+          },
+          respectGeminiIgnore: {
+            type: 'boolean',
+            label: 'Legacy .geminiignore compatibility',
+            category: 'Context',
+            requiresRestart: true,
+            default: true,
+            description: 'Deprecated alias. Use respectImperioIgnore.',
+            showInDialog: false,
+            ignoreInDocs: true,
           },
           enableFileWatcher: {
             type: 'boolean',
@@ -1535,7 +1545,7 @@ const SETTINGS_SCHEMA = {
             requiresRestart: true,
             default: [] as string[],
             description:
-              'Additional ignore file paths to respect. These files take precedence over .geminiignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.',
+              'Additional ignore file paths to respect. These files take precedence over .imperioignore (and legacy .geminiignore) and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.',
             showInDialog: true,
             items: { type: 'string' },
             mergeStrategy: MergeStrategy.UNION,

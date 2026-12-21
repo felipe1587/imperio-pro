@@ -32,6 +32,7 @@ import {
   PARAM_PATTERN,
   PARAM_CASE_SENSITIVE,
   PARAM_RESPECT_GIT_IGNORE,
+  PARAM_RESPECT_IMPERIO_IGNORE,
   PARAM_RESPECT_GEMINI_IGNORE,
   PARAM_FILE_FILTERING_OPTIONS,
   // Tool-specific parameter names
@@ -292,9 +293,13 @@ export const GEMINI_3_SET: CoreToolSet = {
             'Optional: Whether to respect .gitignore patterns when finding files. Only available in git repositories. Defaults to true.',
           type: 'boolean',
         },
-        [PARAM_RESPECT_GEMINI_IGNORE]: {
+        [PARAM_RESPECT_IMPERIO_IGNORE]: {
           description:
-            'Optional: Whether to respect .geminiignore patterns when finding files. Defaults to true.',
+            'Optional: Whether to respect .imperioignore and legacy .geminiignore patterns when finding files. Defaults to true.',
+          type: 'boolean',
+        },
+        [PARAM_RESPECT_GEMINI_IGNORE]: {
+          description: 'Deprecated alias for respect_imperio_ignore.',
           type: 'boolean',
         },
       },

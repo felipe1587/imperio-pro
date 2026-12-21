@@ -12,11 +12,15 @@ import type {
   SlashCommandActionReturn,
 } from './types.js';
 import { CommandKind } from './types.js';
-import { performInit } from '@imperio-pro/imperio-pro-core';
+import {
+  IMPERIO_CONTEXT_FILENAME,
+  LEGACY_CONTEXT_FILENAME,
+  performInit,
+} from '@imperio-pro/imperio-pro-core';
 
 export const initCommand: SlashCommand = {
   name: 'init',
-  description: 'Analyzes the project and creates a tailored GEMINI.md file',
+  description: 'Analyzes the project and creates a tailored IMPERIO.md file',
   kind: CommandKind.BUILT_IN,
   autoExecute: true,
   action: async (
@@ -31,18 +35,21 @@ export const initCommand: SlashCommand = {
       };
     }
     const targetDir = context.services.agentContext.config.getTargetDir();
-    const geminiMdPath = path.join(targetDir, 'GEMINI.md');
+    const imperioContextPath = path.join(targetDir, IMPERIO_CONTEXT_FILENAME);
+    const hasContextFile =
+      fs.existsSync(imperioContextPath) ||
+      fs.existsSync(path.join(targetDir, LEGACY_CONTEXT_FILENAME));
 
-    const result = performInit(fs.existsSync(geminiMdPath));
+    const result = performInit(hasContextFile);
 
     if (result.type === 'submit_prompt') {
-      // Create an empty GEMINI.md file
-      fs.writeFileSync(geminiMdPath, '', 'utf8');
+      // Create the canonical context file; legacy GEMINI.md remains readable.
+      fs.writeFileSync(imperioContextPath, '', 'utf8');
 
       context.ui.addItem(
         {
           type: 'info',
-          text: 'Empty GEMINI.md created. Now analyzing the project to populate it.',
+          text: 'Empty IMPERIO.md created. Now analyzing the project to populate it.',
         },
         Date.now(),
       );

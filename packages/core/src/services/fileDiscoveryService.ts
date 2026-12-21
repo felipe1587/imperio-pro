@@ -13,7 +13,10 @@ import {
   type IgnoreFileFilter,
 } from '../utils/ignoreFileParser.js';
 import { isGitRepository } from '../utils/gitUtils.js';
-import { IMPERIO_PRO_IGNORE_FILE_NAME } from '../config/constants.js';
+import {
+  IMPERIO_PRO_IGNORE_FILE_NAME,
+  LEGACY_GEMINI_IGNORE_FILE_NAME,
+} from '../config/constants.js';
 import { isNodeError } from '../utils/errors.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { isSubpath, resolveToRealPath } from '../utils/paths.js';
@@ -26,6 +29,8 @@ const MAX_REALPATH_CACHE_SIZE = 20_000;
 
 export interface FilterFilesOptions {
   respectGitIgnore?: boolean;
+  respectImperioIgnore?: boolean;
+  /** @deprecated Use respectImperioIgnore. */
   respectGeminiIgnore?: boolean;
   customIgnoreFilePaths?: string[];
   isSymbolicLink?: boolean;
@@ -44,6 +49,7 @@ export class FileDiscoveryService {
     null;
   private defaultFilterFileOptions: FilterFilesOptions = {
     respectGitIgnore: true,
+    respectImperioIgnore: true,
     respectGeminiIgnore: true,
     customIgnoreFilePaths: [],
   };
@@ -87,7 +93,7 @@ export class FileDiscoveryService {
     }
     this.imperioProIgnoreFilter = new IgnoreFileParser(
       this.projectRoot,
-      IMPERIO_PRO_IGNORE_FILE_NAME,
+      [IMPERIO_PRO_IGNORE_FILE_NAME, LEGACY_GEMINI_IGNORE_FILE_NAME],
     );
     if (this.defaultFilterFileOptions.customIgnoreFilePaths?.length) {
       this.customIgnoreFilter = new IgnoreFileParser(
@@ -182,12 +188,15 @@ export class FileDiscoveryService {
   private applyFilterFilesOptions(options?: FilterFilesOptions): void {
     if (!options) return;
 
+    const respectImperioIgnore =
+      options.respectImperioIgnore ?? options.respectGeminiIgnore;
+    if (respectImperioIgnore !== undefined) {
+      this.defaultFilterFileOptions.respectImperioIgnore = respectImperioIgnore;
+      this.defaultFilterFileOptions.respectGeminiIgnore = respectImperioIgnore;
+    }
+
     if (options.respectGitIgnore !== undefined) {
       this.defaultFilterFileOptions.respectGitIgnore = options.respectGitIgnore;
-    }
-    if (options.respectGeminiIgnore !== undefined) {
-      this.defaultFilterFileOptions.respectGeminiIgnore =
-        options.respectGeminiIgnore;
     }
     if (options.customIgnoreFilePaths) {
       this.defaultFilterFileOptions.customIgnoreFilePaths =

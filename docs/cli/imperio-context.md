@@ -1,7 +1,8 @@
 # Provide context with project instruction files
 
-Imperio Pro supports instruction files named `GEMINI.md` for compatibility with
-existing workspaces; the filename can be customized through `context.fileName`.
+`IMPERIO.md` is the canonical project instruction filename. Existing
+`GEMINI.md` files remain supported for workspace compatibility; the filename
+can be customized through `context.fileName`.
 These files provide context to the model configured for Imperio Pro. Use them to
 give project-specific instructions, define a persona, or provide coding-style
 guides that make responses more accurate and tailored to your needs.

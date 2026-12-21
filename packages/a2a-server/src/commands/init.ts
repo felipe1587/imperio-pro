@@ -7,7 +7,11 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CoderAgentEvent, type AgentSettings } from '../types.js';
-import { performInit } from '@imperio-pro/imperio-pro-core';
+import {
+  IMPERIO_CONTEXT_FILENAME,
+  LEGACY_CONTEXT_FILENAME,
+  performInit,
+} from '@imperio-pro/imperio-pro-core';
 import type {
   Command,
   CommandContext,
@@ -24,7 +28,7 @@ import { logger } from '../utils/logger.js';
 
 export class InitCommand implements Command {
   name = 'init';
-  description = 'Analyzes the project and creates a tailored GEMINI.md file';
+  description = 'Analyzes the project and creates a tailored IMPERIO.md file';
   requiresWorkspace = true;
   streaming = true;
 
@@ -75,12 +79,12 @@ export class InitCommand implements Command {
   private async handleSubmitPromptResult(
     result: { content: unknown },
     context: CommandContext,
-    geminiMdPath: string,
+    imperioContextPath: string,
     eventBus: ExecutionEventBus,
     taskId: string,
     contextId: string,
   ): Promise<CommandExecutionResponse> {
-    fs.writeFileSync(geminiMdPath, '', 'utf8');
+    fs.writeFileSync(imperioContextPath, '', 'utf8');
 
     if (!context.agentExecutor) {
       throw new Error('Agent executor not found in context.');
@@ -120,7 +124,7 @@ export class InitCommand implements Command {
     await agentExecutor.execute(requestContext, eventBus);
     return {
       name: this.name,
-      data: geminiMdPath,
+      data: imperioContextPath,
     };
   }
 
@@ -135,11 +139,12 @@ export class InitCommand implements Command {
       };
     }
 
-    const geminiMdPath = path.join(
-      process.env['CODER_AGENT_WORKSPACE_PATH']!,
-      'GEMINI.md',
-    );
-    const result = performInit(fs.existsSync(geminiMdPath));
+    const workspacePath = process.env['CODER_AGENT_WORKSPACE_PATH']!;
+    const imperioContextPath = path.join(workspacePath, IMPERIO_CONTEXT_FILENAME);
+    const hasContextFile =
+      fs.existsSync(imperioContextPath) ||
+      fs.existsSync(path.join(workspacePath, LEGACY_CONTEXT_FILENAME));
+    const result = performInit(hasContextFile);
 
     const taskId = uuidv4();
     const contextId = uuidv4();
@@ -157,7 +162,7 @@ export class InitCommand implements Command {
         return this.handleSubmitPromptResult(
           result,
           context,
-          geminiMdPath,
+          imperioContextPath,
           context.eventBus,
           taskId,
           contextId,

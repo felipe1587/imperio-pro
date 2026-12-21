@@ -38,7 +38,10 @@ export interface AgentLoopContext {
   /** The bus for user confirmations and messages in this context. */
   readonly messageBus: MessageBus;
 
-  /** The client used to communicate with the LLM in this context. */
+  /** Canonical client contract used by Império agent execution. */
+  readonly imperioClient?: ImperioClient;
+
+  /** @deprecated Use imperioClient. */
   readonly geminiClient: ImperioClient;
 
   /** The service used to prepare commands for sandboxed execution. */

@@ -263,28 +263,28 @@ async function resolveFilePaths(
       respectFileIgnore.respectGitIgnore &&
       (fileDiscovery.shouldIgnoreFile(pathName, {
         respectGitIgnore: true,
-        respectGeminiIgnore: false,
+        respectImperioIgnore: false,
       }) ||
         (basePathName !== pathName &&
           fileDiscovery.shouldIgnoreFile(basePathName, {
             respectGitIgnore: true,
-            respectGeminiIgnore: false,
+            respectImperioIgnore: false,
           })));
-    const geminiIgnored =
-      respectFileIgnore.respectGeminiIgnore &&
+    const imperioIgnored =
+      respectFileIgnore.respectImperioIgnore &&
       (fileDiscovery.shouldIgnoreFile(pathName, {
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioIgnore: true,
       }) ||
         (basePathName !== pathName &&
           fileDiscovery.shouldIgnoreFile(basePathName, {
             respectGitIgnore: false,
-            respectGeminiIgnore: true,
+            respectImperioIgnore: true,
           })));
 
-    if (gitIgnored || geminiIgnored) {
+    if (gitIgnored || imperioIgnored) {
       const reason =
-        gitIgnored && geminiIgnored ? 'both' : gitIgnored ? 'git' : 'gemini';
+        gitIgnored && imperioIgnored ? 'both' : gitIgnored ? 'git' : 'gemini';
       ignoredFiles.push({ path: pathName, reason });
       const reasonText =
         reason === 'both'
@@ -562,7 +562,7 @@ async function readLocalFiles(
     include: pathSpecsToRead,
     file_filtering_options: {
       respect_git_ignore: respectFileIgnore.respectGitIgnore,
-      respect_gemini_ignore: respectFileIgnore.respectGeminiIgnore,
+      respect_imperio_ignore: respectFileIgnore.respectImperioIgnore,
     },
   };
 

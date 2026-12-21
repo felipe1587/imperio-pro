@@ -96,6 +96,8 @@ export interface GlobToolParams {
   /**
    * Whether to respect .geminiignore patterns (optional, defaults to true)
    */
+  respect_imperio_ignore?: boolean;
+  /** @deprecated Use respect_imperio_ignore. */
   respect_gemini_ignore?: boolean;
 }
 
@@ -228,9 +230,12 @@ class GlobToolInvocation extends BaseToolInvocation<
             this.params?.respect_git_ignore ??
             this.config.getFileFilteringOptions().respectGitIgnore ??
             DEFAULT_FILE_FILTERING_OPTIONS.respectGitIgnore,
-          respectGeminiIgnore:
+          respectImperioIgnore:
+            this.params?.respect_imperio_ignore ??
             this.params?.respect_gemini_ignore ??
+            this.config.getFileFilteringOptions().respectImperioIgnore ??
             this.config.getFileFilteringOptions().respectGeminiIgnore ??
+            DEFAULT_FILE_FILTERING_OPTIONS.respectImperioIgnore ??
             DEFAULT_FILE_FILTERING_OPTIONS.respectGeminiIgnore,
         });
 

@@ -9,7 +9,11 @@
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import v8 from 'node:v8';
-import { getImperioProEnv } from '@imperio-pro/imperio-pro-core';
+import {
+  getImperioProEnv,
+  IMPERIO_PRO_DIR,
+  LEGACY_DIR_NAME,
+} from '@imperio-pro/imperio-pro-core';
 import {
   RELAUNCH_EXIT_CODE,
   getSpawnConfig,
@@ -23,13 +27,20 @@ import {
 async function getMemoryNodeArgs(): Promise<string[]> {
   let autoConfigureMemory = true;
   try {
-    const { readFileSync } = await import('node:fs');
+    const { readFileSync, existsSync } = await import('node:fs');
     const { join } = await import('node:path');
-    // Use the canonical Imperio Pro home override when configured.
-    const baseDir =
-      getImperioProEnv('IMPERIO_PRO_HOME') ||
-      join(os.homedir(), '.gemini');
-    const settingsPath = join(baseDir, 'settings.json');
+    // IMPERIO_PRO_HOME is the home root; canonical state lives under .imperio.
+    // Read .gemini only as a fallback for users not yet migrated.
+    const homeDir = getImperioProEnv('IMPERIO_PRO_HOME') || os.homedir();
+    const canonicalSettingsPath = join(
+      homeDir,
+      IMPERIO_PRO_DIR,
+      'settings.json',
+    );
+    const legacySettingsPath = join(homeDir, LEGACY_DIR_NAME, 'settings.json');
+    const settingsPath = existsSync(canonicalSettingsPath)
+      ? canonicalSettingsPath
+      : legacySettingsPath;
     const rawSettings = readFileSync(settingsPath, 'utf8');
     const settings = JSON.parse(rawSettings);
     if (settings?.advanced?.autoConfigureMemory === false) {

@@ -93,7 +93,11 @@
           "markdownDescription": "The default approval mode for tool execution. 'default' prompts for approval, 'auto_edit' auto-approves edit tools, and 'plan' is read-only mode. YOLO mode (auto-approve all actions) can only be enabled via command line (--yolo or --approval-mode=yolo).\n\n- Category: `General`\n- Requires restart: `no`\n- Default: `default`",
           "default": "default",
           "type": "string",
-          "enum": ["default", "auto_edit", "plan"]
+          "enum": [
+            "default",
+            "auto_edit",
+            "plan"
+          ]
         },
         "devtools": {
           "title": "DevTools",
@@ -129,7 +133,12 @@
           "markdownDescription": "How to send terminal notifications.\n\n- Category: `General`\n- Requires restart: `no`\n- Default: `auto`",
           "default": "auto",
           "type": "string",
-          "enum": ["auto", "osc9", "osc777", "bell"]
+          "enum": [
+            "auto",
+            "osc9",
+            "osc777",
+            "bell"
+          ]
         },
         "checkpointing": {
           "title": "Checkpointing",
@@ -265,7 +274,10 @@
           "markdownDescription": "The format of the CLI output. Can be `text` or `json`.\n\n- Category: `General`\n- Requires restart: `no`\n- Default: `text`",
           "default": "text",
           "type": "string",
-          "enum": ["text", "json"]
+          "enum": [
+            "text",
+            "json"
+          ]
         }
       },
       "additionalProperties": false
@@ -327,7 +339,10 @@
           "markdownDescription": "Display model thinking inline: off or full.\n\n- Category: `UI`\n- Requires restart: `no`\n- Default: `off`",
           "default": "off",
           "type": "string",
-          "enum": ["off", "full"]
+          "enum": [
+            "off",
+            "full"
+          ]
         },
         "showStatusInTitle": {
           "title": "Show Thoughts in Title",
@@ -550,7 +565,12 @@
           "markdownDescription": "What to show while the model is working: tips, witty comments, all, or off.\n\n- Category: `UI`\n- Requires restart: `no`\n- Default: `off`",
           "default": "off",
           "type": "string",
-          "enum": ["tips", "witty", "all", "off"]
+          "enum": [
+            "tips",
+            "witty",
+            "all",
+            "off"
+          ]
         },
         "errorVerbosity": {
           "title": "Error Verbosity",
@@ -558,7 +578,10 @@
           "markdownDescription": "Controls whether recoverable errors are hidden (low) or fully shown (full).\n\n- Category: `UI`\n- Requires restart: `no`\n- Default: `low`",
           "default": "low",
           "type": "string",
-          "enum": ["low", "full"]
+          "enum": [
+            "low",
+            "full"
+          ]
         },
         "customWittyPhrases": {
           "title": "Custom Witty Phrases",
@@ -657,7 +680,11 @@
           "markdownDescription": "How to handle quota exhaustion when AI credits are available. 'ask' prompts each time, 'always' automatically uses credits, 'never' disables credit usage.\n\n- Category: `Advanced`\n- Requires restart: `no`\n- Default: `ask`",
           "default": "ask",
           "type": "string",
-          "enum": ["ask", "always", "never"]
+          "enum": [
+            "ask",
+            "always",
+            "never"
+          ]
         },
         "vertexAi": {
           "title": "Vertex AI",
@@ -670,14 +697,20 @@
               "description": "Sets the X-Vertex-AI-LLM-Request-Type header for Vertex AI requests.",
               "markdownDescription": "Sets the X-Vertex-AI-LLM-Request-Type header for Vertex AI requests.\n\n- Category: `Advanced`\n- Requires restart: `yes`",
               "type": "string",
-              "enum": ["dedicated", "shared"]
+              "enum": [
+                "dedicated",
+                "shared"
+              ]
             },
             "sharedRequestType": {
               "title": "Vertex AI Shared Request Type",
               "description": "Sets the X-Vertex-AI-LLM-Shared-Request-Type header for Vertex AI requests.",
               "markdownDescription": "Sets the X-Vertex-AI-LLM-Shared-Request-Type header for Vertex AI requests.\n\n- Category: `Advanced`\n- Requires restart: `yes`",
               "type": "string",
-              "enum": ["priority", "flex"]
+              "enum": [
+                "priority",
+                "flex"
+              ]
             }
           },
           "additionalProperties": false
@@ -1505,7 +1538,10 @@
               },
               {
                 "condition": {
-                  "requestedModels": ["gemini-2.5-pro", "auto-gemini-2.5"]
+                  "requestedModels": [
+                    "gemini-2.5-pro",
+                    "auto-gemini-2.5"
+                  ]
                 },
                 "target": "gemini-3.5-flash"
               }
@@ -1522,7 +1558,10 @@
               },
               {
                 "condition": {
-                  "requestedModels": ["gemini-2.5-pro", "auto-gemini-2.5"]
+                  "requestedModels": [
+                    "gemini-2.5-pro",
+                    "auto-gemini-2.5"
+                  ]
                 },
                 "target": "gemini-2.5-pro"
               },
@@ -2535,7 +2574,10 @@
                 },
                 {
                   "condition": {
-                    "requestedModels": ["gemini-2.5-pro", "auto-gemini-2.5"]
+                    "requestedModels": [
+                      "gemini-2.5-pro",
+                      "auto-gemini-2.5"
+                    ]
                   },
                   "target": "gemini-3.5-flash"
                 }
@@ -2552,7 +2594,10 @@
                 },
                 {
                   "condition": {
-                    "requestedModels": ["gemini-2.5-pro", "auto-gemini-2.5"]
+                    "requestedModels": [
+                      "gemini-2.5-pro",
+                      "auto-gemini-2.5"
+                    ]
                   },
                   "target": "gemini-2.5-pro"
                 },
@@ -2807,7 +2852,11 @@
               "markdownDescription": "Session mode: 'persistent', 'isolated', or 'existing'.\n\n- Category: `Advanced`\n- Requires restart: `yes`\n- Default: `persistent`",
               "default": "persistent",
               "type": "string",
-              "enum": ["persistent", "isolated", "existing"]
+              "enum": [
+                "persistent",
+                "isolated",
+                "existing"
+              ]
             },
             "headless": {
               "title": "Browser Headless",
@@ -2832,7 +2881,11 @@
               "title": "Allowed Domains",
               "description": "A list of allowed domains for the browser agent (e.g., [\"github.com\", \"*.google.com\"]).",
               "markdownDescription": "A list of allowed domains for the browser agent (e.g., [\"github.com\", \"*.google.com\"]).\n\n- Category: `Advanced`\n- Requires restart: `yes`\n- Default: `[\n  \"github.com\",\n  \"*.google.com\",\n  \"localhost\"\n]`",
-              "default": ["github.com", "*.google.com", "localhost"],
+              "default": [
+                "github.com",
+                "*.google.com",
+                "localhost"
+              ],
               "type": "array",
               "items": {
                 "type": "string"
@@ -2909,7 +2962,9 @@
           "title": "Memory Boundary Markers",
           "description": "File or directory names that mark the boundary for GEMINI.md discovery. The upward traversal stops at the first directory containing any of these markers. An empty array disables parent traversal.",
           "markdownDescription": "File or directory names that mark the boundary for GEMINI.md discovery. The upward traversal stops at the first directory containing any of these markers. An empty array disables parent traversal.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `[\n  \".git\"\n]`",
-          "default": [".git"],
+          "default": [
+            ".git"
+          ],
           "type": "array",
           "items": {
             "type": "string"
@@ -2947,9 +3002,9 @@
               "type": "boolean"
             },
             "respectGeminiIgnore": {
-              "title": "Respect .geminiignore",
-              "description": "Respect .geminiignore files when searching.",
-              "markdownDescription": "Respect .geminiignore files when searching.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `true`",
+              "title": "Legacy .geminiignore compatibility",
+              "description": "Deprecated alias. Use respectImperioIgnore.",
+              "markdownDescription": "Deprecated alias. Use respectImperioIgnore.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `true`",
               "default": true,
               "type": "boolean"
             },
@@ -2976,13 +3031,20 @@
             },
             "customIgnoreFilePaths": {
               "title": "Custom Ignore File Paths",
-              "description": "Additional ignore file paths to respect. These files take precedence over .geminiignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.",
-              "markdownDescription": "Additional ignore file paths to respect. These files take precedence over .geminiignore and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `[]`",
+              "description": "Additional ignore file paths to respect. These files take precedence over .imperioignore (and legacy .geminiignore) and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.",
+              "markdownDescription": "Additional ignore file paths to respect. These files take precedence over .imperioignore (and legacy .geminiignore) and .gitignore. Files earlier in the array take precedence over files later in the array, e.g. the first file takes precedence over the second one.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `[]`",
               "default": [],
               "type": "array",
               "items": {
                 "type": "string"
               }
+            },
+            "respectImperioIgnore": {
+              "title": "Respect .imperioignore",
+              "description": "Respect .imperioignore and legacy .geminiignore files when searching.",
+              "markdownDescription": "Respect .imperioignore and legacy .geminiignore files when searching.\n\n- Category: `Context`\n- Requires restart: `yes`\n- Default: `true`",
+              "default": true,
+              "type": "boolean"
             }
           },
           "additionalProperties": false
@@ -3040,7 +3102,11 @@
               "markdownDescription": "Controls what happens when a background shell command finishes. 'silent' (default): quietly exits in background. 'inject': automatically returns output to agent. 'notify': shows brief message in chat.\n\n- Category: `Tools`\n- Requires restart: `no`\n- Default: `silent`",
               "default": "silent",
               "type": "string",
-              "enum": ["silent", "inject", "notify"]
+              "enum": [
+                "silent",
+                "inject",
+                "notify"
+              ]
             },
             "pager": {
               "title": "Pager",
@@ -3361,7 +3427,10 @@
           "title": "Excluded Project Environment Variables",
           "description": "Environment variables to exclude from project context.",
           "markdownDescription": "Environment variables to exclude from project context.\n\n- Category: `Advanced`\n- Requires restart: `no`\n- Default: `[\n  \"DEBUG\",\n  \"DEBUG_MODE\"\n]`",
-          "default": ["DEBUG", "DEBUG_MODE"],
+          "default": [
+            "DEBUG",
+            "DEBUG_MODE"
+          ],
           "type": "array",
           "items": {
             "type": "string"
@@ -3417,7 +3486,10 @@
               "markdownDescription": "How to trigger voice recording with the Space key.\n\n- Category: `Experimental`\n- Requires restart: `no`\n- Default: `push-to-talk`",
               "default": "push-to-talk",
               "type": "string",
-              "enum": ["push-to-talk", "toggle"]
+              "enum": [
+                "push-to-talk",
+                "toggle"
+              ]
             },
             "backend": {
               "title": "Voice Transcription Backend",
@@ -3425,7 +3497,10 @@
               "markdownDescription": "The backend to use for voice transcription. Note: When using the Gemini Live backend, voice recordings are sent to Google Cloud for transcription.\n\n- Category: `Experimental`\n- Requires restart: `no`\n- Default: `gemini-live`",
               "default": "gemini-live",
               "type": "string",
-              "enum": ["gemini-live", "whisper"]
+              "enum": [
+                "gemini-live",
+                "whisper"
+              ]
             },
             "whisperModel": {
               "title": "Whisper Model",
@@ -4118,7 +4193,11 @@
         "type": {
           "type": "string",
           "description": "Transport type. Use \"stdio\" for local command, \"sse\" for Server-Sent Events, or \"http\" for Streamable HTTP.",
-          "enum": ["stdio", "sse", "http"]
+          "enum": [
+            "stdio",
+            "sse",
+            "http"
+          ]
         },
         "timeout": {
           "type": "number",
@@ -4150,7 +4229,11 @@
           "type": "object",
           "description": "Metadata describing the Imperio Pro extension that owns this MCP server.",
           "additionalProperties": {
-            "type": ["string", "boolean", "number"]
+            "type": [
+              "string",
+              "boolean",
+              "number"
+            ]
           }
         },
         "oauth": {
@@ -4199,7 +4282,10 @@
         "type": {
           "type": "string",
           "description": "Transport type for the required server.",
-          "enum": ["sse", "http"]
+          "enum": [
+            "sse",
+            "http"
+          ]
         },
         "headers": {
           "type": "object",
@@ -4288,7 +4374,10 @@
         "otlpProtocol": {
           "type": "string",
           "description": "Protocol for OTLP exporters.",
-          "enum": ["grpc", "http"]
+          "enum": [
+            "grpc",
+            "http"
+          ]
         },
         "otlpHeaders": {
           "type": "object",
@@ -4329,7 +4418,9 @@
           "description": "Template used to open a bug report URL. Variables in the template are populated at runtime."
         }
       },
-      "required": ["urlTemplate"]
+      "required": [
+        "urlTemplate"
+      ]
     },
     "SummarizeToolOutputSettings": {
       "type": "object",
@@ -4379,7 +4470,9 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["custom"],
+          "enum": [
+            "custom"
+          ],
           "default": "custom"
         },
         "name": {
@@ -4522,7 +4615,10 @@
           }
         }
       },
-      "required": ["type", "name"]
+      "required": [
+        "type",
+        "name"
+      ]
     },
     "StringOrStringArray": {
       "description": "Accepts either a single string or an array of strings.",
@@ -4559,7 +4655,13 @@
             "command": {
               "type": "string",
               "description": "The sandbox command to use (docker, podman, sandbox-exec, runsc, lxc).",
-              "enum": ["docker", "podman", "sandbox-exec", "runsc", "lxc"]
+              "enum": [
+                "docker",
+                "podman",
+                "sandbox-exec",
+                "runsc",
+                "lxc"
+              ]
             },
             "image": {
               "type": "string",
@@ -4632,7 +4734,13 @@
           "type": "string"
         },
         "tier": {
-          "enum": ["pro", "flash", "flash-lite", "custom", "auto"]
+          "enum": [
+            "pro",
+            "flash",
+            "flash-lite",
+            "custom",
+            "auto"
+          ]
         },
         "family": {
           "type": "string"
@@ -4739,19 +4847,31 @@
           "properties": {
             "terminal": {
               "type": "string",
-              "enum": ["silent", "prompt"]
+              "enum": [
+                "silent",
+                "prompt"
+              ]
             },
             "transient": {
               "type": "string",
-              "enum": ["silent", "prompt"]
+              "enum": [
+                "silent",
+                "prompt"
+              ]
             },
             "not_found": {
               "type": "string",
-              "enum": ["silent", "prompt"]
+              "enum": [
+                "silent",
+                "prompt"
+              ]
             },
             "unknown": {
               "type": "string",
-              "enum": ["silent", "prompt"]
+              "enum": [
+                "silent",
+                "prompt"
+              ]
             }
           }
         },
@@ -4760,24 +4880,38 @@
           "properties": {
             "terminal": {
               "type": "string",
-              "enum": ["terminal", "sticky_retry"]
+              "enum": [
+                "terminal",
+                "sticky_retry"
+              ]
             },
             "transient": {
               "type": "string",
-              "enum": ["terminal", "sticky_retry"]
+              "enum": [
+                "terminal",
+                "sticky_retry"
+              ]
             },
             "not_found": {
               "type": "string",
-              "enum": ["terminal", "sticky_retry"]
+              "enum": [
+                "terminal",
+                "sticky_retry"
+              ]
             },
             "unknown": {
               "type": "string",
-              "enum": ["terminal", "sticky_retry"]
+              "enum": [
+                "terminal",
+                "sticky_retry"
+              ]
             }
           }
         }
       },
-      "required": ["model"]
+      "required": [
+        "model"
+      ]
     }
   }
 }

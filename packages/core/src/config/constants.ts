@@ -4,8 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import {
+  IMPERIO_IGNORE_FILENAME,
+  LEGACY_IGNORE_FILENAME,
+} from './imperioNaming.js';
+
 export interface FileFilteringOptions {
   respectGitIgnore: boolean;
+  respectImperioIgnore?: boolean;
+  /** @deprecated Use respectImperioIgnore. */
   respectGeminiIgnore: boolean;
   enableFileWatcher?: boolean;
   maxFileCount?: number;
@@ -16,6 +23,7 @@ export interface FileFilteringOptions {
 // For memory files
 export const DEFAULT_MEMORY_FILE_FILTERING_OPTIONS: FileFilteringOptions = {
   respectGitIgnore: false,
+  respectImperioIgnore: true,
   respectGeminiIgnore: true,
   enableFileWatcher: false,
   maxFileCount: 20000,
@@ -26,6 +34,7 @@ export const DEFAULT_MEMORY_FILE_FILTERING_OPTIONS: FileFilteringOptions = {
 // For all other files
 export const DEFAULT_FILE_FILTERING_OPTIONS: FileFilteringOptions = {
   respectGitIgnore: true,
+  respectImperioIgnore: true,
   respectGeminiIgnore: true,
   enableFileWatcher: false,
   maxFileCount: 20000,
@@ -33,10 +42,16 @@ export const DEFAULT_FILE_FILTERING_OPTIONS: FileFilteringOptions = {
   customIgnoreFilePaths: [],
 };
 
-// Generic exclusion file name. The on-disk name is retained for compatibility.
-export const IMPERIO_PRO_IGNORE_FILE_NAME = '.geminiignore';
-/** @deprecated Use IMPERIO_PRO_IGNORE_FILE_NAME. */
-export const GEMINI_IGNORE_FILE_NAME = IMPERIO_PRO_IGNORE_FILE_NAME;
+// Canonical and legacy ignore filenames during the dual-read migration.
+// Single source: imperioNaming.ts; do not hardcode either spelling here.
+export const IMPERIO_PRO_IGNORE_FILE_NAME = IMPERIO_IGNORE_FILENAME;
+export const LEGACY_GEMINI_IGNORE_FILE_NAME = LEGACY_IGNORE_FILENAME;
+/**
+ * @deprecated Legacy filename only. Use IMPERIO_PRO_IGNORE_FILE_NAME for the
+ * canonical name, or both constants for dual-read; this alias no longer
+ * names the canonical file.
+ */
+export const GEMINI_IGNORE_FILE_NAME = LEGACY_GEMINI_IGNORE_FILE_NAME;
 
 // Extension integrity constants
 export const INTEGRITY_FILENAME = 'extension_integrity.json';

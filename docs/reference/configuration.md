@@ -1776,9 +1776,15 @@ their corresponding top-level category object in your `settings.json` file.
   - **Default:** `true`
   - **Requires restart:** Yes
 
-- **`context.fileFiltering.respectGeminiIgnore`** (boolean):
+- **`context.fileFiltering.respectImperioIgnore`** (boolean):
 
-  - **Description:** Respect .geminiignore files when searching.
+  - **Description:** Respect .imperioignore and legacy .geminiignore files when searching.
+  - **Default:** `true`
+  - **Requires restart:** Yes
+
+- **`context.fileFiltering.respectGeminiIgnore`** (boolean, deprecated):
+
+  - **Description:** Legacy alias for `respectImperioIgnore`.
   - **Default:** `true`
   - **Requires restart:** Yes
 

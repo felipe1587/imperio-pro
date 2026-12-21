@@ -47,6 +47,8 @@ export interface CheckpointingSettings {
 
 export interface FileFilteringSettings {
   respectGitIgnore?: boolean;
+  respectImperioIgnore?: boolean;
+  /** @deprecated Use respectImperioIgnore. */
   respectGeminiIgnore?: boolean;
   enableRecursiveFileSearch?: boolean;
   enableFuzzySearch?: boolean;

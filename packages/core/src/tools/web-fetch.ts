@@ -459,7 +459,7 @@ class WebFetchToolInvocation extends BaseToolInvocation<
       .join('\n');
 
     try {
-      const geminiClient = this.context.geminiClient;
+      const geminiClient = this.context.imperioClient ?? this.context.geminiClient;
       const fallbackPrompt = `Follow the user's instructions below using the provided webpage content.
 
 <user_instructions>

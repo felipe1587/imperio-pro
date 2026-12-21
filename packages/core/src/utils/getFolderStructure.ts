@@ -133,7 +133,7 @@ async function readFullStructure(
     const subFoldersInCurrentDir: FullFolderInfo[] = [];
     const filterFileOptions: FilterFilesOptions = {
       respectGitIgnore: options.fileFilteringOptions?.respectGitIgnore,
-      respectGeminiIgnore: options.fileFilteringOptions?.respectGeminiIgnore,
+      respectImperioIgnore: options.fileFilteringOptions?.respectImperioIgnore ?? options.fileFilteringOptions?.respectGeminiIgnore,
     };
 
     // Process files first in the current directory

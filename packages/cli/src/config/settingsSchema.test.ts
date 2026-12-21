@@ -15,6 +15,18 @@ import {
 } from './settingsSchema.js';
 
 describe('SettingsSchema', () => {
+  it('exposes canonical ignore settings and retains the legacy alias', () => {
+    const fileFiltering = getSettingsSchema().context.properties.fileFiltering.properties;
+    expect(fileFiltering?.respectImperioIgnore).toMatchObject({
+      label: 'Respect .imperioignore',
+      default: true,
+    });
+    expect(fileFiltering?.respectGeminiIgnore).toMatchObject({
+      label: 'Legacy .geminiignore compatibility',
+      default: true,
+      ignoreInDocs: true,
+    });
+  });
   describe('getSettingsSchema', () => {
     it('should contain all expected top-level settings', () => {
       const expectedSettings: Array<keyof Settings> = [

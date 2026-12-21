@@ -855,6 +855,7 @@ describe('Server Config (config.ts)', () => {
       expect(spreadContext.promptRegistry).toBeDefined();
       expect(spreadContext.resourceRegistry).toBeDefined();
       expect(spreadContext.messageBus).toBeDefined();
+      expect(spreadContext.imperioClient).toBeDefined();
       expect(spreadContext.geminiClient).toBeDefined();
       expect(spreadContext.sandboxManager).toBeDefined();
 
@@ -864,8 +865,27 @@ describe('Server Config (config.ts)', () => {
       expect(spreadContext.promptRegistry).toBe(config.promptRegistry);
       expect(spreadContext.resourceRegistry).toBe(config.resourceRegistry);
       expect(spreadContext.messageBus).toBe(config.messageBus);
+      expect(spreadContext.imperioClient).toBe(config.imperioClient);
       expect(spreadContext.geminiClient).toBe(config.geminiClient);
+      expect(spreadContext.geminiClient).toBe(spreadContext.imperioClient);
       expect(spreadContext.sandboxManager).toBe(config.sandboxManager);
+    });
+
+    it('keeps imperioClient/geminiClient synchronized', () => {
+      const original = config.imperioClient;
+      try {
+        const viaLegacy = {} as typeof config.imperioClient;
+        config.geminiClient = viaLegacy;
+        expect(config.imperioClient).toBe(viaLegacy);
+
+        const viaCanonical = {} as typeof config.imperioClient;
+        config.imperioClient = viaCanonical;
+        expect(config.geminiClient).toBe(viaCanonical);
+        expect({ ...config }.geminiClient).toBe(viaCanonical);
+        expect({ ...config }.imperioClient).toBe(viaCanonical);
+      } finally {
+        config.imperioClient = original;
+      }
     });
 
     it('preserves updated promptId when sessionId is rotated or updated', async () => {
