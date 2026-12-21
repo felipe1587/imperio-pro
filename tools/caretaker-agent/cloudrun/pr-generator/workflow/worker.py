@@ -33,7 +33,7 @@ def setup_logging() -> None:
 async def main() -> None:
     """Asynchronous process execution entrypoint."""
     setup_logging()
-    logging.info("Starting SSR Agent Orchestration Worker...")
+    logging.info("Starting Imperio Pro Agent Orchestration Worker...")
 
     try:
         config = Config()

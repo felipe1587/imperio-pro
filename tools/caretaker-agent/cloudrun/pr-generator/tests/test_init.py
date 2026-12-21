@@ -9,4 +9,4 @@ import workflow
 def test_package_docstring():
     """Tests that the workflow package contains a valid docstring."""
     assert workflow.__doc__ is not None
-    assert "GCLI Orchestrator Package" in workflow.__doc__
+    assert "Imperio Pro Orchestrator Package" in workflow.__doc__

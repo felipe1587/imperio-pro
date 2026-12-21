@@ -23,7 +23,7 @@ vi.mock('node:os', async (importOriginal) => {
   const path = await import('node:path');
   return {
     ...actual,
-    homedir: () => path.join(actual.tmpdir(), `gemini-home-${mocks.suffix}`),
+    homedir: () => path.join(actual.tmpdir(), `imperio-home-${mocks.suffix}`),
   };
 });
 
@@ -34,34 +34,34 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const os = await import('node:os');
   return {
     ...actual,
-    IMPERIO_PRO_DIR: '.gemini',
+    IMPERIO_PRO_DIR: '.imperio',
     debugLogger: {
       error: vi.fn(),
     },
     getErrorMessage: (error: unknown) => String(error),
-    homedir: () => path.join(os.tmpdir(), `gemini-home-${mocks.suffix}`),
+    homedir: () => path.join(os.tmpdir(), `imperio-home-${mocks.suffix}`),
     checkPathTrust: vi.fn(() => ({ isTrusted: false })),
     isHeadlessMode: vi.fn(() => true),
   };
 });
 
 describe('loadSettings', () => {
-  const mockHomeDir = path.join(os.tmpdir(), `gemini-home-${mocks.suffix}`);
+  const mockHomeDir = path.join(os.tmpdir(), `imperio-home-${mocks.suffix}`);
   const mockWorkspaceDir = path.join(
     os.tmpdir(),
-    `gemini-workspace-${mocks.suffix}`,
+    `imperio-workspace-${mocks.suffix}`,
   );
-  const mockGeminiHomeDir = path.join(mockHomeDir, '.gemini');
-  const mockGeminiWorkspaceDir = path.join(mockWorkspaceDir, '.gemini');
+  const mockImperioHomeDir = path.join(mockHomeDir, '.imperio');
+  const mockImperioWorkspaceDir = path.join(mockWorkspaceDir, '.imperio');
 
   beforeEach(() => {
     vi.clearAllMocks();
     // Create the directories using the real fs
-    if (!fs.existsSync(mockGeminiHomeDir)) {
-      fs.mkdirSync(mockGeminiHomeDir, { recursive: true });
+    if (!fs.existsSync(mockImperioHomeDir)) {
+      fs.mkdirSync(mockImperioHomeDir, { recursive: true });
     }
-    if (!fs.existsSync(mockGeminiWorkspaceDir)) {
-      fs.mkdirSync(mockGeminiWorkspaceDir, { recursive: true });
+    if (!fs.existsSync(mockImperioWorkspaceDir)) {
+      fs.mkdirSync(mockImperioWorkspaceDir, { recursive: true });
     }
 
     // Clean up settings files before each test
@@ -69,7 +69,7 @@ describe('loadSettings', () => {
       fs.rmSync(USER_SETTINGS_PATH);
     }
     const workspaceSettingsPath = path.join(
-      mockGeminiWorkspaceDir,
+      mockImperioWorkspaceDir,
       'settings.json',
     );
     if (fs.existsSync(workspaceSettingsPath)) {
@@ -145,7 +145,7 @@ describe('loadSettings', () => {
       },
     };
     const workspaceSettingsPath = path.join(
-      mockGeminiWorkspaceDir,
+      mockImperioWorkspaceDir,
       'settings.json',
     );
     fs.writeFileSync(workspaceSettingsPath, JSON.stringify(workspaceSettings));
@@ -166,7 +166,7 @@ describe('loadSettings', () => {
 
       const workspaceSettings = { showMemoryUsage: true };
       const workspaceSettingsPath = path.join(
-        mockGeminiWorkspaceDir,
+        mockImperioWorkspaceDir,
         'settings.json',
       );
       fs.writeFileSync(
@@ -189,7 +189,7 @@ describe('loadSettings', () => {
 
       const workspaceSettings = { showMemoryUsage: true };
       const workspaceSettingsPath = path.join(
-        mockGeminiWorkspaceDir,
+        mockImperioWorkspaceDir,
         'settings.json',
       );
       fs.writeFileSync(
@@ -218,7 +218,7 @@ describe('loadSettings', () => {
         showMemoryUsage: true,
       };
       const workspaceSettingsPath = path.join(
-        mockGeminiWorkspaceDir,
+        mockImperioWorkspaceDir,
         'settings.json',
       );
       fs.writeFileSync(
@@ -295,7 +295,7 @@ describe('loadSettings', () => {
         },
       };
       const workspaceSettingsPath = path.join(
-        mockGeminiWorkspaceDir,
+        mockImperioWorkspaceDir,
         'settings.json',
       );
       fs.writeFileSync(

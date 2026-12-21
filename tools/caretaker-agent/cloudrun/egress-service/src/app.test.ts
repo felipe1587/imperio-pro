@@ -61,7 +61,7 @@ describe('Egress Service App Router', () => {
   });
 
   it('POST / should return 400 if egress payload is missing required fields', async () => {
-    const incompleteEvent = { action: 'COMMENT', payload: { owner: 'google' } };
+    const incompleteEvent = { action: 'COMMENT', payload: { owner: 'imperio-pro' } };
     const res = await request(app)
       .post('/')
       .send(createPubSubPushEnvelope(incompleteEvent));

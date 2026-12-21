@@ -347,7 +347,7 @@ export interface PolicySettings {
     confirmationRequired?: string[];
   };
   mcpServers?: Record<string, { trust?: boolean }>;
-  // User provided policies that will replace the USER level policies in ~/.gemini/policies
+  // User provided policies that will replace the USER level policies in ~/.imperio/policies (legacy ~/.gemini/policies still read)
   policyPaths?: string[];
   // Admin provided policies that will supplement the ADMIN level policies
   adminPolicyPaths?: string[];

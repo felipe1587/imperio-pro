@@ -90,9 +90,6 @@
   },
   "optionalDependencies": {
     "@github/keytar": "7.10.6",
-    "@google-cloud/logging": "11.2.1",
-    "@google-cloud/opentelemetry-cloud-monitoring-exporter": "0.21.0",
-    "@google-cloud/opentelemetry-cloud-trace-exporter": "3.0.0",
     "@google/genai": "1.30.0",
     "@lydell/node-pty": "1.1.0",
     "@lydell/node-pty-darwin-arm64": "1.1.0",

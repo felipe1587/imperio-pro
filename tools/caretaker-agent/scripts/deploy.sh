@@ -23,7 +23,7 @@ echo " 🚀 Deploying Caretaker Agent Services to GCP"
 echo " Project ID: ${PROJECT_ID}"
 echo " Region:     ${REGION}"
 echo " Targets:   ${TARGETS}"
-echo " Build Logs: https://pantheon.corp.google.com/cloud-build/builds?project=${PROJECT_ID}"
+echo " Build Logs: https://console.cloud.google.com/cloud-build/builds?project=${PROJECT_ID}"
 echo "=================================================="
 
 # 1. Deploy Ingestion Cloud Run Service
