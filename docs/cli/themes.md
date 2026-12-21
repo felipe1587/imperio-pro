@@ -17,6 +17,7 @@ using the `/theme` command within Imperio Pro:
   - `Dracula`
   - `GitHub`
   - `Holiday`
+  - `Império Secure`
   - `Shades Of Purple`
   - `Solarized Dark`
   - `Tokyo Night`
@@ -244,6 +245,13 @@ identify their source, for example: `shades-of-green (green-extension)`.
 ### Holiday
 
 <img src="/docs/assets/theme-holiday-dark.svg" alt="Holiday theme" width="600">
+
+### Império Secure
+
+Neon-green terminal theme: black-green background, glowing green code and
+the SECURE · CONTAIN · PROTECT seal identity from the opening art.
+
+<img src="/docs/assets/theme-imperio-secure-dark.svg" alt="Império Secure theme" width="600">
 
 ### Shades Of Purple
 

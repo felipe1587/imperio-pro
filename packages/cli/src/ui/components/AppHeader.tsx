@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { useEffect, useState } from 'react';
 import { Box, Text } from 'ink';
 import { UserIdentity } from './UserIdentity.js';
 import { Tips } from './Tips.js';
@@ -91,6 +92,21 @@ export const AppHeader = ({ version, showDetails = true }: AppHeaderProps) => {
   // side-by-side, we switch to column mode to prevent wrapping.
   const isNarrow = terminalWidth < NARROW_TERMINAL_BREAKPOINT;
 
+  // The hooded figure in the opening art blinks: glowing eyes (●) fade
+  // to ○ and back while the header art is on screen. Screen-reader and
+  // narrow layouts never show the art, so they never animate.
+  const [eyesLit, setEyesLit] = useState(true);
+  useEffect(() => {
+    if (!logoTextArt) {
+      return;
+    }
+    const timer = setInterval(() => setEyesLit((lit) => !lit), 1400);
+    return () => clearInterval(timer);
+  }, [logoTextArt]);
+  const animatedLogoTextArt = eyesLit
+    ? logoTextArt
+    : logoTextArt.replaceAll('●', '○');
+
   const renderLogo = () => {
     if (logoTextArt) {
       // The full art already contains the </> circuit emblem, so the
@@ -98,7 +114,7 @@ export const AppHeader = ({ version, showDetails = true }: AppHeaderProps) => {
       // the neon look of the logo.
       return (
         <Box flexShrink={0}>
-          <ThemedGradient>{logoTextArt}</ThemedGradient>
+          <ThemedGradient>{animatedLogoTextArt}</ThemedGradient>
         </Box>
       );
     }
