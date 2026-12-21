@@ -44,6 +44,7 @@ vi.mock('node:fs', async (importOriginal) => {
       open: vi.fn((filePath: string) =>
         Promise.resolve({
           stat: async () => ({
+            // eslint-disable-next-line @typescript-eslint/no-misused-spread -- spread of the class instance is the behavior under test / intentional snapshot of own properties
             ...(await fs.promises.stat(filePath)),
             isFile: () => true,
           }),
@@ -97,7 +98,12 @@ describe('ide-connection-utils', () => {
 
       expect(result).toEqual(config);
       expect(fs.promises.readFile).toHaveBeenCalledWith(
-        path.join('/tmp', 'imperio', 'ide', 'imperio-pro-ide-server-12345.json'),
+        path.join(
+          '/tmp',
+          'imperio',
+          'ide',
+          'imperio-pro-ide-server-12345.json',
+        ),
         'utf8',
       );
     });

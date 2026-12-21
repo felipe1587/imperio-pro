@@ -31,6 +31,9 @@ import {
   AuthType,
   type AgentDefinition,
   CoreToolCallStatus,
+  writeToStdout,
+  enableMouseEvents,
+  disableMouseEvents,
 } from '@imperio-pro/imperio-pro-core';
 
 // Mock coreEvents
@@ -108,8 +111,8 @@ import {
   type UIActions,
 } from './contexts/UIActionsContext.js';
 import { KeypressProvider } from './contexts/KeypressContext.js';
-import { OverflowProvider } from './contexts/OverflowContext.js';
 import {
+  OverflowProvider,
   useOverflowActions,
   type OverflowActions,
 } from './contexts/OverflowContext.js';
@@ -253,11 +256,6 @@ import { useKeypress, type Key } from './hooks/useKeypress.js';
 import * as useKeypressModule from './hooks/useKeypress.js';
 import { useSuspend } from './hooks/useSuspend.js';
 import { useTerminalSize } from './hooks/useTerminalSize.js';
-import {
-  writeToStdout,
-  enableMouseEvents,
-  disableMouseEvents,
-} from '@imperio-pro/imperio-pro-core';
 import { type ExtensionManager } from '../config/extension-manager.js';
 import {
   WARNING_PROMPT_DURATION_MS,
@@ -3621,7 +3619,7 @@ describe('AppContainer State Management', () => {
       expect(capturedUIActions).toBeTruthy();
 
       // Expand first
-      act(() => capturedUIActions.setConstrainHeight(false));
+      await act(async () => capturedUIActions.setConstrainHeight(false));
       expect(capturedUIState.constrainHeight).toBe(false);
 
       // Reset mock stdout to clear any initial writes
@@ -3655,7 +3653,7 @@ describe('AppContainer State Management', () => {
       expect(capturedUIActions).toBeTruthy();
 
       // Expand first
-      act(() => capturedUIActions.setConstrainHeight(false));
+      await act(async () => capturedUIActions.setConstrainHeight(false));
       expect(capturedUIState.constrainHeight).toBe(false);
 
       // Reset mock stdout

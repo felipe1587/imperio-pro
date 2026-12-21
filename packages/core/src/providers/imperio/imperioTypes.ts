@@ -16,7 +16,7 @@
  * inventing a second message model per provider.
  */
 
-export type ImperioChatRole = "system" | "user" | "assistant" | "tool";
+export type ImperioChatRole = 'system' | 'user' | 'assistant' | 'tool';
 
 export interface ImperioToolCall {
   name: string;
@@ -41,7 +41,7 @@ export interface ImperioToolDefinition {
   parameters: Record<string, unknown>;
 }
 
-export type ImperioFinishReason = "stop" | "length" | "tool-calls" | "error";
+export type ImperioFinishReason = 'stop' | 'length' | 'tool-calls' | 'error';
 
 /**
  * Finish-reason string values carried at the legacy contract boundary.
@@ -52,21 +52,21 @@ export type ImperioFinishReason = "stop" | "length" | "tool-calls" | "error";
 // Frozen: consumers compare against these values, so a stray
 // mutation would silently change what counts as STOP.
 export const ImperioLegacyFinishReason = Object.freeze({
-  FINISH_REASON_UNSPECIFIED: "FINISH_REASON_UNSPECIFIED",
-  STOP: "STOP",
-  MAX_TOKENS: "MAX_TOKENS",
-  SAFETY: "SAFETY",
-  RECITATION: "RECITATION",
-  LANGUAGE: "LANGUAGE",
-  OTHER: "OTHER",
-  BLOCKLIST: "BLOCKLIST",
-  PROHIBITED_CONTENT: "PROHIBITED_CONTENT",
-  SPII: "SPII",
-  MALFORMED_FUNCTION_CALL: "MALFORMED_FUNCTION_CALL",
-  IMAGE_SAFETY: "IMAGE_SAFETY",
-  UNEXPECTED_TOOL_CALL: "UNEXPECTED_TOOL_CALL",
-  IMAGE_PROHIBITED_CONTENT: "IMAGE_PROHIBITED_CONTENT",
-  NO_IMAGE: "NO_IMAGE",
+  FINISH_REASON_UNSPECIFIED: 'FINISH_REASON_UNSPECIFIED',
+  STOP: 'STOP',
+  MAX_TOKENS: 'MAX_TOKENS',
+  SAFETY: 'SAFETY',
+  RECITATION: 'RECITATION',
+  LANGUAGE: 'LANGUAGE',
+  OTHER: 'OTHER',
+  BLOCKLIST: 'BLOCKLIST',
+  PROHIBITED_CONTENT: 'PROHIBITED_CONTENT',
+  SPII: 'SPII',
+  MALFORMED_FUNCTION_CALL: 'MALFORMED_FUNCTION_CALL',
+  IMAGE_SAFETY: 'IMAGE_SAFETY',
+  UNEXPECTED_TOOL_CALL: 'UNEXPECTED_TOOL_CALL',
+  IMAGE_PROHIBITED_CONTENT: 'IMAGE_PROHIBITED_CONTENT',
+  NO_IMAGE: 'NO_IMAGE',
 } as const);
 export type ImperioLegacyFinishReason =
   (typeof ImperioLegacyFinishReason)[keyof typeof ImperioLegacyFinishReason];
@@ -111,10 +111,7 @@ export interface ImperioPartLike {
 /** Império-owned part shape written by our converters (no legacy SDK type). */
 /** Provider-neutral aliases replacing SDK-only union names in core APIs. */
 export type ImperioPartUnion = ImperioPart | string;
-export type ImperioPartListUnion =
-  | string
-  | ImperioPart
-  | ImperioPartUnion[];
+export type ImperioPartListUnion = string | ImperioPart | ImperioPartUnion[];
 export interface ImperioFunctionCall {
   name?: string;
   args?: Record<string, unknown>;
@@ -136,7 +133,11 @@ export interface ImperioPart {
   inlineData?: { data?: string; mimeType?: string; [key: string]: unknown };
   fileData?: { fileUri?: string; mimeType?: string; [key: string]: unknown };
   executableCode?: { language?: string; code?: string; [key: string]: unknown };
-  codeExecutionResult?: { outcome?: string; output?: string; [key: string]: unknown };
+  codeExecutionResult?: {
+    outcome?: string;
+    output?: string;
+    [key: string]: unknown;
+  };
   videoMetadata?: Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -150,7 +151,6 @@ export interface ImperioContent {
   role?: string;
   parts?: ImperioPart[];
 }
-
 
 /**
  * Provider-neutral request/response contract for the model gateway.
@@ -166,7 +166,7 @@ export type ImperioContentInput =
   | ImperioContent[]
   | ImperioPart
   | ImperioPart[]
-  | (ImperioPart | string)[];
+  | Array<ImperioPart | string>;
 
 export interface ImperioFunctionDeclaration {
   name?: string;
@@ -201,7 +201,7 @@ export interface ImperioGenerateContentConfig {
   responseJsonSchema?: Record<string, unknown>;
   routingConfig?: Record<string, unknown>;
   modelSelectionConfig?: Record<string, unknown>;
-  safetySettings?: readonly Record<string, unknown>[];
+  safetySettings?: ReadonlyArray<Record<string, unknown>>;
   tools?: readonly ImperioToolDefinitionLike[];
   toolConfig?: {
     functionCallingConfig?: {
@@ -247,7 +247,12 @@ export interface ImperioCountTokensParameters {
   contents: ImperioContentInput;
   config?: Pick<
     ImperioGenerateContentConfig,
-    "httpOptions" | "abortSignal" | "systemInstruction" | "tools" | "toolConfig" | "cachedContent"
+    | 'httpOptions'
+    | 'abortSignal'
+    | 'systemInstruction'
+    | 'tools'
+    | 'toolConfig'
+    | 'cachedContent'
   >;
 }
 
@@ -270,7 +275,7 @@ export interface ImperioCandidate {
   content?: ImperioContent;
   finishReason?: ImperioLegacyFinishReason;
   index?: number;
-  safetyRatings?: readonly Record<string, unknown>[];
+  safetyRatings?: ReadonlyArray<Record<string, unknown>>;
   citationMetadata?: {
     citations?: Array<{ uri?: string; title?: string; [key: string]: unknown }>;
   };
@@ -307,10 +312,13 @@ export interface ImperioGenerateContentResponse {
   promptFeedback?: Record<string, unknown>;
   usageMetadata?: ImperioUsageMetadata;
   text?: string;
-  functionCalls?: Array<{ name: string; args?: Record<string, unknown>; id?: string }>;
+  functionCalls?: Array<{
+    name: string;
+    args?: Record<string, unknown>;
+    id?: string;
+  }>;
   [key: string]: unknown;
 }
-
 
 export type ImperioContentType = ImperioContent;
 export type ImperioCandidateLike = ImperioCandidate;
@@ -352,7 +360,7 @@ export interface ImperioPaidTier {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -369,13 +377,13 @@ export function assertImperioDenseArray(
   value: readonly unknown[],
   label: string,
 ): void {
-  if (!Array.isArray(value) || typeof label !== "string") {
+  if (!Array.isArray(value) || typeof label !== 'string') {
     // An array-like object ({0: …, length: 1}) passed this gate
     // and then serialized as an object, not the array the
     // caller validated; a string/null crashed raw on `in`.
     throw new Error(
-      "Império provider received a non-array value where a dense " +
-        "array was required (fail-closed).",
+      'Império provider received a non-array value where a dense ' +
+        'array was required (fail-closed).',
     );
   }
   if (
@@ -390,7 +398,7 @@ export function assertImperioDenseArray(
     );
   }
   for (const key of Object.getOwnPropertyNames(value)) {
-    if (key === "length") {
+    if (key === 'length') {
       continue;
     }
     const index = Number(key);
@@ -408,11 +416,11 @@ export function assertImperioDenseArray(
       continue;
     }
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+    if (!descriptor || !descriptor.enumerable || !('value' in descriptor)) {
       throw new Error(
         `Império provider received a non-enumerable or getter ` +
           `element in ${label}; refusing to let serialization ` +
-          "read a different value (fail-closed).",
+          'read a different value (fail-closed).',
       );
     }
   }
@@ -420,7 +428,7 @@ export function assertImperioDenseArray(
     if (!(index in value)) {
       throw new Error(
         `Império provider received a sparse array in ${label}; ` +
-          "refusing to rewrite holes as null (fail-closed).",
+          'refusing to rewrite holes as null (fail-closed).',
       );
     }
   }
@@ -448,23 +456,23 @@ export function assertImperioJsonValue(
     // result or schema nests anywhere near this deep.
     throw new Error(
       `Império provider received excessively nested ${label}; ` +
-        "refusing to serialize it (fail-closed).",
+        'refusing to serialize it (fail-closed).',
     );
   }
   if (
     value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean"
+    typeof value === 'string' ||
+    typeof value === 'boolean'
   ) {
     return;
   }
-  if (typeof value === "number" && Number.isFinite(value)) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
     if (Object.is(value, -0)) {
       // JSON.stringify(-0) is "0": the replayed call/result
       // would carry a different number than the one invoked.
       throw new Error(
         `Império provider received -0 in ${label}; refusing to ` +
-          "let JSON serialization rewrite it as 0 (fail-closed).",
+          'let JSON serialization rewrite it as 0 (fail-closed).',
       );
     }
     return;
@@ -476,8 +484,8 @@ export function assertImperioJsonValue(
     if (Object.getPrototypeOf(value) !== Array.prototype) {
       throw new Error(
         `Império provider received a non-plain array in ${label}; ` +
-          "refusing to let JSON serialization rewrite it " +
-          "(fail-closed).",
+          'refusing to let JSON serialization rewrite it ' +
+          '(fail-closed).',
       );
     }
     // Symbol keys and extra named properties vanish in
@@ -489,7 +497,7 @@ export function assertImperioJsonValue(
       Object.getOwnPropertySymbols(value).length > 0 ||
       Object.getOwnPropertyNames(value).some(
         (key) =>
-          key !== "length" &&
+          key !== 'length' &&
           // "4294967295" spells a number but is not an array index
           // (max 2^32-2): JSON.stringify drops it like any extra
           // named property, so the replayed value silently differed.
@@ -498,13 +506,13 @@ export function assertImperioJsonValue(
     ) {
       throw new Error(
         `Império provider received a non-JSON property in ${label}; ` +
-          "refusing to let JSON serialization drop it (fail-closed).",
+          'refusing to let JSON serialization drop it (fail-closed).',
       );
     }
     if (seen.has(value)) {
       throw new Error(
         `Império provider received circular ${label}; it is not ` +
-          "JSON-serializable (fail-closed).",
+          'JSON-serializable (fail-closed).',
       );
     }
     seen.add(value);
@@ -512,20 +520,20 @@ export function assertImperioJsonValue(
       if (!(index in value)) {
         throw new Error(
           `Império provider received a sparse array in ${label}; ` +
-            "refusing to rewrite holes as null (fail-closed).",
+            'refusing to rewrite holes as null (fail-closed).',
         );
       }
       // A getter element reads one value here and another at
       // serialization time, so the replayed call/result would
       // differ from the one that was validated.
       const descriptor = Object.getOwnPropertyDescriptor(value, index);
-      if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+      if (!descriptor || !descriptor.enumerable || !('value' in descriptor)) {
         // Non-enumerable elements serialize as null, getter
         // elements read one value here and another later.
         throw new Error(
           `Império provider received a non-enumerable or getter ` +
             `element in ${label}; refusing to let serialization ` +
-            "drop or rewrite it (fail-closed).",
+            'drop or rewrite it (fail-closed).',
         );
       }
       assertImperioJsonValue(descriptor.value, label, seen, depth + 1);
@@ -538,21 +546,21 @@ export function assertImperioJsonValue(
       throw new Error(
         `Império provider received a symbol-keyed property in ` +
           `${label}; refusing to let JSON serialization drop it ` +
-          "(fail-closed).",
+          '(fail-closed).',
       );
     }
     const prototype: unknown = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) {
       throw new Error(
         `Império provider received a non-plain object in ${label}; ` +
-          "refusing to let JSON serialization rewrite it " +
-          "(fail-closed).",
+          'refusing to let JSON serialization rewrite it ' +
+          '(fail-closed).',
       );
     }
     if (seen.has(value)) {
       throw new Error(
         `Império provider received circular ${label}; it is not ` +
-          "JSON-serializable (fail-closed).",
+          'JSON-serializable (fail-closed).',
       );
     }
     // Non-enumerable properties vanish in JSON.stringify (and a
@@ -562,11 +570,11 @@ export function assertImperioJsonValue(
     // plain-JSON contract this function exists to enforce.
     for (const key of Object.getOwnPropertyNames(value)) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
+      if (!descriptor || !descriptor.enumerable || !('value' in descriptor)) {
         throw new Error(
           `Império provider received a non-enumerable or getter ` +
             `property in ${label}; refusing to let JSON ` +
-            "serialization drop or rewrite it (fail-closed).",
+            'serialization drop or rewrite it (fail-closed).',
         );
       }
     }
@@ -579,8 +587,8 @@ export function assertImperioJsonValue(
   }
   throw new Error(
     `Império provider received a non-JSON value in ${label}; ` +
-      "refusing to let JSON serialization drop or rewrite it " +
-      "(fail-closed).",
+      'refusing to let JSON serialization drop or rewrite it ' +
+      '(fail-closed).',
   );
 }
 
@@ -592,18 +600,20 @@ export function assertImperioJsonValue(
  */
 export function isImperioExactName(value: unknown): value is string {
   return (
-    typeof value === "string" &&
-    value.trim() !== "" &&
+    typeof value === 'string' &&
+    value.trim() !== '' &&
     value === value.trim() &&
     // Control characters match no declared tool and inject
     // line breaks into every error/log that echoes the name.
+    // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
     !/[\u0000-\u001f\u007f]/.test(value)
   );
 }
 
 /** Bounded, control-free spelling for echoing an untrusted label. */
 function shownLabel(value: string): string {
-  return value.replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 64);
+  // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
+  return value.replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, 64);
 }
 
 /**
@@ -617,15 +627,15 @@ function shownLabel(value: string): string {
  * "absent" for serialized-history compatibility.
  */
 const KNOWN_PART_FIELDS = new Set([
-  "text",
-  "thought",
-  "thoughtSignature",
-  "functionCall",
-  "functionResponse",
-  "inlineData",
-  "fileData",
-  "executableCode",
-  "codeExecutionResult",
+  'text',
+  'thought',
+  'thoughtSignature',
+  'functionCall',
+  'functionResponse',
+  'inlineData',
+  'fileData',
+  'executableCode',
+  'codeExecutionResult',
 ]);
 
 function checkedParts(
@@ -636,16 +646,16 @@ function checkedParts(
   }
   if (!Array.isArray(parts)) {
     throw new Error(
-      "Império provider received non-array content parts; " +
-        "refusing to guess (fail-closed).",
+      'Império provider received non-array content parts; ' +
+        'refusing to guess (fail-closed).',
     );
   }
-  assertImperioDenseArray(parts, "content parts");
+  assertImperioDenseArray(parts, 'content parts');
   for (const part of parts) {
     if (!isRecord(part)) {
       throw new Error(
-        "Império provider received a malformed content part; " +
-          "refusing to guess (fail-closed).",
+        'Império provider received a malformed content part; ' +
+          'refusing to guess (fail-closed).',
       );
     }
     // A symbol-keyed field is invisible to Object.keys and would
@@ -656,8 +666,8 @@ function checkedParts(
       )
     ) {
       throw new Error(
-        "Império provider received a symbol-keyed content part " +
-          "field; refusing to silently drop it (fail-closed).",
+        'Império provider received a symbol-keyed content part ' +
+          'field; refusing to silently drop it (fail-closed).',
       );
     }
     // A field outside the known vocabulary (legacy `videoMetadata`
@@ -674,76 +684,79 @@ function checkedParts(
         throw new Error(
           `Império provider received an unsupported content part ` +
             `field "${shownLabel(field)}"; refusing to silently ` +
-            "drop it (fail-closed).",
+            'drop it (fail-closed).',
         );
       }
     }
-    if (part["text"] !== undefined && typeof part["text"] !== "string") {
+    // eslint-disable-next-line no-restricted-syntax -- typeof check on untrusted external payload before any typed access (fail-closed validation)
+    if (part['text'] !== undefined && typeof part['text'] !== 'string') {
       // Checked here, not only in the text extractor: a thought
       // part with non-string text was skipped before validation.
       throw new Error(
-        "Império provider received a non-string text part; " +
-          "refusing to coerce it (fail-closed).",
+        'Império provider received a non-string text part; ' +
+          'refusing to coerce it (fail-closed).',
       );
     }
     if (
-      part["thoughtSignature"] !== undefined &&
-      typeof part["thoughtSignature"] !== "string"
+      part['thoughtSignature'] !== undefined &&
+      // eslint-disable-next-line no-restricted-syntax -- typeof check on untrusted external payload before any typed access (fail-closed validation)
+      typeof part['thoughtSignature'] !== 'string'
     ) {
       throw new Error(
-        "Império provider received a non-string thoughtSignature; " +
-          "refusing to drop it silently (fail-closed).",
+        'Império provider received a non-string thoughtSignature; ' +
+          'refusing to drop it silently (fail-closed).',
       );
     }
-    if (part["thought"] !== undefined && typeof part["thought"] !== "boolean") {
+    // eslint-disable-next-line no-restricted-syntax -- typeof check on untrusted external payload before any typed access (fail-closed validation)
+    if (part['thought'] !== undefined && typeof part['thought'] !== 'boolean') {
       throw new Error(
-        "Império provider received a non-boolean thought flag; " +
-          "refusing to risk leaking reasoning as prompt text " +
-          "(fail-closed).",
+        'Império provider received a non-boolean thought flag; ' +
+          'refusing to risk leaking reasoning as prompt text ' +
+          '(fail-closed).',
       );
     }
     for (const field of [
-      "inlineData",
-      "fileData",
-      "executableCode",
-      "codeExecutionResult",
-      "functionCall",
-      "functionResponse",
+      'inlineData',
+      'fileData',
+      'executableCode',
+      'codeExecutionResult',
+      'functionCall',
+      'functionResponse',
     ] as const) {
       const value = part[field];
       if (value !== undefined && value !== null && !isRecord(value)) {
         throw new Error(
           `Império provider received a malformed ${field} part; ` +
-            "refusing to silently drop it (fail-closed).",
+            'refusing to silently drop it (fail-closed).',
         );
       }
     }
-    if (part["functionCall"] && part["functionResponse"]) {
+    if (part['functionCall'] && part['functionResponse']) {
       // One part cannot be both an invocation and its result;
       // converting both would fabricate a call/result pair.
       throw new Error(
-        "Império provider received a part carrying both a " +
-          "function call and a function response; refusing to " +
-          "guess (fail-closed).",
+        'Império provider received a part carrying both a ' +
+          'function call and a function response; refusing to ' +
+          'guess (fail-closed).',
       );
     }
     if (
-      (part["functionCall"] || part["functionResponse"]) &&
-      ((part["inlineData"] !== undefined && part["inlineData"] !== null) ||
-        (part["fileData"] !== undefined && part["fileData"] !== null) ||
-        (part["executableCode"] !== undefined &&
-          part["executableCode"] !== null) ||
-        (part["codeExecutionResult"] !== undefined &&
-          part["codeExecutionResult"] !== null))
+      (part['functionCall'] || part['functionResponse']) &&
+      ((part['inlineData'] !== undefined && part['inlineData'] !== null) ||
+        (part['fileData'] !== undefined && part['fileData'] !== null) ||
+        (part['executableCode'] !== undefined &&
+          part['executableCode'] !== null) ||
+        (part['codeExecutionResult'] !== undefined &&
+          part['codeExecutionResult'] !== null))
     ) {
       // A call/result part also carrying media or code: the
       // combined conversion refused it via the text extractor,
       // but the call/result extractors alone dropped the
       // media/code half silently. One part, one kind.
       throw new Error(
-        "Império provider received a function call/result part " +
-          "also carrying inline/file data or code; refusing to " +
-          "drop one half silently (fail-closed).",
+        'Império provider received a function call/result part ' +
+          'also carrying inline/file data or code; refusing to ' +
+          'drop one half silently (fail-closed).',
       );
     }
     // Fields inside a call/result that this conversion cannot
@@ -753,8 +766,8 @@ function checkedParts(
     // scheduling vanished. Only the convertible vocabulary
     // passes; anything else (including typos) fails closed.
     for (const [field, known] of [
-      ["functionCall", new Set(["name", "args", "id"])],
-      ["functionResponse", new Set(["name", "response", "id"])],
+      ['functionCall', new Set(['name', 'args', 'id'])],
+      ['functionResponse', new Set(['name', 'response', 'id'])],
     ] as const) {
       const value = part[field];
       if (!isRecord(value)) {
@@ -771,7 +784,7 @@ function checkedParts(
       ) {
         throw new Error(
           `Império provider received a symbol-keyed ${field} ` +
-            "field; refusing to silently drop it (fail-closed).",
+            'field; refusing to silently drop it (fail-closed).',
         );
       }
       for (const key of Object.getOwnPropertyNames(value)) {
@@ -779,7 +792,7 @@ function checkedParts(
           throw new Error(
             `Império provider received an unsupported ${field} ` +
               `field "${shownLabel(key)}"; refusing to silently ` +
-              "drop it (fail-closed).",
+              'drop it (fail-closed).',
           );
         }
       }
@@ -825,7 +838,7 @@ export function imperioTextFromParts(
     }
     // Tool call/response and thought-signature parts carry no prompt text.
   }
-  return texts.join("");
+  return texts.join('');
 }
 
 /**
@@ -848,17 +861,17 @@ export function imperioToolCallsFromParts(
     // is refused instead of being replayed as a real invocation.
     if (part.thought === true) {
       throw new Error(
-        "Império provider received a function call inside a " +
-          "thought part; refusing to execute reasoning " +
-          "(fail-closed).",
+        'Império provider received a function call inside a ' +
+          'thought part; refusing to execute reasoning ' +
+          '(fail-closed).',
       );
     }
     const name = part.functionCall.name;
     if (!isImperioExactName(name)) {
       throw new Error(
-        "Império provider received a function call without an " +
-          "exact name; refusing to drop or trim it silently " +
-          "(fail-closed).",
+        'Império provider received a function call without an ' +
+          'exact name; refusing to drop or trim it silently ' +
+          '(fail-closed).',
       );
     }
     const args = part.functionCall.args;
@@ -885,7 +898,7 @@ export function imperioToolCallsFromParts(
         throw new Error(
           `Império provider received duplicate tool call id ` +
             `"${shownLabel(id)}"; refusing ambiguous result ` +
-            "matching (fail-closed).",
+            'matching (fail-closed).',
         );
       }
       seenIds.add(id);
@@ -910,26 +923,26 @@ export function imperioToolResultsFromParts(
     }
     if (part.thought === true) {
       throw new Error(
-        "Império provider received a tool result inside a " +
-          "thought part; refusing to replay reasoning as a " +
-          "result (fail-closed).",
+        'Império provider received a tool result inside a ' +
+          'thought part; refusing to replay reasoning as a ' +
+          'result (fail-closed).',
       );
     }
-    if (!("response" in part.functionResponse)) {
+    if (!('response' in part.functionResponse)) {
       throw new Error(
-        "Império provider received a tool result without a response " +
-          "payload; refusing to invent one (fail-closed).",
+        'Império provider received a tool result without a response ' +
+          'payload; refusing to invent one (fail-closed).',
       );
     }
     const response = part.functionResponse.response;
     if (response === undefined) {
       throw new Error(
-        "Império provider received a tool result without a response " +
-          "payload; refusing to invent one (fail-closed).",
+        'Império provider received a tool result without a response ' +
+          'payload; refusing to invent one (fail-closed).',
       );
     }
     let content: string;
-    if (typeof response === "string") {
+    if (typeof response === 'string') {
       content = response;
     } else {
       // Reject anything JSON.stringify would drop or rewrite
@@ -937,23 +950,23 @@ export function imperioToolResultsFromParts(
       // instead of replaying a corrupted result. This also
       // covers the top-level function/symbol case, where
       // stringify returns undefined and the content vanished.
-      assertImperioJsonValue(response, "a tool result");
+      assertImperioJsonValue(response, 'a tool result');
       content = JSON.stringify(response) as string;
     }
     const toolName = part.functionResponse.name;
     if (toolName !== undefined && !isImperioExactName(toolName)) {
       throw new Error(
-        "Império provider received a tool result with a " +
-          "malformed tool name; refusing to drop it silently " +
-          "(fail-closed).",
+        'Império provider received a tool result with a ' +
+          'malformed tool name; refusing to drop it silently ' +
+          '(fail-closed).',
       );
     }
     const toolCallId = part.functionResponse.id;
     if (toolCallId !== undefined && !isImperioExactName(toolCallId)) {
       throw new Error(
-        "Império provider received a tool result with a " +
-          "malformed call id; refusing to drop it silently " +
-          "(fail-closed).",
+        'Império provider received a tool result with a ' +
+          'malformed call id; refusing to drop it silently ' +
+          '(fail-closed).',
       );
     }
     if (toolCallId !== undefined) {
@@ -964,13 +977,13 @@ export function imperioToolResultsFromParts(
         throw new Error(
           `Império provider received duplicate tool result id ` +
             `"${shownLabel(toolCallId)}"; refusing ambiguous ` +
-            "result matching (fail-closed).",
+            'result matching (fail-closed).',
         );
       }
       seenResultIds.add(toolCallId);
     }
     messages.push({
-      role: "tool",
+      role: 'tool',
       content,
       ...(toolName ? { toolName } : {}),
       ...(toolCallId ? { toolCallId } : {}),
@@ -994,28 +1007,28 @@ export function imperioMessagesFromContent(
   role: string | undefined,
   parts: readonly ImperioPartLike[] | undefined,
 ): ImperioChatMessage[] {
-  if (role !== undefined && typeof role !== "string") {
+  if (role !== undefined && typeof role !== 'string') {
     // A non-string role (42, {} from serialized history) crashed
     // raw inside the unknown-role echo instead of failing closed.
     throw new Error(
-      "Império provider received a non-string content role; " +
-        "refusing to treat it as user (fail-closed).",
+      'Império provider received a non-string content role; ' +
+        'refusing to treat it as user (fail-closed).',
     );
   }
   let imperioRole: ImperioChatRole;
-  if (role === undefined || role === "user") {
-    imperioRole = "user";
-  } else if (role === "model" || role === "assistant") {
-    imperioRole = "assistant";
-  } else if (role === "system") {
-    imperioRole = "system";
-  } else if (role === "tool" || role === "function") {
-    imperioRole = "tool";
+  if (role === undefined || role === 'user') {
+    imperioRole = 'user';
+  } else if (role === 'model' || role === 'assistant') {
+    imperioRole = 'assistant';
+  } else if (role === 'system') {
+    imperioRole = 'system';
+  } else if (role === 'tool' || role === 'function') {
+    imperioRole = 'tool';
   } else {
     throw new Error(
       `Império provider received unknown content role ` +
         `"${shownLabel(role)}"; refusing to treat it as user ` +
-        "(fail-closed).",
+        '(fail-closed).',
     );
   }
   const toolCalls = imperioToolCallsFromParts(parts);
@@ -1026,22 +1039,22 @@ export function imperioMessagesFromContent(
   // assistant/system content fabricated the outcome it claimed
   // to report. Calls belong to the assistant; results arrive
   // from the user/tool side (legacy `function` included).
-  if (toolCalls.length > 0 && imperioRole !== "assistant") {
+  if (toolCalls.length > 0 && imperioRole !== 'assistant') {
     throw new Error(
       `Império provider received a function call in a ` +
         `"${imperioRole}" content; refusing to replay it as a ` +
-        "model invocation (fail-closed).",
+        'model invocation (fail-closed).',
     );
   }
   if (
     toolResults.length > 0 &&
-    imperioRole !== "user" &&
-    imperioRole !== "tool"
+    imperioRole !== 'user' &&
+    imperioRole !== 'tool'
   ) {
     throw new Error(
       `Império provider received a tool result in a ` +
         `"${imperioRole}" content; refusing to replay it as a ` +
-        "reported outcome (fail-closed).",
+        'reported outcome (fail-closed).',
     );
   }
   const text = imperioTextFromParts(parts, imperioRole);

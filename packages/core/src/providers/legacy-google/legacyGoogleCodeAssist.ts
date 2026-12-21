@@ -42,14 +42,13 @@ export async function createLegacyCodeAssistContentGenerator(
     );
   }
   if (!gcConfig || typeof gcConfig !== 'object' || Array.isArray(gcConfig)) {
-    throw new Error(
-      'Legacy Code Assist requires a config (fail-closed).',
-    );
+    throw new Error('Legacy Code Assist requires a config (fail-closed).');
   }
   if (
     sessionId !== undefined &&
     (typeof sessionId !== 'string' ||
       !sessionId.trim() ||
+      // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
       /[\0-\x1f\x7f]/.test(sessionId))
   ) {
     // A blank/control-bearing session ID is not an identity to
@@ -91,8 +90,9 @@ export async function createLegacyCodeAssistContentGenerator(
     sessionId?: string,
   ) => Promise<ContentGenerator>;
   try {
-    ({ createCodeAssistContentGenerator } =
-      await import('../../code_assist/codeAssist.js'));
+    ({ createCodeAssistContentGenerator } = await import(
+      '../../code_assist/codeAssist.js'
+    ));
   } catch (error) {
     throw new Error(
       'Legacy Code Assist is selected but its module could not be ' +

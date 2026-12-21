@@ -40,9 +40,10 @@ import {
   resolveAtCommandPath,
   type ResolvedAtCommandPath,
   tokenLimit,
+  type ImperioPart as Part,
+  type ImperioFunctionCall as FunctionCall,
 } from '@imperio-pro/imperio-pro-core';
 import * as acp from '@agentclientprotocol/sdk';
-import type { ImperioPart as Part, ImperioFunctionCall as FunctionCall } from '@imperio-pro/imperio-pro-core';
 import type { LoadedSettings } from '../config/settings.js';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
@@ -431,7 +432,7 @@ export class Session {
       let turnThoughtTokens = 0;
 
       try {
-        const responseStream = (this.context.imperioClient).sendMessageStream(
+        const responseStream = this.context.imperioClient.sendMessageStream(
           currentParts,
           pendingSend.signal,
           promptId,

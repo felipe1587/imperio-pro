@@ -4,16 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  Config,
-  ResumedSessionData,
-  UserFeedbackPayload,
-  AgentEvent,
-  ContentPart,
-} from '@imperio-pro/imperio-pro-core';
-import { isSlashCommand } from './ui/utils/commandUtils.js';
-import type { LoadedSettings } from './config/settings.js';
 import {
+  type Config,
+  type ResumedSessionData,
+  type UserFeedbackPayload,
+  type AgentEvent,
+  type ContentPart,
   convertSessionToClientHistory,
   FatalError,
   FatalAuthenticationError,
@@ -46,9 +42,11 @@ import {
   OTHER_BLOCKED_MESSAGE,
   TRUE_EMPTY_RESPONSE_MESSAGE,
   getImperioProEnv,
+  type ImperioPart as Part,
 } from '@imperio-pro/imperio-pro-core';
+import { isSlashCommand } from './ui/utils/commandUtils.js';
+import type { LoadedSettings } from './config/settings.js';
 
-import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 import readline from 'node:readline';
 import stripAnsi from 'strip-ansi';
 
@@ -96,9 +94,7 @@ export async function runNonInteractive({
       },
     });
 
-    if (
-      getImperioProEnv('IMPERIO_PRO_ACTIVITY_LOG_TARGET')
-    ) {
+    if (getImperioProEnv('IMPERIO_PRO_ACTIVITY_LOG_TARGET')) {
       const { setupInitialActivityLogger } = await import(
         './utils/devtoolsService.js'
       );

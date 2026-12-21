@@ -289,7 +289,7 @@ describe('sea-launch', () => {
       deps.fs.readFileSync.mockReturnValue('content');
 
       const runtime = prepareRuntime(mockManifest, mockGetAsset, deps);
-      expect(runtime).toContain('gemini-runtime-1.0.0-user');
+      expect(runtime).toContain('imperio-runtime-1.0.0-user');
       expect(deps.fs.rmSync).not.toHaveBeenCalled();
     });
 
@@ -299,6 +299,7 @@ describe('sea-launch', () => {
           existsSync: vi.fn().mockReturnValueOnce(true).mockReturnValue(false),
           rmSync: vi.fn(),
           mkdirSync: vi.fn(),
+          mkdtempSync: vi.fn((prefix) => `${prefix}XXXXXX`),
           writeFileSync: vi.fn(),
           renameSync: vi.fn(),
           readFileSync: vi.fn().mockReturnValue('content'),
@@ -341,12 +342,11 @@ describe('sea-launch', () => {
       prepareRuntime(mockManifest, mockGetAsset, deps);
 
       expect(deps.fs.rmSync).toHaveBeenCalledWith(
-        expect.stringContaining('gemini-runtime'),
+        expect.stringContaining('imperio-runtime'),
         expect.anything(),
       );
-      expect(deps.fs.mkdirSync).toHaveBeenCalledWith(
-        expect.stringContaining('gemini-setup'),
-        expect.anything(),
+      expect(deps.fs.mkdtempSync).toHaveBeenCalledWith(
+        expect.stringContaining('imperio-setup-123-'),
       );
     });
 
@@ -356,6 +356,7 @@ describe('sea-launch', () => {
           existsSync: vi.fn().mockReturnValueOnce(true).mockReturnValue(false),
           rmSync: vi.fn(),
           mkdirSync: vi.fn(),
+          mkdtempSync: vi.fn((prefix) => `${prefix}XXXXXX`),
           writeFileSync: vi.fn(),
           renameSync: vi.fn(),
           readFileSync: vi.fn().mockReturnValue('content'),
@@ -398,7 +399,7 @@ describe('sea-launch', () => {
       prepareRuntime(mockManifest, mockGetAsset, deps);
 
       expect(deps.fs.rmSync).toHaveBeenCalledWith(
-        expect.stringContaining('gemini-runtime'),
+        expect.stringContaining('imperio-runtime'),
         expect.anything(),
       );
     });
@@ -409,6 +410,7 @@ describe('sea-launch', () => {
           existsSync: vi.fn().mockReturnValueOnce(true).mockReturnValue(false),
           rmSync: vi.fn(),
           mkdirSync: vi.fn(),
+          mkdtempSync: vi.fn((prefix) => `${prefix}XXXXXX`),
           writeFileSync: vi.fn(),
           renameSync: vi.fn(),
           readFileSync: vi.fn().mockReturnValue('wrong_content'),
@@ -451,12 +453,11 @@ describe('sea-launch', () => {
       prepareRuntime(mockManifest, mockGetAsset, deps);
 
       expect(deps.fs.rmSync).toHaveBeenCalledWith(
-        expect.stringContaining('gemini-runtime'),
+        expect.stringContaining('imperio-runtime'),
         expect.anything(),
       );
-      expect(deps.fs.mkdirSync).toHaveBeenCalledWith(
-        expect.stringContaining('gemini-setup'),
-        expect.anything(),
+      expect(deps.fs.mkdtempSync).toHaveBeenCalledWith(
+        expect.stringContaining('imperio-setup-123-'),
       );
     });
 
@@ -466,6 +467,7 @@ describe('sea-launch', () => {
           existsSync: vi.fn(),
           rmSync: vi.fn(),
           mkdirSync: vi.fn(),
+          mkdtempSync: vi.fn((prefix) => `${prefix}XXXXXX`),
           writeFileSync: vi.fn(),
           renameSync: vi.fn(() => {
             throw new Error('Rename failed');
@@ -506,22 +508,18 @@ describe('sea-launch', () => {
       };
 
       // 1. Initial exists check -> false
-      // 2. mkdir checks (destDir) -> false
-      // 3. renameSync -> throws
-      // 4. existsSync (race check) -> true
-      deps.fs.existsSync
-        .mockReturnValueOnce(false)
-        .mockReturnValueOnce(false)
-        .mockReturnValue(true);
+      // 2. renameSync -> throws
+      // 3. existsSync (race check) -> true
+      deps.fs.existsSync.mockReturnValueOnce(false).mockReturnValue(true);
 
       mockGetAsset.mockReturnValue(Buffer.from('asset_content'));
 
       const runtime = prepareRuntime(mockManifest, mockGetAsset, deps);
 
       expect(deps.fs.renameSync).toHaveBeenCalled();
-      expect(runtime).toContain('gemini-runtime');
+      expect(runtime).toContain('imperio-runtime');
       expect(deps.fs.rmSync).toHaveBeenCalledWith(
-        expect.stringContaining('gemini-setup'),
+        expect.stringContaining('imperio-setup'),
         expect.anything(),
       );
     });
@@ -532,6 +530,7 @@ describe('sea-launch', () => {
           existsSync: vi.fn(),
           rmSync: vi.fn(),
           mkdirSync: vi.fn(),
+          mkdtempSync: vi.fn((prefix) => `${prefix}XXXXXX`),
           writeFileSync: vi.fn(),
           renameSync: vi.fn(() => {
             throw new Error('Rename failed');
@@ -571,10 +570,7 @@ describe('sea-launch', () => {
         processPid: 123,
       };
 
-      deps.fs.existsSync
-        .mockReturnValueOnce(false)
-        .mockReturnValueOnce(false)
-        .mockReturnValue(true);
+      deps.fs.existsSync.mockReturnValueOnce(false).mockReturnValue(true);
 
       mockGetAsset.mockReturnValue(Buffer.from('asset_content'));
 
@@ -603,6 +599,7 @@ describe('sea-launch', () => {
         fs: {
           existsSync: vi.fn().mockReturnValue(false),
           mkdirSync: vi.fn(),
+          mkdtempSync: vi.fn((prefix) => `${prefix}XXXXXX`),
           rmSync: vi.fn(),
           writeFileSync: vi.fn(),
           renameSync: vi.fn(),
@@ -629,7 +626,8 @@ describe('sea-launch', () => {
         path: {
           join: (...args) => args.join('\\'),
           dirname: (p) => p.split('\\').slice(0, -1).join('\\'),
-          resolve: (p) => p,
+          resolve: (...args) => args.join('\\'),
+          sep: '\\',
         },
         processEnv: {
           LOCALAPPDATA: 'C:\\Users\\User\\AppData\\Local',
@@ -649,7 +647,7 @@ describe('sea-launch', () => {
       prepareRuntime(mockManifest, mockGetAsset, deps);
 
       expect(deps.fs.mkdirSync).toHaveBeenCalledWith(
-        'C:\\Users\\User\\AppData\\Local\\Google\\GeminiCLI',
+        'C:\\Users\\User\\AppData\\Local\\Imperio\\ImperioPro',
         expect.objectContaining({ recursive: true }),
       );
 
@@ -670,6 +668,7 @@ describe('sea-launch', () => {
         fs: {
           existsSync: vi.fn().mockReturnValue(false),
           mkdirSync: vi.fn(),
+          mkdtempSync: vi.fn((prefix) => `${prefix}XXXXXX`),
           rmSync: vi.fn(),
           writeFileSync: vi.fn(),
           renameSync: vi.fn(),
@@ -696,7 +695,8 @@ describe('sea-launch', () => {
         path: {
           join: (...args) => args.join('\\'),
           dirname: (p) => p.split('\\').slice(0, -1).join('\\'),
-          resolve: (p) => p,
+          resolve: (...args) => args.join('\\'),
+          sep: '\\',
         },
         processEnv: {}, // Missing LOCALAPPDATA
         crypto: {
@@ -715,6 +715,7 @@ describe('sea-launch', () => {
 
       // Should use tmpdir
       expect(runtime).toContain('C:\\Temp');
+      expect(runtime).not.toContain('Imperio\\ImperioPro');
       expect(runtime).not.toContain('Google\\GeminiCLI');
 
       Object.defineProperty(process, 'platform', {
@@ -734,10 +735,11 @@ describe('sea-launch', () => {
         fs: {
           existsSync: vi.fn().mockReturnValue(false),
           mkdirSync: vi.fn((p) => {
-            if (typeof p === 'string' && p.includes('Google\\GeminiCLI')) {
+            if (typeof p === 'string' && p.includes('Imperio\\ImperioPro')) {
               throw new Error('Permission denied');
             }
           }),
+          mkdtempSync: vi.fn((prefix) => `${prefix}XXXXXX`),
           rmSync: vi.fn(),
           writeFileSync: vi.fn(),
           renameSync: vi.fn(),
@@ -764,7 +766,8 @@ describe('sea-launch', () => {
         path: {
           join: (...args) => args.join('\\'),
           dirname: (p) => p.split('\\').slice(0, -1).join('\\'),
-          resolve: (p) => p,
+          resolve: (...args) => args.join('\\'),
+          sep: '\\',
         },
         processEnv: {
           LOCALAPPDATA: 'C:\\Users\\User\\AppData\\Local',
@@ -786,7 +789,7 @@ describe('sea-launch', () => {
       // Should use tmpdir
       expect(runtime).toContain('C:\\Temp');
       expect(deps.fs.mkdirSync).toHaveBeenCalledWith(
-        expect.stringContaining('Google\\GeminiCLI'),
+        expect.stringContaining('Imperio\\ImperioPro'),
         expect.anything(),
       );
 

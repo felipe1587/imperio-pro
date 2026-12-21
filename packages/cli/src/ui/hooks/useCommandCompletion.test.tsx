@@ -449,19 +449,19 @@ describe('useCommandCompletion', () => {
 
         expect(result.current.activeSuggestionIndex).toBe(0);
 
-        act(() => result.current.navigateDown());
+        await act(async () => result.current.navigateDown());
         expect(result.current.activeSuggestionIndex).toBe(1);
 
-        act(() => result.current.navigateDown());
+        await act(async () => result.current.navigateDown());
         expect(result.current.activeSuggestionIndex).toBe(2);
 
-        act(() => result.current.navigateUp());
+        await act(async () => result.current.navigateUp());
         expect(result.current.activeSuggestionIndex).toBe(1);
 
-        act(() => result.current.navigateUp());
+        await act(async () => result.current.navigateUp());
         expect(result.current.activeSuggestionIndex).toBe(0);
 
-        act(() => result.current.navigateUp());
+        await act(async () => result.current.navigateUp());
         expect(result.current.activeSuggestionIndex).toBe(4);
       });
 

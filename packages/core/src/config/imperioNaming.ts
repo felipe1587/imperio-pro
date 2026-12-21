@@ -19,24 +19,24 @@
  * config dir `.imperio`, context file `IMPERIO.md`.
  */
 
-export const IMPERIO_PRODUCT_NAME = "Império CLI";
-export const LEGACY_PRODUCT_NAME = "Gemini CLI";
+export const IMPERIO_PRODUCT_NAME = 'Império CLI';
+export const LEGACY_PRODUCT_NAME = 'Gemini CLI';
 
-export const IMPERIO_DIR_NAME = ".imperio";
-export const LEGACY_DIR_NAME = ".gemini";
+export const IMPERIO_DIR_NAME = '.imperio';
+export const LEGACY_DIR_NAME = '.gemini';
 
-export const IMPERIO_CONTEXT_FILENAME = "IMPERIO.md";
-export const LEGACY_CONTEXT_FILENAME = "GEMINI.md";
+export const IMPERIO_CONTEXT_FILENAME = 'IMPERIO.md';
+export const LEGACY_CONTEXT_FILENAME = 'GEMINI.md';
 
-export const IMPERIO_IGNORE_FILENAME = ".imperioignore";
-export const LEGACY_IGNORE_FILENAME = ".geminiignore";
+export const IMPERIO_IGNORE_FILENAME = '.imperioignore';
+export const LEGACY_IGNORE_FILENAME = '.geminiignore';
 
-export const IMPERIO_EXTENSION_MANIFEST = "imperio-extension.json";
-export const LEGACY_EXTENSION_MANIFEST = "gemini-extension.json";
+export const IMPERIO_EXTENSION_MANIFEST = 'imperio-extension.json';
+export const LEGACY_EXTENSION_MANIFEST = 'gemini-extension.json';
 
 /** Settings key: new spelling wins, legacy spelling still accepted. */
-export const IMPERIO_IGNORE_SETTING = "respectImperioIgnore";
-export const LEGACY_IGNORE_SETTING = "respectGeminiIgnore";
+export const IMPERIO_IGNORE_SETTING = 'respectImperioIgnore';
+export const LEGACY_IGNORE_SETTING = 'respectGeminiIgnore';
 
 /**
  * Candidate names in read-precedence order (new first). Discovery code
@@ -44,17 +44,18 @@ export const LEGACY_IGNORE_SETTING = "respectGeminiIgnore";
  * merge new+legacy silently.
  */
 export function contextFilenameCandidates(custom?: string): readonly string[] {
-  if (custom !== undefined && typeof custom !== "string") {
+  if (custom !== undefined && typeof custom !== 'string') {
     throw new Error(
-      "Custom context filename is set to a non-string value " +
-        "(redacted, fail-closed).",
+      'Custom context filename is set to a non-string value ' +
+        '(redacted, fail-closed).',
     );
   }
+  // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
   if (custom && /[\u0000-\u001f\u007f]/.test(custom)) {
     // A NUL/newline in a filename is a bad paste or an injection
     // attempt into logs/paths; no real context file carries one.
     throw new Error(
-      "Custom context filename contains control characters " + "(fail-closed).",
+      'Custom context filename contains control characters ' + '(fail-closed).',
     );
   }
   if (custom && custom.trim()) {
@@ -63,26 +64,26 @@ export function contextFilenameCandidates(custom?: string): readonly string[] {
     // then looked up verbatim, so the file was never found.
     const trimmed = custom.trim();
     if (
-      trimmed === "." ||
-      trimmed === ".." ||
-      trimmed.endsWith("/") ||
-      trimmed.endsWith("\\") ||
+      trimmed === '.' ||
+      trimmed === '..' ||
+      trimmed.endsWith('/') ||
+      trimmed.endsWith('\\') ||
       // "docs/." is the same directory spelling with a prefix:
       // only the bare "." was refused, so discovery tried to
       // read the directory itself as the context file.
-      trimmed.split(/[/\\]/).at(-1) === "."
+      trimmed.split(/[/\\]/).at(-1) === '.'
     ) {
       // A directory spelling is not a context filename: discovery
       // would try to read a directory as the context file.
       throw new Error(
-        "Custom context filename is a directory spelling (fail-closed).",
+        'Custom context filename is a directory spelling (fail-closed).',
       );
     }
     if (
-      trimmed.startsWith("/") ||
-      trimmed.startsWith("\\") ||
+      trimmed.startsWith('/') ||
+      trimmed.startsWith('\\') ||
       /^[a-zA-Z]:/.test(trimmed) ||
-      trimmed.split(/[/\\]/).some((segment) => segment === "..")
+      trimmed.split(/[/\\]/).some((segment) => segment === '..')
     ) {
       // Absolute or parent-traversing spellings point discovery
       // outside the workspace: a settings file shipped inside a
@@ -90,7 +91,7 @@ export function contextFilenameCandidates(custom?: string): readonly string[] {
       // it read into the prompt. Subpaths inside the workspace
       // ("docs/IMPERIO.md") stay legitimate.
       throw new Error(
-        "Custom context filename escapes the workspace (fail-closed).",
+        'Custom context filename escapes the workspace (fail-closed).',
       );
     }
     return [trimmed];
@@ -119,40 +120,41 @@ export function configDirCandidates(): readonly string[] {
  */
 export const IMPERIO_ENV_ALIASES: Readonly<Record<string, string>> =
   Object.freeze({
-    IMPERIO_API_KEY: "GEMINI_API_KEY",
+    IMPERIO_API_KEY: 'GEMINI_API_KEY',
   });
 
 export function getImperioEnv(
   name: string,
   env: Record<string, string | undefined> = process.env,
 ): string | undefined {
-  if (typeof name !== "string" || !name) {
-    throw new Error("Env name must be a non-empty string (fail-closed).");
+  if (typeof name !== 'string' || !name) {
+    throw new Error('Env name must be a non-empty string (fail-closed).');
   }
+  // eslint-disable-next-line no-control-regex -- control characters are matched intentionally to reject/strip them (fail-closed sanitization)
   if (/[\s=\u0000-\u001f\u007f]/.test(name)) {
     // A padded/misspelled name (" IMPERIO_API_KEY ") silently missed
     // both the canonical value and the legacy alias, returning
     // undefined as if no key were configured.
     throw new Error(
-      "Env name contains whitespace or control characters (fail-closed).",
+      'Env name contains whitespace or control characters (fail-closed).',
     );
   }
-  if (!env || typeof env !== "object" || Array.isArray(env)) {
+  if (!env || typeof env !== 'object' || Array.isArray(env)) {
     throw new Error(
       `${name} cannot be resolved from a non-object env ` +
-        "(redacted, fail-closed).",
+        '(redacted, fail-closed).',
     );
   }
   // Own-property lookups only: env["toString"] on a plain object
   // resolves through Object.prototype to a function, which was
   // then handed back as if it were a credential value.
   const canonical = Object.hasOwn(env, name) ? env[name] : undefined;
-  if (canonical !== undefined && typeof canonical !== "string") {
+  if (canonical !== undefined && typeof canonical !== 'string') {
     throw new Error(
       `${name} is set to a non-string value (redacted, fail-closed).`,
     );
   }
-  if (canonical !== undefined && canonical !== "") {
+  if (canonical !== undefined && canonical !== '') {
     // Whitespace refusal is credential-scoped: a generic env value
     // (a path with spaces) is legitimate, an API key never has any.
     const credentialLike =
@@ -161,7 +163,7 @@ export function getImperioEnv(
       // "TOKEN" are credentials too, while "MONKEY" (no separator
       // before KEY) is not.
       /(?:^|_)(?:API_KEY|KEY|TOKEN|SECRET|PASSWORD)$/i.test(name);
-    if (canonical.trim() === "" || (credentialLike && /\s/.test(canonical))) {
+    if (canonical.trim() === '' || (credentialLike && /\s/.test(canonical))) {
       // Blank-but-set is a misconfiguration, not a credential and
       // not "unset": returning it handed a whitespace "key" to the
       // legacy adapter, and falling back would resurrect the
@@ -171,7 +173,7 @@ export function getImperioEnv(
       // whitespace, so refuse it instead of handing it over.
       throw new Error(
         `${name} is set but blank or whitespace-padded; refusing ` +
-          "to use it or fall back to a legacy value (fail-closed).",
+          'to use it or fall back to a legacy value (fail-closed).',
       );
     }
     return canonical;
@@ -183,7 +185,7 @@ export function getImperioEnv(
     : undefined;
   const legacyValue =
     legacy && Object.hasOwn(env, legacy) ? env[legacy] : undefined;
-  if (legacyValue !== undefined && typeof legacyValue !== "string") {
+  if (legacyValue !== undefined && typeof legacyValue !== 'string') {
     // The canonical value was type-checked above but the legacy
     // fallback was not: a non-string crashed on .trim() below
     // or was handed back as if it were a credential.
@@ -193,15 +195,15 @@ export function getImperioEnv(
   }
   if (
     legacyValue !== undefined &&
-    legacyValue !== "" &&
+    legacyValue !== '' &&
     /\s/.test(legacyValue)
   ) {
     throw new Error(
       `${legacy} is set but blank or whitespace-padded; refusing ` +
-        "to use it as a credential (fail-closed).",
+        'to use it as a credential (fail-closed).',
     );
   }
-  return legacyValue === "" ? undefined : legacyValue;
+  return legacyValue === '' ? undefined : legacyValue;
 }
 
 /** Resolve a settings boolean accepting the legacy key spelling. */
@@ -211,12 +213,12 @@ export function resolveRespectIgnore(
   if (settings === undefined) {
     return undefined;
   }
-  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
     // Malformed settings (null, array, string from a bad config
     // merge) silently resolved to "unset" before, letting the
     // caller's default decide instead of failing closed.
     throw new Error(
-      "Settings must be an object or undefined (redacted, fail-closed).",
+      'Settings must be an object or undefined (redacted, fail-closed).',
     );
   }
   // Own-property lookups only, same rule as getImperioEnv: an
@@ -226,7 +228,7 @@ export function resolveRespectIgnore(
   const current = Object.hasOwn(settings, IMPERIO_IGNORE_SETTING)
     ? settings[IMPERIO_IGNORE_SETTING]
     : undefined;
-  if (typeof current === "boolean") {
+  if (typeof current === 'boolean') {
     return current;
   }
   if (current !== undefined) {
@@ -238,5 +240,5 @@ export function resolveRespectIgnore(
   const legacy = Object.hasOwn(settings, LEGACY_IGNORE_SETTING)
     ? settings[LEGACY_IGNORE_SETTING]
     : undefined;
-  return typeof legacy === "boolean" ? legacy : undefined;
+  return typeof legacy === 'boolean' ? legacy : undefined;
 }

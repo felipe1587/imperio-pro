@@ -31,9 +31,9 @@ import {
   MessageBusType,
   type ToolConfirmationRequest,
   DiscoveredMCPTool,
+  type ImperioPart as Part,
 } from '@imperio-pro/imperio-pro-core';
 import type { LoadedSettings } from '../config/settings.js';
-import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { CommandHandler } from './acpCommandHandler.js';

@@ -10,8 +10,8 @@ import {
   getResponseText,
   LlmRole,
   type Config,
+  type ImperioContent as Content,
 } from '@imperio-pro/imperio-pro-core';
-import type { ImperioContent as Content } from '@imperio-pro/imperio-pro-core';
 import type { TextBuffer } from '../components/shared/text-buffer.js';
 import { isSlashCommand } from '../utils/commandUtils.js';
 
