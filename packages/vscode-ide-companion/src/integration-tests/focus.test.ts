@@ -54,7 +54,7 @@ async function waitForDiffVisible(filePath: string): Promise<void> {
 }
 
 export async function runTest() {
-  const TERMINAL_NAME = 'Gemini E2E Terminal';
+  const TERMINAL_NAME = 'Imperio E2E Terminal';
 
   console.log(
     'Running: should maintain focus in the terminal after accepting a diff',

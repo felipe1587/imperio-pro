@@ -39,7 +39,12 @@ import {
 } from './commandSafety.js';
 import { verifySandboxOverrides } from '../utils/commandUtils.js';
 import { parseWindowsSandboxDenials } from './windowsSandboxDenialUtils.js';
-import { isSystemDirectoryPath } from './windowsSandboxPaths.js';
+import {
+  cscCandidatePaths,
+  isPathWithinDirectory,
+  isSystemDirectoryPath,
+  systemDirectoryRoots,
+} from './windowsSandboxPaths.js';
 import { isErrnoException } from '../utils/fsUtils.js';
 import {
   isSubpath,
@@ -86,7 +91,8 @@ export class WindowsSandboxManager implements SandboxManager {
   private readonly denialCache: SandboxDenialCache = createSandboxDenialCache();
 
   private static helperCompiled = false;
-  private governanceFilesInitialized = false;
+  private static helperCompilePromise: Promise<void> | null = null;
+  private readonly governanceFilesInitializedFor = new Set<string>();
 
   constructor(private readonly options: GlobalSandboxOptions) {
     this.helperPath = WindowsSandboxManager.resolveHelperPath(__dirname);
@@ -115,7 +121,11 @@ export class WindowsSandboxManager implements SandboxManager {
   }
 
   private ensureGovernanceFilesExist(workspace: string): void {
-    if (this.governanceFilesInitialized) return;
+    // Keyed by workspace: a manager serving a second workspace must
+    // still create that workspace's governance files, or they would
+    // not exist when the helper applies deny ACLs and the sandboxed
+    // process could create them itself.
+    if (this.governanceFilesInitializedFor.has(workspace)) return;
 
     // These must exist on the host before running the sandbox to ensure they are protected.
     for (const file of GOVERNANCE_FILES) {
@@ -123,14 +133,29 @@ export class WindowsSandboxManager implements SandboxManager {
       touch(filePath, file.isDirectory);
     }
 
-    this.governanceFilesInitialized = true;
+    this.governanceFilesInitializedFor.add(workspace);
   }
 
   private async ensureHelperCompiled(): Promise<void> {
     if (WindowsSandboxManager.helperCompiled || os.platform() !== 'win32') {
       return;
     }
+    // Serialize concurrent first commands: without this, parallel
+    // prepareCommand calls each spawn csc writing the same helper
+    // path while another caller may already be executing it.
+    if (!WindowsSandboxManager.helperCompilePromise) {
+      WindowsSandboxManager.helperCompilePromise =
+        this.ensureHelperCompiledOnce().catch((e: unknown) => {
+          // Clear the cached promise so a later command
+          // retries compilation instead of caching the failure.
+          WindowsSandboxManager.helperCompilePromise = null;
+          throw e;
+        });
+    }
+    return WindowsSandboxManager.helperCompilePromise;
+  }
 
+  private async ensureHelperCompiledOnce(): Promise<void> {
     try {
       if (!fs.existsSync(this.helperPath)) {
         debugLogger.log(
@@ -149,28 +174,10 @@ export class WindowsSandboxManager implements SandboxManager {
           ? canonicalSource
           : legacySource;
         if (fs.existsSync(sourcePath)) {
-          const systemRoot = process.env['SystemRoot'] || 'C:\\Windows';
-          // Same candidates as packages/core/scripts/compile-windows-sandbox.js.
-          // .NET Framework 4.x (incl. 4.8) installs csc.exe under
-          // v4.0.30319; there is no v4.8 directory, and the v3.5 compiler
-          // (C# 3) cannot build the helper.
-          const cscPaths = [
-            'csc.exe', // Try in PATH first
-            path.join(
-              systemRoot,
-              'Microsoft.NET',
-              'Framework64',
-              'v4.0.30319',
-              'csc.exe',
-            ),
-            path.join(
-              systemRoot,
-              'Microsoft.NET',
-              'Framework',
-              'v4.0.30319',
-              'csc.exe',
-            ),
-          ];
+          // Absolute candidates only (see cscCandidatePaths): a bare
+          // 'csc.exe' would resolve through PATH / the current
+          // directory and run a planted compiler unsandboxed.
+          const cscPaths = cscCandidatePaths(process.env['SystemRoot']);
 
           let compiled = false;
           for (const csc of cscPaths) {
@@ -349,9 +356,17 @@ export class WindowsSandboxManager implements SandboxManager {
       inheritanceRoots.add(p);
       inheritanceRoots.add(resolved);
 
-      // Never grant access to system directories or explicitly forbidden paths.
+      // Never grant access to system directories or explicitly
+      // forbidden paths. Descendants of a forbidden tree are refused
+      // too: an explicit allow ACE on the descendant would override
+      // the inherited deny ACE from the forbidden ancestor. An
+      // allowed ancestor of a forbidden path (workspace containing
+      // a secret) is not inside the forbidden tree and stays
+      // allowed; the explicit deny on the secret still wins.
       if (this.isSystemDirectory(resolved)) return;
-      if (forbiddenManifest.has(resolved)) return;
+      for (const forbidden of forbiddenManifest) {
+        if (isPathWithinDirectory(resolved, forbidden)) return;
+      }
 
       // Explicitly reject UNC paths to prevent credential theft/SSRF,
       // but allow local extended-length and device paths.
@@ -491,11 +506,12 @@ export class WindowsSandboxManager implements SandboxManager {
   private isSystemDirectory(resolvedPath: string): boolean {
     // Boundary-aware comparison: a plain startsWith also refused
     // sibling directories like "C:\WindowsEvil".
-    return isSystemDirectoryPath(resolvedPath, [
-      process.env['SystemRoot'] || 'C:\\Windows',
-      process.env['ProgramFiles'] || 'C:\\Program Files',
-      process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
-    ]);
+    // Canonical roots are always present; env vars only add roots,
+    // so a tampered SystemRoot cannot unprotect C:\\Windows.
+    return isSystemDirectoryPath(
+      resolvedPath,
+      systemDirectoryRoots(process.env),
+    );
   }
 }
 

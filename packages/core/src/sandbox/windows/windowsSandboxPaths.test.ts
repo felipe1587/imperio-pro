@@ -6,8 +6,10 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  cscCandidatePaths,
   isPathWithinDirectory,
   isSystemDirectoryPath,
+  systemDirectoryRoots,
 } from './windowsSandboxPaths.js';
 
 describe('isPathWithinDirectory', () => {
@@ -72,5 +74,95 @@ describe('isSystemDirectoryPath', () => {
   it('does not flag sibling directories or workspaces', () => {
     expect(isSystemDirectoryPath('C:\\WindowsEvil', roots)).toBe(false);
     expect(isSystemDirectoryPath('C:\\Users\\dev\\project', roots)).toBe(false);
+  });
+});
+
+describe('Win32 alias spellings', () => {
+  it('matches extended-length and device prefixes', () => {
+    expect(
+      isPathWithinDirectory('\\\\?\\C:\\ws\\secret\\f.txt', 'C:\\ws\\secret'),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory('\\\\.\\C:\\ws\\secret\\f.txt', 'C:\\ws\\secret'),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory(
+        '\\\\?\\UNC\\server\\share\\secret\\f.txt',
+        '\\\\server\\share\\secret',
+      ),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory('C:\\Windows\\System32', '\\\\?\\C:\\Windows'),
+    ).toBe(true);
+  });
+
+  it('matches ADS and trailing dot/space components', () => {
+    expect(isPathWithinDirectory('C:\\ws\\.env::$DATA', 'C:\\ws\\.env')).toBe(
+      true,
+    );
+    expect(
+      isPathWithinDirectory('C:\\ws\\secret.\\f.txt', 'C:\\ws\\secret'),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory('C:\\ws\\secret \\f.txt', 'C:\\ws\\secret'),
+    ).toBe(true);
+    expect(
+      isPathWithinDirectory('C:\\ws\\secret2.\\f.txt', 'C:\\ws\\secret'),
+    ).toBe(false);
+  });
+
+  it('matches duplicate separators and refuses empty roots', () => {
+    expect(
+      isPathWithinDirectory('C:\\\\ws\\\\secret\\\\f.txt', 'C:\\ws\\secret'),
+    ).toBe(true);
+    expect(isPathWithinDirectory('C:\\ws\\f.txt', '')).toBe(false);
+    expect(isPathWithinDirectory('', 'C:\\ws')).toBe(false);
+  });
+
+  it('distinguishes allowed descendant from allowed ancestor', () => {
+    // Descendant of a forbidden tree: explicit allow would override
+    // the inherited deny, so the manager must refuse it.
+    expect(isPathWithinDirectory('C:\\ws\\secret\\sub', 'C:\\ws\\secret')).toBe(
+      true,
+    );
+    // Ancestor of a forbidden secret (the workspace): stays allowed,
+    // the explicit deny on the secret wins over the inherited allow.
+    expect(isPathWithinDirectory('C:\\ws', 'C:\\ws\\.env')).toBe(false);
+  });
+});
+
+describe('systemDirectoryRoots', () => {
+  it('always includes canonical roots even with tampered env', () => {
+    const roots = systemDirectoryRoots({
+      SystemRoot: 'C:\\evil',
+      ProgramFiles: undefined,
+      'ProgramFiles(x86)': undefined,
+    });
+    expect(isSystemDirectoryPath('C:\\Windows\\System32', roots)).toBe(true);
+    expect(isSystemDirectoryPath('C:\\Program Files\\App', roots)).toBe(true);
+    expect(isSystemDirectoryPath('C:\\evil\\System32', roots)).toBe(true);
+    expect(isSystemDirectoryPath('C:\\Users\\dev\\project', roots)).toBe(false);
+  });
+});
+
+describe('cscCandidatePaths', () => {
+  it('returns only absolute Framework candidates, 64-bit first', () => {
+    expect(cscCandidatePaths('C:\\Windows')).toEqual([
+      'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe',
+      'C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\csc.exe',
+    ]);
+    for (const candidate of cscCandidatePaths(undefined)) {
+      expect(candidate).toMatch(/^[A-Z]:\\/);
+      expect(candidate).not.toBe('csc.exe');
+    }
+  });
+
+  it('ignores a non-absolute SystemRoot', () => {
+    expect(cscCandidatePaths('evil\\relative')[0]).toBe(
+      'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe',
+    );
+    expect(cscCandidatePaths('D:\\WinNT\\')[0]).toBe(
+      'D:\\WinNT\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe',
+    );
   });
 });

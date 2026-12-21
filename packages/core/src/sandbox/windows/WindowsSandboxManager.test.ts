@@ -485,6 +485,38 @@ describe('WindowsSandboxManager', () => {
     }
   });
 
+  it('should exclude descendants of forbidden paths from the allowed manifest', async () => {
+    const forbiddenPath = createTempDir('forbidden-parent');
+    const descendantPath = path.join(forbiddenPath, 'sub');
+    fs.mkdirSync(descendantPath);
+    try {
+      const managerWithForbidden = new WindowsSandboxManager({
+        workspace: testCwd,
+        forbiddenPaths: async () => [forbiddenPath],
+      });
+
+      const req: SandboxRequest = {
+        command: 'test',
+        args: [],
+        cwd: testCwd,
+        env: {},
+        policy: {
+          allowedPaths: [descendantPath],
+        },
+      };
+
+      const result = await managerWithForbidden.prepareCommand(req);
+      const { forbidden, allowed } = getManifestPaths(result.args);
+
+      // An explicit allow ACE on the descendant would override the
+      // inherited deny ACE from the forbidden ancestor.
+      expect(allowed).not.toContain(descendantPath);
+      expect(forbidden).toContain(forbiddenPath);
+    } finally {
+      fs.rmSync(forbiddenPath, { recursive: true, force: true });
+    }
+  });
+
   it('should pass __write directly to native helper', async () => {
     const filePath = path.join(testCwd, 'test.txt');
     fs.writeFileSync(filePath, '');
@@ -563,17 +595,17 @@ describe('WindowsSandboxManager.resolveHelperPath', () => {
     const dir = path.join('C:', 'imperio');
     const canonical = path.resolve(dir, 'ImperioSandbox.exe');
     const legacy = path.resolve(dir, 'GeminiSandbox.exe');
-    expect(
-      WindowsSandboxManager.resolveHelperPath(dir, () => true),
-    ).toBe(canonical);
+    expect(WindowsSandboxManager.resolveHelperPath(dir, () => true)).toBe(
+      canonical,
+    );
     expect(
       WindowsSandboxManager.resolveHelperPath(
         dir,
         (candidate) => candidate === legacy,
       ),
     ).toBe(legacy);
-    expect(
-      WindowsSandboxManager.resolveHelperPath(dir, () => false),
-    ).toBe(canonical);
+    expect(WindowsSandboxManager.resolveHelperPath(dir, () => false)).toBe(
+      canonical,
+    );
   });
 });

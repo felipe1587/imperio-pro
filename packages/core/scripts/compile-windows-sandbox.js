@@ -56,10 +56,17 @@ function compileWindowsSandbox() {
     }
   });
 
-  // Find csc.exe (C# Compiler) which is built into Windows .NET Framework
-  const systemRoot = process.env['SystemRoot'] || 'C:\\Windows';
+  // Find csc.exe, the C# compiler built into Windows .NET Framework.
+  // Absolute candidates only: a bare 'csc.exe' (or a bare 'where')
+  // would resolve through PATH / the current directory and run a
+  // planted compiler unsandboxed. Keep in sync with
+  // cscCandidatePaths in src/sandbox/windows/windowsSandboxPaths.ts.
+  const envSystemRoot = process.env['SystemRoot'];
+  const systemRoot =
+    envSystemRoot && /^[a-zA-Z]:\\/.test(envSystemRoot)
+      ? envSystemRoot.replace(/\\+$/, '')
+      : 'C:\\Windows';
   const cscPaths = [
-    'csc.exe', // Try in PATH first
     path.join(
       systemRoot,
       'Microsoft.NET',
@@ -78,13 +85,7 @@ function compileWindowsSandbox() {
 
   let csc = undefined;
   for (const p of cscPaths) {
-    if (p === 'csc.exe') {
-      const result = spawnSync('where', ['csc.exe'], { stdio: 'ignore' });
-      if (result.status === 0) {
-        csc = 'csc.exe';
-        break;
-      }
-    } else if (fs.existsSync(p)) {
+    if (fs.existsSync(p)) {
       csc = p;
       break;
     }

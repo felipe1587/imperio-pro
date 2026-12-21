@@ -229,9 +229,24 @@ public class ImperioSandbox {
             }
         }
 
-        if (argIndex >= args.Length) {
+        if (argIndex >= args.Length || string.IsNullOrEmpty(args[argIndex])) {
             Console.Error.WriteLine("Error: Missing command");
             return 1;
+        }
+
+        // Validate everything that can be checked without side effects
+        // before ApplyBulkAcls mutates ACLs/labels on disk: a missing
+        // cwd or a malformed internal command must not leave Low
+        // Integrity grants behind for a command that never runs.
+        if (!Directory.Exists(cwd)) {
+            Console.Error.WriteLine("Error: Working directory does not exist: " + cwd);
+            return 1;
+        }
+        if (args[argIndex] == "__read" || args[argIndex] == "__write") {
+            if (argIndex + 2 != args.Length) {
+                Console.Error.WriteLine("Error: " + args[argIndex] + " expects exactly one path argument");
+                return 1;
+            }
         }
 
         // 2. Apply Bulk ACLs (deny failures fail closed, see ApplyBulkAcls)
@@ -411,7 +426,7 @@ public class ImperioSandbox {
                 return 1;
             }
 
-            if (WaitForSingleObject(pi.hProcess, 0xFFFFFFFF) == 0xFFFFFFFF) {
+            if (WaitForSingleObject(pi.hProcess, 0xFFFFFFFF) != 0) { // WAIT_OBJECT_0
                 int err = Marshal.GetLastWin32Error();
                 Console.Error.WriteLine("Error: WaitForSingleObject failed (" + err + ")");
                 TerminateProcess(pi.hProcess, 1);
@@ -440,8 +455,12 @@ public class ImperioSandbox {
     private static bool ParseManifest(string manifestPath, HashSet<string> paths) {
         try {
             foreach (string line in File.ReadAllLines(manifestPath, Encoding.UTF8)) {
-                if (!string.IsNullOrWhiteSpace(line)) {
-                    paths.Add(GetNormalizedPath(line.Trim()));
+                // No Trim(): leading spaces are a legal part of a
+                // Windows file name, and trimming would point the
+                // deny/allow ACL at a different path than the manager
+                // resolved. ReadAllLines already strips CR/LF and BOM.
+                if (line.Length > 0) {
+                    paths.Add(GetNormalizedPath(line));
                 }
             }
             return true;
@@ -502,6 +521,10 @@ public class ImperioSandbox {
 
         // 3. Apply Allow Rules
         foreach (string path in allowedPaths) {
+            if (IsForbiddenPath(path, forbiddenPaths)) {
+                Console.Error.WriteLine("Warning: Refusing allow ACL inside forbidden path: " + path);
+                continue;
+            }
             try {
                 bool isDir = Directory.Exists(path);
                 if (isDir) {
@@ -519,9 +542,7 @@ public class ImperioSandbox {
                 // Ensure we use the 8.3 long-name equivalent for robust security checks per guidelines.
                 // On failure (or a path longer than the buffer) fall back to
                 // the path itself instead of an empty/truncated name.
-                StringBuilder sb = new StringBuilder(1024);
-                uint longLen = GetLongPathName(path, sb, 1024);
-                string longPath = (longLen > 0 && longLen < 1024) ? sb.ToString() : path;
+                string longPath = TryGetLongPath(path) ?? path;
                 
                 IntPtr pSacl = isDir ? pSaclDir : pSaclFile;
                 if (pSacl != IntPtr.Zero) {
@@ -552,21 +573,65 @@ public class ImperioSandbox {
         }
     }
 
+    // Long-name form of an existing path, or null when it cannot be
+    // resolved (path does not exist, buffer race, or -- off Windows,
+    // in unit tests -- kernel32 is absent). Never throws for a
+    // missing path: callers fall back to the full path.
+    private static string TryGetLongPath(string path) {
+        try {
+            StringBuilder longPath = new StringBuilder(1024);
+            uint result = GetLongPathName(path, longPath, (uint)longPath.Capacity);
+            if (result >= longPath.Capacity) {
+                // Buffer too small: result is the required size
+                // including the terminator. Retry once so long paths
+                // still resolve their 8.3 long name instead of
+                // comparing in short form.
+                longPath = new StringBuilder((int)result);
+                result = GetLongPathName(path, longPath, (uint)longPath.Capacity);
+            }
+            if (result > 0 && result < longPath.Capacity) {
+                return longPath.ToString();
+            }
+            return null;
+        } catch (DllNotFoundException) {
+            return null;
+        } catch (EntryPointNotFoundException) {
+            return null;
+        }
+    }
+
     private static string GetNormalizedPath(string path) {
         string fullPath = Path.GetFullPath(path);
-        StringBuilder longPath = new StringBuilder(1024);
-        uint result = GetLongPathName(fullPath, longPath, (uint)longPath.Capacity);
-        if (result >= longPath.Capacity) {
-            // Buffer too small: result is the required size including the
-            // terminator. Retry once so long paths still resolve their
-            // 8.3 long name instead of comparing in short form.
-            longPath = new StringBuilder((int)result);
-            result = GetLongPathName(fullPath, longPath, (uint)longPath.Capacity);
+        string longPath = TryGetLongPath(fullPath);
+        if (longPath != null) {
+            return longPath;
         }
-        if (result > 0 && result < longPath.Capacity) {
-            return longPath.ToString();
+        // The path itself may not exist yet (__write target, forbidden
+        // path not created): GetLongPathName fails for it, and the
+        // raw full path could spell an existing parent in 8.3 short
+        // form ("SECRET~1") that never string-matches the forbidden
+        // long name. Resolve the longest existing ancestor to its
+        // long name and re-attach the non-existent remainder.
+        string ancestor = fullPath;
+        string remainder = "";
+        while (true) {
+            string parent = Path.GetDirectoryName(ancestor);
+            if (parent == null || parent == ancestor) {
+                return fullPath;
+            }
+            remainder = Path.DirectorySeparatorChar + Path.GetFileName(ancestor) + remainder;
+            ancestor = parent;
+            if (Directory.Exists(ancestor) || File.Exists(ancestor)) {
+                string longAncestor = TryGetLongPath(ancestor);
+                if (longAncestor == null) {
+                    return fullPath;
+                }
+                if (longAncestor.EndsWith("\\")) {
+                    longAncestor = longAncestor.TrimEnd('\\');
+                }
+                return longAncestor + remainder;
+            }
         }
-        return fullPath;
     }
 
     // Returns false (after reporting) when the path is forbidden, so
@@ -581,18 +646,64 @@ public class ImperioSandbox {
     }
 
     // Pure path comparison (no P/Invoke) so it can be unit-tested off
-    // Windows. Both sides are expected to be full paths; separators are
-    // normalized to '\' and a trailing separator on the forbidden root
-    // (including a drive root like "C:\\") must not break the prefix
-    // check by doubling the separator.
+    // Windows. Both sides are expected to be full paths. Win32 alias
+    // spellings of the same object must compare equal, or __read /
+    // __write (and the allow-inside-forbidden refusal) can be bypassed
+    // by spelling alone: extended-length (\\?\C:\...) and device
+    // (\\.\C:\...) prefixes, \\?\UNC\..., alternate data streams
+    // ("file::$DATA"), trailing dots/spaces per component (Win32
+    // strips them: "secret.\f" opens "secret\f"), duplicate
+    // separators, forward slashes, and a trailing separator on the
+    // forbidden root (including a drive root like "C:\\").
+    private static string NormalizeForComparison(string path) {
+        string p = path.Replace('/', '\\');
+        if (p.StartsWith("\\\\?\\UNC\\", StringComparison.OrdinalIgnoreCase)) {
+            p = "\\\\" + p.Substring(8);
+        } else if (p.StartsWith("\\\\?\\", StringComparison.Ordinal) ||
+                   p.StartsWith("\\\\.\\", StringComparison.Ordinal)) {
+            p = p.Substring(4);
+        }
+        bool unc = p.StartsWith("\\\\", StringComparison.Ordinal);
+        string[] parts = p.Split('\\');
+        List<string> components = new List<string>();
+        foreach (string part in parts) {
+            if (part.Length == 0) {
+                continue; // duplicate / leading / trailing separator
+            }
+            string component = part;
+            bool isDrive = component.Length == 2 && component[1] == ':';
+            if (!isDrive) {
+                int ads = component.IndexOf(':');
+                if (ads > 0) {
+                    component = component.Substring(0, ads);
+                }
+                string trimmed = component.TrimEnd('.', ' ');
+                // Keep all-dot components ("." / "..") as-is: trimming
+                // them to "" would silently change the path's meaning.
+                if (trimmed.Length > 0) {
+                    component = trimmed;
+                }
+            }
+            components.Add(component);
+        }
+        string joined = string.Join("\\", components.ToArray());
+        if (joined.Length == 0 && p.StartsWith("\\", StringComparison.Ordinal)) {
+            return "\\"; // bare root of the current drive
+        }
+        if (unc) {
+            joined = "\\\\" + joined;
+        } else if (joined.Length == 2 && joined[1] == ':') {
+            joined = joined + "\\"; // drive root "C:\\", not "C:"
+        }
+        return joined;
+    }
+
     private static bool IsForbiddenPath(string fullPath, HashSet<string> forbiddenPaths) {
-        string candidate = fullPath.Replace('/', '\\');
+        string candidate = NormalizeForComparison(fullPath);
         foreach (string forbidden in forbiddenPaths) {
-            string root = forbidden.Replace('/', '\\').TrimEnd('\\');
+            string root = NormalizeForComparison(forbidden);
             if (root.Length == 0) {
-                root = "\\";
-            } else if (root.Length == 2 && root[1] == ':') {
-                root = root + "\\";
+                continue;
             }
             if (candidate.Equals(root, StringComparison.OrdinalIgnoreCase)) {
                 return true;
