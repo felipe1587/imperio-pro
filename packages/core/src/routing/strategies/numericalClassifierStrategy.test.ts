@@ -18,8 +18,8 @@ import {
   PREVIEW_GEMINI_3_1_MODEL,
   PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
   PREVIEW_GEMINI_MODEL_AUTO,
-  DEFAULT_GEMINI_MODEL_AUTO,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL_AUTO,
+  DEFAULT_IMPERIO_MODEL,
   LATEST_GEMINI_FLASH_MODEL,
 } from '../../config/models.js';
 import { promptIdContext } from '../../utils/promptIdContext.js';
@@ -103,7 +103,7 @@ describe('NumericalClassifierStrategy', () => {
   });
 
   it('should return null if the model is not a Gemini 3 model', async () => {
-    vi.mocked(mockConfig.getModel).mockReturnValue(DEFAULT_GEMINI_MODEL_AUTO);
+    vi.mocked(mockConfig.getModel).mockReturnValue(DEFAULT_IMPERIO_MODEL_AUTO);
 
     const decision = await strategy.route(
       mockContext,
@@ -117,7 +117,7 @@ describe('NumericalClassifierStrategy', () => {
   });
 
   it('should return null if the model is explicitly a Gemini 2 model', async () => {
-    vi.mocked(mockConfig.getModel).mockReturnValue(DEFAULT_GEMINI_MODEL);
+    vi.mocked(mockConfig.getModel).mockReturnValue(DEFAULT_IMPERIO_MODEL);
 
     const decision = await strategy.route(
       mockContext,

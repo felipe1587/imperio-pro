@@ -21,7 +21,7 @@ import {
 } from '../index.js';
 import { OutputFormat } from '../output/types.js';
 import { logs } from '@opentelemetry/api-logs';
-import type { Config, GeminiCLIExtension } from '../config/config.js';
+import type { Config, ImperioProExtension } from '../config/config.js';
 import { ApprovalMode } from '../policy/types.js';
 import {
   logApiError,
@@ -230,7 +230,7 @@ describe('loggers', () => {
         [
           { name: 'ext-one', id: 'id-one' },
           { name: 'ext-two', id: 'id-two' },
-        ] as GeminiCLIExtension[],
+        ] as ImperioProExtension[],
       getMcpClientManager: () => ({
         getMcpServers: () => ({
           'test-server': {

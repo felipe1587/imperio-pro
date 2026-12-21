@@ -35,7 +35,6 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   return {
     ...actual,
     IMPERIO_PRO_DIR: '.gemini',
-    GEMINI_DIR: '.gemini', // Legacy export compatibility.
     debugLogger: {
       error: vi.fn(),
     },

@@ -14,7 +14,7 @@ consistency:
 - **[acpStdioTransport.ts](./acpStdioTransport.ts)**: Handles raw I/O. It sets
   up the Web streams for standard input/output and creates the
   `AgentSideConnection` using line-delimited JSON (ndjson).
-- **[acpRpcDispatcher.ts](./acpRpcDispatcher.ts)**: Contains the `GeminiAgent`
+- **[acpRpcDispatcher.ts](./acpRpcDispatcher.ts)**: Contains the `ImperioAgent`
   class. This is the main entry point for incoming JSON-RPC messages. It
   implements the protocol methods and delegates session-specific work to the
   manager and individual sessions.
@@ -66,7 +66,7 @@ source ~/.nvm/nvm.sh && nvm use default && npm test -w @imperio-pro/imperio-pro 
 
 ### Adding New Features
 
-- **New RPC Method**: Add the method to `GeminiAgent` in `acpRpcDispatcher.ts`
+- **New RPC Method**: Add the method to `ImperioAgent` in `acpRpcDispatcher.ts`
   and register it in the `AgentSideConnection` setup if necessary.
 - **Session State**: If a feature requires storing state across turns within a
   session, add it to the `Session` class in `acpSession.ts`.

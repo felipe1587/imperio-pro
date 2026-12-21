@@ -24,12 +24,12 @@ import {
   AuthType,
   TerminalQuotaError,
   makeFakeConfig,
-  type GoogleApiError,
+  type ImperioApiError,
   RetryableQuotaError,
   PREVIEW_GEMINI_MODEL,
   ModelNotFoundError,
-  DEFAULT_GEMINI_MODEL,
-  DEFAULT_GEMINI_FLASH_MODEL,
+  DEFAULT_IMPERIO_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
   getG1CreditBalance,
   shouldAutoUseCredits,
   shouldShowOverageMenu,
@@ -63,7 +63,7 @@ describe('useQuotaAndFallback', () => {
   let mockSetModelSwitchedFromQuotaError: Mock;
   let mockOnShowAuthSelection: Mock;
   let setFallbackHandlerSpy: SpyInstance;
-  let mockGoogleApiError: GoogleApiError;
+  let mockGoogleApiError: ImperioApiError;
 
   beforeEach(() => {
     mockConfig = makeFakeConfig();
@@ -1192,7 +1192,7 @@ describe('useQuotaAndFallback', () => {
       act(() => {
         promise = handler(
           PREVIEW_GEMINI_MODEL,
-          DEFAULT_GEMINI_MODEL,
+          DEFAULT_IMPERIO_MODEL,
           new Error('preview model failed'),
         );
       });
@@ -1230,7 +1230,7 @@ describe('useQuotaAndFallback', () => {
       act(() => {
         promise = handler(
           PREVIEW_GEMINI_MODEL,
-          DEFAULT_GEMINI_FLASH_MODEL,
+          DEFAULT_IMPERIO_FLASH_MODEL,
           new Error('preview model failed'),
         );
       });
@@ -1245,7 +1245,7 @@ describe('useQuotaAndFallback', () => {
       const lastCall = (mockHistoryManager.addItem as Mock).mock.calls[0][0];
       expect(lastCall.type).toBe(MessageType.INFO);
       expect(lastCall.text).toContain(
-        `Switched to fallback model ${DEFAULT_GEMINI_FLASH_MODEL}`,
+        `Switched to fallback model ${DEFAULT_IMPERIO_FLASH_MODEL}`,
       );
     });
   });

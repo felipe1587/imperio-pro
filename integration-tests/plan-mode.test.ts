@@ -7,7 +7,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { GEMINI_DIR, TestRig, checkModelOutputContent } from './test-helper.js';
+import { IMPERIO_PRO_DIR, TestRig, checkModelOutputContent } from './test-helper.js';
 
 describe('Plan Mode', () => {
   let rig: TestRig;
@@ -256,7 +256,7 @@ describe('Plan Mode', () => {
     });
 
     writeFileSync(
-      join(rig.homeDir!, GEMINI_DIR, 'state.json'),
+      join(rig.homeDir!, IMPERIO_PRO_DIR, 'state.json'),
       JSON.stringify({ terminalSetupPromptShown: true }, null, 2),
     );
 

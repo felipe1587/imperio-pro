@@ -15,9 +15,9 @@ import {
   isFunctionResponse,
 } from '../../utils/messageInspectors.js';
 import {
-  DEFAULT_GEMINI_FLASH_MODEL,
-  DEFAULT_GEMINI_MODEL,
-  DEFAULT_GEMINI_MODEL_AUTO,
+  DEFAULT_IMPERIO_FLASH_MODEL,
+  DEFAULT_IMPERIO_MODEL,
+  DEFAULT_IMPERIO_MODEL_AUTO,
   PREVIEW_GEMINI_MODEL_AUTO,
   PREVIEW_GEMINI_3_1_MODEL,
   PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
@@ -60,7 +60,7 @@ describe('ClassifierStrategy', () => {
       modelConfigService: {
         getResolvedConfig: vi.fn().mockReturnValue(mockResolvedConfig),
       },
-      getModel: vi.fn().mockReturnValue(DEFAULT_GEMINI_MODEL_AUTO),
+      getModel: vi.fn().mockReturnValue(DEFAULT_IMPERIO_MODEL_AUTO),
       getNumericalRoutingEnabled: vi.fn().mockResolvedValue(false),
       getGemini31Launched: vi.fn().mockResolvedValue(false),
       getUseCustomToolModel: vi.fn().mockImplementation(async () => {
@@ -102,7 +102,7 @@ describe('ClassifierStrategy', () => {
 
   it('should NOT return null if numerical routing is enabled but model is NOT Gemini 3', async () => {
     vi.mocked(mockConfig.getNumericalRoutingEnabled).mockResolvedValue(true);
-    vi.mocked(mockConfig.getModel).mockReturnValue(DEFAULT_GEMINI_MODEL_AUTO);
+    vi.mocked(mockConfig.getModel).mockReturnValue(DEFAULT_IMPERIO_MODEL_AUTO);
     vi.mocked(mockBaseLlmClient.generateJson).mockResolvedValue({
       reasoning: 'test',
       model_choice: 'flash',
@@ -161,7 +161,7 @@ describe('ClassifierStrategy', () => {
 
     expect(mockBaseLlmClient.generateJson).toHaveBeenCalledOnce();
     expect(decision).toEqual({
-      model: DEFAULT_GEMINI_FLASH_MODEL,
+      model: DEFAULT_IMPERIO_FLASH_MODEL,
       metadata: {
         source: 'Classifier',
         latencyMs: expect.any(Number),
@@ -189,7 +189,7 @@ describe('ClassifierStrategy', () => {
 
     expect(mockBaseLlmClient.generateJson).toHaveBeenCalledOnce();
     expect(decision).toEqual({
-      model: DEFAULT_GEMINI_MODEL,
+      model: DEFAULT_IMPERIO_MODEL,
       metadata: {
         source: 'Classifier',
         latencyMs: expect.any(Number),
@@ -365,7 +365,7 @@ describe('ClassifierStrategy', () => {
   });
 
   it('should respect requestedModel from context in resolveClassifierModel', async () => {
-    const requestedModel = DEFAULT_GEMINI_MODEL; // Pro model
+    const requestedModel = DEFAULT_IMPERIO_MODEL; // Pro model
     const mockApiResponse = {
       reasoning: 'Choice is flash',
       model_choice: 'flash',
@@ -388,7 +388,7 @@ describe('ClassifierStrategy', () => {
 
     expect(decision).not.toBeNull();
     // Since requestedModel is Pro, and choice is flash, it should resolve to Flash
-    expect(decision?.model).toBe(DEFAULT_GEMINI_FLASH_MODEL);
+    expect(decision?.model).toBe(DEFAULT_IMPERIO_FLASH_MODEL);
   });
 
   it('should return null (bypass classifier) if history is only tool turns and request is a function response', async () => {

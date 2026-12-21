@@ -190,8 +190,8 @@ Promise.allSettled([
     console.error('worker-entry.js build failed:', workerResult.reason);
     process.exit(1);
   }
-  // error in a2a-server bundling will not stop imperio.js bundling process
   if (a2aResult.status === 'rejected') {
-    console.warn('a2a-server build failed:', a2aResult.reason);
+    console.error('a2a-server build failed:', a2aResult.reason);
+    process.exit(1);
   }
 });

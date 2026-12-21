@@ -9,7 +9,7 @@ import {
   supersedeStaleSnapshots,
   SNAPSHOT_SUPERSEDED_PLACEHOLDER,
 } from './snapshotSuperseder.js';
-import type { ImperioChat, HistoryTurn } from '../../core/geminiChat.js';
+import type { ImperioChat, HistoryTurn } from '../../core/imperioChat.js';
 import type { ImperioContent as Content } from '../../providers/contracts/conversation.js';
 import { randomUUID } from 'node:crypto';
 

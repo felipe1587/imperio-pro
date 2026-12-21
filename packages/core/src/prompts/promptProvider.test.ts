@@ -14,7 +14,7 @@ import {
 } from '../tools/memoryTool.js';
 import {
   PREVIEW_GEMINI_MODEL,
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL,
 } from '../config/models.js';
 import { ApprovalMode } from '../policy/types.js';
 import { DiscoveredMCPTool } from '../tools/mcp-tool.js';
@@ -411,7 +411,7 @@ describe('PromptProvider', () => {
 
     it('should include topic update instructions in legacy model prompt when enabled', () => {
       vi.mocked(mockConfig.getActiveModel).mockReturnValue(
-        DEFAULT_GEMINI_MODEL,
+        DEFAULT_IMPERIO_MODEL,
       );
       vi.mocked(mockConfig.isTopicUpdateNarrationEnabled).mockReturnValue(true);
 

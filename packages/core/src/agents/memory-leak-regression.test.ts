@@ -17,7 +17,7 @@ import {
   ChatCompressionService,
 } from '../context/chatCompressionService.js';
 import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
-import type { ImperioChat } from '../core/geminiChat.js';
+import type { ImperioChat } from '../core/imperioChat.js';
 import { CompressionStatus } from '../core/turn.js';
 import { makeFakeConfig } from '../test-utils/config.js';
 import { tokenLimit } from '../core/tokenLimits.js';

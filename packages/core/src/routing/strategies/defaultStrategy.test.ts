@@ -10,10 +10,10 @@ import type { RoutingContext } from '../routingStrategy.js';
 import type { BaseLlmClient } from '../../core/baseLlmClient.js';
 import type { LocalLiteRtLmClient } from '../../core/localLiteRtLmClient.js';
 import {
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   PREVIEW_GEMINI_MODEL,
   PREVIEW_GEMINI_MODEL_AUTO,
-  DEFAULT_GEMINI_MODEL_AUTO,
+  DEFAULT_IMPERIO_MODEL_AUTO,
   GEMINI_MODEL_ALIAS_AUTO,
   PREVIEW_GEMINI_FLASH_MODEL,
 } from '../../config/models.js';
@@ -24,7 +24,7 @@ describe('DefaultStrategy', () => {
     const strategy = new DefaultStrategy();
     const mockContext = {} as RoutingContext;
     const mockConfig = {
-      getModel: vi.fn().mockReturnValue(DEFAULT_GEMINI_MODEL_AUTO),
+      getModel: vi.fn().mockReturnValue(DEFAULT_IMPERIO_MODEL_AUTO),
     } as unknown as Config;
     const mockClient = {} as BaseLlmClient;
     const mockLocalLiteRtLmClient = {} as LocalLiteRtLmClient;
@@ -37,11 +37,11 @@ describe('DefaultStrategy', () => {
     );
 
     expect(decision).toEqual({
-      model: DEFAULT_GEMINI_MODEL,
+      model: DEFAULT_IMPERIO_MODEL,
       metadata: {
         source: 'default',
         latencyMs: 0,
-        reasoning: `Routing to default model: ${DEFAULT_GEMINI_MODEL}`,
+        reasoning: `Routing to default model: ${DEFAULT_IMPERIO_MODEL}`,
       },
     });
   });

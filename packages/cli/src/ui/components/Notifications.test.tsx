@@ -73,7 +73,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   });
   return {
     ...actual,
-    GEMINI_DIR: '.gemini',
+    IMPERIO_PRO_DIR: '.gemini',
     homedir: () => '/mock/home',
     WarningPriority: {
       Low: 'low',

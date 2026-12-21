@@ -11,7 +11,7 @@ import {
   InvalidNumericProjectIdError,
   resetUserDataCacheForTesting,
 } from './setup.js';
-import { ValidationRequiredError } from '../utils/googleQuotaErrors.js';
+import { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 import { CodeAssistServer } from '../code_assist/server.js';
 import type { OAuth2Client } from 'google-auth-library';
 import { UserTierId, type GeminiUserTier } from './types.js';

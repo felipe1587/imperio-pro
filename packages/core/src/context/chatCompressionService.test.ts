@@ -15,7 +15,7 @@ import {
 import type { ImperioContent as Content, ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part } from '../providers/contracts/conversation.js';
 import { CompressionStatus } from '../core/turn.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
-import type { ImperioChat } from '../core/geminiChat.js';
+import type { ImperioChat } from '../core/imperioChat.js';
 import type { Config } from '../config/config.js';
 import * as fileUtils from '../utils/fileUtils.js';
 import { getInitialChatHistory } from '../utils/environmentContext.js';

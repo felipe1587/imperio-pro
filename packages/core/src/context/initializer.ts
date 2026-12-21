@@ -5,7 +5,7 @@
  */
 
 import type { Config } from '../config/config.js';
-import type { ImperioChat } from '../core/geminiChat.js';
+import type { ImperioChat } from '../core/imperioChat.js';
 import { ContextProcessorRegistry } from './config/registry.js';
 import { loadContextManagementConfig } from './config/configLoader.js';
 import { ContextTracer } from './tracer.js';

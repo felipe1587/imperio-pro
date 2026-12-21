@@ -41,7 +41,7 @@ import {
   CoreToolCallStatus,
   ApprovalMode,
   AuthType,
-  GeminiEventType as ServerGeminiEventType,
+  ImperioEventType as ServerGeminiEventType,
   ToolErrorType,
   ToolConfirmationOutcome,
   MessageBusType,
@@ -55,7 +55,7 @@ import {
   getPlanModeExitMessage,
   UPDATE_TOPIC_TOOL_NAME,
   TRUE_EMPTY_RESPONSE_MESSAGE,
-  DEFAULT_GEMINI_FLASH_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
   Kind,
 } from '@imperio-pro/imperio-pro-core';
 import type { ImperioPart as Part, ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
@@ -414,7 +414,7 @@ describe('useImperioStream', () => {
     // The ImperioClient constructor itself is mocked at the module level.
     mockStartChat.mockClear().mockResolvedValue({
       sendMessageStream: mockSendMessageStream,
-    } as unknown as any); // GeminiChat -> any
+    } as unknown as any); // ImperioChat -> any
     mockSendMessageStream
       .mockClear()
       .mockReturnValue((async function* () {})());
@@ -2867,7 +2867,7 @@ describe('useImperioStream', () => {
       });
     });
 
-    it('should record client-initiated tool calls in GeminiChat history', async () => {
+    it('should record client-initiated tool calls in ImperioChat history', async () => {
       const { result, client: mockImperioClient } = await renderTestHook();
 
       mockHandleSlashCommand.mockResolvedValue({
@@ -2913,7 +2913,7 @@ describe('useImperioStream', () => {
         }
       });
 
-      // Verify that the tool call and response were added to GeminiChat history
+      // Verify that the tool call and response were added to ImperioChat history
       expect(mockImperioClient.addHistory).toHaveBeenCalledWith({
         role: 'model',
         parts: [
@@ -3039,7 +3039,7 @@ describe('useImperioStream', () => {
           mockAuthType,
           undefined,
           'gemini-2.5-pro',
-          DEFAULT_GEMINI_FLASH_MODEL,
+          DEFAULT_IMPERIO_FLASH_MODEL,
         );
       });
     });
@@ -4276,7 +4276,7 @@ describe('useImperioStream', () => {
         expect.any(String),
         undefined,
         'gemini-2.5-pro',
-        DEFAULT_GEMINI_FLASH_MODEL,
+        DEFAULT_IMPERIO_FLASH_MODEL,
       );
     });
 

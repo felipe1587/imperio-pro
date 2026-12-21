@@ -12,7 +12,7 @@ import {
   validateModelPolicyChain,
 } from './policyCatalog.js';
 import {
-  DEFAULT_GEMINI_MODEL,
+  DEFAULT_IMPERIO_MODEL,
   PREVIEW_GEMINI_3_1_CUSTOM_TOOLS_MODEL,
   PREVIEW_GEMINI_3_1_MODEL,
   PREVIEW_GEMINI_MODEL,
@@ -55,7 +55,7 @@ describe('policyCatalog', () => {
 
   it('returns default chain when preview disabled', () => {
     const chain = getModelPolicyChain({ previewEnabled: false });
-    expect(chain[0]?.model).toBe(DEFAULT_GEMINI_MODEL);
+    expect(chain[0]?.model).toBe(DEFAULT_IMPERIO_MODEL);
     expect(chain).toHaveLength(2);
   });
 

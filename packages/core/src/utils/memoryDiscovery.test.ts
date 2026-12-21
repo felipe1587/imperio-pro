@@ -27,7 +27,7 @@ import {
   toAbsolutePath,
   homedir as pathsHomedir,
 } from './paths.js';
-import type { GeminiCLIExtension } from '../config/config.js';
+import type { ImperioProExtension } from '../config/config.js';
 import { SimpleExtensionLoader } from './extensionLoader.js';
 
 vi.mock('os', async (importOriginal) => {
@@ -197,7 +197,7 @@ describe('memoryDiscovery', () => {
         {
           isActive: true,
           contextFiles: [extFile],
-        } as GeminiCLIExtension,
+        } as ImperioProExtension,
       ]);
 
       const result = getExtensionMemoryPaths(loader);
@@ -215,7 +215,7 @@ describe('memoryDiscovery', () => {
         {
           isActive: false,
           contextFiles: [extFile],
-        } as GeminiCLIExtension,
+        } as ImperioProExtension,
       ]);
 
       const result = getExtensionMemoryPaths(loader);

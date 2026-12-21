@@ -8,13 +8,13 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import { retryWithBackoff } from './retry.js';
 import { AuthType } from '../core/contentGenerator.js';
-import { TerminalQuotaError } from './googleQuotaErrors.js';
-import type { GoogleApiError } from './googleErrors.js';
+import { TerminalQuotaError } from './imperioQuotaErrors.js';
+import type { ImperioApiError } from './imperioErrors.js';
 
 vi.mock('node:fs');
 
 describe('Shared Project Throttling Integration', () => {
-  let mockGoogleApiError: GoogleApiError;
+  let mockGoogleApiError: ImperioApiError;
 
   beforeEach(() => {
     vi.mocked(fs.existsSync).mockReturnValue(true);

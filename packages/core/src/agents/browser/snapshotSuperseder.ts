@@ -14,7 +14,7 @@
  * model call so the model only ever sees the most recent snapshot in full.
  */
 
-import type { ImperioChat, HistoryTurn } from '../../core/geminiChat.js';
+import type { ImperioChat, HistoryTurn } from '../../core/imperioChat.js';
 import type { ImperioPart as Part } from '../../providers/contracts/conversation.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 

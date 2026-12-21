@@ -17,7 +17,7 @@ import {
   InvalidStreamError,
   StreamEventType,
   type ImperioChat,
-} from './geminiChat.js';
+} from './imperioChat.js';
 
 const mockSendMessageStream = vi.fn();
 const mockGetHistory = vi.fn();
