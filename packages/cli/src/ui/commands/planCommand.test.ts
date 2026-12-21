@@ -166,7 +166,7 @@ describe('planCommand', () => {
       'Approved Plan: approved-plan.md',
     );
     expect(mockContext.ui.addItem).toHaveBeenCalledWith({
-      type: MessageType.GEMINI,
+      type: MessageType.IMPERIO,
       text: '# Approved Plan Content',
     });
   });

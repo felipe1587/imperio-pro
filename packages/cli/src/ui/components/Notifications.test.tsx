@@ -64,16 +64,16 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('@imperio-pro/imperio-pro-core')>();
   const MockStorage = vi.fn().mockImplementation(() => ({
-    getExtensionsDir: () => '/mock/home/.gemini/extensions',
+    getExtensionsDir: () => '/mock/home/.imperio/extensions',
   }));
   Object.assign(MockStorage, {
     getGlobalTempDir: () => '/mock/temp',
-    getGlobalSettingsPath: () => '/mock/home/.gemini/settings.json',
-    getGlobalGeminiDir: () => '/mock/home/.gemini',
+    getGlobalSettingsPath: () => '/mock/home/.imperio/settings.json',
+    getGlobalGeminiDir: () => '/mock/home/.imperio',
   });
   return {
     ...actual,
-    IMPERIO_PRO_DIR: '.gemini',
+    IMPERIO_PRO_DIR: '.imperio',
     homedir: () => '/mock/home',
     WarningPriority: {
       Low: 'low',

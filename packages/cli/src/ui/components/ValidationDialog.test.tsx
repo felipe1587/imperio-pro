@@ -172,7 +172,7 @@ describe('ValidationDialog', () => {
     it('should open browser and transition to waiting state when verify is selected with a link', async () => {
       const { lastFrame, waitUntilReady, unmount } = await render(
         <ValidationDialog
-          validationLink="https://accounts.google.com/verify"
+          validationLink="https://accounts.example.com/verify"
           onChoice={mockOnChoice}
         />,
       );
@@ -184,7 +184,7 @@ describe('ValidationDialog', () => {
       await waitUntilReady();
 
       expect(mockOpenBrowserSecurely).toHaveBeenCalledWith(
-        'https://accounts.google.com/verify',
+        'https://accounts.example.com/verify',
       );
       expect(lastFrame()).toContain('Waiting for verification...');
       unmount();
@@ -193,7 +193,7 @@ describe('ValidationDialog', () => {
     it('should resolve verify after Enter in waiting state without resetting timer on re-render', async () => {
       const { lastFrame, waitUntilReady, rerender, unmount } = await render(
         <ValidationDialog
-          validationLink="https://accounts.google.com/verify"
+          validationLink="https://accounts.example.com/verify"
           onChoice={mockOnChoice}
         />,
       );
@@ -228,7 +228,7 @@ describe('ValidationDialog', () => {
         const newOnChoice = vi.fn();
         rerender(
           <ValidationDialog
-            validationLink="https://accounts.google.com/verify"
+            validationLink="https://accounts.example.com/verify"
             onChoice={newOnChoice}
           />,
         );
@@ -253,7 +253,7 @@ describe('ValidationDialog', () => {
 
       const { lastFrame, waitUntilReady, unmount } = await render(
         <ValidationDialog
-          validationLink="https://accounts.google.com/verify"
+          validationLink="https://accounts.example.com/verify"
           onChoice={mockOnChoice}
         />,
       );
@@ -266,7 +266,7 @@ describe('ValidationDialog', () => {
 
       expect(mockOpenBrowserSecurely).not.toHaveBeenCalled();
       expect(lastFrame()).toContain('Please open this URL in a browser:');
-      expect(lastFrame()).toContain('https://accounts.google.com/verify');
+      expect(lastFrame()).toContain('https://accounts.example.com/verify');
       unmount();
     });
   });
@@ -277,7 +277,7 @@ describe('ValidationDialog', () => {
 
       const { lastFrame, waitUntilReady, unmount } = await render(
         <ValidationDialog
-          validationLink="https://accounts.google.com/verify"
+          validationLink="https://accounts.example.com/verify"
           onChoice={mockOnChoice}
         />,
       );

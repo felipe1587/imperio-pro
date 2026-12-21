@@ -124,7 +124,7 @@ describe('useQuotaAndFallback', () => {
   });
 
   describe('Fallback Handler Logic', () => {
-    it('should show fallback dialog but omit switch to API key message if authType is not LOGIN_WITH_GOOGLE', async () => {
+    it('should show fallback dialog but omit switch to API key message if authType is not LEGACY_OAUTH_PERSONAL', async () => {
       // Override the default mock from beforeEach for this specific test
       vi.spyOn(mockConfig, 'getContentGeneratorConfig').mockReturnValue({
         authType: AuthType.LEGACY_API_KEY,
@@ -696,7 +696,7 @@ describe('useQuotaAndFallback', () => {
         expect(result.current.proQuotaRequest).toBeNull();
       });
 
-      it('should handle ModelNotFoundError with Vertex AI by displaying region-specific availability message and documentation link', async () => {
+      it('should handle ModelNotFoundError with legacy cloud AI by displaying region-specific availability message and documentation link', async () => {
         vi.spyOn(mockConfig, 'getContentGeneratorConfig').mockReturnValue({
           authType: AuthType.LEGACY_CLOUD_AI,
         });
@@ -745,7 +745,7 @@ describe('useQuotaAndFallback', () => {
         expect(intent).toBe('retry_always');
       });
 
-      it('should handle ModelNotFoundError with Vertex AI and invalid model by displaying generic not found error message', async () => {
+      it('should handle ModelNotFoundError with legacy cloud AI and invalid model by displaying generic not found error message', async () => {
         vi.spyOn(mockConfig, 'getContentGeneratorConfig').mockReturnValue({
           authType: AuthType.LEGACY_CLOUD_AI,
         });

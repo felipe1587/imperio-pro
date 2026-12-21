@@ -417,7 +417,7 @@ describe('<ModelDialog />', () => {
       unmount();
     });
 
-    it('uses custom tools model when Gemini 3.1 IS launched and auth is Gemini API Key', async () => {
+    it('uses custom tools model when Gemini 3.1 IS launched and auth is legacy Gemini API Key', async () => {
       mockGetImperio31LaunchedSync.mockReturnValue(true);
       const { stdin, waitUntilReady, unmount } = await renderComponent(
         mockConfig as Config,

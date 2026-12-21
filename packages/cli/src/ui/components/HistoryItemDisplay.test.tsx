@@ -366,7 +366,7 @@ describe('<HistoryItemDisplay />', () => {
   });
 
   describe.each([true, false])(
-    'gemini items (alternateBuffer=%s)',
+    'imperio items (alternateBuffer=%s)',
     (useAlternateBuffer) => {
       const longCode =
         '# Example code block:\n' +
@@ -374,7 +374,7 @@ describe('<HistoryItemDisplay />', () => {
         Array.from({ length: 50 }, (_, i) => `Line ${i + 1}`).join('\n') +
         '\n```';
 
-      it('should render a truncated gemini item', async () => {
+      it('should render a truncated imperio item', async () => {
         const item: HistoryItem = {
           id: 1,
           type: 'gemini',
@@ -396,7 +396,7 @@ describe('<HistoryItemDisplay />', () => {
         unmount();
       });
 
-      it('should render a full gemini item when using availableTerminalHeightImperio', async () => {
+      it('should render a full imperio item when using availableTerminalHeightImperio', async () => {
         const item: HistoryItem = {
           id: 1,
           type: 'gemini',
@@ -419,7 +419,7 @@ describe('<HistoryItemDisplay />', () => {
         unmount();
       });
 
-      it('should render a truncated gemini_content item', async () => {
+      it('should render a truncated imperio_content item', async () => {
         const item: HistoryItem = {
           id: 1,
           type: 'gemini_content',
@@ -441,7 +441,7 @@ describe('<HistoryItemDisplay />', () => {
         unmount();
       });
 
-      it('should render a full gemini_content item when using availableTerminalHeightImperio', async () => {
+      it('should render a full imperio_content item when using availableTerminalHeightImperio', async () => {
         const item: HistoryItem = {
           id: 1,
           type: 'gemini_content',

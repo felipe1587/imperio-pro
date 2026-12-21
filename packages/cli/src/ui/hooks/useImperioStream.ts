@@ -2266,7 +2266,7 @@ export const useImperioStream = (
         return;
       }
 
-      // If all the tools were cancelled, don't submit a response to Gemini.
+      // If all the tools were cancelled, don't submit a response to Império.
       // Note: we ignore the topic tool because the user doesn't have a chance to decline it.
       const declinableTools = imperioTools.filter(
         (tc) => !isTopicTool(tc.request.name),

@@ -14,7 +14,7 @@ interface LocalProviderPrivacyNoticeProps {
 
 /**
  * The local provider sends model prompts to the operator-configured local
- * model server. This notice intentionally does not reuse Google's cloud
+ * model server. This notice intentionally does not reuse a cloud provider's
  * privacy/consent flows, which do not describe this provider.
  */
 export const LocalProviderPrivacyNotice = ({
@@ -40,8 +40,8 @@ export const LocalProviderPrivacyNotice = ({
       <Text color={theme.text.primary}>
         Your prompts and conversation content are sent to the local model
         server configured by you through IMPERIO_LOCAL_BASE_URL. The local
-        provider does not send model requests to Google/Gemini and does not
-        fall back to a cloud provider if that server is unavailable.
+        provider does not send model requests to any cloud provider and does
+        not fall back to one if that server is unavailable.
       </Text>
       <Newline />
       <Text color={theme.text.primary}>

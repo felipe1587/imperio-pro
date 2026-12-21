@@ -78,8 +78,8 @@ const STATIC_HISTORY_ITEM_TYPES: ReadonlySet<HistoryItem['type']> = new Set([
   'chat_list',
 ]);
 
-// Limit Gemini messages to a very high number of lines to mitigate performance
-// issues in the worst case if we somehow get an enormous response from Gemini.
+// Limit Império messages to a very high number of lines to mitigate performance
+// issues in the worst case if we somehow get an enormous response from Império.
 // This threshold is arbitrary but should be high enough to never impact normal
 // usage.
 export const MainContent = () => {

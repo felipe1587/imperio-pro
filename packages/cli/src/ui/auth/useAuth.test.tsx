@@ -82,7 +82,7 @@ describe('useAuth', () => {
       expect(error).toBeNull();
     });
 
-    it('should return null if authType is USE_GEMINI', async () => {
+    it('should return null if authType is LEGACY_API_KEY', async () => {
       const settings = {
         merged: {
           security: {
@@ -187,7 +187,7 @@ describe('useAuth', () => {
       expect(result.current.authState).toBe(AuthState.Updating);
     });
 
-    it('should transition to AwaitingApiKeyInput if USE_GEMINI and no key found', async () => {
+    it('should transition to AwaitingApiKeyInput if LEGACY_API_KEY and no key found', async () => {
       let deferredLoadKey: { resolve: (k: string | null) => void };
       mockLoadApiKey.mockImplementation(
         () =>
@@ -207,7 +207,7 @@ describe('useAuth', () => {
       expect(result.current.authState).toBe(AuthState.AwaitingApiKeyInput);
     });
 
-    it('should authenticate if USE_GEMINI and key is found', async () => {
+    it('should authenticate if LEGACY_API_KEY and key is found', async () => {
       let deferredLoadKey: { resolve: (k: string | null) => void };
       mockLoadApiKey.mockImplementation(
         () =>
@@ -233,7 +233,7 @@ describe('useAuth', () => {
       expect(result.current.apiKeyDefaultValue).toBe('stored-key');
     });
 
-    it('should authenticate if USE_GEMINI and env key is found', async () => {
+    it('should authenticate if LEGACY_API_KEY and env key is found', async () => {
       process.env['GEMINI_API_KEY'] = 'env-key';
 
       const { result } = await renderHook(() =>

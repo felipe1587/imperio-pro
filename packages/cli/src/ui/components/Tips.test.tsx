@@ -11,8 +11,8 @@ import type { Config } from '@imperio-pro/imperio-pro-core';
 
 describe('Tips', () => {
   it.each([
-    { fileCount: 0, description: 'renders all tips including GEMINI.md tip' },
-    { fileCount: 5, description: 'renders fewer tips when GEMINI.md exists' },
+    { fileCount: 0, description: 'renders all tips including IMPERIO.md tip' },
+    { fileCount: 5, description: 'renders fewer tips when IMPERIO.md exists' },
   ])('$description', async ({ fileCount }) => {
     const config = {
       getImperioMdFileCount: vi.fn().mockReturnValue(fileCount),

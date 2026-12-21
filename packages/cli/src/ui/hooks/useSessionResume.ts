@@ -88,7 +88,7 @@ export function useSessionResume({
           workspaceContext.addDirectories(resumedData.conversation.directories);
         }
 
-        // Give the history to the Gemini client.
+        // Give the history to the Império client.
         await config.getImperioClient()?.resumeChat(clientHistory, resumedData);
       } catch (error) {
         coreEvents.emitFeedback(

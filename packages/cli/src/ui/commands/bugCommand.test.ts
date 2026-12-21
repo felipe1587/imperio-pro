@@ -99,7 +99,7 @@ describe('bugCommand', () => {
       external: 0,
       arrayBuffers: 0,
     });
-    vi.stubEnv('SANDBOX', 'gemini-test');
+    vi.stubEnv('SANDBOX', 'imperio-test');
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2024-01-01T00:00:00Z'));
   });
@@ -166,7 +166,7 @@ describe('bugCommand', () => {
             getIdeMode: () => true,
             getContentGeneratorConfig: () => ({ authType: 'vertex-ai' }),
             storage: {
-              getProjectTempDir: () => '/tmp/gemini',
+              getProjectTempDir: () => '/tmp/imperio',
             },
             getSessionId: vi.fn().mockReturnValue('test-session-id'),
           } as unknown as Config,
@@ -183,7 +183,7 @@ describe('bugCommand', () => {
     await bugCommand.action(mockContext, 'Bug with history');
 
     const expectedPath = path.join(
-      '/tmp/gemini',
+      '/tmp/imperio',
       'bug-report-history-1704067200000.json',
     );
     expect(exportHistoryToFile).toHaveBeenCalledWith({
@@ -276,7 +276,7 @@ describe('bugCommand', () => {
     });
     vi.mocked(captureHeapSnapshot).mockResolvedValueOnce(undefined);
 
-    const tempDir = path.join('/tmp', 'gemini-test');
+    const tempDir = path.join('/tmp', 'imperio-test');
     const context = buildHighMemoryContext(tempDir);
 
     if (!bugCommand.action) throw new Error('Action is not defined');
@@ -310,7 +310,7 @@ describe('bugCommand', () => {
       external: 0,
       arrayBuffers: 0,
     });
-    const context = buildHighMemoryContext('/tmp/gemini-test');
+    const context = buildHighMemoryContext('/tmp/imperio-test');
 
     if (!bugCommand.action) throw new Error('Action is not defined');
     await bugCommand.action(context, 'A light bug');
@@ -329,7 +329,7 @@ describe('bugCommand', () => {
     vi.mocked(captureHeapSnapshot).mockRejectedValueOnce(
       new Error('inspector failure'),
     );
-    const context = buildHighMemoryContext('/tmp/gemini-test');
+    const context = buildHighMemoryContext('/tmp/imperio-test');
 
     if (!bugCommand.action) throw new Error('Action is not defined');
     await expect(
@@ -342,7 +342,7 @@ describe('bugCommand', () => {
     expect(lastCall.text).toContain('inspector failure');
   });
 
-  it('wraps Windows file paths containing \\.gemini in backticks to prevent Markdown backslash escaping', async () => {
+  it('wraps Windows file paths containing \\.imperio in backticks to prevent Markdown backslash escaping', async () => {
     memoryUsageMock.mockReturnValue({
       rss: 3 * 1024 * 1024 * 1024,
       heapTotal: 0,
@@ -353,7 +353,7 @@ describe('bugCommand', () => {
     vi.mocked(captureHeapSnapshot).mockResolvedValueOnce(undefined);
     vi.mocked(exportHistoryToFile).mockResolvedValueOnce(undefined);
 
-    const windowsTempDir = 'C:\\Users\\ASUS\\.gemini\\tmp\\aicode';
+    const windowsTempDir = 'C:\\Users\\ASUS\\.imperio\\tmp\\aicode';
     const mockContext = createMockCommandContext({
       services: {
         agentContext: {

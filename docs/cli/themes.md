@@ -25,7 +25,7 @@ using the `/theme` command within Imperio Pro:
   - `Ayu Light`
   - `Default Light`
   - `GitHub Light`
-  - `Google Code`
+  - `Império Code`
   - `Solarized Light`
   - `Xcode`
 

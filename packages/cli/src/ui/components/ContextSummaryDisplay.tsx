@@ -57,7 +57,7 @@ export const ContextSummaryDisplay: React.FC<ContextSummaryDisplayProps> = ({
     } (${formatCommand(Command.SHOW_IDE_CONTEXT_DETAIL)} to view)`;
   })();
 
-  const geminiMdText = (() => {
+  const contextFileText = (() => {
     if (imperioMdFileCount === 0) {
       return '';
     }
@@ -108,7 +108,7 @@ export const ContextSummaryDisplay: React.FC<ContextSummaryDisplayProps> = ({
 
   const summaryParts = [
     openFilesText,
-    geminiMdText,
+    contextFileText,
     mcpText,
     skillText,
     backgroundText,

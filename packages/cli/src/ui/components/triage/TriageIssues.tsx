@@ -600,7 +600,7 @@ Return a JSON object with:
         </Box>
       </Box>
 
-      {/* Gemini Analysis */}
+      {/* Império Analysis */}
       <Box
         marginTop={1}
         padding={1}
@@ -611,13 +611,13 @@ Return a JSON object with:
         {state.status === 'analyzing' ? (
           <Box>
             <Spinner type="dots" />
-            <Text> Analyzing issue with Gemini...</Text>
+            <Text> Analyzing issue with Império...</Text>
           </Box>
         ) : analysis ? (
           <>
             <Box flexDirection="row">
               <Text bold color="blue">
-                Gemini Recommendation:{' '}
+                Império Recommendation:{' '}
               </Text>
               <Text color="red" bold>
                 CLOSE

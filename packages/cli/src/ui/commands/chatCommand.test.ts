@@ -77,7 +77,7 @@ describe('chatCommand', () => {
               authType: AuthType.LEGACY_OAUTH_PERSONAL,
             }),
             storage: {
-              getProjectTempDir: () => '/project/root/.gemini/tmp/mockhash',
+              getProjectTempDir: () => '/project/root/.imperio/tmp/mockhash',
             },
           },
           imperioClient: {
@@ -449,7 +449,7 @@ describe('chatCommand', () => {
     beforeEach(() => {
       shareCommand = getSubCommand('share');
       vi.spyOn(process, 'cwd').mockReturnValue(
-        path.resolve('/usr/local/google/home/myuser/imperio-pro'),
+        path.resolve('/usr/local/imperio/home/myuser/imperio-pro'),
       );
       vi.spyOn(Date, 'now').mockReturnValue(1234567890);
       mockGetHistory.mockReturnValue(mockHistory);
@@ -460,7 +460,7 @@ describe('chatCommand', () => {
       const result = await shareCommand?.action?.(mockContext, '');
       const expectedPath = path.join(
         process.cwd(),
-        'gemini-conversation-1234567890.json',
+        'imperio-conversation-1234567890.json',
       );
       expect(mockExport).toHaveBeenCalledWith({
         history: mockHistory,

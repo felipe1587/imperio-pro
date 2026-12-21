@@ -302,7 +302,7 @@ describe('handleAtCommand', () => {
         'Documents',
         'internal',
         'poc',
-        'gemini_poc',
+        'imperio_poc',
         'lib',
         'large_module.py',
       ),
@@ -813,17 +813,17 @@ describe('handleAtCommand', () => {
     });
   });
 
-  describe('gemini-ignore filtering', () => {
-    it('should skip gemini-ignored files in @ commands', async () => {
+  describe('imperio-ignore filtering', () => {
+    it('should skip imperio-ignored files in @ commands', async () => {
       await createTestFile(
         path.join(testRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
         'build/output.js',
       );
-      const geminiIgnoredFile = await createTestFile(
+      const imperioIgnoredFile = await createTestFile(
         path.join(testRootDir, 'build', 'output.js'),
         'console.log("Hello");',
       );
-      const query = `@${geminiIgnoredFile}`;
+      const query = `@${imperioIgnoredFile}`;
 
       const result = await handleAtCommand({
         query,
@@ -838,14 +838,14 @@ describe('handleAtCommand', () => {
         processedQuery: [{ text: query }],
       });
       expect(mockOnDebugMessage).toHaveBeenCalledWith(
-        `Path ${geminiIgnoredFile} is gemini-ignored and will be skipped.`,
+        `Path ${imperioIgnoredFile} is imperio-ignored and will be skipped.`,
       );
       expect(mockOnDebugMessage).toHaveBeenCalledWith(
-        `Ignored 1 files:\nGemini-ignored: ${geminiIgnoredFile}`,
+        `Ignored 1 files:\nImperio-ignored: ${imperioIgnoredFile}`,
       );
     });
   });
-  it('should process non-ignored files when .geminiignore is present', async () => {
+  it('should process non-ignored files when .imperioignore is present', async () => {
     await createTestFile(
       path.join(testRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
       'build/output.js',
@@ -876,7 +876,7 @@ describe('handleAtCommand', () => {
     });
   });
 
-  it('should handle mixed gemini-ignored and valid files', async () => {
+  it('should handle mixed imperio-ignored and valid files', async () => {
     await createTestFile(
       path.join(testRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
       'dist/bundle.js',
@@ -885,11 +885,11 @@ describe('handleAtCommand', () => {
       path.join(testRootDir, 'src', 'main.ts'),
       '// Main application entry',
     );
-    const geminiIgnoredFile = await createTestFile(
+    const imperioIgnoredFile = await createTestFile(
       path.join(testRootDir, 'dist', 'bundle.js'),
       'console.log("bundle");',
     );
-    const query = `@${validFile} @${geminiIgnoredFile}`;
+    const query = `@${validFile} @${imperioIgnoredFile}`;
 
     const result = await handleAtCommand({
       query,
@@ -902,7 +902,7 @@ describe('handleAtCommand', () => {
 
     expect(result).toEqual({
       processedQuery: [
-        { text: `@${getRelativePath(validFile)} @${geminiIgnoredFile}` },
+        { text: `@${getRelativePath(validFile)} @${imperioIgnoredFile}` },
         { text: '\n--- Content from referenced files ---' },
         { text: `\nContent from @${getRelativePath(validFile)}:\n` },
         { text: '// Main application entry' },
@@ -910,10 +910,10 @@ describe('handleAtCommand', () => {
       ],
     });
     expect(mockOnDebugMessage).toHaveBeenCalledWith(
-      `Path ${geminiIgnoredFile} is gemini-ignored and will be skipped.`,
+      `Path ${imperioIgnoredFile} is imperio-ignored and will be skipped.`,
     );
     expect(mockOnDebugMessage).toHaveBeenCalledWith(
-      `Ignored 1 files:\nGemini-ignored: ${geminiIgnoredFile}`,
+      `Ignored 1 files:\nImperio-ignored: ${imperioIgnoredFile}`,
     );
   });
 

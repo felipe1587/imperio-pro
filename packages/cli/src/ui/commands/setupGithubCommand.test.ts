@@ -119,6 +119,7 @@ describe('setupGithubCommand', async () => {
 
     if (gitignoreExists) {
       const gitignoreContent = await fs.readFile(gitignorePath, 'utf8');
+      expect(gitignoreContent).toContain('.imperio/');
       expect(gitignoreContent).toContain('.gemini/');
       expect(gitignoreContent).toContain('gha-creds-*.json');
     }
@@ -189,6 +190,7 @@ describe('setupGithubCommand', async () => {
 
     if (gitignoreExists) {
       const gitignoreContent = await fs.readFile(gitignorePath, 'utf8');
+      expect(gitignoreContent).toContain('.imperio/');
       expect(gitignoreContent).toContain('.gemini/');
       expect(gitignoreContent).toContain('gha-creds-*.json');
     }
@@ -238,7 +240,7 @@ describe('updateGitignore', () => {
     const gitignorePath = path.join(scratchDir, '.gitignore');
     const content = await fs.readFile(gitignorePath, 'utf8');
 
-    expect(content).toBe('.gemini/\ngha-creds-*.json\n');
+    expect(content).toBe('.imperio/\n.gemini/\ngha-creds-*.json\n');
   });
 
   it('appends entries to existing .gitignore file', async () => {
@@ -251,13 +253,14 @@ describe('updateGitignore', () => {
     const content = await fs.readFile(gitignorePath, 'utf8');
 
     expect(content).toBe(
-      '# Existing content\nnode_modules/\n\n.gemini/\ngha-creds-*.json\n',
+      '# Existing content\nnode_modules/\n\n.imperio/\n.gemini/\ngha-creds-*.json\n',
     );
   });
 
   it('does not add duplicate entries', async () => {
     const gitignorePath = path.join(scratchDir, '.gitignore');
-    const existingContent = '.gemini/\nsome-other-file\ngha-creds-*.json\n';
+    const existingContent =
+      '.imperio/\n.gemini/\nsome-other-file\ngha-creds-*.json\n';
     await fs.writeFile(gitignorePath, existingContent);
 
     await updateGitignore(scratchDir);
@@ -276,8 +279,10 @@ describe('updateGitignore', () => {
 
     const content = await fs.readFile(gitignorePath, 'utf8');
 
-    // Should add only the missing gha-creds-*.json entry
-    expect(content).toBe('.gemini/\nsome-other-file\n\ngha-creds-*.json\n');
+    // Should add only the missing .imperio/ and gha-creds-*.json entries
+    expect(content).toBe(
+      '.gemini/\nsome-other-file\n\n.imperio/\ngha-creds-*.json\n',
+    );
     expect(content).toContain('gha-creds-*.json');
     // Should not duplicate .gemini/ entry
     expect((content.match(/\.gemini\//g) || []).length).toBe(1);
@@ -298,7 +303,8 @@ describe('updateGitignore', () => {
 
     const content = await fs.readFile(gitignorePath, 'utf8');
 
-    // Should add both entries since they don't actually exist as gitignore rules
+    // Should add all entries since they don't actually exist as gitignore rules
+    expect(content).toContain('.imperio/');
     expect(content).toContain('.gemini/');
     expect(content).toContain('gha-creds-*.json');
 
@@ -307,6 +313,7 @@ describe('updateGitignore', () => {
       .split('\n')
       .map((line) => line.split('#')[0].trim())
       .filter((line) => line);
+    expect(lines).toContain('.imperio/');
     expect(lines).toContain('.gemini/');
     expect(lines).toContain('gha-creds-*.json');
     expect(lines).toContain('my-app.gemini/config');

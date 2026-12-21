@@ -1046,7 +1046,7 @@ export const AppContainer = (props: AppContainerProps) => {
         ) {
           writeToStdout(`
 ----------------------------------------------------------------
-Logging in with Google... Restarting Imperio Pro to continue.
+Logging in with Google (legacy)... Restarting Imperio Pro to continue.
 ----------------------------------------------------------------
           `);
           await relaunchApp();
@@ -1108,7 +1108,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
       settings.merged.security.auth.selectedType &&
       !settings.merged.security.auth.useExternal
     ) {
-      // We skip validation for Gemini API key here because it might be stored
+      // We skip validation for the legacy Gemini API key here because it might be stored
       // in the keychain, which we can't check synchronously.
       // The useAuth hook handles validation for this case.
       if (settings.merged.security.auth.selectedType === AuthType.LEGACY_API_KEY) {
@@ -1299,7 +1299,7 @@ Logging in with Google... Restarting Imperio Pro to continue.
     historyManager.addItem(
       {
         type: MessageType.INFO,
-        text: 'Refreshing hierarchical memory (GEMINI.md or other context files)...',
+        text: 'Refreshing hierarchical memory (IMPERIO.md or other context files)...',
       },
       Date.now(),
     );

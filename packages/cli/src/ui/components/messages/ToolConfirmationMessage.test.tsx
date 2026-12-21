@@ -77,9 +77,9 @@ describe('ToolConfirmationMessage', () => {
       type: 'info',
       title: 'Confirm Web Fetch',
       prompt:
-        'fetch https://github.com/google/gemini-react/blob/main/README.md',
+        'fetch https://github.com/imperio-pro/imperio-pro/blob/main/README.md',
       urls: [
-        'https://raw.githubusercontent.com/google/gemini-react/main/README.md',
+        'https://raw.githubusercontent.com/imperio-pro/imperio-pro/main/README.md',
       ],
     };
 
@@ -703,7 +703,7 @@ describe('ToolConfirmationMessage', () => {
       toolName: 'test-tool',
       toolDisplayName: 'Test Tool',
       toolArgs: {
-        url: 'https://www.google.co.jp',
+        url: 'https://www.example.co.jp',
       },
       toolDescription: 'Navigates browser to a URL.',
       toolParameterSchema: {
@@ -734,7 +734,7 @@ describe('ToolConfirmationMessage', () => {
     const output = lastFrame();
     expect(output).toContain('MCP Tool Details:');
     expect(output).toContain('(press Ctrl+O to expand MCP tool details)');
-    expect(output).not.toContain('https://www.google.co.jp');
+    expect(output).not.toContain('https://www.example.co.jp');
     expect(output).not.toContain('Navigates browser to a URL.');
     unmount();
   });

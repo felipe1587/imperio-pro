@@ -542,13 +542,13 @@ describe('<StatsDisplay />', () => {
       });
 
       const { lastFrame } = await renderWithProviders(
-        <StatsDisplay duration="1s" selectedAuthType="Google API Key" />,
+        <StatsDisplay duration="1s" selectedAuthType="Legacy Gemini API Key" />,
         { width: 100 },
       );
       const output = lastFrame();
 
       expect(output).toContain('Auth Method:');
-      expect(output).toContain('Google API Key');
+      expect(output).toContain('Legacy Gemini API Key');
       expect(output).not.toContain('Tier:');
     });
   });
