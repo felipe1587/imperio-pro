@@ -357,12 +357,11 @@ for (const file of textFiles.filter((item) => /\.mdx?$/.test(item))) {
 }
 if (missingImageReferences.length) add('FAIL', 'assets', `${missingImageReferences.length} local documentation image references are broken.`, missingImageReferences.join(', '));
 else add('PASS', 'assets', `All ${localImageReferences.length} local documentation image references resolve.`);
-const imperioLogo = path.join(root, 'docs/assets/imperio-pro-logo.png');
-const projectLogo = path.join(root, 'packages/vscode-ide-companion/assets/icon.png');
-if (fs.existsSync(imperioLogo) && fs.existsSync(projectLogo)
-  && fs.readFileSync(imperioLogo).equals(fs.readFileSync(projectLogo))) {
-  add('PASS', 'assets', 'The documentation and companion extension use the same Imperio Pro logo.');
-} else add('WARN', 'assets', 'The Imperio Pro logo is missing or differs from the companion extension icon.');
+const imperioLogo = path.join(root, 'docs/assets/imperio-pro-logo.svg');
+const iconSource = path.join(root, 'packages/vscode-ide-companion/assets/icon.png.base64.txt');
+if (fs.existsSync(imperioLogo) && fs.existsSync(iconSource)) {
+  add('PASS', 'assets', 'Documentation uses the Imperio Pro SVG logo and the companion extension icon has a text source generated at packaging time.');
+} else add('WARN', 'assets', 'The Imperio Pro SVG logo or the companion extension icon text source is missing.');
 
 const npmrc = fs.existsSync(path.join(root, '.npmrc')) ? fs.readFileSync(path.join(root, '.npmrc'), 'utf8') : '';
 const setupNpmrcPath = path.join(root, '.github/actions/setup-npmrc/action.yml');

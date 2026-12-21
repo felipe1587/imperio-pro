@@ -199,38 +199,43 @@ public class ImperioSandbox {
             return 1;
         }
 
+        if (args[0] != "0" && args[0] != "1") {
+            Console.Error.WriteLine("Error: network flag must be 0 or 1, got: " + args[0]);
+            return 1;
+        }
         bool networkAccess = args[0] == "1";
         string cwd = args[1];
         HashSet<string> forbiddenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         HashSet<string> allowedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int argIndex = 2;
 
-        // 1. Parse Command Line Arguments & Manifests
+        // 1. Parse Command Line Arguments & Manifests. A manifest flag
+        // without a value, or a manifest that cannot be read, fails
+        // closed: silently dropping the forbidden manifest would run
+        // the command with no deny ACLs and no forbidden-path checks.
         while (argIndex < args.Length) {
-            if (args[argIndex] == "--forbidden-manifest") {
-                if (argIndex + 1 < args.Length) {
-                    ParseManifest(args[argIndex + 1], forbiddenPaths);
-                    argIndex += 2;
-                } else {
-                    break;
+            if (args[argIndex] == "--forbidden-manifest" || args[argIndex] == "--allowed-manifest") {
+                if (argIndex + 1 >= args.Length) {
+                    Console.Error.WriteLine("Error: Missing value for " + args[argIndex]);
+                    return 1;
                 }
-            } else if (args[argIndex] == "--allowed-manifest") {
-                if (argIndex + 1 < args.Length) {
-                    ParseManifest(args[argIndex + 1], allowedPaths);
-                    argIndex += 2;
-                } else {
-                    break;
+                HashSet<string> target = args[argIndex] == "--forbidden-manifest" ? forbiddenPaths : allowedPaths;
+                if (!ParseManifest(args[argIndex + 1], target)) {
+                    return 1;
                 }
+                argIndex += 2;
             } else {
                 break;
             }
         }
-        
-        // 2. Apply Bulk ACLs
-        ApplyBulkAcls(allowedPaths, forbiddenPaths);
 
         if (argIndex >= args.Length) {
             Console.Error.WriteLine("Error: Missing command");
+            return 1;
+        }
+
+        // 2. Apply Bulk ACLs (deny failures fail closed, see ApplyBulkAcls)
+        if (!ApplyBulkAcls(allowedPaths, forbiddenPaths)) {
             return 1;
         }
 
@@ -311,7 +316,10 @@ public class ImperioSandbox {
                 try {
                     Marshal.StructureToPtr(netLimits, lpNetLimits, false);
                     if (!SetInformationJobObject(hJob, JobObjectNetRateControlInformation, lpNetLimits, (uint)Marshal.SizeOf(netLimits))) {
-                        Console.Error.WriteLine("Warning: SetInformationJobObject(NetRate) failed (" + Marshal.GetLastWin32Error() + "). Network might not be throttled.");
+                        // Fail closed: network was requested off, so running
+                        // without the rate limit would silently grant it.
+                        Console.Error.WriteLine("Error: SetInformationJobObject(NetRate) failed (" + Marshal.GetLastWin32Error() + ")");
+                        return 1;
                     }
                 } finally {
                     Marshal.FreeHGlobal(lpNetLimits);
@@ -396,11 +404,18 @@ public class ImperioSandbox {
                 return 1;
             }
 
-            ResumeThread(pi.hThread);
+            if (ResumeThread(pi.hThread) == 0xFFFFFFFF) {
+                int err = Marshal.GetLastWin32Error();
+                Console.Error.WriteLine("Error: ResumeThread failed (" + err + ")");
+                TerminateProcess(pi.hProcess, 1);
+                return 1;
+            }
 
             if (WaitForSingleObject(pi.hProcess, 0xFFFFFFFF) == 0xFFFFFFFF) {
                 int err = Marshal.GetLastWin32Error();
                 Console.Error.WriteLine("Error: WaitForSingleObject failed (" + err + ")");
+                TerminateProcess(pi.hProcess, 1);
+                return 1;
             }
             
             uint exitCode = 0;
@@ -422,17 +437,34 @@ public class ImperioSandbox {
 
     // --- Helper Methods ---
 
-    private static void ParseManifest(string manifestPath, HashSet<string> paths) {
-        if (!File.Exists(manifestPath)) return;
-        foreach (string line in File.ReadAllLines(manifestPath, Encoding.UTF8)) {
-            if (!string.IsNullOrWhiteSpace(line)) {
-                paths.Add(GetNormalizedPath(line.Trim()));
+    private static bool ParseManifest(string manifestPath, HashSet<string> paths) {
+        try {
+            foreach (string line in File.ReadAllLines(manifestPath, Encoding.UTF8)) {
+                if (!string.IsNullOrWhiteSpace(line)) {
+                    paths.Add(GetNormalizedPath(line.Trim()));
+                }
             }
+            return true;
+        } catch (Exception e) {
+            Console.Error.WriteLine("Error: Failed to read manifest " + manifestPath + ": " + e.Message);
+            return false;
         }
     }
 
-    private static void ApplyBulkAcls(HashSet<string> allowedPaths, HashSet<string> forbiddenPaths) {
-        SecurityIdentifier lowSid = new SecurityIdentifier("S-1-16-4096");
+    // Returns false when a deny ACL for an existing forbidden path could
+    // not be applied: the caller must not run the command, because the
+    // Low Integrity process could then reach that path. Allow/label
+    // failures stay warnings (they only reduce what the sandboxed
+    // process can write; mandatory integrity still blocks write-up).
+    private static bool ApplyBulkAcls(HashSet<string> allowedPaths, HashSet<string> forbiddenPaths) {
+        SecurityIdentifier lowSid;
+        try {
+            lowSid = new SecurityIdentifier("S-1-16-4096");
+        } catch (Exception e) {
+            Console.Error.WriteLine("Error: Failed to resolve Low Integrity SID: " + e.Message);
+            return false;
+        }
+        bool denyOk = true;
 
         // 1. Apply Deny Rules
         foreach (string path in forbiddenPaths) {
@@ -447,7 +479,8 @@ public class ImperioSandbox {
                     Directory.SetAccessControl(path, ds);
                 }
             } catch (Exception e) {
-                Console.Error.WriteLine("Warning: Failed to apply deny ACL to " + path + ": " + e.Message);
+                Console.Error.WriteLine("Error: Failed to apply deny ACL to " + path + ": " + e.Message);
+                denyOk = false;
             }
         }
 
@@ -483,10 +516,12 @@ public class ImperioSandbox {
                     continue;
                 }
 
-                // Ensure we use the 8.3 long-name equivalent for robust security checks per guidelines
+                // Ensure we use the 8.3 long-name equivalent for robust security checks per guidelines.
+                // On failure (or a path longer than the buffer) fall back to
+                // the path itself instead of an empty/truncated name.
                 StringBuilder sb = new StringBuilder(1024);
-                GetLongPathName(path, sb, 1024);
-                string longPath = sb.ToString();
+                uint longLen = GetLongPathName(path, sb, 1024);
+                string longPath = (longLen > 0 && longLen < 1024) ? sb.ToString() : path;
                 
                 IntPtr pSacl = isDir ? pSaclDir : pSaclFile;
                 if (pSacl != IntPtr.Zero) {
@@ -502,6 +537,7 @@ public class ImperioSandbox {
 
         if (pSdDir != IntPtr.Zero) LocalFree(pSdDir);
         if (pSdFile != IntPtr.Zero) LocalFree(pSdFile);
+        return denyOk;
     }
 
     private static int RunInImpersonation(IntPtr hToken, Func<int> action) {
@@ -520,6 +556,13 @@ public class ImperioSandbox {
         string fullPath = Path.GetFullPath(path);
         StringBuilder longPath = new StringBuilder(1024);
         uint result = GetLongPathName(fullPath, longPath, (uint)longPath.Capacity);
+        if (result >= longPath.Capacity) {
+            // Buffer too small: result is the required size including the
+            // terminator. Retry once so long paths still resolve their
+            // 8.3 long name instead of comparing in short form.
+            longPath = new StringBuilder((int)result);
+            result = GetLongPathName(fullPath, longPath, (uint)longPath.Capacity);
+        }
         if (result > 0 && result < longPath.Capacity) {
             return longPath.ToString();
         }
@@ -530,14 +573,36 @@ public class ImperioSandbox {
     // __read/__write fail with a clean exit code instead of an unhandled
     // UnauthorizedAccessException stack trace.
     private static bool CheckForbidden(string path, HashSet<string> forbiddenPaths) {
-        string fullPath = GetNormalizedPath(path);
-        foreach (string forbidden in forbiddenPaths) {
-            if (fullPath.Equals(forbidden, StringComparison.OrdinalIgnoreCase) || fullPath.StartsWith(forbidden + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) {
-                Console.Error.WriteLine("Error: Access to forbidden path is denied: " + path);
-                return false;
-            }
+        if (IsForbiddenPath(GetNormalizedPath(path), forbiddenPaths)) {
+            Console.Error.WriteLine("Error: Access to forbidden path is denied: " + path);
+            return false;
         }
         return true;
+    }
+
+    // Pure path comparison (no P/Invoke) so it can be unit-tested off
+    // Windows. Both sides are expected to be full paths; separators are
+    // normalized to '\' and a trailing separator on the forbidden root
+    // (including a drive root like "C:\\") must not break the prefix
+    // check by doubling the separator.
+    private static bool IsForbiddenPath(string fullPath, HashSet<string> forbiddenPaths) {
+        string candidate = fullPath.Replace('/', '\\');
+        foreach (string forbidden in forbiddenPaths) {
+            string root = forbidden.Replace('/', '\\').TrimEnd('\\');
+            if (root.Length == 0) {
+                root = "\\";
+            } else if (root.Length == 2 && root[1] == ':') {
+                root = root + "\\";
+            }
+            if (candidate.Equals(root, StringComparison.OrdinalIgnoreCase)) {
+                return true;
+            }
+            string prefix = root.EndsWith("\\") ? root : root + "\\";
+            if (candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static string QuoteArgument(string arg) {

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import binascii
 import struct
 import zlib
@@ -11,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "docs" / "assets"
 LOGO = ROOT / "packages" / "vscode-ide-companion" / "assets" / "icon.png"
+LOGO_SOURCE = LOGO.with_name("icon.png.base64.txt")
 BG = (13, 18, 32, 255)
 PANEL = (22, 30, 49, 255)
 EDGE = (49, 63, 89, 255)
@@ -113,7 +115,9 @@ class Canvas:
 
 
 def read_indexed_png(path: Path):
-    data = path.read_bytes()
+    # icon.png é gerado no empacotamento a partir da fonte texto base64;
+    # sem o binário no repo, decodifica a fonte (mesmo PNG indexado).
+    data = path.read_bytes() if path.exists() else base64.b64decode(LOGO_SOURCE.read_text())
     pos, palette, alpha, compressed = 8, [], [], bytearray()
     width = height = color_type = None
     while pos < len(data):
