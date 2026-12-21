@@ -19,6 +19,7 @@ import {
 
 const VSCODE_SFN_REGEX = /^(vscode|vs[0-9a-f]{4})~\d+(\..+)?$/i;
 const GEMINI_SFN_REGEX = /^(gemini|ge[0-9a-f]{4})~\d+(\..+)?$/i;
+const IMPERIO_SFN_REGEX = /^(imperi|im[0-9a-f]{4})~\d+(\..+)?$/i;
 
 /**
  * Interface for all in-process safety checkers.
@@ -73,6 +74,7 @@ export class AllowedPathChecker implements InProcessChecker {
       let hasBlockedSegment = false;
       let isVscodePath = false;
       let isGeminiPath = false;
+      let isImperioPath = false;
 
       for (const resolvedDir of resolvedAllowedDirs) {
         if (!this.isPathAllowed(resolvedPath, resolvedDir)) continue;
@@ -91,6 +93,9 @@ export class AllowedPathChecker implements InProcessChecker {
           if (clean === '.gemini' || GEMINI_SFN_REGEX.test(clean)) {
             isGeminiPath = true;
           }
+          if (clean === '.imperio' || IMPERIO_SFN_REGEX.test(clean)) {
+            isImperioPath = true;
+          }
         }
       }
 
@@ -101,10 +106,10 @@ export class AllowedPathChecker implements InProcessChecker {
         };
       }
 
-      if (isGeminiPath) {
+      if (isImperioPath || isGeminiPath) {
         return {
           decision: SafetyCheckDecision.ASK_USER,
-          reason: `Modifying .gemini configuration files requires explicit user confirmation.`,
+          reason: `Modifying ${isImperioPath ? '.imperio' : '.gemini'} configuration files requires explicit user confirmation.`,
         };
       }
 

@@ -207,7 +207,7 @@ export class McpClientManager {
    *
    *    - Removes all its MCP servers from the global configuration object.
    *    - Disconnects all MCP clients from their servers.
-   *    - Updates the Gemini chat configuration to load the new tools.
+   *    - Updates the Imperio chat configuration to load the new tools.
    */
   async stopExtension(extension: ImperioProExtension) {
     debugLogger.log(`Unloading extension: ${extension.name}`);
@@ -237,7 +237,7 @@ export class McpClientManager {
    *
    *    - Adds all its MCP servers to the global configuration object.
    *    - Connects MCP clients to each server and discovers their tools.
-   *    - Updates the Gemini chat configuration to load the new tools.
+   *    - Updates the Imperio chat configuration to load the new tools.
    */
   async startExtension(extension: ImperioProExtension) {
     debugLogger.log(`Loading extension: ${extension.name}`);
@@ -562,7 +562,7 @@ export class McpClientManager {
 
   /**
    * Initiates the tool discovery process for all configured MCP servers (via
-   * gemini settings or command line arguments).
+   * Imperio settings or command line arguments).
    *
    * It connects to each server, discovers its available tools, and registers
    * them with the `ToolRegistry`.

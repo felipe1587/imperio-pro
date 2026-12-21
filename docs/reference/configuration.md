@@ -2749,11 +2749,12 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
     [authentication methods](../get-started/authentication.mdx).
   - Set this in your shell profile (for example, `~/.bashrc`, `~/.zshrc`) or an
     `.env` file.
-- **`GEMINI_MODEL`**:
-  - Specifies the default Gemini model to use.
+- **`IMPERIO_MODEL`** (legacy alias: `GEMINI_MODEL`):
+  - Specifies the default model to use. `IMPERIO_MODEL` takes precedence; the
+    legacy `GEMINI_MODEL` name is still read as a fallback.
   - Overrides the hardcoded default
-  - Example: `export GEMINI_MODEL="gemini-3-flash-preview"` (Windows PowerShell:
-    `$env:GEMINI_MODEL="gemini-3-flash-preview"`)
+  - Example: `export IMPERIO_MODEL="gemini-3-flash-preview"` (Windows
+    PowerShell: `$env:IMPERIO_MODEL="gemini-3-flash-preview"`)
 - **`IMPERIO_PRO_DEFAULT_AUTH_TYPE`**:
   - Selects the default authentication method when the CLI prompts for sign-in.
   - The legacy `GEMINI_DEFAULT_AUTH_TYPE` remains a fallback for existing scripts;

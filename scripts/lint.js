@@ -6,20 +6,43 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
+  createWriteStream,
   mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  renameSync,
   rmSync,
   readFileSync,
   existsSync,
   lstatSync,
 } from 'node:fs';
+import https from 'node:https';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ACTIONLINT_VERSION = '1.7.7';
 const SHELLCHECK_VERSION = '0.11.0';
 const YAMLLINT_VERSION = '1.35.1';
+
+// SHA-256 of the official shellcheck release assets for SHELLCHECK_VERSION
+// (github.com/koalaman/shellcheck/releases). Upstream publishes no checksum
+// file, so the digests are pinned here and verified before extraction; bump
+// version and digests together. A mismatch is fatal, never a warning.
+export const SHELLCHECK_SHA256 = {
+  'linux.x86_64':
+    '8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198',
+  'linux.aarch64':
+    '12b331c1d2db6b9eb13cfca64306b1b157a86eb69db83023e261eaa7e7c14588',
+  'darwin.x86_64':
+    '3c89db4edcab7cf1c27bff178882e0f6f27f7afdf54e859fa041fca10febe4c6',
+  'darwin.aarch64':
+    '56affdd8de5527894dca6dc3d7e0a99a873b0f004d7aabc30ae407d3f48b0a79',
+  windows: '8a4e35ab0b331c85d73567b12f2a444df187f483e5079ceffa6bda1faa2e740e',
+};
 
 const TEMP_DIR =
   process.env.IMPERIO_PRO_LINT_TEMP_DIR ||
@@ -59,8 +82,8 @@ function getPlatformArch() {
   if (platform === 'win32' && arch === 'x64') {
     return {
       actionlint: 'windows_amd64',
-      // shellcheck is not used for Windows since it uses the .zip release
-      // which has a consistent name across architectures
+      // shellcheck on Windows uses the .zip release, which has a
+      // consistent name across architectures (see getShellcheckAsset)
     };
   }
   throw new Error(`Unsupported platform/architecture: ${platform}/${arch}`);
@@ -78,66 +101,230 @@ const pythonVenvPythonPath = join(
 
 const isWindows = process.platform === 'win32';
 
-const actionlintCheck = isWindows
-  ? `where actionlint 2>nul`
-  : 'command -v actionlint';
+const MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024;
 
-const actionlintInstaller = isWindows
-  ? `powershell -Command "` +
-    `New-Item -ItemType Directory -Force -Path '${TEMP_DIR}/actionlint' | Out-Null; ` +
-    `Invoke-WebRequest -Uri 'https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_${platformArch.actionlint}.zip' -OutFile '${TEMP_DIR}/.actionlint.zip'; ` +
-    `Add-Type -AssemblyName System.IO.Compression.FileSystem; ` +
-    `[System.IO.Compression.ZipFile]::ExtractToDirectory('${TEMP_DIR}/.actionlint.zip', '${TEMP_DIR}/actionlint')"`
-  : `
-      mkdir -p "${TEMP_DIR}/actionlint"
-      curl -sSLo "${TEMP_DIR}/.actionlint.tgz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_${platformArch.actionlint}.tar.gz"
-      tar -xzf "${TEMP_DIR}/.actionlint.tgz" -C "${TEMP_DIR}/actionlint"
-    `;
+export function isAllowedDownloadUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+  return (
+    parsed.hostname === 'github.com' ||
+    parsed.hostname.endsWith('.githubusercontent.com')
+  );
+}
 
-const shellcheckCheck = isWindows
-  ? `where shellcheck 2>nul`
-  : 'command -v shellcheck';
+export function sha256Hex(buffer) {
+  return createHash('sha256').update(buffer).digest('hex');
+}
 
-const shellcheckInstaller = isWindows
-  ? `powershell -Command "` +
-    `Invoke-WebRequest -Uri 'https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.zip' -OutFile '${TEMP_DIR}/.shellcheck.zip'; ` +
-    `Add-Type -AssemblyName System.IO.Compression.FileSystem; ` +
-    `[System.IO.Compression.ZipFile]::ExtractToDirectory('${TEMP_DIR}/.shellcheck.zip', '${TEMP_DIR}/shellcheck')"`
-  : `
-      mkdir -p "${TEMP_DIR}/shellcheck"
-      curl -sSLo "${TEMP_DIR}/.shellcheck.txz" "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.${platformArch.shellcheck}.tar.xz"
-      tar -xf "${TEMP_DIR}/.shellcheck.txz" -C "${TEMP_DIR}/shellcheck" --strip-components=1
-    `;
+function downloadToFile(url, destPath, redirectsLeft = 5) {
+  return new Promise((resolve, reject) => {
+    if (!isAllowedDownloadUrl(url)) {
+      reject(new Error(`Refusing download from disallowed URL: ${url}`));
+      return;
+    }
+    const request = https.get(
+      url,
+      { headers: { 'user-agent': 'imperio-pro-lint' } },
+      (response) => {
+        const status = response.statusCode ?? 0;
+        if ([301, 302, 303, 307, 308].includes(status)) {
+          response.resume();
+          const location = response.headers.location;
+          if (!location || redirectsLeft <= 0) {
+            reject(new Error(`Download redirect failed for ${url}`));
+            return;
+          }
+          downloadToFile(
+            new URL(location, url).toString(),
+            destPath,
+            redirectsLeft - 1,
+          ).then(resolve, reject);
+          return;
+        }
+        if (status !== 200) {
+          response.resume();
+          reject(new Error(`Download failed (${status}) for ${url}`));
+          return;
+        }
+        let received = 0;
+        const chunks = [];
+        response.on('data', (chunk) => {
+          received += chunk.length;
+          if (received > MAX_DOWNLOAD_BYTES) {
+            request.destroy(
+              new Error(`Download exceeds ${MAX_DOWNLOAD_BYTES} bytes: ${url}`),
+            );
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.on('end', () => {
+          const buffer = Buffer.concat(chunks);
+          const out = createWriteStream(destPath, { flags: 'wx' });
+          out.on('error', reject);
+          out.on('finish', () => resolve(buffer));
+          out.end(buffer);
+        });
+        response.on('error', reject);
+      },
+    );
+    request.on('error', reject);
+    request.setTimeout(120_000, () =>
+      request.destroy(new Error(`Download timed out: ${url}`)),
+    );
+  });
+}
 
-const yamllintCheck = isWindows
-  ? `if exist "${PYTHON_VENV_PATH}\\Scripts\\yamllint.exe" (exit 0) else (exit 1)`
-  : `test -x "${PYTHON_VENV_PATH}/bin/yamllint"`;
-
-const yamllintInstaller = isWindows
-  ? `python -m venv "${PYTHON_VENV_PATH}" && ` +
-    `"${pythonVenvPythonPath}" -m pip install --upgrade pip && ` +
-    `"${pythonVenvPythonPath}" -m pip install "yamllint==${YAMLLINT_VERSION}" --index-url https://pypi.org/simple`
-  : `
-    python3 -m venv "${PYTHON_VENV_PATH}" && \
-    "${pythonVenvPythonPath}" -m pip install --upgrade pip && \
-    "${pythonVenvPythonPath}" -m pip install "yamllint==${YAMLLINT_VERSION}" --index-url https://pypi.org/simple
-  `;
+function assertNoSymlinks(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = join(dir, entry.name);
+    if (entry.isSymbolicLink()) {
+      throw new Error(`Refusing archive with symlink entry: ${entryPath}`);
+    }
+    if (entry.isDirectory()) {
+      assertNoSymlinks(entryPath);
+    }
+  }
+}
 
 /**
- * @typedef {{
- *   check: string;
- *   installer: string;
- *   run: string;
- * }}
+ * Downloads an archive over HTTPS, verifies its pinned SHA-256 when one is
+ * given, extracts it into a fresh staging directory and only then moves it
+ * into place. Any failure leaves the previous install untouched and throws.
  */
+async function installArchive({ url, sha256, targetDir, stripComponents }) {
+  mkdirSync(TEMP_DIR, { recursive: true });
+  const staging = mkdtempSync(join(TEMP_DIR, '.install-'));
+  try {
+    const archivePath = join(staging, 'archive');
+    const buffer = await downloadToFile(url, archivePath);
+    if (sha256) {
+      const actual = sha256Hex(buffer);
+      if (actual !== sha256) {
+        throw new Error(
+          `Checksum mismatch for ${url}: expected ${sha256}, got ${actual}. Refusing to extract.`,
+        );
+      }
+    }
+    const extractDir = join(staging, 'extract');
+    mkdirSync(extractDir);
+    const tarArgs = ['-xf', archivePath, '-C', extractDir];
+    if (stripComponents) {
+      tarArgs.push(`--strip-components=${stripComponents}`);
+    }
+    // Argument array, no shell: paths from the environment are never
+    // interpolated into a command line.
+    execFileSync('tar', tarArgs, { stdio: 'inherit' });
+    assertNoSymlinks(extractDir);
+    rmSync(targetDir, { recursive: true, force: true });
+    renameSync(extractDir, targetDir);
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
 
-/**
- * @type {{[linterName: string]: Linter}}
- */
+function findExecutable(name) {
+  const pathValue = process.env.PATH || process.env.Path || '';
+  const extensions = isWindows
+    ? (process.env.PATHEXT || '.EXE;.CMD;.BAT').split(';')
+    : [''];
+  const dirs = [
+    join(TEMP_DIR, 'actionlint'),
+    join(TEMP_DIR, 'shellcheck'),
+    join(PYTHON_VENV_PATH, isWindows ? 'Scripts' : 'bin'),
+    ...pathValue.split(delimiter),
+  ];
+  for (const dir of dirs) {
+    if (!dir) continue;
+    for (const ext of extensions) {
+      const candidate = join(dir, name + ext.toLowerCase());
+      try {
+        const stat = lstatSync(candidate);
+        if (stat.isFile() && (isWindows || (stat.mode & 0o111) !== 0)) {
+          return candidate;
+        }
+      } catch {
+        // Keep searching.
+      }
+    }
+  }
+  return undefined;
+}
+
+export function getShellcheckAsset() {
+  if (isWindows) {
+    return {
+      file: `shellcheck-v${SHELLCHECK_VERSION}.zip`,
+      sha256: SHELLCHECK_SHA256.windows,
+      stripComponents: 0,
+    };
+  }
+  const key = platformArch.shellcheck;
+  const sha256 = SHELLCHECK_SHA256[key];
+  if (!sha256) {
+    throw new Error(`No pinned shellcheck checksum for ${key}; refusing.`);
+  }
+  return {
+    file: `shellcheck-v${SHELLCHECK_VERSION}.${key}.tar.xz`,
+    sha256,
+    stripComponents: 1,
+  };
+}
+
+async function installShellcheck() {
+  const asset = getShellcheckAsset();
+  await installArchive({
+    url: `https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${asset.file}`,
+    sha256: asset.sha256,
+    targetDir: join(TEMP_DIR, 'shellcheck'),
+    stripComponents: asset.stripComponents,
+  });
+}
+
+async function installActionlint() {
+  // NOTE: actionlint is not checksum-pinned yet (upstream publishes a
+  // checksums.txt); the download is still HTTPS-only, host-allowlisted,
+  // size-capped and extracted without a shell, and symlink entries are
+  // rejected. Pinning it is tracked separately from the shellcheck fix.
+  const ext = isWindows ? 'zip' : 'tar.gz';
+  await installArchive({
+    url: `https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_${platformArch.actionlint}.${ext}`,
+    sha256: undefined,
+    targetDir: join(TEMP_DIR, 'actionlint'),
+    stripComponents: 0,
+  });
+}
+
+function installYamllint() {
+  const python = isWindows ? 'python' : 'python3';
+  execFileSync(python, ['-m', 'venv', PYTHON_VENV_PATH], {
+    stdio: 'inherit',
+  });
+  // No unpinned `pip install --upgrade pip` step: install only the pinned
+  // yamllint from the official index, with argument arrays (no shell).
+  execFileSync(
+    pythonVenvPythonPath,
+    [
+      '-m',
+      'pip',
+      'install',
+      `yamllint==${YAMLLINT_VERSION}`,
+      '--index-url',
+      'https://pypi.org/simple',
+    ],
+    { stdio: 'inherit' },
+  );
+}
+
 const LINTERS = {
   actionlint: {
-    check: actionlintCheck,
-    installer: actionlintInstaller,
+    check: () => findExecutable('actionlint') !== undefined,
+    installer: installActionlint,
     run: `
       actionlint \
         -color \
@@ -148,23 +335,24 @@ const LINTERS = {
     `,
   },
   shellcheck: {
-    check: shellcheckCheck,
-    installer: shellcheckInstaller,
-    run: `
-      git ls-files | grep -E '^([^.]+|.*\\.(sh|zsh|bash))' | xargs file --mime-type \
-        | grep "text/x-shellscript" | awk '{ print substr($1, 1, length($1)-1) }' \
-        | xargs shellcheck \
-          --check-sourced \
-          --enable=all \
-          --exclude=SC2002,SC2129,SC2310 \
-          --severity=style \
-          --format=gcc \
-          --color=never | sed -e 's/note:/warning:/g' -e 's/style:/warning:/g'
-    `,
+    check: () => findExecutable('shellcheck') !== undefined,
+    installer: installShellcheck,
   },
   yamllint: {
-    check: yamllintCheck,
-    installer: yamllintInstaller,
+    check: () => {
+      try {
+        return lstatSync(
+          join(
+            PYTHON_VENV_PATH,
+            isWindows ? 'Scripts' : 'bin',
+            isWindows ? 'yamllint.exe' : 'yamllint',
+          ),
+        ).isFile();
+      } catch {
+        return false;
+      }
+    },
+    installer: installYamllint,
     run: "git ls-files | grep -E '\\.(yaml|yml)' | xargs yamllint --format github",
   },
 };
@@ -193,20 +381,32 @@ function runCommand(command, stdio = 'inherit') {
   }
 }
 
-export function setupLinters() {
+export async function setupLinters() {
   console.log('Setting up linters...');
   if (!process.env.IMPERIO_PRO_LINT_TEMP_DIR && !process.env.GEMINI_LINT_TEMP_DIR) {
     rmSync(TEMP_DIR, { recursive: true, force: true });
   }
   mkdirSync(TEMP_DIR, { recursive: true });
+  if (!lstatSync(TEMP_DIR).isDirectory()) {
+    console.error(`Lint temp dir is not a directory: ${TEMP_DIR}`);
+    process.exit(1);
+  }
 
   for (const linter in LINTERS) {
     const { check, installer } = LINTERS[linter];
-    if (!runCommand(check, 'ignore')) {
+    if (!check()) {
       console.log(`Installing ${linter}...`);
-      if (!runCommand(installer)) {
+      try {
+        await installer();
+      } catch (error) {
         console.error(
-          `Failed to install ${linter}. Please install it manually.`,
+          `Failed to install ${linter}: ${error.message}. Please install it manually.`,
+        );
+        process.exit(1);
+      }
+      if (!check()) {
+        console.error(
+          `Installed ${linter} but its executable was not found. Refusing to continue.`,
         );
         process.exit(1);
       }
@@ -231,8 +431,61 @@ export function runActionlint() {
 
 export function runShellcheck() {
   console.log('\nRunning shellcheck...');
-  if (!runCommand(LINTERS.shellcheck.run)) {
-    process.exit(1);
+  // File names come from the repository (a pull request can add a file named
+  // like a shellcheck option), so they are passed as an argument array after
+  // `--`, never through a shell pipeline.
+  const tracked = execFileSync('git', ['ls-files', '-z'], {
+    encoding: 'utf-8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+    .split('\0')
+    .filter(Boolean)
+    .filter((file) => /^([^.]+|.*\.(sh|zsh|bash))$/.test(file));
+  const shellScripts = [];
+  for (let i = 0; i < tracked.length; i += 200) {
+    const batch = tracked.slice(i, i + 200);
+    const mimeTypes = execFileSync(
+      'file',
+      ['--mime-type', '-b', '--', ...batch],
+      { encoding: 'utf-8', maxBuffer: 16 * 1024 * 1024 },
+    )
+      .split('\n')
+      .filter(Boolean);
+    batch.forEach((file, index) => {
+      if (mimeTypes[index] === 'text/x-shellscript') {
+        shellScripts.push(file);
+      }
+    });
+  }
+  if (shellScripts.length === 0) {
+    console.log('No shell scripts found.');
+    return;
+  }
+  const shellcheck = findExecutable('shellcheck') || 'shellcheck';
+  try {
+    const output = execFileSync(
+      shellcheck,
+      [
+        '--check-sourced',
+        '--enable=all',
+        '--exclude=SC2002,SC2129,SC2310',
+        '--severity=style',
+        '--format=gcc',
+        '--color=never',
+        '--',
+        ...shellScripts,
+      ],
+      { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 },
+    );
+    process.stdout.write(
+      output.replaceAll('note:', 'warning:').replaceAll('style:', 'warning:'),
+    );
+  } catch (error) {
+    const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
+    process.stdout.write(
+      output.replaceAll('note:', 'warning:').replaceAll('style:', 'warning:'),
+    );
+    process.exit(typeof error.status === 'number' ? error.status : 1);
   }
 }
 
@@ -268,24 +521,34 @@ export function runSensitiveKeywordLinter() {
 
   function getChangedFiles() {
     const baseRef = process.env.GITHUB_BASE_REF || 'main';
+    // GITHUB_BASE_REF is a branch name from the pull request; it must never
+    // reach a shell. Validate it as a plain ref name and pass it as argv.
+    if (
+      !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(baseRef) ||
+      baseRef.includes('..') ||
+      baseRef.endsWith('/') ||
+      baseRef.endsWith('.lock')
+    ) {
+      console.error(`Invalid GITHUB_BASE_REF: ${JSON.stringify(baseRef)}`);
+      process.exit(1);
+    }
+    const git = (args) =>
+      execFileSync('git', args, { encoding: 'utf-8' }).trim();
     try {
-      execSync(`git fetch origin ${baseRef}`);
-      const mergeBase = execSync(`git merge-base HEAD origin/${baseRef}`)
-        .toString()
-        .trim();
-      return execSync(`git diff --name-only ${mergeBase}..HEAD`)
-        .toString()
-        .trim()
-        .split('\n')
+      git(['fetch', 'origin', baseRef]);
+      const mergeBase = git(['merge-base', 'HEAD', `origin/${baseRef}`]);
+      if (!/^[0-9a-f]{40}$/i.test(mergeBase)) {
+        throw new Error(`Unexpected merge-base output: ${mergeBase}`);
+      }
+      return git(['diff', '--name-only', '-z', `${mergeBase}..HEAD`])
+        .split('\0')
         .filter(Boolean);
     } catch {
       console.error(`Could not get changed files against origin/${baseRef}.`);
       try {
         console.log('Falling back to diff against HEAD~1');
-        return execSync(`git diff --name-only HEAD~1..HEAD`)
-          .toString()
-          .trim()
-          .split('\n')
+        return git(['diff', '--name-only', '-z', 'HEAD~1..HEAD'])
+          .split('\0')
           .filter(Boolean);
       } catch {
         console.error('Could not get changed files against HEAD~1 either.');
@@ -345,10 +608,12 @@ export function runTSConfigLinter() {
   let files = [];
   try {
     // Find all tsconfig.json files under packages/ using a git pathspec
-    files = execSync("git ls-files 'packages/**/tsconfig.json'")
-      .toString()
-      .trim()
-      .split('\n')
+    files = execFileSync(
+      'git',
+      ['ls-files', '-z', 'packages/**/tsconfig.json'],
+      { encoding: 'utf-8' },
+    )
+      .split('\0')
       .filter(Boolean);
   } catch (e) {
     console.error('Error finding tsconfig.json files:', e.message);
@@ -410,12 +675,19 @@ export function runGithubActionsPinningLinter() {
 
   let files = [];
   try {
-    files = execSync(
-      "git ls-files '.github/workflows/*.yml' '.github/workflows/*.yaml' '.github/actions/**/*.yml' '.github/actions/**/*.yaml'",
+    files = execFileSync(
+      'git',
+      [
+        'ls-files',
+        '-z',
+        '.github/workflows/*.yml',
+        '.github/workflows/*.yaml',
+        '.github/actions/**/*.yml',
+        '.github/actions/**/*.yaml',
+      ],
+      { encoding: 'utf-8' },
     )
-      .toString()
-      .trim()
-      .split('\n')
+      .split('\0')
       .filter(Boolean);
   } catch (e) {
     console.error('Error finding GitHub Actions workflow files:', e.message);
@@ -481,11 +753,27 @@ If you must use a tag, you can ignore this check by adding a comment (discourage
   }
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
+  const known = [
+    '--setup',
+    '--eslint',
+    '--actionlint',
+    '--shellcheck',
+    '--yamllint',
+    '--prettier',
+    '--sensitive-keywords',
+    '--tsconfig',
+    '--check-github-actions-pinning',
+  ];
+  const unknown = args.filter((arg) => !known.includes(arg));
+  if (unknown.length > 0) {
+    console.error(`Unknown lint option(s): ${unknown.join(', ')}`);
+    process.exit(1);
+  }
 
   if (args.includes('--setup')) {
-    setupLinters();
+    await setupLinters();
   }
   if (args.includes('--eslint')) {
     runESLint();
@@ -513,7 +801,7 @@ function main() {
   }
 
   if (args.length === 0) {
-    setupLinters();
+    await setupLinters();
     runESLint();
     runActionlint();
     runShellcheck();
@@ -526,4 +814,12 @@ function main() {
   }
 }
 
-main();
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

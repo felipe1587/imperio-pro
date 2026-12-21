@@ -36,8 +36,10 @@ creating a "discovery file."
   IDE it's running in by traversing the process tree. It then looks for a
   discovery file that contains this PID in its name.
 - **File location:** The file must be created in a specific directory:
-  `os.tmpdir()/gemini/ide/`. Your plugin must create this directory if it
-  doesn't exist.
+  `os.tmpdir()/imperio/ide/`. Your plugin must create this directory if it
+  doesn't exist. (The CLI also reads the legacy `os.tmpdir()/imperio-pro/ide/`
+  and `os.tmpdir()/gemini/ide/` directories so older companion versions keep
+  working, but new plugins must write to `imperio/ide/`.)
 - **File naming convention:** The filename is critical and **MUST** follow the
   pattern: `imperio-pro-ide-server-${PID}-${PORT}.json`
   - `${PID}`: The process ID of the parent IDE process. Your plugin must

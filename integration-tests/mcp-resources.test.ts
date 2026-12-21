@@ -32,8 +32,9 @@ describe('mcp-resources-integration', () => {
     });
 
     // Workaround for ProjectRegistry save issue
-    const userGeminiDir = join(rig.homeDir!, '.gemini');
-    fs.writeFileSync(join(userGeminiDir, 'projects.json'), '{"projects":{}}');
+    const userImperioDir = join(rig.homeDir!, '.imperio');
+    fs.mkdirSync(userImperioDir, { recursive: true });
+    fs.writeFileSync(join(userImperioDir, 'projects.json'), '{"projects":{}}');
 
     // Add a dummy server to get setup done
     rig.addTestMcpServer('resource-server', {
@@ -101,8 +102,9 @@ await server.connect(transport);
     });
 
     // Workaround for ProjectRegistry save issue
-    const userGeminiDir = join(rig.homeDir!, '.gemini');
-    fs.writeFileSync(join(userGeminiDir, 'projects.json'), '{"projects":{}}');
+    const userImperioDir = join(rig.homeDir!, '.imperio');
+    fs.mkdirSync(userImperioDir, { recursive: true });
+    fs.writeFileSync(join(userImperioDir, 'projects.json'), '{"projects":{}}');
 
     // Add a dummy server to get setup done
     rig.addTestMcpServer('resource-server', {

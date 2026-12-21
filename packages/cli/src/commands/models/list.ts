@@ -123,7 +123,7 @@ export async function handleList(
     return;
   }
 
-  process.stdout.write(chalk.bold('Available Gemini Models:') + '\n\n');
+  process.stdout.write(chalk.bold('Available Império Pro Models:') + '\n\n');
   if (models.length === 0) {
     process.stdout.write(
       'No models available. Check your model provider configuration.\n',
@@ -149,7 +149,7 @@ interface ListArgs extends Partial<CliArgs> {
 
 export const listCommand: CommandModule<object, ListArgs> = {
   command: ['$0', 'list'],
-  describe: 'Lists available Gemini models.',
+  describe: 'Lists available Império Pro models.',
   builder: (yargs) =>
     yargs.option('output-format', {
       alias: 'o',

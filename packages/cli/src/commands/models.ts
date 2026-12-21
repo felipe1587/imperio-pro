@@ -11,7 +11,7 @@ import { listCommand } from './models/list.js';
 
 export const modelsCommand: CommandModule = {
   command: 'models [command]',
-  describe: 'Manage or list Gemini models.',
+  describe: 'Manage or list Império Pro models.',
   builder: (yargs: Argv) =>
     yargs
       .middleware((argv) => {

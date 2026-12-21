@@ -259,7 +259,7 @@ such as Snapcraft and Rockcraft.
 lxd init --auto
 
 # Create and start an Ubuntu container
-lxc launch ubuntu:24.04 gemini-sandbox
+lxc launch ubuntu:24.04 imperio-sandbox
 
 # Enable LXC sandboxing
 export IMPERIO_PRO_SANDBOX=lxc

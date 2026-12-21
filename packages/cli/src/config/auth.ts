@@ -25,10 +25,13 @@ export async function validateAuthMethod(
   }
 
   if (authMethod === AuthType.LEGACY_API_KEY) {
-    const key = process.env['GEMINI_API_KEY'] || (await loadApiKey());
+    const key =
+      process.env['IMPERIO_API_KEY'] ||
+      process.env['GEMINI_API_KEY'] ||
+      (await loadApiKey());
     if (!key) {
       return (
-        'When using Gemini API, you must specify the GEMINI_API_KEY environment variable.\n' +
+        'When using the legacy Gemini API, you must specify the IMPERIO_API_KEY environment variable (legacy alias: GEMINI_API_KEY).\n' +
         'Update your environment and try again (no reload needed if using .env)!'
       );
     }
@@ -42,7 +45,7 @@ export async function validateAuthMethod(
     const hasGoogleApiKey = !!process.env['GOOGLE_API_KEY'];
     if (!hasVertexProjectLocationConfig && !hasGoogleApiKey) {
       return (
-        'When using Vertex AI, you must specify either:\n' +
+        'When using legacy Vertex AI, you must specify either:\n' +
         '• GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION environment variables.\n' +
         '• GOOGLE_API_KEY environment variable (if using express mode).\n' +
         'Update your environment and try again (no reload needed if using .env)!'

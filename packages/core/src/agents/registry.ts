@@ -170,7 +170,7 @@ export class AgentRegistry {
 
     this.loadBuiltInAgents();
 
-    // Load project-level agents: .gemini/agents/ (relative to Project Root)
+    // Load project-level agents: .imperio/agents/ (relative to Project Root)
     // Skip if the workspace is the user's home directory to avoid loading global agents twice
     if (!this.config.storage.isWorkspaceHomeDir()) {
       const folderTrustEnabled = this.config.getFolderTrust();
@@ -235,7 +235,7 @@ export class AgentRegistry {
       }
     }
 
-    // Load user-level agents: ~/.gemini/agents/
+    // Load user-level agents: ~/.imperio/agents/
     const userAgentsDir = Storage.getUserAgentsDir();
     const userAgents = await loadAgentsFromDirectory(userAgentsDir);
     for (const error of userAgents.errors) {

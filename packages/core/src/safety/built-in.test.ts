@@ -319,6 +319,24 @@ describe('AllowedPathChecker', () => {
       }
     });
 
+    it('should require ASK_USER for .imperio configuration files inside workspace, including NTFS ADS bypasses and SFNs', async () => {
+      const imperioPaths = [
+        path.join(mockCwd, '.imperio', 'settings.json'),
+        path.join(mockCwd, '.imperio ', 'settings.json'),
+        path.join(mockCwd, '.imperio.', 'settings.json'),
+        path.join(mockCwd, '.imperio::$DATA', 'settings.json'),
+        path.join(mockCwd, 'imperi~1', 'settings.json'),
+        path.join(mockCwd, 'IMPERI~1', 'settings.json'),
+      ];
+      for (const p of imperioPaths) {
+        const result = await checker.check(createInput({ path: p }));
+        expect(result.decision).toBe(SafetyCheckDecision.ASK_USER);
+        expect(result.reason).toContain(
+          'Modifying .imperio configuration files requires explicit user confirmation',
+        );
+      }
+    });
+
     it('should require ASK_USER for .gemini configuration files inside workspace, but deny them if outside, including NTFS ADS bypasses and SFNs', async () => {
       const geminiPaths = [
         path.join(mockCwd, '.gemini', 'settings.json'),

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Gemini API Reliability Harvester
+# API Reliability Harvester
 # -------------------------------
 # This script gathers data about 500 API errors encountered during evaluation runs
 # (eval.yml) from GitHub Actions. It is used to analyze developer friction caused 
@@ -18,17 +18,28 @@
 #   - GitHub CLI (gh) installed and authenticated (`gh auth login`)
 #   - jq installed
 
-# Arguments & Defaults
-if [[ -n "${1}" && "${1}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+set -uo pipefail
+
+# Arguments & Defaults. An unrecognized SINCE is an error, not a silent
+# fallback to 7 days: a typo must not harvest the wrong window and report
+# success.
+if [[ -n "${1:-}" && "${1}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     SINCE="${1}"
-elif [[ -n "${1}" && "${1}" =~ ^([0-9]+)d$ ]]; then
+elif [[ -n "${1:-}" && "${1}" =~ ^([0-9]+)d$ ]]; then
     DAYS="${BASH_REMATCH[1]}"
+    if (( 10#${DAYS} > 3650 )); then
+        echo "❌ Error: invalid SINCE '${1}' (more than 3650 days ago)." >&2
+        exit 1
+    fi
     os_type="$(uname || true)"
     if [[ "${os_type}" == "darwin"* ]]; then
         SINCE=$(date -u -v-"${DAYS}"d +%Y-%m-%d)
     else
         SINCE=$(date -u -d "${DAYS} days ago" +%Y-%m-%d)
     fi
+elif [[ -n "${1:-}" ]]; then
+    echo "❌ Error: invalid SINCE '${1}' (expected YYYY-MM-DD or <N>d)." >&2
+    exit 1
 else
     # Default to 7 days ago in YYYY-MM-DD format (UTC)
     os_type="$(uname || true)"
@@ -41,6 +52,14 @@ fi
 
 LIMIT=${2:-300}
 BRANCH=${3:-""}
+if [[ ! "${LIMIT}" =~ ^[0-9]+$ ]] || (( 10#${LIMIT} < 1 || 10#${LIMIT} > 1000 )); then
+    echo "❌ Error: invalid LIMIT '${LIMIT}' (expected an integer between 1 and 1000)." >&2
+    exit 1
+fi
+if [[ -n "${BRANCH}" && ! "${BRANCH}" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+    echo "❌ Error: invalid BRANCH '${BRANCH}'." >&2
+    exit 1
+fi
 WORKFLOWS=("Testing: E2E (Chained)" "Evals: Nightly")
 DEST_DIR="$(mktemp -d -t imperio-reliability-XXXXXX)"
 MERGED_FILE="api-reliability-summary.jsonl"
@@ -73,12 +92,9 @@ for WORKFLOW in "${WORKFLOWS[@]}"; do
         GH_ARGS+=("--branch" "${BRANCH}")
     fi
 
-    RUN_IDS=$(gh run list "${GH_ARGS[@]}")
-    exit_code=$?
-
-    if [[ "${exit_code}" -ne 0 ]]; then
-        echo "❌ Failed to fetch runs for '${WORKFLOW}' (exit code: ${exit_code}). Please check 'gh auth status' and permissions." >&2
-        continue
+    if ! RUN_IDS=$(gh run list "${GH_ARGS[@]}"); then
+        echo "❌ Failed to fetch runs for '${WORKFLOW}'. Please check 'gh auth status' and permissions." >&2
+        exit 1
     fi
 
     if [[ -z "${RUN_IDS}" ]]; then
@@ -87,6 +103,10 @@ for WORKFLOW in "${WORKFLOWS[@]}"; do
     fi
 
     for ID in ${RUN_IDS}; do
+        if [[ ! "${ID}" =~ ^[0-9]+$ ]]; then
+            echo "❌ Error: unexpected run id '${ID}' from gh." >&2
+            exit 1
+        fi
         # Download artifacts named 'eval-logs-*'
         # Silencing output because many older runs won't have artifacts
         gh run download "${ID}" -p "eval-logs-*" -D "${DEST_DIR}/${ID}" &>/dev/null || continue
@@ -104,18 +124,20 @@ fi
 
 echo -e "\n✅ Harvest Complete! Data merged into: ${MERGED_FILE}"
 echo "------------------------------------------------"
-echo "📊 Gemini API Reliability Summary (Since ${SINCE})"
+echo "📊 API Reliability Summary (Since ${SINCE})"
 echo "------------------------------------------------"
 
-# shellcheck disable=SC2312
-cat "${MERGED_FILE}" | jq -s '
+if ! jq -s '
   group_by(.model) | map({
     model: .[0].model,
     "500s": (map(select(.errorCode == "500")) | length),
     "503s": (map(select(.errorCode == "503")) | length),
     retries: (map(select(.status == "RETRY")) | length),
     skips: (map(select(.status == "SKIP")) | length)
-  })'
+  })' "${MERGED_FILE}"; then
+    echo "❌ Error: failed to summarize ${MERGED_FILE} (invalid JSON lines?)." >&2
+    exit 1
+fi
 
 # shellcheck disable=SC2312
 echo -e "\n💡 Total events captured: $(wc -l < "${MERGED_FILE}")"

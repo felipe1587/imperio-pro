@@ -628,9 +628,9 @@ export async function loadCliConfig(
     })?.isTrusted ?? false;
 
   // Set the context filename in the server's memory file helpers before loading memory
-  // TODO(b/343434939): This is a bit of a hack. The contextFileName should ideally be passed
+  // TODO: This is a bit of a hack. The contextFileName should ideally be passed
   // directly to the Config constructor in core, and have core handle setImperioMdFilename.
-  // However, loadHierarchicalGeminiMemory is called *before* createServerConfig.
+  // However, hierarchical memory loading happens *before* createServerConfig.
   if (settings.context?.fileName) {
     setImperioMdFilename(settings.context.fileName);
   } else {
@@ -861,7 +861,10 @@ export async function loadCliConfig(
 
   const defaultModel = IMPERIO_MODEL_ALIAS_AUTO;
   const rawModel =
-    argv.model || process.env['GEMINI_MODEL'] || settings.model?.name;
+    argv.model ||
+    process.env['IMPERIO_MODEL'] ||
+    process.env['GEMINI_MODEL'] || // Legacy alias; IMPERIO_MODEL is canonical.
+    settings.model?.name;
 
   // Ensure specifiedModel is a string (e.g. if yargs parsed multiple --model as an array)
   const specifiedModel = Array.isArray(rawModel)

@@ -47,13 +47,13 @@ export class ImperioAgent {
     const authMethods = [
       {
         id: AuthType.LEGACY_OAUTH_PERSONAL,
-        name: 'Log in with Google',
+        name: 'Log in with Google (legacy)',
         description: 'Log in with your Google account',
       },
       {
         id: AuthType.LEGACY_API_KEY,
-        name: 'Gemini API key',
-        description: 'Use an API key with Gemini Developer API',
+        name: 'Legacy Gemini API key',
+        description: 'Use an API key with the legacy Gemini Developer API',
         _meta: {
           'api-key': {
             provider: 'google',
@@ -62,7 +62,7 @@ export class ImperioAgent {
       },
       {
         id: AuthType.LEGACY_CLOUD_AI,
-        name: 'Vertex AI',
+        name: 'Vertex AI (legacy)',
         description: 'Use an API key with Vertex AI GenAI API',
       },
       {

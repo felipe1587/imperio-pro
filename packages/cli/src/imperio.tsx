@@ -181,10 +181,10 @@ export function setupUnhandledRejectionHandler() {
     .listeners('unhandledRejection')
     .some(
       (l) =>
-        Object.getOwnPropertyDescriptor(l, 'geminiListener')?.value === true,
+        Object.getOwnPropertyDescriptor(l, 'imperioListener')?.value === true,
     );
   if (!hasUnhandled) {
-    const geminiUnhandledRejectionListener = (
+    const imperioUnhandledRejectionListener = (
       reason: unknown,
       _promise: Promise<unknown>,
     ) => {
@@ -212,8 +212,8 @@ ${reason.stack}`
         appEvents.emit(AppEvent.OpenDebugConsole);
       }
     };
-    Object.assign(geminiUnhandledRejectionListener, { geminiListener: true });
-    process.on('unhandledRejection', geminiUnhandledRejectionListener);
+    Object.assign(imperioUnhandledRejectionListener, { imperioListener: true });
+    process.on('unhandledRejection', imperioUnhandledRejectionListener);
   }
 
   let isHandlingUncaughtException = false;
@@ -221,10 +221,10 @@ ${reason.stack}`
     .listeners('uncaughtException')
     .some(
       (l) =>
-        Object.getOwnPropertyDescriptor(l, 'geminiListener')?.value === true,
+        Object.getOwnPropertyDescriptor(l, 'imperioListener')?.value === true,
     );
   if (!hasUncaught) {
-    const geminiUncaughtExceptionListener = (error: unknown) => {
+    const imperioUncaughtExceptionListener = (error: unknown) => {
       if (error instanceof Error) {
         // Suppress known race condition error in node-pty on Windows and Linux
         const message = error.message || '';
@@ -313,8 +313,8 @@ Error: ${errorDetails}${stackDetails}`;
         }
       })();
     };
-    Object.assign(geminiUncaughtExceptionListener, { geminiListener: true });
-    process.on('uncaughtException', geminiUncaughtExceptionListener);
+    Object.assign(imperioUncaughtExceptionListener, { imperioListener: true });
+    process.on('uncaughtException', imperioUncaughtExceptionListener);
   }
 }
 

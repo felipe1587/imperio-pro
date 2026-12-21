@@ -68,7 +68,7 @@ Here is how settings from different levels are combined.
       }
     },
     "context": {
-      "includeDirectories": ["~/gemini-context"]
+      "includeDirectories": ["~/imperio-context"]
     }
   }
   ```
@@ -130,7 +130,7 @@ This results in the following merged configuration:
     "context": {
       "includeDirectories": [
         "/etc/imperio-pro/common-context",
-        "~/gemini-context",
+        "~/imperio-context",
         "./project-context",
         "/etc/imperio-pro/global-context"
       ]
@@ -579,7 +579,7 @@ patterns discussed above to create a secure, controlled environment for Imperio 
   },
   "mcpServers": {
     "corp-tools": {
-      "command": "/opt/gemini-tools/start.sh",
+      "command": "/opt/imperio-tools/start.sh",
       "timeout": 5000
     }
   },

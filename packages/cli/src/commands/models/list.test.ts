@@ -179,7 +179,7 @@ describe('models list command', () => {
         .join('');
       const output = stripAnsi(rawOutput);
 
-      expect(output).toContain('Available Gemini Models:');
+      expect(output).toContain('Available Império Pro Models:');
       expect(output).toContain('auto (Auto)');
       expect(output).toContain('Automatic model selection');
       expect(output).toContain('gemini-2.5-pro (Gemini 2.5 Pro)');
@@ -200,7 +200,7 @@ describe('models list command', () => {
           .map((call) => call[0].toString())
           .join(''),
       );
-      expect(output).toContain('Available Gemini Models:');
+      expect(output).toContain('Available Império Pro Models:');
       expect(output).toContain(
         'No models available. Check your model provider configuration.',
       );
@@ -263,7 +263,7 @@ describe('models list command', () => {
   describe('listCommand module', () => {
     it('should define $0 and list as command identifiers', () => {
       expect(listCommand.command).toEqual(['$0', 'list']);
-      expect(listCommand.describe).toBe('Lists available Gemini models.');
+      expect(listCommand.describe).toBe('Lists available Império Pro models.');
     });
 
     it('should configure output-format option in builder', () => {

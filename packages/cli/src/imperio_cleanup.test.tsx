@@ -188,7 +188,7 @@ vi.mock('./utils/sessionCleanup.js', async (importOriginal) => {
   };
 });
 
-describe('gemini.tsx main function cleanup', () => {
+describe('imperio.tsx main function cleanup', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env['IMPERIO_PRO_NO_RELAUNCH'] = 'true';

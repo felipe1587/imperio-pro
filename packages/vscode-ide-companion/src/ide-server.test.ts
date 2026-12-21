@@ -161,7 +161,7 @@ describe('IDEServer', () => {
     const port = getPortFromMock(replaceMock);
     const expectedPortFile = path.join(
       '/tmp',
-      'imperio-pro',
+      'imperio',
       'ide',
       `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
@@ -171,7 +171,7 @@ describe('IDEServer', () => {
       authToken: 'test-auth-token',
     });
     expect(fs.mkdir).toHaveBeenCalledWith(
-      path.join('/tmp', 'imperio-pro', 'ide'),
+      path.join('/tmp', 'imperio', 'ide'),
       {
         recursive: true,
       },
@@ -197,7 +197,7 @@ describe('IDEServer', () => {
     const port = getPortFromMock(replaceMock);
     const expectedPortFile = path.join(
       '/tmp',
-      'imperio-pro',
+      'imperio',
       'ide',
       `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
@@ -227,7 +227,7 @@ describe('IDEServer', () => {
     const port = getPortFromMock(replaceMock);
     const expectedPortFile = path.join(
       '/tmp',
-      'imperio-pro',
+      'imperio',
       'ide',
       `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
@@ -275,7 +275,7 @@ describe('IDEServer', () => {
     const port = getPortFromMock(replaceMock);
     const expectedPortFile = path.join(
       '/tmp',
-      'imperio-pro',
+      'imperio',
       'ide',
       `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
@@ -316,7 +316,7 @@ describe('IDEServer', () => {
     const port = getPortFromMock(replaceMock);
     const portFile = path.join(
       '/tmp',
-      'imperio-pro',
+      'imperio',
       'ide',
       `imperio-pro-ide-server-${process.ppid}-${port}.json`,
     );
@@ -400,7 +400,7 @@ describe('IDEServer', () => {
     const portFileFor = (p: string) =>
       path.join(
         '/tmp',
-        'gemini',
+        'imperio',
         'ide',
         `imperio-pro-ide-server-${process.ppid}-${p}.json`,
       );
@@ -709,7 +709,7 @@ describe('IDEServer', () => {
       const port = getPortFromMock(replaceMock);
       const expectedPortFile = path.join(
         '/tmp',
-        'gemini',
+        'imperio',
         'ide',
         `imperio-pro-ide-server-${process.ppid}-${port}.json`,
       );

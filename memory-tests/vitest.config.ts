@@ -22,6 +22,7 @@ export default defineConfig({
       },
     },
     env: {
+      IMPERIO_TEST_TYPE: 'memory',
       GEMINI_TEST_TYPE: 'memory',
     },
   },

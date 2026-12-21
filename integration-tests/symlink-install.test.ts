@@ -58,7 +58,7 @@ describe.skipIf(skipFlaky)(
 
       const realExtPath = join(rig.testDir!, 'real-extension');
       mkdirSync(realExtPath);
-      writeFileSync(join(realExtPath, 'gemini-extension.json'), extension);
+      writeFileSync(join(realExtPath, 'imperio-extension.json'), extension);
 
       const maliciousExtPath = join(
         os.tmpdir(),
@@ -66,7 +66,7 @@ describe.skipIf(skipFlaky)(
       );
       mkdirSync(maliciousExtPath);
       writeFileSync(
-        join(maliciousExtPath, 'gemini-extension.json'),
+        join(maliciousExtPath, 'imperio-extension.json'),
         otherExtension,
       );
 

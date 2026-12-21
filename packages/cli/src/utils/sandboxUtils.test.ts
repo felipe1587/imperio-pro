@@ -113,33 +113,33 @@ describe('sandboxUtils', () => {
     });
 
     it('should generate default entrypoint', () => {
-      const args = entrypoint('/work', ['node', 'gemini', 'arg1']);
-      expect(args).toEqual(['bash', '-c', 'gemini arg1']);
+      const args = entrypoint('/work', ['node', 'imperio', 'arg1']);
+      expect(args).toEqual(['bash', '-c', 'imperio arg1']);
     });
 
     it('should include PATH and PYTHONPATH if set', () => {
       process.env['PATH'] = '/work/bin:/usr/bin';
       process.env['PYTHONPATH'] = '/work/lib';
-      const args = entrypoint('/work', ['node', 'gemini', 'arg1']);
+      const args = entrypoint('/work', ['node', 'imperio', 'arg1']);
       expect(args[2]).toContain('export PATH="$PATH:/work/bin"');
       expect(args[2]).toContain('export PYTHONPATH="$PYTHONPATH:/work/lib"');
     });
 
     it('should source sandbox.bashrc if exists', () => {
       vi.mocked(fs.existsSync).mockReturnValue(true);
-      const args = entrypoint('/work', ['node', 'gemini', 'arg1']);
+      const args = entrypoint('/work', ['node', 'imperio', 'arg1']);
       expect(args[2]).toContain('source .gemini/sandbox.bashrc');
     });
 
     it('should include socat commands for ports', () => {
       process.env['SANDBOX_PORTS'] = '8080';
-      const args = entrypoint('/work', ['node', 'gemini', 'arg1']);
+      const args = entrypoint('/work', ['node', 'imperio', 'arg1']);
       expect(args[2]).toContain('socat TCP4-LISTEN:8080');
     });
 
     it('should use development command if NODE_ENV is development', () => {
       process.env['NODE_ENV'] = 'development';
-      const args = entrypoint('/work', ['node', 'gemini', 'arg1']);
+      const args = entrypoint('/work', ['node', 'imperio', 'arg1']);
       expect(args[2]).toContain('npm rebuild && npm run start --');
     });
   });
@@ -726,7 +726,7 @@ describe('sandboxUtils', () => {
   describe('prepareIsolatedSettingsDir', () => {
     it('should create an isolated directory and copy files with credential filter', () => {
       const fakeHostSettingsDir = '/home/user/.gemini';
-      const fakeIsolatedDir = '/tmp/gemini-sandbox-settings-xyz';
+      const fakeIsolatedDir = '/tmp/imperio-sandbox-settings-xyz';
 
       vi.mocked(fs.existsSync).mockReturnValue(true);
       vi.mocked(fs.mkdtempSync).mockReturnValue(fakeIsolatedDir);
@@ -734,7 +734,7 @@ describe('sandboxUtils', () => {
       const result = prepareIsolatedSettingsDir(fakeHostSettingsDir);
 
       expect(fs.mkdtempSync).toHaveBeenCalledWith(
-        expect.stringContaining('gemini-sandbox-settings-'),
+        expect.stringContaining('imperio-sandbox-settings-'),
       );
       expect(fs.chmodSync).toHaveBeenCalledWith(fakeIsolatedDir, 0o700);
       expect(fs.cpSync).toHaveBeenCalledWith(
@@ -750,7 +750,7 @@ describe('sandboxUtils', () => {
 
     it('should return isolated directory even if source settings directory does not exist', () => {
       const fakeHostSettingsDir = '/home/user/.gemini';
-      const fakeIsolatedDir = '/tmp/gemini-sandbox-settings-xyz';
+      const fakeIsolatedDir = '/tmp/imperio-sandbox-settings-xyz';
 
       vi.mocked(fs.existsSync).mockReturnValue(false);
       vi.mocked(fs.mkdtempSync).mockReturnValue(fakeIsolatedDir);

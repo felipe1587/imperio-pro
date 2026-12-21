@@ -470,7 +470,8 @@ export class TestRig {
         ui: {
           useAlternateBuffer: true,
         },
-        ...(env['GEMINI_TEST_TYPE'] === 'integration'
+        ...((env['IMPERIO_TEST_TYPE'] || env['GEMINI_TEST_TYPE']) ===
+          'integration'
           ? {
               model: {
                 name: PREVIEW_IMPERIO_FLASH_MODEL,
@@ -677,6 +678,9 @@ export class TestRig {
         key !== 'GEMINI_API_KEY' &&
         key !== 'GOOGLE_API_KEY' &&
         key !== 'GEMINI_MODEL' &&
+        key !== 'IMPERIO_MODEL' &&
+        key !== 'GEMINI_TEST_TYPE' &&
+        key !== 'IMPERIO_TEST_TYPE' &&
         key !== 'GEMINI_DEBUG' &&
         key !== 'IMPERIO_PRO_TEST_VAR' &&
         key !== 'IMPERIO_PRO_INTEGRATION_TEST' &&

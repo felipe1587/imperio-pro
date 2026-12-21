@@ -47,7 +47,7 @@ When testing the Imperio Pro with `agent-tui`, there are several strict requirem
 
 ```bash
 # Example: Standard isolated run (sandboxed config + bypass trust modals)
-env IMPERIO_PRO_TRUST_WORKSPACE=true IMPERIO_PRO_HOME=test-gemini-home agent-tui run -d "$(pwd)" node packages/cli/dist/index.js
+env IMPERIO_PRO_TRUST_WORKSPACE=true IMPERIO_PRO_HOME=test-imperio-home agent-tui run -d "$(pwd)" node packages/cli/dist/index.js
 ```
 
 # Terminal Automation Mastery

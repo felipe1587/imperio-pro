@@ -4,64 +4,210 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
+import {
+  cpSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const rootDir = process.cwd();
+const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const SEMVER =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
-function readJson(filePath) {
-  return JSON.parse(fs.readFileSync(path.resolve(rootDir, filePath), 'utf-8'));
-}
-
-function writeJson(filePath, data) {
-  fs.writeFileSync(
-    path.resolve(rootDir, filePath),
-    JSON.stringify(data, null, 2),
-  );
-}
-
-// Copy bundle directory into packages/cli
-const sourceBundleDir = path.resolve(rootDir, 'bundle');
-const destBundleDir = path.resolve(rootDir, 'packages/cli/bundle');
-
-if (fs.existsSync(sourceBundleDir)) {
-  fs.rmSync(destBundleDir, { recursive: true, force: true });
-  fs.cpSync(sourceBundleDir, destBundleDir, { recursive: true });
-  console.log('Copied bundle/ directory to packages/cli/');
-} else {
-  console.error(
-    'Error: bundle/ directory not found at project root. Please run `npm run bundle` first.',
-  );
+function fail(message) {
+  console.error(`Error: ${message}`);
   process.exit(1);
 }
 
-// Inherit optionalDependencies from root package.json, excluding dev-only packages.
-const rootPkg = readJson('package.json');
-const optionalDependencies = { ...(rootPkg.optionalDependencies || {}) };
-delete optionalDependencies['imperio-pro-devtools'];
+function requireRealDir(dir, label) {
+  let stat;
+  try {
+    stat = lstatSync(dir);
+  } catch {
+    fail(`${label} directory not found: ${dir}`);
+  }
+  if (!stat.isDirectory()) {
+    fail(`${label} is not a real directory (symlink or file): ${dir}`);
+  }
+}
 
-// Update @imperio-pro/imperio-pro package.json for bundled npm release
-const cliPkgPath = 'packages/cli/package.json';
-const cliPkg = readJson(cliPkgPath);
+function readManifest(relPath, label) {
+  const filePath = resolve(rootDir, relPath);
+  let stat;
+  try {
+    stat = lstatSync(filePath);
+  } catch {
+    fail(`${label} manifest not found: ${relPath}`);
+  }
+  if (!stat.isFile()) {
+    fail(`${label} manifest is not a regular file: ${relPath}`);
+  }
+  let data;
+  try {
+    data = JSON.parse(readFileSync(filePath, "utf-8"));
+  } catch (e) {
+    fail(`${label} manifest is not valid JSON (${relPath}): ${e.message}`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    fail(`${label} manifest is not a JSON object: ${relPath}`);
+  }
+  return data;
+}
 
-cliPkg.files = ['bundle/'];
-cliPkg.bin = {
-  imperio: 'bundle/imperio.js',
-};
+function checkManifest(data, label, expectedName, expectedVersion) {
+  if (data.name !== expectedName) {
+    fail(
+      `${label} manifest is ${data.name ?? "(unnamed)"}, expected ${expectedName}; refusing to prepare the wrong package.`,
+    );
+  }
+  if (typeof data.version !== "string" || !SEMVER.test(data.version)) {
+    fail(`${label} manifest has no valid semver version: ${data.version}`);
+  }
+  if (expectedVersion && data.version !== expectedVersion) {
+    fail(
+      `${label} version ${data.version} does not match root version ${expectedVersion}.`,
+    );
+  }
+}
 
-delete cliPkg.dependencies;
-delete cliPkg.devDependencies;
-delete cliPkg.scripts;
-delete cliPkg.main;
-delete cliPkg.config;
+function writeManifest(relPath, data) {
+  const filePath = resolve(rootDir, relPath);
+  const tempPath = `${filePath}.tmp-${process.pid}`;
+  writeFileSync(tempPath, JSON.stringify(data, null, 2) + "\n", {
+    flag: "wx",
+  });
+  renameSync(tempPath, filePath);
+}
 
-cliPkg.optionalDependencies = optionalDependencies;
+// Validate the bundle before anything is copied or rewritten: an empty or
+// entry-less bundle/ used to produce a "successful" release package whose
+// bin pointed at a file that does not exist.
+function validateBundle() {
+  const sourceBundleDir = resolve(rootDir, "bundle");
+  requireRealDir(sourceBundleDir, "bundle/");
+  const entry = join(sourceBundleDir, "imperio.js");
+  let stat;
+  try {
+    stat = lstatSync(entry);
+  } catch {
+    fail("bundle/imperio.js not found. Please run `npm run bundle` first.");
+  }
+  if (!stat.isFile() || stat.size === 0) {
+    fail("bundle/imperio.js is not a non-empty regular file.");
+  }
+  const stack = [sourceBundleDir];
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    for (const item of readdirSync(dir, { withFileTypes: true })) {
+      const itemPath = join(dir, item.name);
+      if (item.isSymbolicLink()) {
+        fail(
+          `bundle contains a symlink (${itemPath}); refusing to ship a link that may point outside the release.`,
+        );
+      }
+      if (item.isDirectory()) stack.push(itemPath);
+      else if (!item.isFile()) fail(`bundle contains a non-file: ${itemPath}`);
+    }
+  }
+  return sourceBundleDir;
+}
 
-writeJson(cliPkgPath, cliPkg);
+function copyBundleIntoCli(sourceBundleDir) {
+  const cliDir = resolve(rootDir, "packages/cli");
+  requireRealDir(cliDir, "packages/cli");
+  const destBundleDir = join(cliDir, "bundle");
+  try {
+    const stat = lstatSync(destBundleDir);
+    if (!stat.isDirectory()) {
+      fail(
+        "packages/cli/bundle exists and is not a real directory; refusing to delete through it.",
+      );
+    }
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+  const tempDest = join(cliDir, `.bundle.tmp-${process.pid}`);
+  cpSync(sourceBundleDir, tempDest, { recursive: true, dereference: false });
+  const copiedEntry = join(tempDest, "imperio.js");
+  const copiedStat = lstatSync(copiedEntry);
+  if (!copiedStat.isFile() || copiedStat.size === 0) {
+    rmSync(tempDest, { recursive: true, force: true });
+    fail("Copied bundle is missing a non-empty imperio.js.");
+  }
+  rmSync(destBundleDir, { recursive: true, force: true });
+  renameSync(tempDest, destBundleDir);
+  console.log("Copied bundle/ directory to packages/cli/");
+}
 
-console.log('Updated packages/cli/package.json for bundled npm release.');
+function inheritedOptionalDependencies(rootPkg) {
+  const optionalDependencies = rootPkg.optionalDependencies;
+  if (
+    !optionalDependencies ||
+    typeof optionalDependencies !== "object" ||
+    Array.isArray(optionalDependencies) ||
+    Object.keys(optionalDependencies).length === 0
+  ) {
+    fail(
+      "Root package.json has no optionalDependencies to inherit; the bundled CLI would ship without its native dependencies.",
+    );
+  }
+  for (const [name, range] of Object.entries(optionalDependencies)) {
+    if (typeof range !== "string" || range.trim() === "") {
+      fail(`Root optionalDependency ${name} has an invalid range: ${range}`);
+    }
+  }
+  const inherited = { ...optionalDependencies };
+  delete inherited["imperio-pro-devtools"];
+  delete inherited["@imperio-pro/imperio-pro-devtools"];
+  if (Object.keys(inherited).length === 0) {
+    fail("No optionalDependencies left to inherit after excluding devtools.");
+  }
+  return inherited;
+}
+
+function prepareCliManifest(rootPkg, optionalDependencies) {
+  const cliPkg = readManifest("packages/cli/package.json", "cli");
+  checkManifest(cliPkg, "cli", "@imperio-pro/imperio-pro", rootPkg.version);
+  cliPkg.files = ["bundle/"];
+  cliPkg.bin = {
+    imperio: "bundle/imperio.js",
+  };
+  delete cliPkg.dependencies;
+  delete cliPkg.devDependencies;
+  delete cliPkg.scripts;
+  delete cliPkg.main;
+  delete cliPkg.config;
+  cliPkg.optionalDependencies = optionalDependencies;
+  return cliPkg;
+}
+
+// --- Preflight everything before mutating the tree. ---
+const rootPkg = readManifest("package.json", "root");
+checkManifest(rootPkg, "root", "@imperio-pro/imperio-pro");
+const optionalDependencies = inheritedOptionalDependencies(rootPkg);
+const cliPkg = prepareCliManifest(rootPkg, optionalDependencies);
+const sourceBundleDir = validateBundle();
+
+// --- Mutate: bundle first, then the manifest. ---
+copyBundleIntoCli(sourceBundleDir);
+writeManifest("packages/cli/package.json", cliPkg);
+
+const written = readManifest("packages/cli/package.json", "cli");
+if (
+  written.bin?.imperio !== "bundle/imperio.js" ||
+  !written.files?.includes("bundle/")
+) {
+  fail("packages/cli/package.json was not prepared as expected.");
+}
+console.log("Updated packages/cli/package.json for bundled npm release.");
 console.log(
-  'optionalDependencies:',
+  "optionalDependencies:",
   JSON.stringify(optionalDependencies, null, 2),
 );
-console.log('Successfully prepared packages for npm release.');
+console.log("Successfully prepared packages for npm release.");

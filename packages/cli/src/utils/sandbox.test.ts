@@ -1557,7 +1557,7 @@ describe('sandbox', () => {
       const args = vi.mocked(spawn).mock.calls[1][1] as string[];
       const entrypointCmd = args[args.length - 1];
       expect(entrypointCmd).toContain('if command -v useradd');
-      expect(entrypointCmd).toContain('groupadd -g 1000 -o gemini');
+      expect(entrypointCmd).toContain('groupadd -g 1000 -o imperio');
       expect(entrypointCmd).toContain('id 1000');
       expect(entrypointCmd).toContain('useradd -o -u 1000');
       expect(entrypointCmd).toContain('USER_NAME=$(id -nu 1000 2>/dev/null);');

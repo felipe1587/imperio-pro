@@ -19,7 +19,7 @@ eslint.config.js
 **/generated
 gha-creds-*.json
 junit.xml
-.gemini-linters/
+.imperio-linters/
 Thumbs.db
 .pytest_cache
 **/SKILL.md

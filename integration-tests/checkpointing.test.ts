@@ -18,7 +18,7 @@ describe('Checkpointing Integration', () => {
 
   beforeEach(async () => {
     tmpDir = await fs.mkdtemp(
-      path.join(os.tmpdir(), 'gemini-checkpoint-test-'),
+      path.join(os.tmpdir(), 'imperio-checkpoint-test-'),
     );
     projectRoot = path.join(tmpDir, 'project');
     fakeHome = path.join(tmpDir, 'home');

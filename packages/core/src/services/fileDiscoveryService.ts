@@ -111,7 +111,7 @@ export class FileDiscoveryService {
     const extraPatterns = [...imperioProPatterns, ...customPatterns];
 
     if (this.gitIgnoreFilter) {
-      // Create combined parser: .gitignore + .geminiignore + custom ignore
+      // Create combined parser: .gitignore + .imperioignore/.geminiignore + custom ignore
       this.combinedIgnoreFilter = new GitIgnoreParser(
         this.projectRoot,
         // customPatterns should go the last to ensure overwriting of imperioProPatterns
@@ -360,7 +360,7 @@ export class FileDiscoveryService {
   }
 
   /**
-   * Returns the list of ignore files being used (e.g. .geminiignore) excluding .gitignore.
+   * Returns the list of ignore files being used (e.g. .imperioignore) excluding .gitignore.
    */
   getIgnoreFilePaths(): string[] {
     const paths: string[] = [];

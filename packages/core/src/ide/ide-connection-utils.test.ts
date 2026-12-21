@@ -35,9 +35,18 @@ vi.mock('node:fs', async (importOriginal) => {
       stat: vi.fn(() =>
         Promise.resolve({ uid: process.getuid ? process.getuid() : 1000 }),
       ),
+      lstat: vi.fn(() =>
+        Promise.resolve({
+          uid: process.getuid ? process.getuid() : 1000,
+          isFile: () => true,
+        }),
+      ),
       open: vi.fn((filePath: string) =>
         Promise.resolve({
-          stat: () => fs.promises.stat(filePath),
+          stat: async () => ({
+            ...(await fs.promises.stat(filePath)),
+            isFile: () => true,
+          }),
           readFile: (options?: string | { encoding?: string }) =>
             fs.promises.readFile(
               filePath,
@@ -88,7 +97,40 @@ describe('ide-connection-utils', () => {
 
       expect(result).toEqual(config);
       expect(fs.promises.readFile).toHaveBeenCalledWith(
-        path.join('/tmp', 'gemini', 'ide', 'imperio-pro-ide-server-12345.json'),
+        path.join('/tmp', 'imperio', 'ide', 'imperio-pro-ide-server-12345.json'),
+        'utf8',
+      );
+    });
+
+    it('should read the legacy imperio-pro discovery directory', async () => {
+      const config = { port: '5678', workspacePath: '/test/workspace' };
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
+      (
+        vi.mocked(fs.promises.readdir) as Mock<
+          (path: fs.PathLike) => Promise<string[]>
+        >
+      ).mockImplementation((dir: fs.PathLike) =>
+        Promise.resolve(
+          String(dir) === path.join('/tmp', 'imperio-pro', 'ide')
+            ? ['imperio-pro-ide-server-12345-123.json']
+            : [],
+        ),
+      );
+      vi.mocked(fs.promises.readFile).mockResolvedValue(JSON.stringify(config));
+
+      const result = await getConnectionConfigFromFile(12345);
+
+      expect(result).toEqual(config);
+      expect(fs.promises.readFile).toHaveBeenCalledWith(
+        path.join(
+          '/tmp',
+          'imperio-pro',
+          'ide',
+          'imperio-pro-ide-server-12345-123.json',
+        ),
         'utf8',
       );
     });
@@ -108,9 +150,10 @@ describe('ide-connection-utils', () => {
 
     it('should find and parse a single config file with the new naming scheme', async () => {
       const config = { port: '5678', workspacePath: '/test/workspace' };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      ); // For old path
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -124,7 +167,7 @@ describe('ide-connection-utils', () => {
       expect(fs.promises.readFile).toHaveBeenCalledWith(
         path.join(
           '/tmp',
-          'gemini',
+          'imperio',
           'ide',
           'imperio-pro-ide-server-12345-123.json',
         ),
@@ -141,9 +184,10 @@ describe('ide-connection-utils', () => {
         port: '1111',
         workspacePath: '/invalid/workspace',
       };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -168,9 +212,10 @@ describe('ide-connection-utils', () => {
         port: '5678',
         workspacePath: '/test/workspace',
       };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -186,7 +231,7 @@ describe('ide-connection-utils', () => {
       expect(fs.promises.readFile).toHaveBeenCalledWith(
         path.join(
           '/tmp',
-          'gemini',
+          'imperio',
           'ide',
           `imperio-pro-ide-server-${otherPid}-111.json`,
         ),
@@ -200,9 +245,10 @@ describe('ide-connection-utils', () => {
       const targetConfig = { port: '1111', workspacePath: '/test/workspace' };
       const otherConfig = { port: '2222', workspacePath: '/test/workspace' };
 
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -224,7 +270,7 @@ describe('ide-connection-utils', () => {
       expect(fs.promises.readFile).toHaveBeenCalledWith(
         path.join(
           '/tmp',
-          'gemini',
+          'imperio',
           'ide',
           `imperio-pro-ide-server-${targetPid}-1.json`,
         ),
@@ -239,9 +285,10 @@ describe('ide-connection-utils', () => {
       const aliveConfig = { port: '2222', workspacePath: '/test/workspace' };
       const deadConfig = { port: '1111', workspacePath: '/test/workspace' };
 
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -266,7 +313,7 @@ describe('ide-connection-utils', () => {
       expect(fs.promises.readFile).toHaveBeenCalledWith(
         path.join(
           '/tmp',
-          'gemini',
+          'imperio',
           'ide',
           `imperio-pro-ide-server-${alivePid}-1.json`,
         ),
@@ -281,9 +328,10 @@ describe('ide-connection-utils', () => {
       const oldConfig = { port: '2000', workspacePath: '/test/workspace' };
       const newConfig = { port: '3000', workspacePath: '/test/workspace' };
 
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -306,7 +354,7 @@ describe('ide-connection-utils', () => {
       expect(fs.promises.readFile).toHaveBeenCalledWith(
         path.join(
           '/tmp',
-          'gemini',
+          'imperio',
           'ide',
           `imperio-pro-ide-server-${newPid}-1.json`,
         ),
@@ -317,9 +365,10 @@ describe('ide-connection-utils', () => {
     it('should return the first valid config when multiple workspaces are valid', async () => {
       const config1 = { port: '1111', workspacePath: '/test/workspace' };
       const config2 = { port: '2222', workspacePath: '/test/workspace2' };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -341,9 +390,10 @@ describe('ide-connection-utils', () => {
       vi.stubEnv('IMPERIO_PRO_IDE_SERVER_PORT', '2222');
       const config1 = { port: '1111', workspacePath: '/test/workspace' };
       const config2 = { port: '2222', workspacePath: '/test/workspace' };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -363,9 +413,10 @@ describe('ide-connection-utils', () => {
 
     it('should handle invalid JSON in one of the config files', async () => {
       const validConfig = { port: '2222', workspacePath: '/test/workspace' };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -384,9 +435,10 @@ describe('ide-connection-utils', () => {
     });
 
     it('should return undefined if readdir throws an error', async () => {
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       vi.mocked(fs.promises.readdir).mockRejectedValue(
         new Error('readdir failed'),
       );
@@ -398,9 +450,10 @@ describe('ide-connection-utils', () => {
 
     it('should ignore files with invalid names', async () => {
       const validConfig = { port: '3333', workspacePath: '/test/workspace' };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -420,14 +473,14 @@ describe('ide-connection-utils', () => {
       expect(fs.promises.readFile).toHaveBeenCalledWith(
         path.join(
           '/tmp',
-          'gemini',
+          'imperio',
           'ide',
           'imperio-pro-ide-server-12345-111.json',
         ),
         'utf8',
       );
       expect(fs.promises.readFile).not.toHaveBeenCalledWith(
-        path.join('/tmp', 'gemini', 'ide', 'not-a-config-file.txt'),
+        path.join('/tmp', 'imperio', 'ide', 'not-a-config-file.txt'),
         'utf8',
       );
     });
@@ -436,9 +489,10 @@ describe('ide-connection-utils', () => {
       vi.stubEnv('IMPERIO_PRO_IDE_SERVER_PORT', '3333');
       const config1 = { port: 1111, workspacePath: '/test/workspace' };
       const config2 = { port: 3333, workspacePath: '/test/workspace' };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -465,9 +519,10 @@ describe('ide-connection-utils', () => {
         port: '2222',
         workspacePath: '/invalid/workspace2',
       };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -495,9 +550,10 @@ describe('ide-connection-utils', () => {
         port: '2222',
         workspacePath: '/invalid/workspace2',
       };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -522,9 +578,10 @@ describe('ide-connection-utils', () => {
           port: '1111',
           workspacePath: '/test/workspace',
         };
-        vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-          new Error('not found'),
-        );
+        vi.mocked(fs.promises.readFile)
+          .mockRejectedValueOnce(new Error('not found'))
+          .mockRejectedValueOnce(new Error('not found'))
+          .mockRejectedValueOnce(new Error('not found'));
         (
           vi.mocked(fs.promises.readdir) as Mock<
             (path: fs.PathLike) => Promise<string[]>
@@ -550,9 +607,10 @@ describe('ide-connection-utils', () => {
         port: '1111',
         workspacePath: '/test/workspace',
       };
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>
@@ -573,9 +631,10 @@ describe('ide-connection-utils', () => {
     });
 
     it('should reject and ignore config files if fs.promises.open throws an error', async () => {
-      vi.mocked(fs.promises.readFile).mockRejectedValueOnce(
-        new Error('not found'),
-      );
+      vi.mocked(fs.promises.readFile)
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'))
+        .mockRejectedValueOnce(new Error('not found'));
       (
         vi.mocked(fs.promises.readdir) as Mock<
           (path: fs.PathLike) => Promise<string[]>

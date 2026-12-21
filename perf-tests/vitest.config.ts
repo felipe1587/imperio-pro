@@ -21,6 +21,7 @@ export default defineConfig({
       },
     },
     env: {
+      IMPERIO_TEST_TYPE: 'perf',
       GEMINI_TEST_TYPE: 'perf',
     },
   },

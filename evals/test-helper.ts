@@ -25,10 +25,13 @@ export * from '@imperio-pro/imperio-pro-test-utils';
 
 /**
  * The default model used for all evaluations.
- * Can be overridden by setting the GEMINI_MODEL environment variable.
+ * Can be overridden by setting the IMPERIO_MODEL environment variable
+ * (legacy GEMINI_MODEL remains a fallback).
  */
 export const EVAL_MODEL =
-  process.env['GEMINI_MODEL'] || PREVIEW_IMPERIO_FLASH_MODEL;
+  process.env['IMPERIO_MODEL'] ||
+  process.env['GEMINI_MODEL'] ||
+  PREVIEW_IMPERIO_FLASH_MODEL;
 
 // Indicates the consistency expectation for this test.
 // - ALWAYS_PASSES - Means that the test is expected to pass 100% of the time. These
@@ -259,7 +262,8 @@ function logReliabilityEvent(
   const reliabilityLog = {
     timestamp: new Date().toISOString(),
     testName,
-    model: process.env['GEMINI_MODEL'] || 'unknown',
+    model:
+      process.env['IMPERIO_MODEL'] || process.env['GEMINI_MODEL'] || 'unknown',
     attempt,
     status,
     errorCode,
@@ -305,7 +309,11 @@ export async function prepareWorkspace(
     fs.mkdirSync(path.dirname(fullPath), { recursive: true });
     fs.writeFileSync(fullPath, content);
 
-    if (filePath.startsWith('.gemini/agents/') && filePath.endsWith('.md')) {
+    if (
+      (filePath.startsWith('.imperio/agents/') ||
+        filePath.startsWith('.gemini/agents/')) &&
+      filePath.endsWith('.md')
+    ) {
       const hash = crypto.createHash('sha256').update(content).digest('hex');
       try {
         const agentDefs = await parseAgentMarkdown(fullPath, content);
@@ -328,7 +336,7 @@ export async function prepareWorkspace(
   if (Object.keys(acknowledgedAgents).length > 0) {
     const ackPath = path.join(
       homeDir,
-      '.gemini',
+      '.imperio',
       'acknowledgments',
       'agents.json',
     );

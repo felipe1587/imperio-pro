@@ -21,7 +21,7 @@ export { z };
 
 /**
  * An error that, when thrown from a tool's action, will be visible to the
- * Gemini model in the conversation. Useful for providing feedback to the
+ * model in the conversation. Useful for providing feedback to the
  * model about why a tool failed so it can retry or adjust its approach.
  */
 export class ModelVisibleError extends Error {

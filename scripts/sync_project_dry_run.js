@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 const PROJECT_ID = 36;
 const ORG = 'imperio-pro';
@@ -25,48 +25,95 @@ const EXCLUDED_LABELS = [
 // Labels that force inclusion (override exclusions)
 const FORCE_INCLUDE_LABELS = ['🔒 maintainer only'];
 
-function runCommand(command) {
-  try {
-    return execSync(command, {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      maxBuffer: 10 * 1024 * 1024,
-    });
-  } catch {
-    return null;
+// Every gh invocation is an argument array (no shell): issue URLs, project
+// item ids and repo names come from API responses and issue bodies, so they
+// must never be interpolated into a command line. Failures throw: treating a
+// failed fetch as "no issues" would plan the removal of every project item.
+function runGh(args) {
+  const output = execFileSync('gh', args, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  return JSON.parse(output);
+}
+
+function assertIssueList(value, repo) {
+  if (!Array.isArray(value)) {
+    throw new Error(`Unexpected gh issue list output for ${repo}`);
   }
+  for (const issue of value) {
+    if (
+      !Number.isInteger(issue?.number) ||
+      typeof issue?.url !== 'string' ||
+      !Array.isArray(issue?.labels)
+    ) {
+      throw new Error(`Malformed issue entry from ${repo}`);
+    }
+  }
+  return value;
 }
 
 function getIssues(repo) {
   console.log(`Fetching open issues from ${repo}...`);
-  const json = runCommand(
-    `gh issue list --repo ${repo} --state open --limit 3000 --json number,title,url,labels`,
+  return assertIssueList(
+    runGh([
+      'issue',
+      'list',
+      '--repo',
+      repo,
+      '--state',
+      'open',
+      '--limit',
+      '3000',
+      '--json',
+      'number,title,url,labels',
+    ]),
+    repo,
   );
-  if (!json) {
-    return [];
-  }
-  return JSON.parse(json);
 }
 
 function getIssueBody(repo, number) {
-  const json = runCommand(
-    `gh issue view ${number} --repo ${repo} --json body,title,url,number`,
-  );
-  if (!json) {
-    return null;
+  if (!Number.isInteger(number) || number <= 0) {
+    throw new Error(`Invalid issue number: ${number}`);
   }
-  return JSON.parse(json);
+  const issue = runGh([
+    'issue',
+    'view',
+    String(number),
+    '--repo',
+    repo,
+    '--json',
+    'body,title,url,number',
+  ]);
+  if (!issue || typeof issue.url !== 'string') {
+    throw new Error(`Malformed issue view output for ${repo}#${number}`);
+  }
+  return issue;
 }
 
 function getProjectItems() {
   console.log(`Fetching items from Project ${PROJECT_ID}...`);
-  const json = runCommand(
-    `gh project item-list ${PROJECT_ID} --owner ${ORG} --format json --limit 3000`,
-  );
-  if (!json) {
-    return [];
+  const result = runGh([
+    'project',
+    'item-list',
+    String(PROJECT_ID),
+    '--owner',
+    ORG,
+    '--format',
+    'json',
+    '--limit',
+    '3000',
+  ]);
+  if (!Array.isArray(result?.items)) {
+    throw new Error('Unexpected gh project item-list output');
   }
-  return JSON.parse(json).items;
+  for (const item of result.items) {
+    if (typeof item?.id !== 'string' || typeof item?.content?.url !== 'string') {
+      throw new Error('Malformed project item entry');
+    }
+  }
+  return result.items;
 }
 
 function shouldInclude(issue) {
@@ -96,9 +143,6 @@ async function findChildren(repo, number, depth = 0) {
 
   process.stdout.write('.'); // progress indicator
   const issue = getIssueBody(repo, number);
-  if (!issue) {
-    return [];
-  }
 
   const children = [];
   const body = issue.body || '';
@@ -130,17 +174,15 @@ async function findChildren(repo, number, depth = 0) {
 
     // Fetch details
     const childDetails = getIssueBody(child.repo, child.number);
-    if (childDetails) {
-      allDescendants.push({ ...childDetails, repo: child.repo });
+    allDescendants.push({ ...childDetails, repo: child.repo });
 
-      // Recurse
-      const grandChildren = await findChildren(
-        child.repo,
-        child.number,
-        depth + 1,
-      );
-      allDescendants.push(...grandChildren);
-    }
+    // Recurse
+    const grandChildren = await findChildren(
+      child.repo,
+      child.number,
+      depth + 1,
+    );
+    allDescendants.push(...grandChildren);
   }
 
   return allDescendants;
@@ -221,23 +263,74 @@ Total Open Imperio Pro Issues: ${issues.length}`);
       .forEach((i) => console.log(`[-] ${i.content.title} (${i.status})`));
   }
 
+  const unknownArgs = process.argv
+    .slice(2)
+    .filter((arg) => arg !== '--execute');
+  if (unknownArgs.length > 0) {
+    console.error(`Unknown argument(s): ${unknownArgs.join(', ')}`);
+    process.exit(1);
+  }
+
   if (process.argv.includes('--execute')) {
     console.log('\n--- EXECUTING CHANGES ---');
+    let failures = 0;
 
     for (const issue of toAdd) {
       process.stdout.write(`Adding ${issue.url}... `);
-      const res = runCommand(
-        `gh project item-add ${PROJECT_ID} --owner ${ORG} --url "${issue.url}" --format json`,
-      );
-      process.stdout.write(res ? 'OK\n' : 'FAILED\n');
+      if (
+        !/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/issues\/\d+$/.test(
+          issue.url,
+        )
+      ) {
+        console.log('REFUSED (unexpected issue URL)');
+        failures++;
+        continue;
+      }
+      try {
+        runGh([
+          'project',
+          'item-add',
+          String(PROJECT_ID),
+          '--owner',
+          ORG,
+          '--url',
+          issue.url,
+          '--format',
+          'json',
+        ]);
+        process.stdout.write('OK\n');
+      } catch {
+        process.stdout.write('FAILED\n');
+        failures++;
+      }
     }
 
     for (const item of toRemove) {
       process.stdout.write(`Removing ${item.id}... `);
-      const res = runCommand(
-        `gh project item-delete ${PROJECT_ID} --owner ${ORG} --id ${item.id}`,
-      );
-      process.stdout.write(res ? 'OK\n' : 'FAILED\n');
+      if (!/^[A-Za-z0-9_-]+$/.test(item.id)) {
+        console.log('REFUSED (unexpected item id)');
+        failures++;
+        continue;
+      }
+      try {
+        runGh([
+          'project',
+          'item-delete',
+          String(PROJECT_ID),
+          '--owner',
+          ORG,
+          '--id',
+          item.id,
+        ]);
+        process.stdout.write('OK\n');
+      } catch {
+        process.stdout.write('FAILED\n');
+        failures++;
+      }
+    }
+    if (failures > 0) {
+      console.error(`Done with ${failures} failure(s).`);
+      process.exit(1);
     }
     console.log('Done.');
   } else {

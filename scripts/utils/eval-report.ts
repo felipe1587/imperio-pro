@@ -77,7 +77,9 @@ export function getModelFromPath(reportPath: string): string {
     const matchSimple = logDir.match(/^eval-logs-(.+)$/);
     if (matchSimple) return matchSimple[1];
   }
-  return process.env.GEMINI_MODEL || 'unknown-model';
+  return (
+    process.env.IMPERIO_MODEL || process.env.GEMINI_MODEL || 'unknown-model'
+  );
 }
 
 /**

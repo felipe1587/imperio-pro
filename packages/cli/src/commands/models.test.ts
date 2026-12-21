@@ -21,7 +21,7 @@ vi.mock('../imperio.js', () => ({
 describe('modelsCommand', () => {
   it('should have correct command and description', () => {
     expect(modelsCommand.command).toBe('models [command]');
-    expect(modelsCommand.describe).toBe('Manage or list Gemini models.');
+    expect(modelsCommand.describe).toBe('Manage or list Império Pro models.');
   });
 
   it('should register list subcommand in builder', () => {

@@ -62,16 +62,16 @@ describe('setupUnhandledRejectionHandler - uncaughtException', () => {
     // Call setupUnhandledRejectionHandler to register the listeners under test
     setupUnhandledRejectionHandler();
 
-    // Retrieve the registered geminiListener directly and invoke it
+    // Retrieve the registered imperioListener directly and invoke it
     const listeners = process.listeners('uncaughtException');
-    const geminiListener = listeners.find(
+    const imperioListener = listeners.find(
       (l) =>
-        Object.getOwnPropertyDescriptor(l, 'geminiListener')?.value === true,
+        Object.getOwnPropertyDescriptor(l, 'imperioListener')?.value === true,
     );
-    expect(geminiListener).toBeDefined();
+    expect(imperioListener).toBeDefined();
 
     // Directly invoke the synchronous listener
-    (geminiListener as (error: unknown) => void)(abortError);
+    (imperioListener as (error: unknown) => void)(abortError);
 
     // Expect that the error was suppressed, so debugLogger.error was NOT called
     // and instead debugLogger.log was called with the suppression log message.
@@ -88,14 +88,14 @@ describe('setupUnhandledRejectionHandler - uncaughtException', () => {
     setupUnhandledRejectionHandler();
 
     const listeners = process.listeners('uncaughtException');
-    const geminiListener = listeners.find(
+    const imperioListener = listeners.find(
       (l) =>
-        Object.getOwnPropertyDescriptor(l, 'geminiListener')?.value === true,
+        Object.getOwnPropertyDescriptor(l, 'imperioListener')?.value === true,
     );
-    expect(geminiListener).toBeDefined();
+    expect(imperioListener).toBeDefined();
 
     const plainObjectError = { foo: 'bar', details: 123 };
-    (geminiListener as (error: unknown) => void)(plainObjectError);
+    (imperioListener as (error: unknown) => void)(plainObjectError);
 
     // Flush the microtask queue to allow the async cleanup to run
     await new Promise((resolve) => process.nextTick(resolve));
@@ -112,17 +112,17 @@ describe('setupUnhandledRejectionHandler - uncaughtException', () => {
     setupUnhandledRejectionHandler();
 
     const listeners = process.listeners('uncaughtException');
-    const geminiListener = listeners.find(
+    const imperioListener = listeners.find(
       (l) =>
-        Object.getOwnPropertyDescriptor(l, 'geminiListener')?.value === true,
+        Object.getOwnPropertyDescriptor(l, 'imperioListener')?.value === true,
     );
-    expect(geminiListener).toBeDefined();
+    expect(imperioListener).toBeDefined();
 
     // Create a circular reference object
     const circularObj: Record<string, unknown> = {};
     circularObj['self'] = circularObj;
 
-    (geminiListener as (error: unknown) => void)(circularObj);
+    (imperioListener as (error: unknown) => void)(circularObj);
 
     // Flush the microtask queue to allow the async cleanup to run
     await new Promise((resolve) => process.nextTick(resolve));

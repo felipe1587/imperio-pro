@@ -61,10 +61,10 @@ export class ComponentRig {
   ) {
     const uniqueId = randomUUID();
     this.testDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), `gemini-component-rig-${uniqueId.slice(0, 8)}-`),
+      path.join(os.tmpdir(), `imperio-component-rig-${uniqueId.slice(0, 8)}-`),
     );
     this.homeDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), `gemini-component-home-${uniqueId.slice(0, 8)}-`),
+      path.join(os.tmpdir(), `imperio-component-home-${uniqueId.slice(0, 8)}-`),
     );
     this.sessionId = `test-session-${uniqueId}`;
   }
