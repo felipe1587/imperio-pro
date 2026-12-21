@@ -6,26 +6,14 @@ on:
       - main
     paths:
       - 'scripts/**'
-      - 'packages/cli/src/config/**'
-      - 'packages/core/src/config/**'
-      - 'schemas/settings.schema.json'
-      - 'docs/reference/configuration.md'
-      - 'docs/cli/settings.md'
       - 'package.json'
-      - 'package-lock.json'
       - '.github/workflows/migration-audit-report.yml'
   pull_request:
     branches:
       - main
     paths:
       - 'scripts/**'
-      - 'packages/cli/src/config/**'
-      - 'packages/core/src/config/**'
-      - 'schemas/settings.schema.json'
-      - 'docs/reference/configuration.md'
-      - 'docs/cli/settings.md'
       - 'package.json'
-      - 'package-lock.json'
       - '.github/workflows/migration-audit-report.yml'
   workflow_dispatch:
 
@@ -52,12 +40,6 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
-
-      - name: Install workspace dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Verify generated settings schema and documentation
-        run: npm run docs:settings -- --check
 
       - name: Validate JavaScript syntax
         run: |

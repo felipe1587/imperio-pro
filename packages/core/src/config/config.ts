@@ -828,8 +828,12 @@ export class Config implements McpContext, AgentLoopContext {
   /** Canonical Império runtime client. */
   imperioClient!: ImperioClient;
 
-  /** @deprecated Use imperioClient. Kept enumerable for object-spread compatibility. */
-  geminiClient!: ImperioClient;
+  /**
+   * @deprecated Use imperioClient. Enumerable accessor alias of the same
+   * instance, installed in the constructor: assigning either name updates
+   * both, and object spread copies both with identical identity.
+   */
+  declare geminiClient: ImperioClient;
   sandboxManager: SandboxManager;
   private readonly _sandboxPolicyManager: SandboxPolicyManager;
   private baseLlmClient!: BaseLlmClient;
@@ -1454,8 +1458,8 @@ export class Config implements McpContext, AgentLoopContext {
         );
       }
     }
+    this.installGeminiClientAlias();
     this.imperioClient = new ImperioClient(this);
-    this.geminiClient = this.imperioClient;
     this.a2aClientManager = new A2AClientManager(this);
     this.modelRouterService = new ModelRouterService(this);
   }
@@ -1794,6 +1798,17 @@ export class Config implements McpContext, AgentLoopContext {
   /** @internal Backing field alias for backwards-compatibility */
   get _messageBus(): MessageBus {
     return this.messageBus;
+  }
+
+  private installGeminiClientAlias(): void {
+    Object.defineProperty(this, 'geminiClient', {
+      enumerable: true,
+      configurable: true,
+      get: () => this.imperioClient,
+      set: (client: ImperioClient) => {
+        this.imperioClient = client;
+      },
+    });
   }
 
   /** @internal Backing field alias for backwards-compatibility */

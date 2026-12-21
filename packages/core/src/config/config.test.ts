@@ -871,6 +871,23 @@ describe('Server Config (config.ts)', () => {
       expect(spreadContext.sandboxManager).toBe(config.sandboxManager);
     });
 
+    it('keeps imperioClient/geminiClient synchronized', () => {
+      const original = config.imperioClient;
+      try {
+        const viaLegacy = {} as typeof config.imperioClient;
+        config.geminiClient = viaLegacy;
+        expect(config.imperioClient).toBe(viaLegacy);
+
+        const viaCanonical = {} as typeof config.imperioClient;
+        config.imperioClient = viaCanonical;
+        expect(config.geminiClient).toBe(viaCanonical);
+        expect({ ...config }.geminiClient).toBe(viaCanonical);
+        expect({ ...config }.imperioClient).toBe(viaCanonical);
+      } finally {
+        config.imperioClient = original;
+      }
+    });
+
     it('preserves updated promptId when sessionId is rotated or updated', async () => {
       const config = new Config({
         ...baseParams,

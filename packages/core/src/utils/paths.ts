@@ -12,7 +12,11 @@ import { fileURLToPath } from 'node:url';
 import { IMPERIO_DIR_NAME } from '../config/imperioNaming.js';
 
 export const IMPERIO_PRO_DIR = IMPERIO_DIR_NAME;
-/** @deprecated Use IMPERIO_PRO_DIR. */
+/**
+ * @deprecated Use IMPERIO_PRO_DIR. Alias of the canonical directory during
+ * the migration: it resolves to '.imperio', not to the legacy '.gemini'
+ * (LEGACY_DIR_NAME in imperioNaming.ts names the legacy directory).
+ */
 export const GEMINI_DIR = IMPERIO_PRO_DIR;
 export const GOOGLE_ACCOUNTS_FILENAME = 'google_accounts.json';
 export const TRUSTED_FOLDERS_FILENAME = 'trustedFolders.json';

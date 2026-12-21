@@ -4,6 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import {
+  IMPERIO_IGNORE_FILENAME,
+  LEGACY_IGNORE_FILENAME,
+} from './imperioNaming.js';
+
 export interface FileFilteringOptions {
   respectGitIgnore: boolean;
   respectImperioIgnore?: boolean;
@@ -38,9 +43,14 @@ export const DEFAULT_FILE_FILTERING_OPTIONS: FileFilteringOptions = {
 };
 
 // Canonical and legacy ignore filenames during the dual-read migration.
-export const IMPERIO_PRO_IGNORE_FILE_NAME = '.imperioignore';
-export const LEGACY_GEMINI_IGNORE_FILE_NAME = '.geminiignore';
-/** @deprecated Use IMPERIO_PRO_IGNORE_FILE_NAME. */
+// Single source: imperioNaming.ts; do not hardcode either spelling here.
+export const IMPERIO_PRO_IGNORE_FILE_NAME = IMPERIO_IGNORE_FILENAME;
+export const LEGACY_GEMINI_IGNORE_FILE_NAME = LEGACY_IGNORE_FILENAME;
+/**
+ * @deprecated Legacy filename only. Use IMPERIO_PRO_IGNORE_FILE_NAME for the
+ * canonical name, or both constants for dual-read; this alias no longer
+ * names the canonical file.
+ */
 export const GEMINI_IGNORE_FILE_NAME = LEGACY_GEMINI_IGNORE_FILE_NAME;
 
 // Extension integrity constants

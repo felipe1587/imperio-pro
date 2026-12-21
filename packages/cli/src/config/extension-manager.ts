@@ -65,6 +65,8 @@ import { maybeRequestConsentOrFail } from './extensions/consent.js';
 import { resolveEnvVarsInObject } from '../utils/envVarResolver.js';
 import { ExtensionStorage } from './extensions/storage.js';
 import {
+  IMPERIO_CONTEXT_FILENAME,
+  LEGACY_CONTEXT_FILENAME,
   resolveExtensionConfigPath,
   INSTALL_METADATA_FILENAME,
   recursivelyHydrateStrings,
@@ -1300,8 +1302,8 @@ function getContextFileNames(
   }
 
   // Prefer the canonical instruction file and never merge legacy content.
-  const selected = ['IMPERIO.md', 'GEMINI.md'].find((name) =>
-    fs.existsSync(path.join(extensionDir, name)),
+  const selected = [IMPERIO_CONTEXT_FILENAME, LEGACY_CONTEXT_FILENAME].find(
+    (name) => fs.existsSync(path.join(extensionDir, name)),
   );
   return selected ? [selected] : [];
 }

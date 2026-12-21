@@ -274,12 +274,12 @@ async function resolveFilePaths(
       respectFileIgnore.respectImperioIgnore &&
       (fileDiscovery.shouldIgnoreFile(pathName, {
         respectGitIgnore: false,
-        respectGeminiIgnore: true,
+        respectImperioIgnore: true,
       }) ||
         (basePathName !== pathName &&
           fileDiscovery.shouldIgnoreFile(basePathName, {
             respectGitIgnore: false,
-            respectGeminiIgnore: true,
+            respectImperioIgnore: true,
           })));
 
     if (gitIgnored || imperioIgnored) {
@@ -562,7 +562,7 @@ async function readLocalFiles(
     include: pathSpecsToRead,
     file_filtering_options: {
       respect_git_ignore: respectFileIgnore.respectGitIgnore,
-      respect_gemini_ignore: respectFileIgnore.respectImperioIgnore,
+      respect_imperio_ignore: respectFileIgnore.respectImperioIgnore,
     },
   };
 

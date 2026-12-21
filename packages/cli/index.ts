@@ -12,6 +12,7 @@ import v8 from 'node:v8';
 import {
   getImperioProEnv,
   IMPERIO_PRO_DIR,
+  LEGACY_DIR_NAME,
 } from '@imperio-pro/imperio-pro-core';
 import {
   RELAUNCH_EXIT_CODE,
@@ -31,8 +32,12 @@ async function getMemoryNodeArgs(): Promise<string[]> {
     // IMPERIO_PRO_HOME is the home root; canonical state lives under .imperio.
     // Read .gemini only as a fallback for users not yet migrated.
     const homeDir = getImperioProEnv('IMPERIO_PRO_HOME') || os.homedir();
-    const canonicalSettingsPath = join(homeDir, IMPERIO_PRO_DIR, 'settings.json');
-    const legacySettingsPath = join(homeDir, '.gemini', 'settings.json');
+    const canonicalSettingsPath = join(
+      homeDir,
+      IMPERIO_PRO_DIR,
+      'settings.json',
+    );
+    const legacySettingsPath = join(homeDir, LEGACY_DIR_NAME, 'settings.json');
     const settingsPath = existsSync(canonicalSettingsPath)
       ? canonicalSettingsPath
       : legacySettingsPath;

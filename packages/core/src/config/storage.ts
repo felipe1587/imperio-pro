@@ -8,7 +8,11 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
-import { IMPERIO_DIR_NAME, LEGACY_DIR_NAME } from './imperioNaming.js';
+import {
+  IMPERIO_DIR_NAME,
+  LEGACY_DIR_NAME,
+  LEGACY_EXTENSION_MANIFEST,
+} from './imperioNaming.js';
 import {
   IMPERIO_PRO_DIR,
   getImperioProEnv,
@@ -539,7 +543,8 @@ export class Storage {
   }
 
   getExtensionsConfigPath(): string {
-    return path.join(this.getExtensionsDir(), 'gemini-extension.json'); // Provider ecosystem compatibility filename.
+    // Provider ecosystem compatibility filename (legacy spelling).
+    return path.join(this.getExtensionsDir(), LEGACY_EXTENSION_MANIFEST);
   }
 
   getHistoryFilePath(): string {
