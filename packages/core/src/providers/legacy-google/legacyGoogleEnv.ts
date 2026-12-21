@@ -808,7 +808,9 @@ export function legacyVertexEnvKeyConflict(
 /** Code Assist auth kinds (OAuth personal / compute ADC), by enum value. */
 export function isLegacyCodeAssistAuthType(
   authType: string | undefined,
-): boolean {
+): authType is
+  | (typeof LegacyAuthValues)['LEGACY_OAUTH_PERSONAL']
+  | (typeof LegacyAuthValues)['LEGACY_COMPUTE_ADC'] {
   return (
     authType === LegacyAuthValues.LEGACY_OAUTH_PERSONAL ||
     authType === LegacyAuthValues.LEGACY_COMPUTE_ADC
