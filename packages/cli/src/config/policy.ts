@@ -22,10 +22,13 @@ import {
 import { type Settings } from './settings.js';
 
 /**
- * Temporary flag to automatically accept workspace policies to reduce friction.
+ * Whether changed/new workspace policies are accepted without asking.
+ * Defaults to false: workspace policy files grant tool approvals, so a
+ * changed file (e.g. after `git pull` in a trusted repo) must be confirmed
+ * through the policy update dialog before it loads.
  * Exported as 'let' to allow monkey patching in tests via the setter.
  */
-export let autoAcceptWorkspacePolicies = true;
+export let autoAcceptWorkspacePolicies = false;
 
 /**
  * Sets the autoAcceptWorkspacePolicies flag.
@@ -36,10 +39,12 @@ export function setAutoAcceptWorkspacePolicies(value: boolean) {
 }
 
 /**
- * Temporary flag to disable workspace level policies altogether.
+ * Whether workspace level policies are disabled altogether. Defaults to
+ * false so that always-allow approvals in a trusted folder persist at
+ * workspace scope instead of leaking into the global user policy.
  * Exported as 'let' to allow monkey patching in tests via the setter.
  */
-export let disableWorkspacePolicies = true;
+export let disableWorkspacePolicies = false;
 
 /**
  * Sets the disableWorkspacePolicies flag.
@@ -102,8 +107,7 @@ export async function resolveWorkspacePolicyState(options: {
 
   let workspacePoliciesDir: string | undefined;
   let policyUpdateConfirmationRequest:
-    | PolicyUpdateConfirmationRequest
-    | undefined;
+    PolicyUpdateConfirmationRequest | undefined;
 
   if (trustedFolder && !disableWorkspacePolicies) {
     const storage = new Storage(cwd);
@@ -128,8 +132,10 @@ export async function resolveWorkspacePolicyState(options: {
       integrityResult.status === IntegrityStatus.NEW &&
       integrityResult.fileCount === 0
     ) {
-      // No workspace policies found
-      workspacePoliciesDir = undefined;
+      // No workspace policies yet. Still return the directory so that
+      // always-allow approvals persist at workspace scope (creating the
+      // policy file there) instead of the global user scope.
+      workspacePoliciesDir = potentialWorkspacePoliciesDir;
     } else if (interactive && !autoAcceptWorkspacePolicies) {
       // Policies changed or are new, and we are in interactive mode and auto-accept is disabled
       policyUpdateConfirmationRequest = {
@@ -138,8 +144,15 @@ export async function resolveWorkspacePolicyState(options: {
         policyDir: potentialWorkspacePoliciesDir,
         newHash: integrityResult.hash,
       };
+    } else if (!interactive && !autoAcceptWorkspacePolicies) {
+      // Headless runs cannot confirm changed policies. Fail closed: do not
+      // load or accept them until an interactive run confirms the change.
+      writeToStderr(
+        'WARNING: Workspace policies changed or are new and were not loaded. Run interactively to review and accept them.\n',
+      );
+      workspacePoliciesDir = undefined;
     } else {
-      // Non-interactive mode or auto-accept is enabled: automatically accept/load
+      // Auto-accept is enabled: automatically accept/load
       await integrityManager.acceptIntegrity(
         'workspace',
         cwd,
