@@ -160,6 +160,7 @@ describe('ShellTool', () => {
       },
       getImperioClient: vi.fn().mockReturnValue({}),
       getShellToolInactivityTimeout: vi.fn().mockReturnValue(1000),
+      getShellToolTotalTimeout: vi.fn().mockReturnValue(0),
       getEnableInteractiveShell: vi.fn().mockReturnValue(false),
       isInteractiveShellEnabled: vi.fn().mockReturnValue(false),
       getShellBackgroundCompletionBehavior: vi.fn().mockReturnValue('silent'),

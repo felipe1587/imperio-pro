@@ -3070,6 +3070,13 @@
               "default": 300,
               "type": "number"
             },
+            "totalTimeout": {
+              "title": "Total Timeout",
+              "description": "The maximum total time in seconds a shell command may run, regardless of output. Defaults to 30 minutes. Set to 0 to disable.",
+              "markdownDescription": "The maximum total time in seconds a shell command may run, regardless of output. Defaults to 30 minutes. Set to 0 to disable.\n\n- Category: `Tools`\n- Requires restart: `no`\n- Default: `1800`",
+              "default": 1800,
+              "type": "number"
+            },
             "enableShellOutputEfficiency": {
               "title": "Enable Shell Output Efficiency",
               "description": "Enable shell output efficiency optimizations for better performance.",

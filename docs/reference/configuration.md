@@ -1880,6 +1880,12 @@ present).
     shell command. Defaults to 5 minutes.
   - **Default:** `300`
 
+- **`tools.shell.totalTimeout`** (number):
+
+  - **Description:** The maximum total time in seconds a shell command may
+    run, regardless of output. Defaults to 30 minutes. Set to 0 to disable.
+  - **Default:** `1800`
+
 - **`tools.shell.enableShellOutputEfficiency`** (boolean):
 
   - **Description:** Enable shell output efficiency optimizations for better
