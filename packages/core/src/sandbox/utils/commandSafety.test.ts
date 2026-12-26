@@ -329,6 +329,24 @@ describe('commandSafety', () => {
     });
   });
 
+  describe('known-safe write and symlink-follow ceilings', () => {
+    it('rejects uniq with an output file argument', () => {
+      expect(isKnownSafeCommand(['uniq', 'input.txt'])).toBe(true);
+      expect(isKnownSafeCommand(['uniq', 'input.txt', 'output.txt'])).toBe(
+        false,
+      );
+    });
+
+    it('rejects grep -R which follows symlinks', () => {
+      expect(isKnownSafeCommand(['grep', '-r', 'foo', '.'])).toBe(true);
+      expect(isKnownSafeCommand(['grep', '-R', 'foo', '.'])).toBe(false);
+      expect(isKnownSafeCommand(['grep', '-Rn', 'foo', '.'])).toBe(false);
+      expect(
+        isKnownSafeCommand(['grep', '--dereference-recursive', 'foo', '.']),
+      ).toBe(false);
+    });
+  });
+
   describe('ln command safety in isDangerousCommand', () => {
     it('should flag ln with symbolic flags as dangerous', () => {
       expect(isDangerousCommand(['ln', '-s', 'target', 'link'])).toBe(true);
