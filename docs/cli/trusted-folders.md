@@ -7,20 +7,39 @@ the CLI loads any project-specific configurations from it.
 
 ## Enabling the feature
 
-The Trusted Folders feature is **disabled by default**. To use it, you must
-first enable it in your settings.
-
-Add the following to your user `settings.json` file:
+The Trusted Folders feature is **enabled by default**
+(`security.folderTrust.enabled` defaults to `true`). To disable it, set the
+following in your user `settings.json` file:
 
 ```json
 {
   "security": {
     "folderTrust": {
-      "enabled": true
+      "enabled": false
     }
   }
 }
 ```
+
+## Workspace settings cannot weaken your security settings
+
+Trust is granted once per folder and persists across `git pull`, so even in a
+trusted folder, workspace settings (`.imperio/settings.json`) cannot weaken
+the security posture from your user/system settings. The following workspace
+values are ignored (and flagged as security warnings in the trust dialog):
+
+- Disabling tool sandboxing (`security.toolSandboxing: false`), the process
+  sandbox (`tools.sandbox: false`), environment variable redaction, or
+  folder trust itself
+- Re-enabling YOLO mode or "always allow" approvals
+  (`security.disableYoloMode: false`, `security.disableAlwaysAllow: false`)
+- Allowlisting environment variables into subprocesses
+  (`security.environmentVariableRedaction.allowed`)
+- Setting the default approval mode to `auto_edit`
+- Admin or policy-path settings (`admin`, `policyPaths`, `adminPolicyPaths`)
+
+Strengthening values from the workspace (enabling sandboxing, blocking
+environment variables, plan mode) are still honored.
 
 ## How it works: The trust dialog
 

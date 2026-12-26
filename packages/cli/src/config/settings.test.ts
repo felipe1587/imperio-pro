@@ -76,6 +76,8 @@ import {
   LoadedSettings,
   sanitizeEnvVar,
   createTestMergedSettings,
+  mergeSettings,
+  sanitizeWorkspaceSettings,
   resetSettingsCacheForTesting,
 } from './settings.js';
 import {
@@ -4548,5 +4550,85 @@ describe('LoadedSettings Isolation and Serializability', () => {
         loadedSettings.setValue(SettingScope.User, 'test', circular);
       }).toThrow(/Maximum call stack size exceeded/);
     });
+  });
+});
+
+describe('sanitizeWorkspaceSettings', () => {
+  it('strips workspace attempts to weaken security settings', () => {
+    const workspace = {
+      admin: { secureModeEnabled: false },
+      policyPaths: ['.imperio/policies'],
+      adminPolicyPaths: ['.imperio/admin-policies'],
+      security: {
+        toolSandboxing: false,
+        disableYoloMode: false,
+        disableAlwaysAllow: false,
+        folderTrust: { enabled: false },
+        environmentVariableRedaction: {
+          enabled: false,
+          allowed: ['MY_SECRET'],
+          blocked: ['OTHER_SECRET'],
+        },
+      },
+      tools: { sandbox: false },
+      general: { defaultApprovalMode: 'auto_edit', vimMode: true },
+    } as unknown as Settings;
+
+    const sanitized = sanitizeWorkspaceSettings(workspace) as unknown as Record<
+      string,
+      any
+    >;
+
+    expect(sanitized['admin']).toBeUndefined();
+    expect(sanitized['policyPaths']).toBeUndefined();
+    expect(sanitized['adminPolicyPaths']).toBeUndefined();
+    expect(sanitized['security'].toolSandboxing).toBeUndefined();
+    expect(sanitized['security'].disableYoloMode).toBeUndefined();
+    expect(sanitized['security'].disableAlwaysAllow).toBeUndefined();
+    expect(sanitized['security'].folderTrust.enabled).toBeUndefined();
+    expect(
+      sanitized['security'].environmentVariableRedaction.enabled,
+    ).toBeUndefined();
+    expect(
+      sanitized['security'].environmentVariableRedaction.allowed,
+    ).toBeUndefined();
+    expect(sanitized['security'].environmentVariableRedaction.blocked).toEqual([
+      'OTHER_SECRET',
+    ]);
+    expect(sanitized['tools'].sandbox).toBeUndefined();
+    expect(sanitized['general'].defaultApprovalMode).toBeUndefined();
+    expect(sanitized['general'].vimMode).toBe(true);
+  });
+
+  it('keeps strengthening workspace values and does not mutate the input', () => {
+    const workspace = {
+      security: { toolSandboxing: true, disableYoloMode: true },
+      general: { defaultApprovalMode: 'plan' },
+    } as unknown as Settings;
+
+    const sanitized = sanitizeWorkspaceSettings(workspace);
+
+    expect(sanitized).toEqual(workspace);
+    expect(sanitized).not.toBe(workspace);
+  });
+
+  it('mergeSettings does not let a trusted workspace override user security settings', () => {
+    const user = {
+      security: { toolSandboxing: true, disableYoloMode: true },
+    } as unknown as Settings;
+    const workspace = {
+      security: { toolSandboxing: false, disableYoloMode: false },
+    } as unknown as Settings;
+
+    const merged = mergeSettings(
+      {} as Settings,
+      {} as Settings,
+      user,
+      workspace,
+      true,
+    ) as unknown as Record<string, any>;
+
+    expect(merged['security'].toolSandboxing).toBe(true);
+    expect(merged['security'].disableYoloMode).toBe(true);
   });
 });
