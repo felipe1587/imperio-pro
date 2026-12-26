@@ -1113,7 +1113,7 @@ export class Config implements McpContext, AgentLoopContext {
     this.allowedEnvironmentVariables = params.allowedEnvironmentVariables ?? [];
     this.blockedEnvironmentVariables = params.blockedEnvironmentVariables ?? [];
     this.enableEnvironmentVariableRedaction =
-      params.enableEnvironmentVariableRedaction ?? false;
+      params.enableEnvironmentVariableRedaction ?? true;
     this.userMemory = params.userMemory ?? '';
     this.imperioMdFileCount =
       params.imperioMdFileCount ?? params.geminiMdFileCount ?? 0;

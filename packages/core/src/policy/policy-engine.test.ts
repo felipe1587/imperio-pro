@@ -2252,6 +2252,61 @@ describe('PolicyEngine', () => {
       expect(result.decision).toBe(PolicyDecision.ASK_USER);
     });
 
+    it('should ask before shell redirection in AUTO_EDIT mode even for a generally allowed command', async () => {
+      // Regression: AUTO_EDIT used to exempt redirection from the
+      // downgrade, so a known-safe/allowed command could write anywhere
+      // (e.g. ~/.ssh/authorized_keys) without confirmation.
+      const rules: PolicyRule[] = [
+        {
+          toolName: 'run_shell_command',
+          decision: PolicyDecision.ALLOW,
+          priority: 20,
+        },
+      ];
+
+      engine = new PolicyEngine({
+        rules,
+        sandboxManager: new LocalSandboxManager(),
+      });
+      engine.setApprovalMode(ApprovalMode.AUTO_EDIT);
+
+      const result = await engine.check(
+        {
+          name: 'run_shell_command',
+          args: { command: 'echo payload >> ~/.ssh/authorized_keys' },
+        },
+        undefined,
+      );
+
+      expect(result.decision).toBe(PolicyDecision.ASK_USER);
+    });
+
+    it('should still allow shell redirection in YOLO mode for a generally allowed command', async () => {
+      const rules: PolicyRule[] = [
+        {
+          toolName: 'run_shell_command',
+          decision: PolicyDecision.ALLOW,
+          priority: 20,
+        },
+      ];
+
+      engine = new PolicyEngine({
+        rules,
+        approvalMode: ApprovalMode.YOLO,
+        sandboxManager: new NoopSandboxManager(),
+      });
+
+      const result = await engine.check(
+        {
+          name: 'run_shell_command',
+          args: { command: 'echo payload >> ~/.ssh/authorized_keys' },
+        },
+        undefined,
+      );
+
+      expect(result.decision).toBe(PolicyDecision.ALLOW);
+    });
+
     it('should downgrade restricted argsPattern shell command with redirection in YOLO mode', async () => {
       const rules: PolicyRule[] = [
         {

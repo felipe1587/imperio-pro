@@ -2045,7 +2045,7 @@ present).
 
   - **Description:** Enable redaction of environment variables that may contain
     secrets.
-  - **Default:** `false`
+  - **Default:** `true`
   - **Requires restart:** Yes
 
 - **`security.auth.selectedType`** (string):

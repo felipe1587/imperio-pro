@@ -347,12 +347,13 @@ export class PolicyEngine {
       return true;
     }
 
-    // Do not downgrade (do not ask user) if in AUTO_EDIT or YOLO mode.
-    // These modes trust the agent's actions (YOLO) or specific task (AUTO_EDIT).
-    if (
-      this.approvalMode === ApprovalMode.AUTO_EDIT ||
-      this.approvalMode === ApprovalMode.YOLO
-    ) {
+    // YOLO trusts the agent's actions entirely, so redirection does not
+    // downgrade there. AUTO_EDIT does not get the same exemption: it
+    // auto-approves edits through the edit tools, but a shell redirection
+    // can write anywhere (e.g. `echo payload >> ~/.ssh/authorized_keys`)
+    // and must still ask, exactly as in DEFAULT mode. Rules that
+    // explicitly set allowRedirection are handled above.
+    if (this.approvalMode === ApprovalMode.YOLO) {
       return false;
     }
 

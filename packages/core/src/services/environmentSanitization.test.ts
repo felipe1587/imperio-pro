@@ -265,13 +265,13 @@ describe('sanitizeEnvironment', () => {
       expect(sanitized).toEqual({ OTHER: 'fine' });
     });
 
-    it('should NOT redact canonical product variables even if their value looks like a secret (fully trusted)', () => {
+    it('should redact canonical product variables whose value looks like a secret', () => {
       const env = {
-        IMPERIO_PRO_INTERNAL: 'ghp_yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy',
-        IMPERIO_PRO_INTERNAL_ALT: 'ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+        IMPERIO_PRO_INTERNAL: 'ghp_' + 'a'.repeat(36),
+        IMPERIO_PRO_MODE: 'local',
       };
       const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
-      expect(sanitized).toEqual(env);
+      expect(sanitized).toEqual({ IMPERIO_PRO_MODE: 'local' });
     });
   });
 
@@ -325,7 +325,7 @@ describe('sanitizeEnvironment', () => {
     });
   });
 
-  it('should prioritize allowed over blocked if a variable is in both (though user configuration should avoid this)', () => {
+  it('should prioritize blocked over allowed if a variable is in both (fail closed)', () => {
     const env = {
       CONFLICT_VAR: 'value',
     };
@@ -336,9 +336,7 @@ describe('sanitizeEnvironment', () => {
       blockedEnvironmentVariables: blocked,
       enableEnvironmentVariableRedaction: true,
     });
-    expect(sanitized).toEqual({
-      CONFLICT_VAR: 'value',
-    });
+    expect(sanitized).toEqual({});
   });
 
   it('should be case insensitive for allowed and blocked lists', () => {
@@ -377,10 +375,62 @@ describe('sanitizeEnvironment', () => {
   });
 });
 
+describe('execution-hijack and session-like variables', () => {
+  it('should strip BLOCKED_EXECUTION_ENVS when redaction is enabled', () => {
+    const env = {
+      LD_PRELOAD: '/tmp/evil.so',
+      BASH_ENV: '/tmp/evil.sh',
+      NODE_OPTIONS: '--require /tmp/evil.js',
+      PYTHONPATH: '/tmp/evil',
+      SAFE_VAR: 'is-safe',
+    };
+    const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
+    expect(sanitized).toEqual({ SAFE_VAR: 'is-safe' });
+  });
+
+  it('should keep an execution variable the user explicitly allowlisted', () => {
+    const env = { PYTHONPATH: '/home/user/project/src' };
+    const sanitized = sanitizeEnvironment(env, {
+      allowedEnvironmentVariables: ['PYTHONPATH'],
+      blockedEnvironmentVariables: [],
+      enableEnvironmentVariableRedaction: true,
+    });
+    expect(sanitized).toEqual(env);
+  });
+
+  it('should redact session, cookie, DSN and mnemonic variable names', () => {
+    const env = {
+      SESSION_ID: 'abc',
+      AUTH_COOKIE: 'abc',
+      SENTRY_DSN: 'https://example.invalid/1',
+      WALLET_MNEMONIC: 'words',
+      SAFE_VAR: 'is-safe',
+    };
+    const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
+    expect(sanitized).toEqual({ SAFE_VAR: 'is-safe' });
+  });
+
+  it('should redact GIT_CONFIG_* variables whose value looks like a secret', () => {
+    const env = {
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_VALUE_0: 'ghp_' + 'b'.repeat(36),
+    };
+    const sanitized = sanitizeEnvironment(env, EMPTY_OPTIONS);
+    expect(sanitized).toEqual({ GIT_CONFIG_COUNT: '1' });
+  });
+
+  it('should filter execution variables out of a secure allowed list', () => {
+    const config = getSecureSanitizationConfig({
+      allowedEnvironmentVariables: ['SAFE_VAR', 'LD_PRELOAD', 'BASH_ENV'],
+    });
+    expect(config.allowedEnvironmentVariables).toEqual(['SAFE_VAR']);
+  });
+});
+
 describe('getSecureSanitizationConfig', () => {
-  it('should default enableEnvironmentVariableRedaction to false', () => {
+  it('should default enableEnvironmentVariableRedaction to true', () => {
     const config = getSecureSanitizationConfig();
-    expect(config.enableEnvironmentVariableRedaction).toBe(false);
+    expect(config.enableEnvironmentVariableRedaction).toBe(true);
   });
 
   it('should merge allowed and blocked variables from base and requested configs', () => {
