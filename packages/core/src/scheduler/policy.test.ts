@@ -429,6 +429,8 @@ describe('policy.ts', () => {
         setApprovalMode: vi.fn(),
         getSessionId: vi.fn().mockReturnValue('test-session-id'),
       } as unknown as Mocked<Config>;
+      (mockConfig as unknown as { config: Config }).config =
+        mockConfig as Config;
       const mockMessageBus = {
         publish: vi.fn(),
       } as unknown as Mocked<MessageBus>;
@@ -460,7 +462,10 @@ describe('policy.ts', () => {
         getApprovalMode: vi.fn().mockReturnValue(ApprovalMode.DEFAULT),
         setApprovalMode: vi.fn(),
         getSessionId: vi.fn().mockReturnValue('test-session-id'),
+        isTrustedFolder: vi.fn().mockReturnValue(false),
       } as unknown as Mocked<Config>;
+      (mockConfig as unknown as { config: Config }).config =
+        mockConfig as Config;
       const mockMessageBus = {
         publish: vi.fn(),
       } as unknown as Mocked<MessageBus>;
