@@ -442,7 +442,7 @@ describe.skipIf(os.platform() === 'win32')('buildBwrapArgs', () => {
     // Granted path is bound read-only, not masked with tmpfs.
     const awsIndex = args.indexOf('/home/user/.aws');
     expect(awsIndex).toBeGreaterThan(-1);
-    expect(args[awsIndex - 2]).toBe('--ro-bind-try');
+    expect(args[awsIndex - 1]).toBe('--ro-bind-try');
     expect(args).toContain('/home/user/.ssh');
   });
 
