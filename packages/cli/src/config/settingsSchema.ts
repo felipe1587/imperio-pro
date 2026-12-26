@@ -1847,9 +1847,9 @@ const SETTINGS_SCHEMA = {
         label: 'Tool Sandboxing',
         category: 'Security',
         requiresRestart: true,
-        default: false,
+        default: true,
         description:
-          'Tool-level sandboxing. Isolates individual tools instead of the entire CLI process.',
+          'Tool-level sandboxing. Isolates individual tools instead of the entire CLI process. Enabled by default; requires bubblewrap (bwrap) on Linux.',
         showInDialog: true,
       },
       disableYoloMode: {

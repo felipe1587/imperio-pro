@@ -292,6 +292,14 @@ This approach offers better integration with your local environment for non-tool
 tasks (like UI rendering and configuration loading) while still providing
 security for tool-driven operations.
 
+**Tool sandboxing is enabled by default.** Backends: bubblewrap (`bwrap`) on
+Linux, Seatbelt (`sandbox-exec`) on macOS, and the native helper on Windows (see
+the Windows integrity-level side effects above). On Linux, install bubblewrap
+first (for example `sudo apt install bubblewrap`); if `bwrap` is not found,
+Imperio Pro prints a warning at startup and tool commands run **without**
+sandbox isolation until it is installed. The same warning-and-fallback applies
+on platforms with no backend. It never silently pretends commands are sandboxed.
+
 ### How to turn off tool sandboxing
 
 If you experience issues with tool sandboxing or prefer full-process isolation,

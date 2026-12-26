@@ -1924,7 +1924,8 @@ describe('Server Config (config.ts)', () => {
         sandbox: undefined,
       });
 
-      expect(config.getSandboxEnabled()).toBe(false);
+      // Tool sandboxing is enabled by default.
+      expect(config.getSandboxEnabled()).toBe(true);
       expect(config.getSandboxAllowedPaths()).toEqual([
         Storage.getGlobalTempDir(),
       ]);
