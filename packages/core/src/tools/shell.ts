@@ -43,10 +43,12 @@ import {
   detectCommandSubstitution,
   normalizeCommand,
   escapeShellArg,
+  REDIRECTION_NAMES,
 } from '../utils/shell-utils.js';
 import { SHELL_TOOL_NAME } from './tool-names.js';
 import { PARAM_ADDITIONAL_PERMISSIONS } from './definitions/base-declarations.js';
 import { ApprovalMode } from '../policy/types.js';
+import { buildAlwaysAllowCommandPrefixes } from '../policy/utils.js';
 import type { MessageBus } from '../confirmation-bus/message-bus.js';
 import {
   acknowledgeUntrustedFlags,
@@ -325,13 +327,20 @@ export class ShellToolInvocation extends BaseToolInvocation<
       if (this.hasTaintedOrBuildFileRisk()) {
         return undefined;
       }
-      const rootCommands = [...new Set(getCommandRoots(command))];
       const allowRedirection = hasRedirection(command) ? true : undefined;
 
-      if (rootCommands.length > 0) {
-        return { commandPrefix: rootCommands, allowRedirection };
+      // Apply the always-allow ceiling: multi-command tools are approved
+      // per subcommand (`git status`, not `git`), and shells, wrappers,
+      // destructive and network tools cannot be always-allowed by root.
+      const parsed = parseCommandDetails(command);
+      const subCommands = (parsed?.details ?? [])
+        .filter((detail) => detail.name && !REDIRECTION_NAMES.has(detail.name))
+        .map((detail) => detail.text);
+      const commandPrefix = buildAlwaysAllowCommandPrefixes(subCommands);
+      if (!commandPrefix) {
+        return undefined;
       }
-      return { commandPrefix: this.params.command, allowRedirection };
+      return { commandPrefix, allowRedirection };
     }
     return undefined;
   }

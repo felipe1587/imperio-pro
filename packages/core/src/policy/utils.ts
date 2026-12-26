@@ -140,3 +140,236 @@ export function buildDirPathArgsPattern(dirPath: string): string {
 export function buildPatternArgsPattern(pattern: string): string {
   return buildParamArgsPattern('pattern', pattern);
 }
+
+/**
+ * Roots that must never receive a blanket "always allow" rule: shells and
+ * interpreters (any code), wrappers that delegate to an arbitrary command
+ * (`env X=1 make`, `timeout 5 rm ...`), privilege escalation, destructive
+ * file operations, network fetch/remote access, and tools whose flags can
+ * execute arbitrary commands (`find -exec`, `sed`/`awk` programs). The user
+ * can still approve these once; they just cannot be approved forever by
+ * root name.
+ */
+const NEVER_ALWAYS_ALLOW_ROOTS = new Set([
+  // Shells and interpreters
+  'bash',
+  'sh',
+  'zsh',
+  'fish',
+  'dash',
+  'ksh',
+  'powershell',
+  'pwsh',
+  'cmd',
+  'python',
+  'python3',
+  'node',
+  'deno',
+  'bun',
+  'ruby',
+  'perl',
+  'php',
+  'lua',
+  'rscript',
+  // Wrappers / delegation / privilege
+  'env',
+  'sudo',
+  'doas',
+  'su',
+  'timeout',
+  'xargs',
+  'nice',
+  'nohup',
+  'setsid',
+  'stdbuf',
+  'watch',
+  'command',
+  'builtin',
+  'exec',
+  'eval',
+  'source',
+  '.',
+  // Destructive or mutating file operations
+  'rm',
+  'rmdir',
+  'cp',
+  'mv',
+  'dd',
+  'shred',
+  'chmod',
+  'chown',
+  'ln',
+  'install',
+  'truncate',
+  'tee',
+  'kill',
+  'pkill',
+  'killall',
+  // Network fetch / remote access
+  'curl',
+  'wget',
+  'nc',
+  'ncat',
+  'socat',
+  'ssh',
+  'scp',
+  'sftp',
+  'rsync',
+  'ftp',
+  'telnet',
+  // Flag-driven execution
+  'find',
+  'sed',
+  'awk',
+  'gawk',
+  'mawk',
+]);
+
+/**
+ * Multi-command tools where approving the root alone would approve every
+ * subcommand (`git status` must not always-allow `git -c core.sshCommand=...
+ * clone`, `npm test` must not always-allow `npm exec`). For these, the
+ * always-allow prefix includes the subcommand, and no prefix is offered
+ * when the first argument is a flag (which could smuggle configuration
+ * before the subcommand).
+ */
+const SUBCOMMAND_REQUIRED_ROOTS = new Set([
+  'git',
+  'npm',
+  'yarn',
+  'pnpm',
+  'cargo',
+  'go',
+  'docker',
+  'podman',
+  'kubectl',
+  'helm',
+  'gh',
+  'glab',
+  'make',
+  'cmake',
+  'gradle',
+  'mvn',
+  'dotnet',
+  'pip',
+  'pip3',
+  'uv',
+  'poetry',
+  'bundle',
+  'gem',
+  'composer',
+  'brew',
+  'apt',
+  'apt-get',
+  'dnf',
+  'pacman',
+  'systemctl',
+  'terraform',
+  'ansible',
+  'bazel',
+  'buck',
+  'nx',
+  'turbo',
+]);
+
+function tokenizeSubCommand(text: string): string[] | undefined {
+  const tokens: string[] = [];
+  let current = '';
+  let quote: string | undefined;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === quote) {
+        quote = undefined;
+      } else {
+        current += ch;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    // Compound operators mean the caller failed to decompose the command;
+    // refuse to guess a prefix for it.
+    if (
+      ch === ';' ||
+      ch === '|' ||
+      ch === '&' ||
+      ch === '`' ||
+      (ch === '$' && text[i + 1] === '(')
+    ) {
+      return undefined;
+    }
+    if (ch === '<' || ch === '>') {
+      // Redirection: the prefix only needs the command itself, but refuse
+      // if a compound operator hides after the redirection target
+      // (`echo hi > file && rm -rf /` must not become an `echo` prefix).
+      // fd duplication (`2>&1`, `>&2`) is not a compound operator.
+      const rest = text.slice(i);
+      if (/[;|`]/.test(rest) || rest.includes('$(')) return undefined;
+      for (let j = 0; j < rest.length; j++) {
+        if (rest[j] !== '&') continue;
+        const isFdDup =
+          (rest[j - 1] === '>' || rest[j - 1] === '<') &&
+          /[0-9-]/.test(rest[j + 1] ?? '');
+        if (!isFdDup) return undefined;
+      }
+      break;
+    }
+    if (/\s/.test(ch)) {
+      if (current) {
+        tokens.push(current);
+        current = '';
+      }
+      continue;
+    }
+    current += ch;
+  }
+  if (quote) return undefined;
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+function normalizeRoot(token: string): string {
+  const base = token.split(/[\\/]/).pop() ?? token;
+  return base.replace(/\.exe$/i, '').toLowerCase();
+}
+
+/**
+ * Builds the command prefixes an "always allow" approval may persist for
+ * the given decomposed subcommands, applying a ceiling so one approval
+ * cannot silently approve a whole class of future commands:
+ *
+ * - Returns undefined (no always-allow) if any subcommand root is a shell,
+ *   interpreter, wrapper, destructive, network, or flag-execution tool.
+ * - For multi-command tools (git, npm, make, ...) the prefix includes the
+ *   subcommand; a leading flag means no prefix is offered.
+ * - Other commands keep the root-only prefix.
+ * - Environment assignments (`X=1 make`) and undecomposed compound
+ *   commands get no prefix.
+ */
+export function buildAlwaysAllowCommandPrefixes(
+  subCommands: string[],
+): string[] | undefined {
+  if (subCommands.length === 0) return undefined;
+  const prefixes: string[] = [];
+  for (const subCommand of subCommands) {
+    const tokens = tokenizeSubCommand(subCommand.trim());
+    if (!tokens || tokens.length === 0) return undefined;
+    const [first, second] = tokens;
+    // Environment assignment prefix: the real command is not the root.
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(first)) return undefined;
+    const root = normalizeRoot(first);
+    if (NEVER_ALWAYS_ALLOW_ROOTS.has(root)) return undefined;
+    if (SUBCOMMAND_REQUIRED_ROOTS.has(root)) {
+      if (!second || !/^[a-z][a-z0-9_-]*$/i.test(second)) {
+        return undefined;
+      }
+      prefixes.push(`${root} ${second.toLowerCase()}`);
+    } else {
+      prefixes.push(root);
+    }
+  }
+  return [...new Set(prefixes)];
+}

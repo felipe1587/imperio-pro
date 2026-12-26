@@ -5,7 +5,12 @@
  */
 
 import { expect, describe, it } from 'vitest';
-import { escapeRegex, buildArgsPatterns, isSafeRegExp } from './utils.js';
+import {
+  escapeRegex,
+  buildArgsPatterns,
+  buildAlwaysAllowCommandPrefixes,
+  isSafeRegExp,
+} from './utils.js';
 
 describe('policy/utils', () => {
   describe('escapeRegex', () => {
@@ -144,6 +149,90 @@ describe('policy/utils', () => {
       // git\status -> {"command":"git\\status"}
       const gitAttack = '{"command":"git\\\\status"}';
       expect(gitAttack).not.toMatch(gitRegex);
+    });
+  });
+
+  describe('buildAlwaysAllowCommandPrefixes', () => {
+    it('keeps root-only prefixes for ordinary commands', () => {
+      expect(buildAlwaysAllowCommandPrefixes(['ls -la'])).toEqual(['ls']);
+      expect(buildAlwaysAllowCommandPrefixes(['grep -rn foo src'])).toEqual([
+        'grep',
+      ]);
+    });
+
+    it('includes the subcommand for multi-command tools', () => {
+      expect(buildAlwaysAllowCommandPrefixes(['git status'])).toEqual([
+        'git status',
+      ]);
+      expect(buildAlwaysAllowCommandPrefixes(['npm test'])).toEqual([
+        'npm test',
+      ]);
+      expect(buildAlwaysAllowCommandPrefixes(['make build'])).toEqual([
+        'make build',
+      ]);
+      expect(
+        buildAlwaysAllowCommandPrefixes(['git status', 'npm test']),
+      ).toEqual(['git status', 'npm test']);
+    });
+
+    it('refuses multi-command tools when a flag precedes the subcommand', () => {
+      expect(
+        buildAlwaysAllowCommandPrefixes([
+          'git -c core.sshCommand=evil clone x',
+        ]),
+      ).toBeUndefined();
+      expect(
+        buildAlwaysAllowCommandPrefixes(['npm --version']),
+      ).toBeUndefined();
+      expect(buildAlwaysAllowCommandPrefixes(['git'])).toBeUndefined();
+    });
+
+    it('refuses shells, wrappers, destructive and network roots', () => {
+      for (const cmd of [
+        'bash -c "echo hi"',
+        'sh deploy.sh',
+        'env FOO=1 make test',
+        'timeout 5 make test',
+        'sudo ls',
+        'rm -rf build',
+        'curl https://example.com',
+        'find . -exec rm {} ;',
+        'python script.py',
+        'node script.js',
+      ]) {
+        expect(buildAlwaysAllowCommandPrefixes([cmd]), cmd).toBeUndefined();
+      }
+    });
+
+    it('refuses environment assignments and undecomposed compounds', () => {
+      expect(
+        buildAlwaysAllowCommandPrefixes(['FOO=1 make test']),
+      ).toBeUndefined();
+      expect(
+        buildAlwaysAllowCommandPrefixes(['git status && npm test']),
+      ).toBeUndefined();
+      expect(
+        buildAlwaysAllowCommandPrefixes(['echo hi > file && rm -rf /']),
+      ).toBeUndefined();
+      expect(buildAlwaysAllowCommandPrefixes(['echo $(ls)'])).toBeUndefined();
+    });
+
+    it('allows redirection in the approved command itself', () => {
+      expect(buildAlwaysAllowCommandPrefixes(['echo hi > file.txt'])).toEqual([
+        'echo',
+      ]);
+      expect(buildAlwaysAllowCommandPrefixes(['npm test 2>&1'])).toEqual([
+        'npm test',
+      ]);
+    });
+
+    it('normalizes paths and .exe suffixes', () => {
+      expect(buildAlwaysAllowCommandPrefixes(['/usr/bin/git status'])).toEqual([
+        'git status',
+      ]);
+      expect(buildAlwaysAllowCommandPrefixes(['git.exe status'])).toEqual([
+        'git status',
+      ]);
     });
   });
 });
