@@ -306,6 +306,7 @@ export class LinuxSandboxManager implements SandboxManager {
       networkAccess: mergedAdditional.network ?? false,
       maskFilePath: this.getMaskFilePath(),
       isReadOnlyCommand: req.command === '__read',
+      homeDir: os.homedir(),
     });
 
     const bpfPath = getSeccompBpfPath();

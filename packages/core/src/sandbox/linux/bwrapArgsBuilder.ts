@@ -5,7 +5,7 @@
  */
 
 import fs from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve, sep } from 'node:path';
 import {
   GOVERNANCE_FILES,
   getSecretFileFindArgs,
@@ -25,6 +25,37 @@ export interface BwrapArgsOptions {
   networkAccess: boolean;
   maskFilePath: string;
   isReadOnlyCommand: boolean;
+  /**
+   * Home directory whose credential stores are masked inside the sandbox.
+   * The root filesystem is bound read-only, so without masking a sandboxed
+   * command could read ~/.ssh, ~/.aws, etc. even though it cannot write
+   * outside the workspace.
+   */
+  homeDir?: string;
+}
+
+/** Credential stores under $HOME that sandboxed commands must not read. */
+export const SENSITIVE_HOME_PATHS = [
+  '.ssh',
+  '.aws',
+  '.gnupg',
+  '.azure',
+  '.kube',
+  '.docker',
+  '.config/gcloud',
+  '.config/gh',
+  '.imperio',
+  '.gemini',
+  '.netrc',
+  '.npmrc',
+  '.pypirc',
+  '.git-credentials',
+] as const;
+
+function isWithin(parent: string, child: string): boolean {
+  const p = resolve(parent);
+  const c = resolve(child);
+  return c === p || c.startsWith(p + sep);
 }
 
 /**
@@ -39,6 +70,7 @@ export async function buildBwrapArgs(
     networkAccess,
     maskFilePath,
     isReadOnlyCommand,
+    homeDir,
   } = options;
   const { workspace } = resolvedPaths;
 
@@ -65,11 +97,7 @@ export async function buildBwrapArgs(
   );
 
   type MountType =
-    | '--bind'
-    | '--ro-bind'
-    | '--bind-try'
-    | '--ro-bind-try'
-    | '--symlink';
+    '--bind' | '--ro-bind' | '--bind-try' | '--ro-bind-try' | '--symlink';
 
   type Mount =
     | {
@@ -179,6 +207,53 @@ export async function buildBwrapArgs(
           `Failed to secure forbidden path ${p}: ${e instanceof Error ? e.message : String(e)}`,
         );
         mounts.push({ type: '--ro-bind', src: '/dev/null', dest: p });
+      }
+    }
+  }
+
+  // Mask credential stores under $HOME. Explicitly granted paths win: if
+  // the user approved read/write access to a sensitive path (or a parent
+  // or child of it) through policy, that approval is honored.
+  if (homeDir) {
+    const explicitlyGranted = [
+      ...resolvedPaths.policyAllowed,
+      ...resolvedPaths.policyRead,
+      ...resolvedPaths.policyWrite,
+      ...resolvedPaths.globalIncludes,
+    ];
+    for (const relative of SENSITIVE_HOME_PATHS) {
+      const sensitivePath = join(homeDir, relative);
+      if (!fs.existsSync(sensitivePath)) continue;
+      // Never mask the workspace itself or an ancestor of it.
+      if (
+        isWithin(sensitivePath, workspace.original) ||
+        isWithin(sensitivePath, workspace.resolved)
+      ) {
+        continue;
+      }
+      const granted = explicitlyGranted.some(
+        (grantedPath) =>
+          isWithin(grantedPath, sensitivePath) ||
+          isWithin(sensitivePath, grantedPath),
+      );
+      if (granted) continue;
+      try {
+        const stat = fs.statSync(sensitivePath);
+        if (stat.isDirectory()) {
+          mounts.push({ type: '--tmpfs-ro', dest: sensitivePath });
+        } else {
+          mounts.push({
+            type: '--ro-bind',
+            src: '/dev/null',
+            dest: sensitivePath,
+          });
+        }
+      } catch {
+        mounts.push({
+          type: '--ro-bind',
+          src: '/dev/null',
+          dest: sensitivePath,
+        });
       }
     }
   }
