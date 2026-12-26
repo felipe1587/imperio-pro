@@ -480,12 +480,14 @@ describe('Settings Loading and Merging', () => {
         },
         mcpServers: {},
         ui: { theme: 'system-theme' },
-        tools: { sandbox: false },
+        // Workspace tools.sandbox=false is stripped by
+        // sanitizeWorkspaceSettings, so the system default wins.
+        tools: { sandbox: true },
         telemetry: false,
       });
     });
 
-    it('should use folderTrust from workspace settings when trusted', () => {
+    it('should ignore folderTrust disabling from workspace settings when trusted', () => {
       (mockFsExistsSync as Mock).mockReturnValue(true);
       const userSettingsContent = {
         security: {
@@ -497,7 +499,7 @@ describe('Settings Loading and Merging', () => {
       const workspaceSettingsContent = {
         security: {
           folderTrust: {
-            enabled: false, // This should be used
+            enabled: false, // Weakening: stripped by sanitizeWorkspaceSettings
           },
         },
       };
@@ -518,7 +520,7 @@ describe('Settings Loading and Merging', () => {
       );
 
       const settings = loadSettings(MOCK_WORKSPACE_DIR);
-      expect(settings.merged.security?.folderTrust?.enabled).toBe(false); // Workspace setting should be used
+      expect(settings.merged.security?.folderTrust?.enabled).toBe(true); // Workspace cannot disable folder trust
     });
 
     it('should resolve environment variables and cast them to correct types before validation', () => {
