@@ -121,7 +121,10 @@ describe('policyHelpers', () => {
       const config = createMockConfig({
         getModel: () => DEFAULT_IMPERIO_MODEL_AUTO,
       });
-      const chain = resolvePolicyChain(config, DEFAULT_IMPERIO_FLASH_LITE_MODEL);
+      const chain = resolvePolicyChain(
+        config,
+        DEFAULT_IMPERIO_FLASH_LITE_MODEL,
+      );
       expect(chain).toHaveLength(3);
       expect(chain[0]?.model).toBe('gemini-3.1-flash-lite');
       expect(chain[1]?.model).toBe(BASE_IMPERIO_FLASH_MODEL);
@@ -176,7 +179,9 @@ describe('policyHelpers', () => {
       const config = createMockConfig({
         getModel: () => 'auto-gemini-3',
         getImperio31LaunchedSync: () => true,
-        getContentGeneratorConfig: () => ({ authType: AuthType.LEGACY_API_KEY }),
+        getContentGeneratorConfig: () => ({
+          authType: AuthType.LEGACY_API_KEY,
+        }),
       });
       const chain = resolvePolicyChain(config);
       expect(chain[0]?.model).toBe(PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL);

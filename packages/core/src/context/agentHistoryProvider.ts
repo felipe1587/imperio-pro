@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 import { getResponseText } from '../utils/partUtils.js';
 import { estimateTokenCountSync } from '../utils/tokenCalculation.js';
 import { LlmRole } from '../telemetry/llmRole.js';

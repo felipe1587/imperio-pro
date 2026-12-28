@@ -108,7 +108,10 @@ export class StorageMigration {
 
       if (destinationStat) {
         // Never traverse an existing destination symlink or non-directory.
-        if (!destinationStat.isDirectory() || destinationStat.isSymbolicLink()) {
+        if (
+          !destinationStat.isDirectory() ||
+          destinationStat.isSymbolicLink()
+        ) {
           return;
         }
       } else {
@@ -215,9 +218,7 @@ export class StorageMigration {
           // Comparing the opened file identity with lstat also detects path
           // replacement between inspection and open on ordinary filesystems.
           const noFollowFlag =
-            process.platform === 'win32'
-              ? 0
-              : (fs.constants.O_NOFOLLOW ?? 0);
+            process.platform === 'win32' ? 0 : (fs.constants.O_NOFOLLOW ?? 0);
           sourceHandle = await fs.promises.open(
             sourceEntry,
             fs.constants.O_RDONLY | noFollowFlag,
@@ -249,14 +250,20 @@ export class StorageMigration {
           const copyBuffer = Buffer.allocUnsafe(64 * 1024);
           while (true) {
             const { bytesRead } = await sourceHandle.read(
-              copyBuffer, 0, copyBuffer.length, null,
+              copyBuffer,
+              0,
+              copyBuffer.length,
+              null,
             );
             if (bytesRead === 0) break;
 
             let offset = 0;
             while (offset < bytesRead) {
               const { bytesWritten } = await destinationHandle.write(
-                copyBuffer, offset, bytesRead - offset, null,
+                copyBuffer,
+                offset,
+                bytesRead - offset,
+                null,
               );
               if (bytesWritten === 0) {
                 throw new Error(`Unable to finish copying ${sourceEntry}`);
@@ -280,18 +287,22 @@ export class StorageMigration {
             );
           }
         } finally {
-          await sourceHandle?.close().catch((error: unknown) =>
-            debugLogger.debug(
-              `Legacy config migration: unable to close ${sourceEntry}:`,
-              error,
-            ),
-          );
-          await destinationHandle?.close().catch((error: unknown) =>
-            debugLogger.debug(
-              `Legacy config migration: unable to close ${destinationEntry}:`,
-              error,
-            ),
-          );
+          await sourceHandle
+            ?.close()
+            .catch((error: unknown) =>
+              debugLogger.debug(
+                `Legacy config migration: unable to close ${sourceEntry}:`,
+                error,
+              ),
+            );
+          await destinationHandle
+            ?.close()
+            .catch((error: unknown) =>
+              debugLogger.debug(
+                `Legacy config migration: unable to close ${destinationEntry}:`,
+                error,
+              ),
+            );
           // Remove a partial file only if the path still identifies the file
           // created by this invocation. This avoids deleting a replacement
           // installed at the same path after the original handle was opened.

@@ -102,7 +102,10 @@ describe('StorageMigration', () => {
     fs.writeFileSync(path.join(oldPath, 'settings.json'), 'legacy settings');
     fs.chmodSync(path.join(oldPath, 'settings.json'), 0o644);
     fs.writeFileSync(path.join(newPath, 'settings.json'), 'canonical settings');
-    fs.writeFileSync(path.join(oldPath, 'nested', 'config.json'), 'nested config');
+    fs.writeFileSync(
+      path.join(oldPath, 'nested', 'config.json'),
+      'nested config',
+    );
     fs.chmodSync(path.join(oldPath, 'nested'), 0o755);
     fs.chmodSync(path.join(oldPath, 'nested', 'config.json'), 0o644);
 
@@ -117,9 +120,7 @@ describe('StorageMigration', () => {
     expect(fs.readFileSync(path.join(oldPath, 'settings.json'), 'utf8')).toBe(
       'legacy settings',
     );
-    expect(
-      fs.statSync(path.join(newPath, 'nested')).mode & 0o777,
-    ).toBe(0o700);
+    expect(fs.statSync(path.join(newPath, 'nested')).mode & 0o777).toBe(0o700);
     expect(
       fs.statSync(path.join(newPath, 'nested', 'config.json')).mode & 0o777,
     ).toBe(0o600);
@@ -139,9 +140,9 @@ describe('StorageMigration', () => {
     expect(
       fs.statSync(path.join(newPath, 'oauth_creds.json')).mode & 0o777,
     ).toBe(0o600);
-    expect(fs.readFileSync(path.join(oldPath, 'oauth_creds.json'), 'utf8')).toBe(
-      'secret',
-    );
+    expect(
+      fs.readFileSync(path.join(oldPath, 'oauth_creds.json'), 'utf8'),
+    ).toBe('secret');
   });
 
   it('migrates only allowlisted runtime state when a separate runtime directory is used', async () => {
@@ -226,14 +227,17 @@ describe('StorageMigration', () => {
         'dir',
       );
 
-      await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
+      await StorageMigration.migrateLegacyGlobalConfigDirectory(
+        oldPath,
+        newPath,
+      );
 
       expect(fs.existsSync(path.join(newPath, 'linked-file'))).toBe(false);
       expect(fs.existsSync(path.join(newPath, 'linked-directory'))).toBe(false);
       expect(fs.existsSync(outsidePath)).toBe(true);
-      expect(fs.existsSync(path.join(tempDir, 'outside-dir', 'secret.txt'))).toBe(
-        true,
-      );
+      expect(
+        fs.existsSync(path.join(tempDir, 'outside-dir', 'secret.txt')),
+      ).toBe(true);
     },
   );
 
@@ -252,15 +256,18 @@ describe('StorageMigration', () => {
       );
       fs.symlinkSync(outsidePath, path.join(newPath, 'nested'), 'dir');
 
-      await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
+      await StorageMigration.migrateLegacyGlobalConfigDirectory(
+        oldPath,
+        newPath,
+      );
 
       expect(fs.existsSync(path.join(outsidePath, 'secret.json'))).toBe(false);
       expect(fs.lstatSync(path.join(newPath, 'nested')).isSymbolicLink()).toBe(
         true,
       );
-      expect(fs.readFileSync(path.join(oldPath, 'nested', 'secret.json'), 'utf8')).toBe(
-        'legacy secret',
-      );
+      expect(
+        fs.readFileSync(path.join(oldPath, 'nested', 'secret.json'), 'utf8'),
+      ).toBe('legacy secret');
     },
   );
 
@@ -283,5 +290,4 @@ describe('StorageMigration', () => {
     expect(fs.existsSync(newPath)).toBe(false);
     expect(fs.existsSync(path.join(actualSource, 'settings.json'))).toBe(true);
   });
-
 });

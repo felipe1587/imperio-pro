@@ -24,7 +24,10 @@ import type {
   BaseLlmClient,
   GenerateContentOptions,
 } from '../../core/baseLlmClient.js';
-import type { ImperioContent as Content, ImperioGenerateContentResponse as GenerateContentResponse } from '../../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+} from '../../providers/contracts/conversation.js';
 import { InboxSnapshotImpl } from '../pipeline/inbox.js';
 import type { InboxMessage, ProcessArgs } from '../pipeline.js';
 import type { ContextProfile } from '../config/profiles.js';
@@ -42,7 +45,6 @@ import { registerBuiltInBehaviors } from '../graph/builtinBehaviors.js';
 export const createMockGenerateContentResponse = (
   text: string,
 ): GenerateContentResponse =>
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   ({
     candidates: [{ content: { role: 'model', parts: [{ text }] }, index: 0 }],
   }) as GenerateContentResponse;

@@ -12,7 +12,11 @@ import {
   collapseOlderFunctionResponses,
   RECENT_TURNS_PROTECTED,
 } from './chatCompressionService.js';
-import type { ImperioContent as Content, ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 import { CompressionStatus } from '../core/turn.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import type { ImperioChat } from '../core/imperioChat.js';

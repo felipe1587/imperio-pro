@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 import { type Config } from '../config/config.js';
-import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 import { LlmRole } from '../telemetry/types.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { getResponseText } from '../utils/partUtils.js';
@@ -408,7 +411,7 @@ export class ContextCompressionService {
     return {
       functionResponse: {
         // `FunctionResponse` should be safe to spread
-        // eslint-disable-next-line @typescript-eslint/no-misused-spread
+
         ...resp,
         response: { ...resp.response, output: compressed },
       },

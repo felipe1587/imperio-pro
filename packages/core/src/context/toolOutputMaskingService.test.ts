@@ -18,7 +18,10 @@ import {
 } from '../tools/tool-names.js';
 import { estimateTokenCountSync } from '../utils/tokenCalculation.js';
 import type { Config } from '../config/config.js';
-import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 
 vi.mock('../utils/tokenCalculation.js', () => ({
   estimateTokenCountSync: vi.fn(),

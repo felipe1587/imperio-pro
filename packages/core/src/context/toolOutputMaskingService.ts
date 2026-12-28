@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 import path from 'node:path';
 import * as fsPromises from 'node:fs/promises';
 import { estimateTokenCountSync } from '../utils/tokenCalculation.js';
@@ -224,7 +227,6 @@ export class ToolOutputMaskingService {
       const maskedPart = {
         ...part,
         functionResponse: {
-          // eslint-disable-next-line @typescript-eslint/no-misused-spread
           ...part.functionResponse,
           response: { output: maskedSnippet },
         },

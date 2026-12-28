@@ -111,9 +111,10 @@ export function buildG1Url(
 export function getG1CreditBalance(
   tier:
     | {
-        availableCredits?: Array<
-          { creditType?: string; creditAmount?: string }
-        > | null;
+        availableCredits?: Array<{
+          creditType?: string;
+          creditAmount?: string;
+        }> | null;
       }
     | null
     | undefined,

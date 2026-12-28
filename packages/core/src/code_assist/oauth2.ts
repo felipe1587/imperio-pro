@@ -130,8 +130,7 @@ async function initOauthClient(
 ): Promise<AuthClient> {
   // Legacy Google auth only: loaded dynamically, fail-closed when the
   // optional google-auth-library package is absent.
-  const { OAuth2Client, Compute, GoogleAuth } =
-    await loadGoogleAuthLibrary();
+  const { OAuth2Client, Compute, GoogleAuth } = await loadGoogleAuthLibrary();
 
   function createBaseOAuth2Client(): OAuth2Client {
     const client = new OAuth2Client({
@@ -838,6 +837,7 @@ async function cacheCredentials(credentials: Credentials) {
     const existingContent = await readOAuthCredsWithRetry(filePath);
     const parsed: unknown = JSON.parse(existingContent);
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       existing = parsed as Credentials;
     }
   } catch (error: unknown) {

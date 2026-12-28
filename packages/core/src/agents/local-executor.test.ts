@@ -553,7 +553,9 @@ describe('LocalAgentExecutor', () => {
       expect(executionContext).toBeDefined();
       expect(executionContext.config).toBe(extendedContext.config);
       expect(executionContext.promptId).toBeDefined();
-      expect(executionContext.imperioClient).toBe(extendedContext.imperioClient);
+      expect(executionContext.imperioClient).toBe(
+        extendedContext.imperioClient,
+      );
       expect(executionContext.sandboxManager).toBe(
         extendedContext.sandboxManager,
       );
@@ -1198,9 +1200,7 @@ describe('LocalAgentExecutor', () => {
       const completeToolDef = sentTools!.find(
         (t) => t.name === COMPLETE_TASK_TOOL_NAME,
       );
-      const completeSchema = completeToolDef?.parametersJsonSchema as
-        | Record<string, unknown>
-        | undefined;
+      const completeSchema = completeToolDef?.parametersJsonSchema;
       expect(completeSchema?.['required']).toContain('finalResult');
 
       expect(output.result).toBe('Found file1.txt');
@@ -1347,9 +1347,7 @@ describe('LocalAgentExecutor', () => {
       const completeToolDef = sentTools!.find(
         (t) => t.name === COMPLETE_TASK_TOOL_NAME,
       );
-      const schema = completeToolDef?.parametersJsonSchema as
-        | Record<string, unknown>
-        | undefined;
+      const schema = completeToolDef?.parametersJsonSchema;
       expect(schema?.['required']).toContain('result');
       expect(completeToolDef?.description).toContain(
         'submit your final findings',

@@ -3628,7 +3628,8 @@ export class Config implements McpContext, AgentLoopContext {
    */
   getProModelNoAccessSync(): boolean {
     if (
-      this.contentGeneratorConfig?.authType !== AuthType.LEGACY_OAUTH_PERSONAL &&
+      this.contentGeneratorConfig?.authType !==
+        AuthType.LEGACY_OAUTH_PERSONAL &&
       this.contentGeneratorConfig?.authType !== AuthType.LEGACY_COMPUTE_ADC
     ) {
       return false;
@@ -3729,7 +3730,9 @@ export class Config implements McpContext, AgentLoopContext {
     })();
 
     setFlashLiteModel(
-      hasAccess ? LATEST_IMPERIO_FLASH_LITE_MODEL : BASE_IMPERIO_FLASH_LITE_MODEL,
+      hasAccess
+        ? LATEST_IMPERIO_FLASH_LITE_MODEL
+        : BASE_IMPERIO_FLASH_LITE_MODEL,
     );
     return hasAccess;
   }
