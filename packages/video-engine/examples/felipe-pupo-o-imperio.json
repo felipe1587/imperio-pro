@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "title": "Felipe Pupo — O Império",
+  "targetDurationSeconds": 300,
+  "width": 1080,
+  "height": 1920,
+  "fps": 24,
+  "characters": [
+    {
+      "id": "felipe",
+      "name": "Felipe Pupo",
+      "description": "Homem de cabelo curto escuro, barba curta, postura de líder de máfia",
+      "wardrobe": "Roupa preta, corrente dourada em cenas de poder",
+      "references": []
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene-001",
+      "location": "Rua simples do bairro ao amanhecer",
+      "action": "Felipe olha o bairro onde cresceu",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-002",
+      "location": "Beco atrás da padaria",
+      "action": "Aliado mais velho entrega a primeira oportunidade",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-003",
+      "location": "Bar do bairro",
+      "action": "Rival provoca e Felipe não recua",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-004",
+      "location": "Laje à noite",
+      "action": "Reunião com aliados sobre o mapa do bairro",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-005",
+      "location": "Clube do bairro",
+      "action": "Felipe entra como novo dono e recebe respeito",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-006",
+      "location": "Rua principal à noite",
+      "action": "Felipe caminha como líder com aliados atrás",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-007",
+      "location": "Garagem do bairro",
+      "action": "Recebe a chave do primeiro carro preto",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-008",
+      "location": "Padaria da esquina",
+      "action": "Garante proteção ao comerciante",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-009",
+      "location": "Quadra da comunidade",
+      "action": "Promete reforma aos jovens",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-010",
+      "location": "Casa simples da mãe",
+      "action": "Jantar em família",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-011",
+      "location": "Barbearia",
+      "action": "Ouve aviso sobre o rival",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-012",
+      "location": "Ponte à noite",
+      "action": "Telefone toca com notícia ruim",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-013",
+      "location": "Oficina mecânica",
+      "action": "Carro vigia a rua",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-014",
+      "location": "Mercado do bairro",
+      "action": "Paga a compra de uma senhora",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-015",
+      "location": "Salão de festas vazio",
+      "action": "Imagina o império que vai construir",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-016",
+      "location": "Beco escuro",
+      "action": "Mensageiro do rival entrega recado sem violência",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-017",
+      "location": "Casa do aliado",
+      "action": "Jura de lealdade",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-018",
+      "location": "Rua com chuva",
+      "action": "Caminha de guarda-chuva preto",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-019",
+      "location": "Escritório simples novo",
+      "action": "Abre a primeira sala própria",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-020",
+      "location": "Restaurante local",
+      "action": "Negocia com empresário do bairro",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-021",
+      "location": "Telhado ao amanhecer",
+      "action": "Vê o bairro inteiro",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-022",
+      "location": "Clube cheio",
+      "action": "Primeira noite de lucro",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-023",
+      "location": "Esquina do clube",
+      "action": "Rival observa de dentro do carro",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-024",
+      "location": "Telefone público",
+      "action": "Recebe ameaça e responde calmo",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-025",
+      "location": "Galpão dos aliados",
+      "action": "Todos juram lealdade",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-026",
+      "location": "Rua da comunidade",
+      "action": "Entrega cestas básicas",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-027",
+      "location": "Bar rival vazio",
+      "action": "Recebe as chaves sem briga",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-028",
+      "location": "Rua principal de dia",
+      "action": "Comerciantes cumprimentam Felipe",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-029",
+      "location": "Casa nova simples",
+      "action": "Mãe se emociona na porta",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    },
+    {
+      "id": "scene-030",
+      "location": "Varanda à noite",
+      "action": "Olha a cidade que conquistou",
+      "durationSeconds": 10,
+      "characterIds": ["felipe"],
+      "dialogue": []
+    }
+  ],
+  "rules": {
+    "forbidOverlayText": true,
+    "forbidSpokenLabels": true,
+    "forbiddenSpokenTerms": [],
+    "forbidDuplicateScenes": true
+  }
+}
