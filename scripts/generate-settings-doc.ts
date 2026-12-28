@@ -27,6 +27,33 @@ const END_MARKER = '<!-- SETTINGS-AUTOGEN:END -->';
 
 const MANUAL_TOP_LEVEL = new Set(['mcpServers', 'telemetry', 'extensions']);
 
+// Notes that used to be hand-edited inside the autogen markers in
+// docs/reference/configuration.md. The generator owns that block, so the
+// notes live here; otherwise every regeneration would silently delete
+// them and --check could never pass.
+const SECTION_NOTES: Record<string, string> = {
+  modelConfigs:
+    'Resolution conditions use the canonical `useImperio3_1` / ' +
+    '`useImperio3_5Flash` / `useImperio3_1FlashLite` spellings; the legacy ' +
+    '`useGemini3_1` / `useGemini3_5Flash` / `useGemini3_1FlashLite` ' +
+    'spellings in existing settings files are still accepted (canonical ' +
+    'wins when both are present).',
+};
+
+// Deprecated aliases are ignoreInDocs in the schema, but the full
+// reference still documents them so existing settings files keep working.
+// Keyed by the generated entry they follow.
+const EXTRA_ENTRIES_AFTER: Record<string, string[]> = {
+  'context.fileFiltering.respectImperioIgnore': [
+    '- **`context.fileFiltering.respectGeminiIgnore`** (boolean, deprecated):',
+    '',
+    '  - **Description:** Legacy alias for `respectImperioIgnore`.',
+    '  - **Default:** `true`',
+    '  - **Requires restart:** Yes',
+    '',
+  ],
+};
+
 interface DocEntry {
   path: string;
   type: string;
@@ -197,6 +224,11 @@ function renderSections(sections: Map<string, DocEntry[]>) {
     lines.push('#### `' + section + '`');
     lines.push('');
 
+    if (SECTION_NOTES[section]) {
+      lines.push(SECTION_NOTES[section]);
+      lines.push('');
+    }
+
     for (const entry of entries) {
       lines.push('- **`' + entry.path + '`** (' + entry.type + '):');
       lines.push('  - **Description:** ' + entry.description);
@@ -230,6 +262,11 @@ function renderSections(sections: Map<string, DocEntry[]>) {
       }
 
       lines.push('');
+
+      const extra = EXTRA_ENTRIES_AFTER[entry.path];
+      if (extra) {
+        lines.push(...extra);
+      }
     }
   }
 

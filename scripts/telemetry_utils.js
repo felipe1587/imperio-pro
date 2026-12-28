@@ -33,7 +33,12 @@ const USER_IMPERIO_PRO_DIR = path.join(homedir(), IMPERIO_PRO_DIR);
 const WORKSPACE_IMPERIO_PRO_DIR = path.join(projectRoot, IMPERIO_PRO_DIR);
 
 // Telemetry artifacts are stored in a hashed directory under the user's ~/.imperio/tmp
-export const OTEL_DIR = path.join(USER_IMPERIO_PRO_DIR, 'tmp', projectHash, 'otel');
+export const OTEL_DIR = path.join(
+  USER_IMPERIO_PRO_DIR,
+  'tmp',
+  projectHash,
+  'otel',
+);
 export const BIN_DIR = path.join(OTEL_DIR, 'bin');
 
 // Workspace settings remain in the project's .imperio directory

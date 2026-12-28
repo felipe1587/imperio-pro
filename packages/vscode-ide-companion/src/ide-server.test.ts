@@ -170,12 +170,9 @@ describe('IDEServer', () => {
       workspacePath: expectedWorkspacePaths,
       authToken: 'test-auth-token',
     });
-    expect(fs.mkdir).toHaveBeenCalledWith(
-      path.join('/tmp', 'imperio', 'ide'),
-      {
-        recursive: true,
-      },
-    );
+    expect(fs.mkdir).toHaveBeenCalledWith(path.join('/tmp', 'imperio', 'ide'), {
+      recursive: true,
+    });
     expect(fs.writeFile).toHaveBeenCalledWith(
       expectedPortFile,
       expectedContent,
@@ -349,8 +346,12 @@ describe('IDEServer', () => {
         },
       );
       const sseStreamLive = new Promise<void>((resolve) => {
-        client.setNotificationHandler(IdeContextNotificationSchema, () =>
-          resolve(),
+        // Different zod copies across the SDK boundary; cast only here.
+        client.setNotificationHandler(
+          IdeContextNotificationSchema as unknown as Parameters<
+            Client['setNotificationHandler']
+          >[0],
+          () => resolve(),
         );
       });
       await client.connect(transport);

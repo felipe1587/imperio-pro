@@ -4,24 +4,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import fs from "node:fs";
-import path from "node:path";
-import os from "node:os";
-import { fileURLToPath } from "node:url";
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 
 // Anchored to the repository root (this script's parent), never to the
 // caller's cwd: checking some other tree and calling it up-to-date is a
 // false green.
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const cliPackageDir = path.join(root, "packages", "cli");
-const buildDir = path.join(cliPackageDir, "dist");
-const buildTimestampPath = path.join(buildDir, ".last_build");
-const sourceDirs = [path.join(cliPackageDir, "src")];
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const cliPackageDir = path.join(root, 'packages', 'cli');
+const buildDir = path.join(cliPackageDir, 'dist');
+const buildTimestampPath = path.join(buildDir, '.last_build');
+const sourceDirs = [path.join(cliPackageDir, 'src')];
 const filesToWatch = [
-  path.join(cliPackageDir, "package.json"),
-  path.join(cliPackageDir, "tsconfig.json"),
+  path.join(cliPackageDir, 'package.json'),
+  path.join(cliPackageDir, 'tsconfig.json'),
 ];
-const warningsFilePath = path.join(os.tmpdir(), "imperio-pro-warnings.txt");
+const warningsFilePath = path.join(os.tmpdir(), 'imperio-pro-warnings.txt');
 
 // The warnings path is predictable in a shared tmpdir. Never write through
 // a planted symlink, and create the file exclusively.
@@ -30,12 +30,12 @@ function writeWarnings(message) {
     const stat = fs.lstatSync(warningsFilePath);
     if (!stat.isFile()) fs.unlinkSync(warningsFilePath);
   } catch (err) {
-    if (err.code !== "ENOENT") throw err;
+    if (err.code !== 'ENOENT') throw err;
   }
   try {
-    fs.writeFileSync(warningsFilePath, message, { flag: "wx" });
+    fs.writeFileSync(warningsFilePath, message, { flag: 'wx' });
   } catch (err) {
-    if (err.code === "EEXIST") {
+    if (err.code === 'EEXIST') {
       fs.writeFileSync(warningsFilePath, message);
     } else {
       throw err;
@@ -47,7 +47,7 @@ function clearWarnings() {
   try {
     fs.unlinkSync(warningsFilePath);
   } catch (err) {
-    if (err.code !== "ENOENT") {
+    if (err.code !== 'ENOENT') {
       console.warn(
         `[Check Script] Warning: Could not delete previous warnings file: ${err.message}`,
       );
@@ -58,7 +58,7 @@ function clearWarnings() {
 function reportProblems(problems) {
   // Missing build/source is shown by the app, so this still exits 0 -- but
   // it must never claim the build is up-to-date.
-  const message = problems.join("\n");
+  const message = problems.join('\n');
   console.error(message);
   try {
     writeWarnings(message);
@@ -72,7 +72,7 @@ function getMtime(filePath) {
   try {
     return fs.statSync(filePath).mtimeMs;
   } catch (err) {
-    if (err.code === "ENOENT") return null;
+    if (err.code === 'ENOENT') return null;
     console.error(`Error getting stats for ${filePath}:`, err);
     process.exit(1);
   }
@@ -103,7 +103,7 @@ function findSourceFiles(dir, allFiles, visitedRealDirs) {
         continue;
       }
     }
-    if (isDirectory && entry.name !== "node_modules" && fullPath !== buildDir) {
+    if (isDirectory && entry.name !== 'node_modules' && fullPath !== buildDir) {
       findSourceFiles(fullPath, allFiles, visitedRealDirs);
     } else if (isFile) {
       allFiles.push(fullPath);
@@ -111,24 +111,24 @@ function findSourceFiles(dir, allFiles, visitedRealDirs) {
   }
 }
 
-console.log("Checking build status...");
+console.log('Checking build status...');
 clearWarnings();
 
 const problems = [];
 
 // The CLI entry point declared in its manifest must exist and be non-empty;
 // a fresh timestamp next to a missing bundle is not a build.
-let cliMain = "dist/index.js";
+let cliMain = 'dist/index.js';
 try {
   const cliManifest = JSON.parse(
-    fs.readFileSync(path.join(cliPackageDir, "package.json"), "utf-8"),
+    fs.readFileSync(path.join(cliPackageDir, 'package.json'), 'utf-8'),
   );
-  if (typeof cliManifest.main === "string" && cliManifest.main) {
+  if (typeof cliManifest.main === 'string' && cliManifest.main) {
     cliMain = cliManifest.main;
   }
 } catch {
   problems.push(
-    `ERROR: CLI package.json (${path.relative(root, path.join(cliPackageDir, "package.json"))}) is missing or invalid.`,
+    `ERROR: CLI package.json (${path.relative(root, path.join(cliPackageDir, 'package.json'))}) is missing or invalid.`,
   );
 }
 const cliMainPath = path.resolve(cliPackageDir, cliMain);
@@ -160,7 +160,7 @@ try {
     );
   }
 } catch (err) {
-  if (err.code === "ENOENT") {
+  if (err.code === 'ENOENT') {
     problems.push(
       `ERROR: Build timestamp file (${path.relative(root, buildTimestampPath)}) not found. Run \`npm run build\` first.`,
     );
@@ -195,7 +195,7 @@ if (problems.length > 0 || buildMtime === null) {
     problems.length > 0
       ? problems
       : [
-          "ERROR: Build status could not be verified. Run `npm run build` first.",
+          'ERROR: Build status could not be verified. Run `npm run build` first.',
         ],
   );
 }
@@ -220,12 +220,12 @@ if (warningMessages.length > 0) {
   );
   console.warn(warningMessages[warningMessages.length - 1]);
   try {
-    writeWarnings(warningMessages.join("\n"));
+    writeWarnings(warningMessages.join('\n'));
   } catch (err) {
     console.error(`[Check Script] Error writing warnings file: ${err.message}`);
   }
 } else {
-  console.log("Build is up-to-date.");
+  console.log('Build is up-to-date.');
   clearWarnings();
 }
 

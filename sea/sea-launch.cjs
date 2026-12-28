@@ -136,11 +136,7 @@ function prepareRuntime(manifest, getAssetFn, deps = {}) {
         throw new Error('Canonical runtime base is not a directory');
       }
       tempBase = appDir;
-      legacyBase = pathMod.join(
-        processEnv.LOCALAPPDATA,
-        'Google',
-        'GeminiCLI',
-      );
+      legacyBase = pathMod.join(processEnv.LOCALAPPDATA, 'Google', 'GeminiCLI');
     } catch {
       // Fallback to tmpdir; do not touch the legacy location in that case.
       legacyBase = null;
@@ -159,8 +155,7 @@ function prepareRuntime(manifest, getAssetFn, deps = {}) {
       if (!stat.isDirectory()) return false;
       if (processUid !== 'unknown' && stat.uid !== processUid) return false;
       // Skip strict permission check on Windows as it's unreliable with standard fs.stat
-      if (platform !== 'win32' && (stat.mode & 0o777) !== 0o700)
-        return false;
+      if (platform !== 'win32' && (stat.mode & 0o777) !== 0o700) return false;
       return true;
     } catch {
       return false;

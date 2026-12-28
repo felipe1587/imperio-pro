@@ -23,7 +23,8 @@ const groups = [
   },
   {
     name: 'Identificadores legados de runtime e armazenamento',
-    pattern: /GEMINI_CLI_|\.gemini|GEMINI\.md|gemini-extension\.json|geminiignore/,
+    pattern:
+      /GEMINI_CLI_|\.gemini|GEMINI\.md|gemini-extension\.json|geminiignore/,
   },
   {
     name: 'Identidade antiga do CLI/repositório',
@@ -73,13 +74,19 @@ const excluded = [
 
 let files;
 try {
-  const listed = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
-    cwd: rootPath,
-    encoding: 'utf8',
-  });
+  const listed = execFileSync(
+    'git',
+    ['ls-files', '-co', '--exclude-standard', '-z'],
+    {
+      cwd: rootPath,
+      encoding: 'utf8',
+    },
+  );
   files = listed.split('\0').filter(Boolean);
 } catch (error) {
-  console.error(`Não foi possível listar arquivos do repositório: ${error.message}`);
+  console.error(
+    `Não foi possível listar arquivos do repositório: ${error.message}`,
+  );
   process.exit(1);
 }
 
@@ -126,29 +133,46 @@ for (const path of files) {
       }
     }
     for (const { label, pattern } of alerts) {
-      if (pattern.test(line)) alertResults.get(label).push(`${path}:${index + 1}: ${line.trim()}`);
+      if (pattern.test(line))
+        alertResults.get(label).push(`${path}:${index + 1}: ${line.trim()}`);
     }
   }
 }
 
 const groupSummary = groups.map(({ name }) => {
   const matches = results.get(name);
-  const files = [...new Set(matches.map((match) => match.slice(0, match.indexOf(':'))))];
+  const files = [
+    ...new Set(matches.map((match) => match.slice(0, match.indexOf(':')))),
+  ];
   return { name, count: matches.length, files: files.length, matches };
 });
-const alertSummary = alerts.map(({ label }) => ({ label, count: alertResults.get(label).length, matches: alertResults.get(label) }));
+const alertSummary = alerts.map(({ label }) => ({
+  label,
+  count: alertResults.get(label).length,
+  matches: alertResults.get(label),
+}));
 const report = {
   mode: 'read-only-provider-reference-scan',
   generatedAt: new Date().toISOString(),
-  files: { scannedText: scanned, binarySkipped: binary, unreadable, withReferences: referencePaths.size, withoutMatches: scannedPaths.size - referencePaths.size },
+  files: {
+    scannedText: scanned,
+    binarySkipped: binary,
+    unreadable,
+    withReferences: referencePaths.size,
+    withoutMatches: scannedPaths.size - referencePaths.size,
+  },
   alerts: alertSummary,
   groups: groupSummary,
 };
 if (jsonOutput) {
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 } else {
-  console.log(`Varredura de referências Gemini/Google: ${scanned} arquivos de texto; ${binary} binários ignorados; ${unreadable} arquivos indisponíveis`);
-  console.log(`Arquivos com referências encontradas: ${referencePaths.size}; sem correspondências nos padrões: ${scannedPaths.size - referencePaths.size}`);
+  console.log(
+    `Varredura de referências Gemini/Google: ${scanned} arquivos de texto; ${binary} binários ignorados; ${unreadable} arquivos indisponíveis`,
+  );
+  console.log(
+    `Arquivos com referências encontradas: ${referencePaths.size}; sem correspondências nos padrões: ${scannedPaths.size - referencePaths.size}`,
+  );
   let alertCount = 0;
   for (const { label } of alerts) {
     const matches = alertResults.get(label);
@@ -161,8 +185,12 @@ if (jsonOutput) {
   if (!alertCount) console.log('\nAlertas de configuração: nenhum');
   for (const { name } of groups) {
     const matches = results.get(name);
-    const uniqueFiles = new Set(matches.map((match) => match.slice(0, match.indexOf(':'))));
-    console.log(`\n${name}: ${matches.length} linhas em ${uniqueFiles.size} arquivos`);
+    const uniqueFiles = new Set(
+      matches.map((match) => match.slice(0, match.indexOf(':'))),
+    );
+    console.log(
+      `\n${name}: ${matches.length} linhas em ${uniqueFiles.size} arquivos`,
+    );
     if (showDetails) for (const match of matches) console.log(`  ${match}`);
   }
 }

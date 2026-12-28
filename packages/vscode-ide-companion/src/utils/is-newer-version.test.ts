@@ -17,12 +17,12 @@ describe('isNewerVersion', () => {
   });
 
   it('ranks a release above its prereleases', () => {
-    expect(
-      isNewerVersion('0.67.0', '0.67.0-nightly.20261020.gb041de017'),
-    ).toBe(true);
-    expect(
-      isNewerVersion('0.67.0-nightly.20261020.gb041de017', '0.67.0'),
-    ).toBe(false);
+    expect(isNewerVersion('0.67.0', '0.67.0-nightly.20261020.gb041de017')).toBe(
+      true,
+    );
+    expect(isNewerVersion('0.67.0-nightly.20261020.gb041de017', '0.67.0')).toBe(
+      false,
+    );
   });
 
   it('compares nightly prerelease identifiers', () => {

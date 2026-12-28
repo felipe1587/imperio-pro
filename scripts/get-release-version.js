@@ -6,23 +6,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFileSync } from "node:child_process";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
-import semver from "semver";
-import yargs from "yargs";
-import { hideBin } from "yargs/helpers";
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import semver from 'semver';
+import yargs from 'yargs';
+import { hideBin } from 'yargs/helpers';
 
-const TAG_LATEST = "latest";
-const TAG_NIGHTLY = "nightly";
-const TAG_PREVIEW = "preview";
+const TAG_LATEST = 'latest';
+const TAG_NIGHTLY = 'nightly';
+const TAG_PREVIEW = 'preview';
 const RELEASE_TYPES = [
   TAG_NIGHTLY,
-  "promote-nightly",
-  "stable",
+  'promote-nightly',
+  'stable',
   TAG_PREVIEW,
-  "patch",
+  'patch',
 ];
 const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const GIT_HASH = /^[0-9a-f]{7,40}$/;
@@ -34,41 +34,41 @@ const GIT_HASH = /^[0-9a-f]{7,40}$/;
 // crafted package name or version cannot inject shell syntax either.
 
 function run(command, args) {
-  return execFileSync(command, args, { encoding: "utf-8" }).trim();
+  return execFileSync(command, args, { encoding: 'utf-8' }).trim();
 }
 
 function errorText(error) {
-  return `${error?.message ?? ""}\n${error?.stderr?.toString() ?? ""}\n${error?.stdout?.toString() ?? ""}`;
+  return `${error?.message ?? ''}\n${error?.stderr?.toString() ?? ''}\n${error?.stdout?.toString() ?? ''}`;
 }
 
 function getArgs() {
   return yargs(hideBin(process.argv))
-    .option("type", {
-      description: "The type of release to generate a version for.",
+    .option('type', {
+      description: 'The type of release to generate a version for.',
       choices: RELEASE_TYPES,
       default: TAG_NIGHTLY,
     })
-    .option("patch-from", {
+    .option('patch-from', {
       description: 'When type is "patch", specifies the source branch.',
-      choices: ["stable", TAG_PREVIEW],
+      choices: ['stable', TAG_PREVIEW],
       string: true,
     })
-    .option("stable_version_override", {
-      description: "Override the calculated stable version.",
+    .option('stable_version_override', {
+      description: 'Override the calculated stable version.',
       string: true,
     })
-    .option("cli-package-name", {
+    .option('cli-package-name', {
       description:
-        "fully qualified package name with scope (e.g @imperio-pro/imperio-pro)",
+        'fully qualified package name with scope (e.g @imperio-pro/imperio-pro)',
       string: true,
-      default: "@imperio-pro/imperio-pro",
+      default: '@imperio-pro/imperio-pro',
     })
-    .option("preview_version_override", {
-      description: "Override the calculated preview version.",
+    .option('preview_version_override', {
+      description: 'Override the calculated preview version.',
       string: true,
     })
-    .option("stable-base-version", {
-      description: "Base version to use for calculating next preview/nightly.",
+    .option('stable-base-version', {
+      description: 'Base version to use for calculating next preview/nightly.',
       string: true,
     })
     .strict()
@@ -81,39 +81,39 @@ function validateArgs(args) {
   if (!RELEASE_TYPES.includes(args.type)) {
     throw new Error(`Unknown release type: ${args.type}`);
   }
-  const packageName = args["cli-package-name"] ?? "@imperio-pro/imperio-pro";
-  if (typeof packageName !== "string" || !PACKAGE_NAME.test(packageName)) {
+  const packageName = args['cli-package-name'] ?? '@imperio-pro/imperio-pro';
+  if (typeof packageName !== 'string' || !PACKAGE_NAME.test(packageName)) {
     throw new Error(`Invalid cli-package-name: ${packageName}`);
   }
-  args["cli-package-name"] = packageName;
+  args['cli-package-name'] = packageName;
   if (
-    args["patch-from"] !== undefined &&
-    args["patch-from"] !== "stable" &&
-    args["patch-from"] !== TAG_PREVIEW
+    args['patch-from'] !== undefined &&
+    args['patch-from'] !== 'stable' &&
+    args['patch-from'] !== TAG_PREVIEW
   ) {
-    throw new Error(`Invalid patch-from: ${args["patch-from"]}`);
+    throw new Error(`Invalid patch-from: ${args['patch-from']}`);
   }
   return args;
 }
 
 function readJson(filePath) {
-  return JSON.parse(readFileSync(filePath, "utf-8"));
+  return JSON.parse(readFileSync(filePath, 'utf-8'));
 }
 
 function getLatestTag(pattern) {
-  const tags = run("git", ["tag", "-l", pattern]).split("\n").filter(Boolean);
+  const tags = run('git', ['tag', '-l', pattern]).split('\n').filter(Boolean);
   const versions = tags
-    .map((tag) => tag.replace(/^v/, ""))
+    .map((tag) => tag.replace(/^v/, ''))
     .filter((version) => semver.valid(version))
     .sort((a, b) => semver.rcompare(a, b));
-  return versions.length === 0 ? "" : `v${versions[0]}`;
+  return versions.length === 0 ? '' : `v${versions[0]}`;
 }
 
 function getVersionFromNPM({ args, npmDistTag }) {
-  const version = run("npm", [
-    "view",
-    args["cli-package-name"],
-    "version",
+  const version = run('npm', [
+    'view',
+    args['cli-package-name'],
+    'version',
     `--tag=${npmDistTag}`,
   ]);
   if (!semver.valid(version)) {
@@ -126,29 +126,29 @@ function getVersionFromNPM({ args, npmDistTag }) {
 
 function getAllVersionsFromNPM({ args }) {
   const parsed = JSON.parse(
-    run("npm", ["view", args["cli-package-name"], "versions", "--json"]),
+    run('npm', ['view', args['cli-package-name'], 'versions', '--json']),
   );
   const versions = Array.isArray(parsed) ? parsed : [parsed];
   if (versions.length === 0 || versions.some((v) => !semver.valid(v))) {
     throw new Error(
-      `NPM returned an unexpected versions list for ${args["cli-package-name"]}.`,
+      `NPM returned an unexpected versions list for ${args['cli-package-name']}.`,
     );
   }
   return versions;
 }
 
 function isVersionDeprecated({ args, version }) {
-  const output = run("npm", [
-    "view",
-    `${args["cli-package-name"]}@${version}`,
-    "deprecated",
+  const output = run('npm', [
+    'view',
+    `${args['cli-package-name']}@${version}`,
+    'deprecated',
   ]);
   return output.length > 0;
 }
 
 function gitTagExists(version) {
   try {
-    run("git", ["rev-parse", `v${version}^{commit}`]);
+    run('git', ['rev-parse', `v${version}^{commit}`]);
     return true;
   } catch (localError) {
     if (
@@ -159,15 +159,15 @@ function gitTagExists(version) {
       throw localError;
     }
   }
-  const remoteTag = run("git", [
-    "ls-remote",
-    "--tags",
-    "origin",
+  const remoteTag = run('git', [
+    'ls-remote',
+    '--tags',
+    'origin',
     `refs/tags/v${version}`,
   ]);
   if (!remoteTag) return false;
   return remoteTag
-    .split("\n")
+    .split('\n')
     .some((line) => line.trim().endsWith(`refs/tags/v${version}`));
 }
 
@@ -181,7 +181,7 @@ function detectRollbackAndGetBaseline({ args, npmDistTag }) {
   } else if (npmDistTag === TAG_PREVIEW) {
     matchingVersions = allVersions.filter((v) => /-preview\.\d+$/.test(v));
   } else if (npmDistTag === TAG_NIGHTLY) {
-    matchingVersions = allVersions.filter((v) => v.includes("-nightly."));
+    matchingVersions = allVersions.filter((v) => v.includes('-nightly.'));
   } else {
     return { baseline: distTagVersion, isRollback: false };
   }
@@ -193,7 +193,7 @@ function detectRollbackAndGetBaseline({ args, npmDistTag }) {
   }
   matchingVersions.sort((a, b) => semver.rcompare(a, b));
 
-  let highestExistingVersion = "";
+  let highestExistingVersion = '';
   for (const version of matchingVersions) {
     if (isVersionDeprecated({ version, args })) {
       console.error(`Ignoring deprecated version: ${version}`);
@@ -230,17 +230,17 @@ function doesVersionExist({ args, version }) {
   }
   // NPM
   try {
-    const output = run("npm", [
-      "view",
-      `${args["cli-package-name"]}@${version}`,
-      "version",
+    const output = run('npm', [
+      'view',
+      `${args['cli-package-name']}@${version}`,
+      'version',
     ]);
     if (output === version) {
       console.error(`Version ${version} already exists on NPM.`);
       return true;
     }
     throw new Error(
-      `NPM returned "${output}" when checking ${args["cli-package-name"]}@${version}.`,
+      `NPM returned "${output}" when checking ${args['cli-package-name']}@${version}.`,
     );
   } catch (error) {
     if (
@@ -253,7 +253,7 @@ function doesVersionExist({ args, version }) {
   }
 
   // Git tags
-  const tagOutput = run("git", ["tag", "-l", `v${version}`]);
+  const tagOutput = run('git', ['tag', '-l', `v${version}`]);
   if (tagOutput === `v${version}`) {
     console.error(`Git tag v${version} already exists.`);
     return true;
@@ -264,14 +264,14 @@ function doesVersionExist({ args, version }) {
 
   // GitHub releases
   try {
-    const output = run("gh", [
-      "release",
-      "view",
+    const output = run('gh', [
+      'release',
+      'view',
       `v${version}`,
-      "--json",
-      "tagName",
-      "--jq",
-      ".tagName",
+      '--json',
+      'tagName',
+      '--jq',
+      '.tagName',
     ]);
     if (output === `v${version}`) {
       console.error(`GitHub release v${version} already exists.`);
@@ -303,7 +303,7 @@ function checkDistTagShape(npmDistTag, version) {
       `NPM preview tag points at a non-preview version (${version}).`,
     );
   }
-  if (npmDistTag === TAG_NIGHTLY && !version.includes("-nightly.")) {
+  if (npmDistTag === TAG_NIGHTLY && !version.includes('-nightly.')) {
     throw new Error(
       `NPM nightly tag points at a non-nightly version (${version}).`,
     );
@@ -329,7 +329,7 @@ function getAndVerifyTags({ npmDistTag, args }) {
 }
 
 function validateStableBaseVersion(value) {
-  const version = String(value).replace(/^v/, "");
+  const version = String(value).replace(/^v/, '');
   if (!semver.valid(version) || semver.prerelease(version)) {
     throw new Error(
       `Invalid stable base version: ${value}. Must be a stable X.Y.Z version.`,
@@ -339,15 +339,15 @@ function validateStableBaseVersion(value) {
 }
 
 function getStableBaseVersion(args) {
-  if (args["stable-base-version"]) {
-    return validateStableBaseVersion(args["stable-base-version"]);
+  if (args['stable-base-version']) {
+    return validateStableBaseVersion(args['stable-base-version']);
   }
   const { latestVersion } = getAndVerifyTags({ npmDistTag: TAG_LATEST, args });
   return latestVersion;
 }
 
 function gitShortHash() {
-  const hash = run("git", ["rev-parse", "--short", "HEAD"]);
+  const hash = run('git', ['rev-parse', '--short', 'HEAD']);
   if (!GIT_HASH.test(hash)) {
     throw new Error(`git returned an invalid short hash: ${hash}`);
   }
@@ -362,7 +362,7 @@ function promoteNightlyVersion({ args }) {
   });
   const major = semver.major(latestStableVersion);
   const nextMinor = semver.minor(latestStableVersion) + 2;
-  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   return {
     releaseVersion: `${major}.${nextMinor}.0-nightly.${date}.g${gitShortHash()}`,
     npmTag: TAG_NIGHTLY,
@@ -372,17 +372,17 @@ function promoteNightlyVersion({ args }) {
 
 function getNightlyVersion() {
   // Anchored to the repository root, not the caller's cwd.
-  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const packageJson = readJson(join(root, "package.json"));
-  if (!semver.valid(packageJson.version ?? "")) {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const packageJson = readJson(join(root, 'package.json'));
+  if (!semver.valid(packageJson.version ?? '')) {
     throw new Error(
       `Root package.json has no valid semver version: ${packageJson.version}`,
     );
   }
   const baseVersion = `${semver.major(packageJson.version)}.${semver.minor(packageJson.version)}.${semver.patch(packageJson.version)}`;
-  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const releaseVersion = `${baseVersion}-nightly.${date}.g${gitShortHash()}`;
-  const previousReleaseTag = getLatestTag("v*-nightly*");
+  const previousReleaseTag = getLatestTag('v*-nightly*');
   return {
     releaseVersion,
     npmTag: TAG_NIGHTLY,
@@ -392,8 +392,8 @@ function getNightlyVersion() {
 
 function validateVersion(version, format, name) {
   const patterns = {
-    "X.Y.Z": /^\d+\.\d+\.\d+$/,
-    "X.Y.Z-preview.N": /^\d+\.\d+\.\d+-preview\.\d+$/,
+    'X.Y.Z': /^\d+\.\d+\.\d+$/,
+    'X.Y.Z-preview.N': /^\d+\.\d+\.\d+-preview\.\d+$/,
   };
   if (!patterns[format]?.test(version) || !semver.valid(version)) {
     throw new Error(
@@ -411,12 +411,12 @@ function getStableVersion(args) {
     getAndVerifyTags({ npmDistTag: TAG_LATEST, args });
 
   let releaseVersion;
-  if (args["stable_version_override"]) {
-    releaseVersion = args["stable_version_override"].replace(/^v/, "");
-    validateVersion(releaseVersion, "X.Y.Z", "stable_version_override");
+  if (args['stable_version_override']) {
+    releaseVersion = args['stable_version_override'].replace(/^v/, '');
+    validateVersion(releaseVersion, 'X.Y.Z', 'stable_version_override');
   } else {
-    releaseVersion = latestPreviewVersion.replace(/-preview\.\d+$/, "");
-    validateVersion(releaseVersion, "X.Y.Z", "derived stable version");
+    releaseVersion = latestPreviewVersion.replace(/-preview\.\d+$/, '');
+    validateVersion(releaseVersion, 'X.Y.Z', 'derived stable version');
   }
   if (!semver.gt(releaseVersion, latestStableVersion)) {
     throw new Error(
@@ -436,12 +436,12 @@ function getPreviewVersion(args) {
     getAndVerifyTags({ npmDistTag: TAG_PREVIEW, args });
 
   let releaseVersion;
-  if (args["preview_version_override"]) {
-    releaseVersion = args["preview_version_override"].replace(/^v/, "");
+  if (args['preview_version_override']) {
+    releaseVersion = args['preview_version_override'].replace(/^v/, '');
     validateVersion(
       releaseVersion,
-      "X.Y.Z-preview.N",
-      "preview_version_override",
+      'X.Y.Z-preview.N',
+      'preview_version_override',
     );
   } else {
     const major = semver.major(latestStableVersion);
@@ -466,21 +466,21 @@ function getPreviewVersion(args) {
 }
 
 function getPatchVersion(args) {
-  const patchFrom = args["patch-from"];
-  if (patchFrom !== "stable" && patchFrom !== TAG_PREVIEW) {
+  const patchFrom = args['patch-from'];
+  if (patchFrom !== 'stable' && patchFrom !== TAG_PREVIEW) {
     throw new Error(
-      "Patch type must be specified with --patch-from=stable or --patch-from=preview",
+      'Patch type must be specified with --patch-from=stable or --patch-from=preview',
     );
   }
-  const distTag = patchFrom === "stable" ? TAG_LATEST : TAG_PREVIEW;
+  const distTag = patchFrom === 'stable' ? TAG_LATEST : TAG_PREVIEW;
   const { latestVersion, latestTag } = getAndVerifyTags({
     npmDistTag: distTag,
     args,
   });
 
-  if (patchFrom === "stable") {
+  if (patchFrom === 'stable') {
     return {
-      releaseVersion: semver.inc(latestVersion, "patch"),
+      releaseVersion: semver.inc(latestVersion, 'patch'),
       npmTag: distTag,
       previousReleaseTag: latestTag,
     };
@@ -516,7 +516,7 @@ export function getVersion(options = {}) {
         );
       }
       break;
-    case "promote-nightly":
+    case 'promote-nightly':
       versionData = promoteNightlyVersion({ args });
       if (doesVersionExist({ args, version: versionData.releaseVersion })) {
         throw new Error(
@@ -524,20 +524,20 @@ export function getVersion(options = {}) {
         );
       }
       break;
-    case "stable":
+    case 'stable':
       versionData = getStableVersion(args);
       break;
     case TAG_PREVIEW:
       versionData = getPreviewVersion(args);
       break;
-    case "patch":
+    case 'patch':
       versionData = getPatchVersion(args);
       break;
     default:
       throw new Error(`Unknown release type: ${type}`);
   }
 
-  if (type === "stable" || type === TAG_PREVIEW || type === "patch") {
+  if (type === 'stable' || type === TAG_PREVIEW || type === 'patch') {
     let releaseVersion = versionData.releaseVersion;
     // Bounded: an unbounded loop here hangs the release forever when the
     // existence check keeps answering "exists".
@@ -554,7 +554,7 @@ export function getVersion(options = {}) {
       );
       releaseVersion = previewMatch
         ? `${previewMatch[1]}-preview.${Number(previewMatch[2]) + 1}`
-        : semver.inc(releaseVersion, "patch");
+        : semver.inc(releaseVersion, 'patch');
     }
     versionData.releaseVersion = releaseVersion;
   }
