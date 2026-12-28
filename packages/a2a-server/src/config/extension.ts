@@ -21,7 +21,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { logger } from '../utils/logger.js';
 
-export const EXTENSIONS_DIRECTORY_NAME = path.join(IMPERIO_PRO_DIR, 'extensions');
+export const EXTENSIONS_DIRECTORY_NAME = path.join(
+  IMPERIO_PRO_DIR,
+  'extensions',
+);
 // Single source: imperioNaming.ts in core; do not hardcode the spellings.
 export const IMPERIO_EXTENSIONS_CONFIG_FILENAME = IMPERIO_EXTENSION_MANIFEST;
 export const LEGACY_EXTENSIONS_CONFIG_FILENAME = LEGACY_EXTENSION_MANIFEST;
@@ -34,10 +37,7 @@ export const LEGACY_INSTALL_METADATA_FILENAME =
 
 export function resolveInstallMetadataPath(extensionDir: string): string {
   const canonicalPath = path.join(extensionDir, INSTALL_METADATA_FILENAME);
-  const legacyPath = path.join(
-    extensionDir,
-    LEGACY_INSTALL_METADATA_FILENAME,
-  );
+  const legacyPath = path.join(extensionDir, LEGACY_INSTALL_METADATA_FILENAME);
   return fs.existsSync(canonicalPath) ? canonicalPath : legacyPath;
 }
 

@@ -115,7 +115,12 @@ describe('ImperioAgent - RPC Dispatcher', () => {
       setValue: vi.fn(),
     }));
 
-    agent = new ImperioAgent(mockConfig, mockSettings, mockArgv, mockConnection);
+    agent = new ImperioAgent(
+      mockConfig,
+      mockSettings,
+      mockArgv,
+      mockConnection,
+    );
   });
 
   it('should initialize correctly', async () => {

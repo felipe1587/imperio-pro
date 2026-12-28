@@ -196,9 +196,7 @@ describe('models list command', () => {
       await handleList({ outputFormat: 'text' });
 
       const output = stripAnsi(
-        stdoutWriteSpy.mock.calls
-          .map((call) => call[0].toString())
-          .join(''),
+        stdoutWriteSpy.mock.calls.map((call) => call[0].toString()).join(''),
       );
       expect(output).toContain('Available Império Pro Models:');
       expect(output).toContain(

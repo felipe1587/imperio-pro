@@ -140,7 +140,10 @@ export class InitCommand implements Command {
     }
 
     const workspacePath = process.env['CODER_AGENT_WORKSPACE_PATH']!;
-    const imperioContextPath = path.join(workspacePath, IMPERIO_CONTEXT_FILENAME);
+    const imperioContextPath = path.join(
+      workspacePath,
+      IMPERIO_CONTEXT_FILENAME,
+    );
     const hasContextFile =
       fs.existsSync(imperioContextPath) ||
       fs.existsSync(path.join(workspacePath, LEGACY_CONTEXT_FILENAME));

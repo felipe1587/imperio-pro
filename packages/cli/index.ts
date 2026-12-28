@@ -67,10 +67,7 @@ async function getMemoryNodeArgs(): Promise<string[]> {
 }
 
 async function run() {
-  if (
-    !getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH') &&
-    !process.env['SANDBOX']
-  ) {
+  if (!getImperioProEnv('IMPERIO_PRO_NO_RELAUNCH') && !process.env['SANDBOX']) {
     // --- Lightweight Parent Process / Daemon ---
     // We avoid importing heavy dependencies here to save ~1.5s of startup time.
 
