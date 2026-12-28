@@ -7,7 +7,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ImperioGenerateContentResponse as GenerateContentResponse } from '../providers/contracts/conversation.js';
 import type { ContentGenerator } from '../core/contentGenerator.js';
-import { ImperioChat, StreamEventType, type StreamEvent } from './imperioChat.js';
+import {
+  ImperioChat,
+  StreamEventType,
+  type StreamEvent,
+} from './imperioChat.js';
 import type { Config } from '../config/config.js';
 import { setSimulate429 } from '../utils/testUtils.js';
 import { HookSystem } from '../hooks/hookSystem.js';
@@ -145,7 +149,9 @@ describe('ImperioChat Network Retries', () => {
 
   it('should retry when a 503 ApiError occurs during stream iteration', async () => {
     // 1. Mock the API to yield one chunk, then throw a 503 error.
-    const error503 = Object.assign(new Error('Service Unavailable'), { status: 503 });
+    const error503 = Object.assign(new Error('Service Unavailable'), {
+      status: 503,
+    });
 
     vi.mocked(mockContentGenerator.generateContentStream)
       .mockImplementationOnce(async () =>

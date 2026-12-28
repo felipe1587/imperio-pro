@@ -11,7 +11,11 @@ import {
   type ServerImperioToolCallRequestEvent,
   type ServerImperioErrorEvent,
 } from './turn.js';
-import type { ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part, ImperioContent as Content } from '../providers/contracts/conversation.js';
+import type {
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioPart as Part,
+  ImperioContent as Content,
+} from '../providers/contracts/conversation.js';
 import { reportError } from '../utils/errorReporting.js';
 import {
   InvalidStreamError,

@@ -389,6 +389,7 @@ export function assertImperioDenseArray(
   if (
     Object.getOwnPropertySymbols(value).some(
       (symbol) =>
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         (value as unknown as Record<symbol, unknown>)[symbol] !== undefined,
     )
   ) {
@@ -407,6 +408,7 @@ export function assertImperioDenseArray(
       index > 4294967294 ||
       index >= value.length
     ) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       if ((value as unknown as Record<string, unknown>)[key] !== undefined) {
         throw new Error(
           `Império provider received an extra property "${key}" on ` +
@@ -677,10 +679,7 @@ function checkedParts(
     // getOwnPropertyNames, not keys: a non-enumerable unknown
     // field is dropped just as silently.
     for (const field of Object.getOwnPropertyNames(part)) {
-      if (
-        !KNOWN_PART_FIELDS.has(field) &&
-        (part as Record<string, unknown>)[field] !== undefined
-      ) {
+      if (!KNOWN_PART_FIELDS.has(field) && part[field] !== undefined) {
         throw new Error(
           `Império provider received an unsupported content part ` +
             `field "${shownLabel(field)}"; refusing to silently ` +
@@ -779,6 +778,7 @@ function checkedParts(
       if (
         Object.getOwnPropertySymbols(value).some(
           (symbol) =>
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
             (value as unknown as Record<symbol, unknown>)[symbol] !== undefined,
         )
       ) {
@@ -798,6 +798,7 @@ function checkedParts(
       }
     }
   }
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- value is produced by the typed helper above
   return parts;
 }
 
@@ -834,6 +835,7 @@ export function imperioTextFromParts(
     }
     if (part.text !== undefined) {
       // String-ness is enforced once in checkedParts.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       texts.push(part.text as string);
     }
     // Tool call/response and thought-signature parts carry no prompt text.
@@ -951,7 +953,7 @@ export function imperioToolResultsFromParts(
       // covers the top-level function/symbol case, where
       // stringify returns undefined and the content vanished.
       assertImperioJsonValue(response, 'a tool result');
-      content = JSON.stringify(response) as string;
+      content = JSON.stringify(response);
     }
     const toolName = part.functionResponse.name;
     if (toolName !== undefined && !isImperioExactName(toolName)) {

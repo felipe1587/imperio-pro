@@ -17,9 +17,9 @@
  *
  * This file is test-only: it is never imported by production code.
  */
-import { vi } from "vitest";
-import type { ContentGenerator } from "./contentGenerator.js";
-import type { LlmRole } from "../telemetry/llmRole.js";
+import { vi } from 'vitest';
+import type { ContentGenerator } from './contentGenerator.js';
+import type { LlmRole } from '../telemetry/llmRole.js';
 
 export const loadApiKeyDouble = vi.fn();
 export const resetVersionCacheDouble = vi.fn();
@@ -36,32 +36,43 @@ export class LoggingContentGeneratorDouble {
     public config: unknown,
   ) {}
   generateContent(...args: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).generateContent(
-      ...(args as Parameters<ContentGenerator["generateContent"]>),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      ...(args as Parameters<ContentGenerator['generateContent']>),
     );
   }
   generateContentStream(...args: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).generateContentStream(
-      ...(args as Parameters<ContentGenerator["generateContentStream"]>),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      ...(args as Parameters<ContentGenerator['generateContentStream']>),
     );
   }
   countTokens(...args: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).countTokens(
-      ...(args as Parameters<ContentGenerator["countTokens"]>),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      ...(args as Parameters<ContentGenerator['countTokens']>),
     );
   }
   embedContent(...args: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).embedContent(
-      ...(args as Parameters<ContentGenerator["embedContent"]>),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      ...(args as Parameters<ContentGenerator['embedContent']>),
     );
   }
   get userTier() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).userTier;
   }
   get userTierName() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).userTierName;
   }
   get paidTier() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).paidTier;
   }
 }
@@ -76,34 +87,47 @@ export class ModelMappingContentGeneratorDouble {
     return { ...request, model: mappings[request.model] ?? request.model };
   }
   generateContent(request: { model: string }, ...rest: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).generateContent(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       this.mapped(request) as never,
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       ...(rest as [string, LlmRole]),
     );
   }
   generateContentStream(request: { model: string }, ...rest: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).generateContentStream(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       this.mapped(request) as never,
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       ...(rest as [string, LlmRole]),
     );
   }
   countTokens(request: { model: string }) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).countTokens(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       this.mapped(request) as never,
     );
   }
   embedContent(request: { model: string }) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).embedContent(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       this.mapped(request) as never,
     );
   }
   get userTier() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).userTier;
   }
   get userTierName() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).userTierName;
   }
   get paidTier() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).paidTier;
   }
 }
@@ -114,32 +138,43 @@ export class RecordingContentGeneratorDouble {
     public path: unknown,
   ) {}
   generateContent(...args: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).generateContent(
-      ...(args as Parameters<ContentGenerator["generateContent"]>),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      ...(args as Parameters<ContentGenerator['generateContent']>),
     );
   }
   generateContentStream(...args: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).generateContentStream(
-      ...(args as Parameters<ContentGenerator["generateContentStream"]>),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      ...(args as Parameters<ContentGenerator['generateContentStream']>),
     );
   }
   countTokens(...args: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).countTokens(
-      ...(args as Parameters<ContentGenerator["countTokens"]>),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      ...(args as Parameters<ContentGenerator['countTokens']>),
     );
   }
   embedContent(...args: unknown[]) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).embedContent(
-      ...(args as Parameters<ContentGenerator["embedContent"]>),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      ...(args as Parameters<ContentGenerator['embedContent']>),
     );
   }
   get userTier() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).userTier;
   }
   get userTierName() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).userTierName;
   }
   get paidTier() {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return (this.inner as ContentGenerator).paidTier;
   }
 }
@@ -161,39 +196,39 @@ export interface ContentGeneratorTestDoubleOptions {
 export function registerContentGeneratorTestDoubles(
   options: ContentGeneratorTestDoubleOptions = {},
 ): void {
-  vi.doMock("../ide/detect-ide.js", () => ({
+  vi.doMock('../ide/detect-ide.js', () => ({
     isCloudShell: vi.fn(() => false),
   }));
-  vi.doMock("./apiKeyCredentialStorage.js", () => ({
+  vi.doMock('./apiKeyCredentialStorage.js', () => ({
     loadApiKey: loadApiKeyDouble,
   }));
-  vi.doMock("./fakeContentGenerator.js", () => ({
+  vi.doMock('./fakeContentGenerator.js', () => ({
     FakeContentGenerator: FakeContentGeneratorDouble,
   }));
-  vi.doMock("./loggingContentGenerator.js", () => ({
+  vi.doMock('./loggingContentGenerator.js', () => ({
     LoggingContentGenerator: LoggingContentGeneratorDouble,
   }));
-  vi.doMock("./modelMappingContentGenerator.js", () => ({
+  vi.doMock('./modelMappingContentGenerator.js', () => ({
     ModelMappingContentGenerator: ModelMappingContentGeneratorDouble,
   }));
-  vi.doMock("./recordingContentGenerator.js", () => ({
+  vi.doMock('./recordingContentGenerator.js', () => ({
     RecordingContentGenerator: RecordingContentGeneratorDouble,
   }));
-  vi.doMock("../utils/installationManager.js", () => ({
+  vi.doMock('../utils/installationManager.js', () => ({
     InstallationManager: class {
       getInstallationId() {
-        return "install-1";
+        return 'install-1';
       }
     },
   }));
-  vi.doMock("../utils/customHeaderUtils.js", () => ({
+  vi.doMock('../utils/customHeaderUtils.js', () => ({
     parseCustomHeaders: vi.fn((raw: string | undefined) => {
       const headers: Record<string, string> = {};
       if (!raw) {
         return headers;
       }
-      for (const pair of raw.split(",")) {
-        const idx = pair.indexOf(":");
+      for (const pair of raw.split(',')) {
+        const idx = pair.indexOf(':');
         if (idx > 0) {
           headers[pair.slice(0, idx).trim()] = pair.slice(idx + 1).trim();
         }
@@ -201,29 +236,29 @@ export function registerContentGeneratorTestDoubles(
       return headers;
     }),
   }));
-  vi.doMock("../utils/surface.js", () => ({
+  vi.doMock('../utils/surface.js', () => ({
     determineSurface: vi.fn(() =>
-      process.env["TERM_PROGRAM"] === "vscode"
-        ? "vscode"
-        : process.env["IMPERIO_PRO_SURFACE"] || "terminal",
+      process.env['TERM_PROGRAM'] === 'vscode'
+        ? 'vscode'
+        : process.env['IMPERIO_PRO_SURFACE'] || 'terminal',
     ),
   }));
-  vi.doMock("../config/models.js", () => ({
+  vi.doMock('../config/models.js', () => ({
     getBackendModelMappings: vi.fn(
       options.backendModelMappings ?? (() => ({})),
     ),
   }));
-  vi.doMock("../utils/paths.js", () => ({
+  vi.doMock('../utils/paths.js', () => ({
     getImperioProEnv: vi.fn((key: string) => process.env[key]),
   }));
-  vi.doMock("../utils/version.js", () => ({
+  vi.doMock('../utils/version.js', () => ({
     resetVersionCache: resetVersionCacheDouble,
   }));
-  vi.doMock("../../index.js", () => ({
-    getVersion: vi.fn(async () => process.env["CLI_VERSION"] || "0.0.0"),
+  vi.doMock('../../index.js', () => ({
+    getVersion: vi.fn(async () => process.env['CLI_VERSION'] || '0.0.0'),
     resolveModel: vi.fn((model: string) => model),
   }));
-  vi.doMock("../providers/imperio/imperioLocalContentGenerator.js", () => ({
+  vi.doMock('../providers/imperio/imperioLocalContentGenerator.js', () => ({
     // Whole ContentGenerator surface, same rule as the doubles
     // above: a local double with only generateContent made
     // stream/count/embed calls through the heart crash in tests

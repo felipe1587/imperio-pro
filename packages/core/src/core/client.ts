@@ -1328,6 +1328,5 @@ export class ImperioClient {
   }
 }
 
-
 /** @deprecated Use ImperioClient. Kept for existing package consumers. */
 export { ImperioClient as GeminiClient };

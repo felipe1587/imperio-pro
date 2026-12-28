@@ -28,8 +28,14 @@ describe('ImperioCredentialProvider', () => {
     );
   });
 
-  it('should use scopes from the config if provided', () => {
-    new ImperioCredentialProvider(validConfig);
+  it('should use scopes from the config if provided', async () => {
+    (GoogleAuth.prototype.getClient as Mock).mockResolvedValue({
+      getAccessToken: vi.fn().mockResolvedValue({ token: 'test-token' }),
+      credentials: {},
+    });
+    const provider = new ImperioCredentialProvider(validConfig);
+    // GoogleAuth is constructed lazily, on the first token fetch.
+    await provider.tokens();
     expect(GoogleAuth).toHaveBeenCalledWith({
       scopes: ['scope1', 'scope2'],
     });

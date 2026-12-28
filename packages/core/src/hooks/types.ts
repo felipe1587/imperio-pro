@@ -15,7 +15,7 @@ import {
   type LLMRequest,
   type LLMResponse,
   type HookToolConfig,
-} from '../providers/legacy-google/legacyGoogleHookTranslator.js';
+} from './hookTranslator.js';
 
 /**
  * Configuration source levels in precedence order (highest to lowest)
@@ -406,7 +406,10 @@ export class BeforeToolSelectionHookOutput extends DefaultHookOutput {
   override applyToolConfigModifications(target: {
     toolConfig?: ImperioGenerateContentConfig['toolConfig'];
     tools?: ImperioToolDefinitionLike[];
-  }): { toolConfig?: ImperioGenerateContentConfig['toolConfig']; tools?: ImperioToolDefinitionLike[] } {
+  }): {
+    toolConfig?: ImperioGenerateContentConfig['toolConfig'];
+    tools?: ImperioToolDefinitionLike[];
+  } {
     if (this.hookSpecificOutput && 'toolConfig' in this.hookSpecificOutput) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
       const hookToolConfig = this.hookSpecificOutput[

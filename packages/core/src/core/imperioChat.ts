@@ -1153,7 +1153,6 @@ export class ImperioChat {
           toolSelectionResult.tools &&
           Array.isArray(toolSelectionResult.tools)
         ) {
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           config.tools = toolSelectionResult.tools as Tool[];
         }
       }
@@ -1960,7 +1959,7 @@ export function stripToolCallIdPrefixes(contents: Content[]): Content[] {
             if (fr.id && fr.id.startsWith(`${name}__`)) {
               newPart.functionResponse = {
                 // History parts are plain JSON objects, not class instances.
-                // eslint-disable-next-line @typescript-eslint/no-misused-spread
+
                 ...fr,
                 id: fr.id.substring(name.length + 2),
               };
@@ -2084,7 +2083,6 @@ export function stripThoughts(history: HistoryTurn[]): HistoryTurn[] {
     })
     .filter((turn) => !turn.content.parts || turn.content.parts.length > 0);
 }
-
 
 /** @deprecated Use ImperioChat. Kept for existing package consumers. */
 export { ImperioChat as GeminiChat };

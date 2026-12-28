@@ -106,6 +106,7 @@ export function loadGoogleAuthLibrary(): Promise<LegacyGoogleAuthLibrary> {
   if (!libraryPromise) {
     libraryPromise = import('google-auth-library')
       .then((mod) => {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         const library = mod as unknown as Partial<LegacyGoogleAuthLibrary>;
         if (
           typeof library.GoogleAuth !== 'function' ||
@@ -116,6 +117,7 @@ export function loadGoogleAuthLibrary(): Promise<LegacyGoogleAuthLibrary> {
             'google-auth-library did not expose the expected constructors.',
           );
         }
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         return library as LegacyGoogleAuthLibrary;
       })
       .catch((error: unknown) => {

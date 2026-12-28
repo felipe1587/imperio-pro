@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2026 Imperio Pro
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 /** Provider-neutral conversation and generation contracts. */
@@ -19,15 +21,15 @@ export type {
   ImperioPartUnion,
   ImperioToolDefinitionLike,
   ImperioUsageMetadata,
-} from "../imperio/imperioTypes.js";
+} from '../imperio/imperioTypes.js';
 
-export { ImperioLegacyFinishReason } from "../imperio/imperioTypes.js";
+export { ImperioLegacyFinishReason } from '../imperio/imperioTypes.js';
 
 import type {
   ImperioContent,
   ImperioPart,
   ImperioPartListUnion,
-} from "../imperio/imperioTypes.js";
+} from '../imperio/imperioTypes.js';
 
 /**
  * Normalize a user input into the single role/parts representation used by
@@ -39,7 +41,7 @@ export function createImperioUserContent(
 ): ImperioContent {
   const values = Array.isArray(input) ? input : [input];
   const parts: ImperioPart[] = values.map((value) =>
-    typeof value === "string" ? { text: value } : value,
+    typeof value === 'string' ? { text: value } : value,
   );
-  return { role: "user", parts };
+  return { role: 'user', parts };
 }

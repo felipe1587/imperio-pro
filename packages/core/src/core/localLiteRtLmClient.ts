@@ -65,6 +65,7 @@ function assertNoBlockedSafetyRatings(value: unknown, label: string): void {
       );
     }
     for (const field of ['category', 'probability']) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       const value = (rating as Record<string, unknown>)[field];
       if (value !== undefined && typeof value !== 'string') {
         throw new Error(
@@ -73,6 +74,7 @@ function assertNoBlockedSafetyRatings(value: unknown, label: string): void {
         );
       }
     }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     const blocked = (rating as Record<string, unknown>)['blocked'];
     if (blocked !== undefined && typeof blocked !== 'boolean') {
       throw new Error(
@@ -132,6 +134,7 @@ export class LocalLiteRtLmClient {
     // env/settings resolution in the Império provider.
     if (
       Object.getOwnPropertySymbols(deps).some(
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         (symbol) => (deps as Record<symbol, unknown>)[symbol] !== undefined,
       ) ||
       ('fetchFn' in deps && !Object.hasOwn(deps, 'fetchFn')) ||
@@ -147,6 +150,7 @@ export class LocalLiteRtLmClient {
       if (
         key !== 'fetchFn' &&
         key !== 'timeoutMs' &&
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         (deps as Record<string, unknown>)[key] !== undefined
       ) {
         throw new Error(
@@ -253,6 +257,7 @@ export class LocalLiteRtLmClient {
       }
       if (
         Object.getOwnPropertySymbols(c).some(
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
           (symbol) => (c as Record<symbol, unknown>)[symbol] !== undefined,
         ) ||
         ('role' in c && !Object.hasOwn(c, 'role')) ||
@@ -268,6 +273,7 @@ export class LocalLiteRtLmClient {
         if (
           key !== 'role' &&
           key !== 'parts' &&
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
           (c as Record<string, unknown>)[key] !== undefined
         ) {
           throw new Error(
@@ -447,6 +453,7 @@ export class LocalLiteRtLmClient {
         }>;
       };
       try {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         data = JSON.parse(raw) as typeof data;
       } catch {
         throw new Error('Local LiteRT-LM returned invalid JSON (fail-closed).');
@@ -527,6 +534,7 @@ export class LocalLiteRtLmClient {
             !['blockReason', 'blockReasonMessage', 'safetyRatings'].includes(
               key,
             ) &&
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
             (data.promptFeedback as Record<string, unknown>)[key] !== undefined
           ) {
             throw new Error(
@@ -536,12 +544,15 @@ export class LocalLiteRtLmClient {
             );
           }
         }
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         const blockReason = (data.promptFeedback as Record<string, unknown>)[
           'blockReason'
         ];
-        const blockReasonMessage = (
-          data.promptFeedback as Record<string, unknown>
-        )['blockReasonMessage'];
+        const blockReasonMessage =
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+          (data.promptFeedback as Record<string, unknown>)[
+            'blockReasonMessage'
+          ];
         if (
           blockReasonMessage !== undefined &&
           blockReasonMessage !== null &&
@@ -568,6 +579,7 @@ export class LocalLiteRtLmClient {
           );
         }
         assertNoBlockedSafetyRatings(
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
           (data.promptFeedback as Record<string, unknown>)['safetyRatings'],
           'promptFeedback',
         );

@@ -36,7 +36,7 @@ interface VertexGenerateContentRequest {
   tools?: ImperioToolDefinitionLike[];
   toolConfig?: ImperioGenerateContentConfig['toolConfig'];
   labels?: Record<string, string>;
-  safetySettings?: readonly Record<string, unknown>[];
+  safetySettings?: ReadonlyArray<Record<string, unknown>>;
   generationConfig?: VertexGenerationConfig;
   session_id?: string;
 }
@@ -188,11 +188,7 @@ function maybeToContent(
   return toContent(content);
 }
 
-type ContentInput =
-  | string
-  | ImperioContent
-  | ImperioPart
-  | ImperioPart[];
+type ContentInput = string | ImperioContent | ImperioPart | ImperioPart[];
 
 function isPart(content: ContentInput): content is ImperioPart {
   return (
@@ -221,7 +217,9 @@ function toContent(content: ContentInput): ImperioContent {
     return {
       ...content,
       parts: content.parts
-        ? toParts(content.parts.filter((part): part is ImperioPart => part != null))
+        ? toParts(
+            content.parts.filter((part): part is ImperioPart => part != null),
+          )
         : [],
     };
   }
@@ -259,9 +257,7 @@ function toPart(part: ImperioPartUnion): ImperioPart {
       typeof withoutThought.text === 'string' ? withoutThought.text : '';
     return {
       ...withoutThought,
-      text: existingText
-        ? `${existingText}\n${thoughtText}`
-        : thoughtText,
+      text: existingText ? `${existingText}\n${thoughtText}` : thoughtText,
     };
   }
 

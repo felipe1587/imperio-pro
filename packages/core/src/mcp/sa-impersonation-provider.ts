@@ -64,7 +64,6 @@ export class ServiceAccountImpersonationProvider implements McpAuthProvider {
       );
     }
     this.targetServiceAccount = config.targetServiceAccount;
-
   }
 
   private getAuth(): Promise<LegacyGoogleAuth> {
