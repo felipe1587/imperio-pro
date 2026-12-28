@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { characterBrief } from "./characters.js";
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { characterBrief } from './characters.js';
 import type {
   Character,
   CharacterVoiceProfile,
   DialogueLine,
   Scene,
-} from "./types.js";
+} from './types.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -32,9 +32,9 @@ export interface DialogueSynthesizer {
 export class UnconfiguredDialogueSynthesizer implements DialogueSynthesizer {
   async synthesize(_line: DialogueLine, _outputPath: string): Promise<string> {
     throw new Error(
-      "No local dialogue synthesizer is configured. Set " +
-        "IMPERIO_VIDEO_TTS_COMMAND to a local command, or attach recorded " +
-        "audio files to the dialogue lines.",
+      'No local dialogue synthesizer is configured. Set ' +
+        'IMPERIO_VIDEO_TTS_COMMAND to a local command, or attach recorded ' +
+        'audio files to the dialogue lines.',
     );
   }
 }
@@ -58,7 +58,7 @@ export class LocalCommandDialogueSynthesizer implements DialogueSynthesizer {
 export function dialogueSynthesizerFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): DialogueSynthesizer {
-  const command = env["IMPERIO_VIDEO_TTS_COMMAND"];
+  const command = env['IMPERIO_VIDEO_TTS_COMMAND'];
   return command
     ? new LocalCommandDialogueSynthesizer(command)
     : new UnconfiguredDialogueSynthesizer();
@@ -86,8 +86,8 @@ export class UnconfiguredSceneGenerator implements SceneGenerator {
   ): Promise<string> {
     throw new Error(
       `Scene ${scene.id} has no visual and no local generation command is ` +
-        "configured. Set IMPERIO_VIDEO_GENERATOR_COMMAND to an owner-run " +
-        "local model command, or supply storyboard images/videos.",
+        'configured. Set IMPERIO_VIDEO_GENERATOR_COMMAND to an owner-run ' +
+        'local model command, or supply storyboard images/videos.',
     );
   }
 }
@@ -114,9 +114,9 @@ export class LocalCommandSceneGenerator implements SceneGenerator {
         .filter((character) => scene.characterIds.includes(character.id))
         .map(characterBrief),
       rules: [
-        "No overlay text, titles, season or episode labels in the image.",
-        "Dialogue must not speak the project title, season or episode.",
-        "This scene must be visually distinct from every other scene.",
+        'No overlay text, titles, season or episode labels in the image.',
+        'Dialogue must not speak the project title, season or episode.',
+        'This scene must be visually distinct from every other scene.',
       ],
     });
     await execFileAsync(this.command, [...this.args, brief, outputPath]);
@@ -127,7 +127,7 @@ export class LocalCommandSceneGenerator implements SceneGenerator {
 export function sceneGeneratorFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): SceneGenerator {
-  const command = env["IMPERIO_VIDEO_GENERATOR_COMMAND"];
+  const command = env['IMPERIO_VIDEO_GENERATOR_COMMAND'];
   return command
     ? new LocalCommandSceneGenerator(command)
     : new UnconfiguredSceneGenerator();

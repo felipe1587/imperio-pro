@@ -229,7 +229,6 @@ export function truncateFunctionResponsePart(
       return {
         ...part,
         functionResponse: {
-          // eslint-disable-next-line @typescript-eslint/no-misused-spread
           ...part.functionResponse,
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           response: truncateToolOutput(
@@ -291,7 +290,6 @@ export function truncateFunctionResponsePart(
       return {
         ...part,
         functionResponse: {
-          // eslint-disable-next-line @typescript-eslint/no-misused-spread
           ...part.functionResponse,
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           response: newResp as Record<string, unknown>,

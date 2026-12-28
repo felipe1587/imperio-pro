@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFile } from "node:child_process";
-import { access, mkdir, rm, stat } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { promisify } from "node:util";
-import type { FilmProject, ScoreMood } from "./types.js";
+import { execFile } from 'node:child_process';
+import { access, mkdir, rm, stat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
+import type { FilmProject, ScoreMood } from './types.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -43,8 +43,8 @@ export interface ScorePreset {
 // Frequencies are plain equal-temperament notes (A2=110, C3=130.81...).
 export const SCORE_PRESETS: Record<ScoreMood, ScorePreset> = {
   cinematico: {
-    mood: "cinematico",
-    label: "Cinematográfico (Am–F–C–G)",
+    mood: 'cinematico',
+    label: 'Cinematográfico (Am–F–C–G)',
     chordSeconds: 4,
     chords: [
       [110, 130.81, 164.81],
@@ -59,8 +59,8 @@ export const SCORE_PRESETS: Record<ScoreMood, ScorePreset> = {
     lowpassHz: 1800,
   },
   tensao: {
-    mood: "tensao",
-    label: "Tensão (Dm–Bb–A–Dm)",
+    mood: 'tensao',
+    label: 'Tensão (Dm–Bb–A–Dm)',
     chordSeconds: 4,
     chords: [
       [73.42, 110, 146.83],
@@ -75,8 +75,8 @@ export const SCORE_PRESETS: Record<ScoreMood, ScorePreset> = {
     lowpassHz: 900,
   },
   vitoria: {
-    mood: "vitoria",
-    label: "Vitória (C–G–Am–F)",
+    mood: 'vitoria',
+    label: 'Vitória (C–G–Am–F)',
     chordSeconds: 3,
     chords: [
       [130.81, 164.81, 196],
@@ -91,8 +91,8 @@ export const SCORE_PRESETS: Record<ScoreMood, ScorePreset> = {
     lowpassHz: 2600,
   },
   melancolia: {
-    mood: "melancolia",
-    label: "Melancolia (Am–Em–F–E)",
+    mood: 'melancolia',
+    label: 'Melancolia (Am–Em–F–E)',
     chordSeconds: 5,
     chords: [
       [110, 130.81, 164.81],
@@ -107,8 +107,8 @@ export const SCORE_PRESETS: Record<ScoreMood, ScorePreset> = {
     lowpassHz: 1400,
   },
   acao: {
-    mood: "acao",
-    label: "Ação (Dm–Dm–Bb–C)",
+    mood: 'acao',
+    label: 'Ação (Dm–Dm–Bb–C)',
     chordSeconds: 2,
     chords: [
       [73.42, 110, 146.83],
@@ -125,7 +125,7 @@ export const SCORE_PRESETS: Record<ScoreMood, ScorePreset> = {
 };
 
 export function scorePreset(mood: ScoreMood | undefined): ScorePreset {
-  return SCORE_PRESETS[mood ?? "cinematico"];
+  return SCORE_PRESETS[mood ?? 'cinematico'];
 }
 
 export interface ProceduralScoreOptions {
@@ -155,7 +155,7 @@ export async function generateProceduralScore(
   if (!Number.isFinite(duration) || duration <= 0) {
     throw new Error(`Invalid score duration: ${duration}`);
   }
-  const ffmpegPath = options.ffmpegPath ?? "ffmpeg";
+  const ffmpegPath = options.ffmpegPath ?? 'ffmpeg';
   const cycleSeconds = scoreCycleSeconds(options.mood);
   if (duration > cycleSeconds) {
     const cyclePath = `${options.outputPath}.cycle.wav`;
@@ -163,20 +163,20 @@ export async function generateProceduralScore(
     const fadeOutStart = Math.max(0, duration - 1.5);
     try {
       await execFileAsync(ffmpegPath, [
-        "-y",
-        "-v",
-        "error",
-        "-stream_loop",
-        "-1",
-        "-i",
+        '-y',
+        '-v',
+        'error',
+        '-stream_loop',
+        '-1',
+        '-i',
         cyclePath,
-        "-af",
+        '-af',
         `afade=t=in:st=0:d=0.8,afade=t=out:st=${fadeOutStart}:d=1.5,` +
           `atrim=0:${duration}`,
-        "-t",
+        '-t',
         String(duration),
-        "-c:a",
-        "pcm_s16le",
+        '-c:a',
+        'pcm_s16le',
         options.outputPath,
       ]);
     } finally {
@@ -220,11 +220,11 @@ async function synthesizeScore(
     fadeSeconds: number,
   ): void => {
     inputs.push(
-      "-f",
-      "lavfi",
-      "-t",
+      '-f',
+      'lavfi',
+      '-t',
       String(toneSeconds),
-      "-i",
+      '-i',
       `sine=frequency=${frequency.toFixed(2)}:sample_rate=48000`,
     );
     const label = `t${inputIndex}`;
@@ -273,10 +273,10 @@ async function synthesizeScore(
   }
   const fadeOutStart = Math.max(0, duration - 1.5);
   const overallFades = loopable
-    ? ""
+    ? ''
     : `afade=t=in:st=0:d=0.8,afade=t=out:st=${fadeOutStart}:d=1.5,`;
   filters.push(
-    labels.map((label) => `[${label}]`).join("") +
+    labels.map((label) => `[${label}]`).join('') +
       `amix=inputs=${labels.length}:duration=longest:normalize=0,` +
       `lowpass=f=${preset.lowpassHz},aecho=0.8:0.6:180:0.25,` +
       overallFades +
@@ -284,18 +284,18 @@ async function synthesizeScore(
   );
   await mkdir(dirname(outputPath), { recursive: true });
   await execFileAsync(ffmpegPath, [
-    "-y",
-    "-v",
-    "error",
+    '-y',
+    '-v',
+    'error',
     ...inputs,
-    "-filter_complex",
-    filters.join(";"),
-    "-map",
-    "[a]",
-    "-t",
+    '-filter_complex',
+    filters.join(';'),
+    '-map',
+    '[a]',
+    '-t',
     String(duration),
-    "-c:a",
-    "pcm_s16le",
+    '-c:a',
+    'pcm_s16le',
     outputPath,
   ]);
   const info = await stat(outputPath).catch(() => undefined);
@@ -317,29 +317,29 @@ async function synthesizeScore(
 export async function ensureProjectScore(
   project: FilmProject,
   workDir: string,
-  ffmpegPath = "ffmpeg",
-): Promise<{ musicPath: string; source: "owner" | "procedural" }> {
+  ffmpegPath = 'ffmpeg',
+): Promise<{ musicPath: string; source: 'owner' | 'procedural' }> {
   if (project.cinema.musicPath) {
     try {
       await access(project.cinema.musicPath);
     } catch {
       throw new Error(
         `Owner music track not found: ${project.cinema.musicPath}. ` +
-          "Fix the path or clear cinema.musicPath to use the locally " +
-          "synthesized official score; the engine never silently " +
-          "replaces an owner track.",
+          'Fix the path or clear cinema.musicPath to use the locally ' +
+          'synthesized official score; the engine never silently ' +
+          'replaces an owner track.',
       );
     }
-    return { musicPath: project.cinema.musicPath, source: "owner" };
+    return { musicPath: project.cinema.musicPath, source: 'owner' };
   }
-  const mood = project.cinema.musicMood ?? "cinematico";
+  const mood = project.cinema.musicMood ?? 'cinematico';
   const outputPath = join(workDir, `score-${mood}.wav`);
   // Reuse the deterministic cycle already synthesized in this work dir
   // (resume/preview renders do not pay the synthesis again).
   const existing = await stat(outputPath).catch(() => undefined);
   if (existing && existing.size > 0) {
     project.cinema.musicPath = outputPath;
-    return { musicPath: outputPath, source: "procedural" };
+    return { musicPath: outputPath, source: 'procedural' };
   }
   // One progression cycle is enough: the render mix loops the track
   // (stream_loop) for the whole film, however long it is.
@@ -353,5 +353,5 @@ export async function ensureProjectScore(
     ffmpegPath,
   });
   project.cinema.musicPath = outputPath;
-  return { musicPath: outputPath, source: "procedural" };
+  return { musicPath: outputPath, source: 'procedural' };
 }

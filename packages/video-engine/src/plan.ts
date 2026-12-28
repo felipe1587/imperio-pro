@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Scene } from "./types.js";
-import { normalizeText } from "./validate.js";
+import type { Scene } from './types.js';
+import { normalizeText } from './validate.js';
 
 export interface StoryBeat {
   location: string;
   action: string;
   characterIds?: string[];
-  dialogue?: Scene["dialogue"];
+  dialogue?: Scene['dialogue'];
   camera?: string;
 }
 
@@ -26,7 +26,7 @@ export function planStoryboard(
   sceneDurationSeconds = 10,
 ): Scene[] {
   if (targetDurationSeconds <= 0 || sceneDurationSeconds <= 0) {
-    throw new Error("Target and scene durations must be positive.");
+    throw new Error('Target and scene durations must be positive.');
   }
   const needed = Math.ceil(targetDurationSeconds / sceneDurationSeconds);
   const seen = new Set<string>();
@@ -40,7 +40,7 @@ export function planStoryboard(
     throw new Error(
       `Need ${needed} distinct scenes for ${targetDurationSeconds}s, ` +
         `but only ${distinct.length} distinct beats were supplied. ` +
-        "Refusing to repeat scenes to fill duration.",
+        'Refusing to repeat scenes to fill duration.',
     );
   }
   return distinct.slice(0, needed).map((beat, index) => {
@@ -49,7 +49,7 @@ export function planStoryboard(
       ? targetDurationSeconds - sceneDurationSeconds * (needed - 1)
       : sceneDurationSeconds;
     return {
-      id: `scene-${String(index + 1).padStart(3, "0")}`,
+      id: `scene-${String(index + 1).padStart(3, '0')}`,
       location: beat.location,
       action: beat.action,
       durationSeconds: duration,

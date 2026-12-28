@@ -650,7 +650,11 @@ describe('retryWithBackoff', () => {
       expect(calledDelayMs).toBeLessThanOrEqual(12345 * 1.2);
     });
 
-    it.each([[AuthType.LEGACY_API_KEY], [AuthType.LEGACY_CLOUD_AI], [undefined]])(
+    it.each([
+      [AuthType.LEGACY_API_KEY],
+      [AuthType.LEGACY_CLOUD_AI],
+      [undefined],
+    ])(
       'should invoke onPersistent429 callback (delegating decision) for non-Google auth users (authType: %s) on TerminalQuotaError',
       async (authType) => {
         const fallbackCallback = vi.fn();

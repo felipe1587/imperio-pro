@@ -521,8 +521,12 @@ describe('readPathFromWorkspace', () => {
     expect(resultText).not.toContain('secret2');
   });
 
-  // mock-fs permission simulation is unreliable on Windows.
-  it.skipIf(process.platform === 'win32')(
+  // mock-fs permission simulation is unreliable on Windows, and root
+  // bypasses file-mode checks entirely (mode 0o222 stays readable).
+  it.skipIf(
+    process.platform === 'win32' ||
+      (typeof process.getuid === 'function' && process.getuid() === 0),
+  )(
     'should return an error string if reading a file with no permissions',
     async () => {
       mock({

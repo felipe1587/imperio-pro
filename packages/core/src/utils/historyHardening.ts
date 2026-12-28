@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioPart as Part, ImperioContent as Content } from '../providers/contracts/conversation.js';
+import type {
+  ImperioPart as Part,
+  ImperioContent as Content,
+} from '../providers/contracts/conversation.js';
 import { debugLogger } from './debugLogger.js';
 import { type HistoryTurn } from '../core/agentChatHistory.js';
 import { deriveStableId } from './cryptoUtils.js';

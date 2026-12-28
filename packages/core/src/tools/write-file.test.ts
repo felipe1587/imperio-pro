@@ -184,7 +184,9 @@ describe('WriteFileTool', () => {
     mockImperioClientInstance = new (vi.mocked(ImperioClient))(
       mockConfig,
     ) as Mocked<ImperioClient>;
-    vi.mocked(ImperioClient).mockImplementation(() => mockImperioClientInstance);
+    vi.mocked(ImperioClient).mockImplementation(
+      () => mockImperioClientInstance,
+    );
 
     // Setup BaseLlmClient mock
     mockBaseLlmClientInstance = {

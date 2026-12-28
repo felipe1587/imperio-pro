@@ -89,7 +89,10 @@ describe('ReadManyFilesTool', () => {
     tempDirOutsideRoot = resolveToRealPath(
       fs.mkdtempSync(path.join(os.tmpdir(), 'read-many-files-external-')),
     );
-    fs.writeFileSync(path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME), 'foo.*');
+    fs.writeFileSync(
+      path.join(tempRootDir, IMPERIO_PRO_IGNORE_FILE_NAME),
+      'foo.*',
+    );
     const fileService = new FileDiscoveryService(tempRootDir);
     const mockConfig = {
       getFileService: () => fileService,

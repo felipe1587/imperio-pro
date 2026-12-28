@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync } from 'node:child_process';
 
 function checkRelease() {
   try {
@@ -12,14 +12,14 @@ function checkRelease() {
     // External signed-release infrastructure: the bucket and the gcloud
     // CLI are the release channel that exists today, not Imperio product
     // identity. Replace only when the owner provides the new channel.
-    const bucketUri = "gs://imperio-pro-vscode-extension/release/1p/signed";
+    const bucketUri = 'gs://imperio-pro-vscode-extension/release/1p/signed';
     const gcloudOutput = execFileSync(
-      "gcloud",
-      ["storage", "ls", "--recursive", bucketUri],
-      { encoding: "utf-8" },
+      'gcloud',
+      ['storage', 'ls', '--recursive', bucketUri],
+      { encoding: 'utf-8' },
     );
     const files = gcloudOutput
-      .split("\n")
+      .split('\n')
       .map((file) => file.trim())
       .filter(Boolean);
     const vsixFiles = files.filter((file) =>
@@ -30,7 +30,7 @@ function checkRelease() {
 
     if (vsixFiles.length === 0) {
       console.error(
-        "No stable signed .vsix files found in the bucket (prerelease builds are not counted as the last release).",
+        'No stable signed .vsix files found in the bucket (prerelease builds are not counted as the last release).',
       );
       process.exit(1);
     }
@@ -49,19 +49,19 @@ function checkRelease() {
       return va[0] - vb[0] || va[1] - vb[1] || va[2] - vb[2];
     });
     const latestFile = vsixFiles[vsixFiles.length - 1];
-    const latestVersion = versionOf(latestFile).join(".");
+    const latestVersion = versionOf(latestFile).join('.');
     const sameVersion = vsixFiles.filter(
-      (file) => versionOf(file).join(".") === latestVersion,
+      (file) => versionOf(file).join('.') === latestVersion,
     );
     if (sameVersion.length > 1) {
       // Same version, different commits: picking the last line of the
       // bucket listing would report an arbitrary commit as the release.
       console.error(
-        `Ambiguous last release: ${sameVersion.length} .vsix files for version ${latestVersion}:\n${sameVersion.join("\n")}`,
+        `Ambiguous last release: ${sameVersion.length} .vsix files for version ${latestVersion}:\n${sameVersion.join('\n')}`,
       );
       process.exit(1);
     }
-    const fileName = latestFile.split("/").pop();
+    const fileName = latestFile.split('/').pop();
     const match =
       /signed-imperio-pro-vscode-ide-companion-(\d+\.\d+\.\d+)-([a-f0-9]{7,40})\.vsix$/.exec(
         fileName,
@@ -77,68 +77,68 @@ function checkRelease() {
     const lastReleaseCommit = match[2];
 
     // Step 2: Check for new commits
-    execFileSync("git", ["fetch", "origin", "main"], { stdio: "pipe" });
+    execFileSync('git', ['fetch', 'origin', 'main'], { stdio: 'pipe' });
     const gitLog = execFileSync(
-      "git",
+      'git',
       [
-        "log",
+        'log',
         `${lastReleaseCommit}..origin/main`,
-        "--invert-grep",
-        "--grep=chore(release): bump version to",
-        "--",
-        "packages/vscode-ide-companion",
+        '--invert-grep',
+        '--grep=chore(release): bump version to',
+        '--',
+        'packages/vscode-ide-companion',
       ],
-      { encoding: "utf-8" },
+      { encoding: 'utf-8' },
     ).trim();
 
     // Step 3: Check for dependency changes
     const noticesDiff = execFileSync(
-      "git",
+      'git',
       [
-        "diff",
+        'diff',
         `${lastReleaseCommit}..origin/main`,
-        "--",
-        "packages/vscode-ide-companion/NOTICES.txt",
+        '--',
+        'packages/vscode-ide-companion/NOTICES.txt',
       ],
-      { encoding: "utf-8" },
+      { encoding: 'utf-8' },
     ).trim();
 
     if (gitLog) {
-      console.log("\n--- New Commits ---");
+      console.log('\n--- New Commits ---');
       console.log(gitLog);
-      console.log("-------------------");
+      console.log('-------------------');
     }
 
     if (noticesDiff) {
-      console.log("\n--- Dependency Changes ---");
+      console.log('\n--- Dependency Changes ---');
       console.log(noticesDiff);
-      console.log("------------------------");
+      console.log('------------------------');
     }
 
-    console.log("\n--- Summary ---");
+    console.log('\n--- Summary ---');
     if (gitLog || noticesDiff) {
       console.log(
-        "Changes found for `packages/vscode-ide-companion` since last release. A new release is needed.",
+        'Changes found for `packages/vscode-ide-companion` since last release. A new release is needed.',
       );
     } else {
       console.log(
-        "No new commits found since last release. No release is necessary.",
+        'No new commits found since last release. No release is necessary.',
       );
     }
 
     if (noticesDiff) {
       console.log(
-        "Dependencies have changed. The license review form will require extra details.",
+        'Dependencies have changed. The license review form will require extra details.',
       );
     } else {
-      console.log("No dependency changes found.");
+      console.log('No dependency changes found.');
     }
 
     console.log(`Last release version: ${lastReleaseVersion}`);
     console.log(`Last release commit hash: ${lastReleaseCommit}`);
-    console.log("---------------");
+    console.log('---------------');
   } catch (error) {
-    console.error("Error checking for release:", error.message);
+    console.error('Error checking for release:', error.message);
     process.exit(1);
   }
 }

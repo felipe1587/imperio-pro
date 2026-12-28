@@ -41,7 +41,10 @@ describe('parseAndFormatApiError', () => {
   it('should format a 429 API error with the vertex message', () => {
     const errorMessage =
       'got status: 429 Too Many Requests. {"error":{"code":429,"message":"Rate limit exceeded","status":"RESOURCE_EXHAUSTED"}}';
-    const result = parseAndFormatApiError(errorMessage, AuthType.LEGACY_CLOUD_AI);
+    const result = parseAndFormatApiError(
+      errorMessage,
+      AuthType.LEGACY_CLOUD_AI,
+    );
     expect(result).toContain('[API Error: Rate limit exceeded');
     expect(result).toContain(vertexMessage);
   });
@@ -85,7 +88,10 @@ describe('parseAndFormatApiError', () => {
       },
     });
 
-    const result = parseAndFormatApiError(errorMessage, AuthType.LEGACY_API_KEY);
+    const result = parseAndFormatApiError(
+      errorMessage,
+      AuthType.LEGACY_API_KEY,
+    );
     expect(result).toContain('Gemini 2.5 Pro Preview');
     expect(result).toContain(geminiMessage);
   });

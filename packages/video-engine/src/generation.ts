@@ -4,21 +4,21 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFile } from "node:child_process";
-import { access, mkdir } from "node:fs/promises";
-import { dirname } from "node:path";
-import { promisify } from "node:util";
-import { characterBrief, sha256File } from "./characters.js";
+import { execFile } from 'node:child_process';
+import { access, mkdir } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { promisify } from 'node:util';
+import { characterBrief, sha256File } from './characters.js';
 import {
   averageHash,
   findDuplicateFrames,
   frameSignature,
   hammingDistance,
   signatureDistance,
-} from "./ffmpeg.js";
-import { continuityBrief, type ProductionLibrary } from "./library.js";
-import { requireUsableModel, type LocalModel } from "./models.js";
-import type { Character, FilmProject, Scene } from "./types.js";
+} from './ffmpeg.js';
+import { continuityBrief, type ProductionLibrary } from './library.js';
+import { requireUsableModel, type LocalModel } from './models.js';
+import type { Character, FilmProject, Scene } from './types.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -62,12 +62,12 @@ export function buildGenerationBrief(
       brief: characterBrief(character),
       referenceImages: character.references.map((reference) => reference.path),
     })),
-    continuity: library ? continuityBrief(library) : "",
+    continuity: library ? continuityBrief(library) : '',
     rules: [
-      "No overlay text, titles, season or episode labels in the image.",
-      "Dialogue must not speak the project title, season or episode.",
-      "Keep the same face, hair, build and wardrobe as the references.",
-      "This scene must be visually distinct from every other scene.",
+      'No overlay text, titles, season or episode labels in the image.',
+      'Dialogue must not speak the project title, season or episode.',
+      'Keep the same face, hair, build and wardrobe as the references.',
+      'This scene must be visually distinct from every other scene.',
     ],
     width: project.width,
     height: project.height,
@@ -103,7 +103,7 @@ export async function generateSceneWithModel(
   const model: LocalModel = await requireUsableModel(
     options.registryPath,
     options.modelId,
-    "video",
+    'video',
   );
   const brief = buildGenerationBrief(project, scene, options.library);
   await mkdir(dirname(options.outputPath), { recursive: true });
@@ -128,7 +128,7 @@ export async function generateSceneWithModel(
  */
 export async function findDuplicateGeneratedScenes(
   sceneFiles: string[],
-  ffmpegPath = "ffmpeg",
+  ffmpegPath = 'ffmpeg',
 ): Promise<Array<{ first: string; second: string; reason: string }>> {
   const duplicates: Array<{ first: string; second: string; reason: string }> =
     [];
@@ -140,7 +140,7 @@ export async function findDuplicateGeneratedScenes(
         duplicates.push({
           first: sceneFiles[i],
           second: sceneFiles[j],
-          reason: "identical file hash",
+          reason: 'identical file hash',
         });
       }
     }
@@ -158,7 +158,7 @@ export async function findDuplicateGeneratedScenes(
       duplicates.push({
         first: first.scene,
         second: second.scene,
-        reason: "near-duplicate image",
+        reason: 'near-duplicate image',
       });
     }
   }
@@ -187,7 +187,7 @@ export async function findDuplicateGeneratedScenes(
         duplicates.push({
           first: motions[i].file,
           second: motions[j].file,
-          reason: "near-duplicate movement",
+          reason: 'near-duplicate movement',
         });
       }
     }
@@ -201,10 +201,10 @@ async function frameAt(
   ffmpegPath: string,
 ): Promise<string> {
   const frame = `${videoPath}.frame-${atSeconds}.jpg`;
-  const args = ["-y", "-v", "error"];
-  if (atSeconds >= 0) args.push("-ss", String(atSeconds));
-  else args.push("-sseof", "-0.1");
-  args.push("-i", videoPath, "-frames:v", "1", frame);
+  const args = ['-y', '-v', 'error'];
+  if (atSeconds >= 0) args.push('-ss', String(atSeconds));
+  else args.push('-sseof', '-0.1');
+  args.push('-i', videoPath, '-frames:v', '1', frame);
   await execFileAsync(ffmpegPath, args);
   return frame;
 }

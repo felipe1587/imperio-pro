@@ -11,10 +11,17 @@ import {
   resetImperioMdFilename,
   setImperioMdFilename,
 } from './memoryTool.js';
+import { contextFilenameCandidates } from '../config/imperioNaming.js';
+
+// Default state is the dual-read candidate list (IMPERIO.md first,
+// legacy GEMINI.md still read), not just the canonical filename.
+const DEFAULT_FILENAMES = [...contextFilenameCandidates()];
 
 describe('memoryTool filename helpers', () => {
   afterEach(() => {
-    resetImperioMdFilename(DEFAULT_CONTEXT_FILENAME);
+    // No argument restores the true dual-read default; passing only
+    // DEFAULT_CONTEXT_FILENAME would narrow state for the next test.
+    resetImperioMdFilename();
   });
 
   describe('setImperioMdFilename', () => {
@@ -23,7 +30,7 @@ describe('memoryTool filename helpers', () => {
       setImperioMdFilename(newName);
       expect(getAllImperioMdFilenames()).toEqual([
         newName,
-        DEFAULT_CONTEXT_FILENAME,
+        ...DEFAULT_FILENAMES,
       ]);
     });
 
@@ -41,18 +48,19 @@ describe('memoryTool filename helpers', () => {
       setImperioMdFilename(newNames);
       expect(getAllImperioMdFilenames()).toEqual([
         ...newNames,
-        DEFAULT_CONTEXT_FILENAME,
+        ...DEFAULT_FILENAMES,
       ]);
     });
 
     it('ensures uniqueness when adding names', () => {
+      // Already in the default list: adding it again is a no-op.
       setImperioMdFilename(DEFAULT_CONTEXT_FILENAME);
-      expect(getAllImperioMdFilenames()).toEqual([DEFAULT_CONTEXT_FILENAME]);
+      expect(getAllImperioMdFilenames()).toEqual(DEFAULT_FILENAMES);
 
       setImperioMdFilename(['NEW.md', 'NEW.md']);
       expect(getAllImperioMdFilenames()).toEqual([
         'NEW.md',
-        DEFAULT_CONTEXT_FILENAME,
+        ...DEFAULT_FILENAMES,
       ]);
     });
   });
@@ -66,8 +74,8 @@ describe('memoryTool filename helpers', () => {
 
     it('resets to default if no argument provided', () => {
       resetImperioMdFilename('OTHER.md');
-      resetImperioMdFilename(DEFAULT_CONTEXT_FILENAME);
-      expect(getAllImperioMdFilenames()).toEqual([DEFAULT_CONTEXT_FILENAME]);
+      resetImperioMdFilename();
+      expect(getAllImperioMdFilenames()).toEqual(DEFAULT_FILENAMES);
     });
 
     it('handles array reset', () => {

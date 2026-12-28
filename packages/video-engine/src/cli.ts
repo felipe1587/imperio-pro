@@ -5,15 +5,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { dirname, join } from "node:path";
-import { addCharacter, characterBrief } from "./characters.js";
+import { dirname, join } from 'node:path';
+import { addCharacter, characterBrief } from './characters.js';
 import {
   checkAvSync,
   findDuplicateFrames,
   renderPreview,
   renderProject,
-} from "./ffmpeg.js";
-import { generateSceneWithModel } from "./generation.js";
+} from './ffmpeg.js';
+import { generateSceneWithModel } from './generation.js';
 import {
   libraryAddCharacter,
   libraryAddSetting,
@@ -25,41 +25,41 @@ import {
   unapprovedScenes,
   updateContinuity,
   type SceneApproval,
-} from "./library.js";
+} from './library.js';
 import {
   HARDWARE_PROFILES,
   registerPresetModel,
   type HardwareProfileId,
-} from "./profiles.js";
-import { generateProceduralScore } from "./score.js";
+} from './profiles.js';
+import { generateProceduralScore } from './score.js';
 import {
   synthesizeDialogueLine,
   voiceConfigFromEnv,
   voiceProblems,
   type VoiceEngineConfig,
-} from "./voice.js";
+} from './voice.js';
 import {
   detectGpus,
   loadModelRegistry,
   registerModel,
   verifyModel,
-} from "./models.js";
+} from './models.js';
 import {
   createProjectFile,
   doctor,
   listProjects,
   projectStatus,
-} from "./workspace.js";
-import { runMcpServer } from "./mcp.js";
-import { loadProject, saveProject } from "./project.js";
+} from './workspace.js';
+import { runMcpServer } from './mcp.js';
+import { loadProject, saveProject } from './project.js';
 import {
   createProject,
   FORMAT_PRESETS,
   type CharacterVoiceProfile,
   type FormatPreset,
   type ScoreMood,
-} from "./types.js";
-import { validateProject } from "./validate.js";
+} from './types.js';
+import { validateProject } from './validate.js';
 
 function flag(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
@@ -69,10 +69,10 @@ function flag(args: string[], name: string): string | undefined {
 function voiceConfigFromArgs(args: string[]): VoiceEngineConfig {
   const env = voiceConfigFromEnv();
   return {
-    piperCommand: flag(args, "--piper-command") ?? env.piperCommand,
+    piperCommand: flag(args, '--piper-command') ?? env.piperCommand,
     piperMode:
-      flag(args, "--piper-mode") === "python" ? "python" : env.piperMode,
-    kokoroCommand: flag(args, "--kokoro-command") ?? env.kokoroCommand,
+      flag(args, '--piper-mode') === 'python' ? 'python' : env.piperMode,
+    kokoroCommand: flag(args, '--kokoro-command') ?? env.kokoroCommand,
     command: env.command,
   };
 }
@@ -114,12 +114,12 @@ Commands:
 export async function runVideoCli(argv: string[]): Promise<number> {
   const [command, ...args] = argv;
   switch (command) {
-    case "init": {
+    case 'init': {
       const path = args[0];
-      const title = flag(args, "--title");
+      const title = flag(args, '--title');
       if (!path || !title) throw new Error(USAGE);
-      const minutes = Number(flag(args, "--minutes") ?? "5");
-      const presetName = flag(args, "--preset") ?? "kwai-vertical";
+      const minutes = Number(flag(args, '--minutes') ?? '5');
+      const presetName = flag(args, '--preset') ?? 'kwai-vertical';
       if (!(presetName in FORMAT_PRESETS)) {
         throw new Error(`Unknown preset: ${presetName}`);
       }
@@ -136,57 +136,57 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       process.stdout.write(`Created ${path} (${minutes} minutes target).\n`);
       return 0;
     }
-    case "validate": {
+    case 'validate': {
       if (!args[0]) throw new Error(USAGE);
       const project = await loadProject(args[0]);
       const report = validateProject(project);
-      process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+      process.stdout.write(JSON.stringify(report, null, 2) + '\n');
       return report.ok ? 0 : 1;
     }
-    case "characters": {
+    case 'characters': {
       const [subcommand, path] = args;
       if (!path) throw new Error(USAGE);
       const project = await loadProject(path);
-      if (subcommand === "list") {
+      if (subcommand === 'list') {
         for (const character of project.characters) {
-          process.stdout.write(characterBrief(character) + "\n");
-          process.stdout.write("---\n");
+          process.stdout.write(characterBrief(character) + '\n');
+          process.stdout.write('---\n');
         }
         return 0;
       }
-      if (subcommand === "add") {
-        const reference = flag(args, "--reference");
-        const id = flag(args, "--id");
-        const name = flag(args, "--name");
-        const description = flag(args, "--description");
+      if (subcommand === 'add') {
+        const reference = flag(args, '--reference');
+        const id = flag(args, '--id');
+        const name = flag(args, '--name');
+        const description = flag(args, '--description');
         if (!id || !name || !description) throw new Error(USAGE);
         const character = await addCharacter(project, {
           id,
           name,
           description,
-          wardrobe: flag(args, "--wardrobe"),
+          wardrobe: flag(args, '--wardrobe'),
           references: reference ? [{ path: reference }] : [],
         });
         await saveProject(path, project);
-        process.stdout.write(JSON.stringify(character, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(character, null, 2) + '\n');
         return 0;
       }
       throw new Error(USAGE);
     }
-    case "render": {
+    case 'render': {
       const path = args[0];
-      const output = flag(args, "--output");
+      const output = flag(args, '--output');
       if (!path || !output) throw new Error(USAGE);
       const project = await loadProject(path);
       const result = await renderProject(project, {
         outputPath: output,
         workDir:
-          flag(args, "--work-dir") ?? join(dirname(output), ".video-work"),
-        concurrency: Number(flag(args, "--concurrency") ?? "4"),
+          flag(args, '--work-dir') ?? join(dirname(output), '.video-work'),
+        concurrency: Number(flag(args, '--concurrency') ?? '4'),
       });
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
-      const libraryPath = flag(args, "--library");
+      const libraryPath = flag(args, '--library');
       if (libraryPath) {
         await recordEpisode(libraryPath, {
           projectTitle: project.title,
@@ -201,103 +201,103 @@ export async function runVideoCli(argv: string[]): Promise<number> {
           { ...result, duplicateFrames: duplicates, avSync },
           null,
           2,
-        ) + "\n",
+        ) + '\n',
       );
       return duplicates.length === 0 && avSync.inSync ? 0 : 1;
     }
-    case "check-frames": {
+    case 'check-frames': {
       const duplicates = await findDuplicateFrames(args);
       process.stdout.write(
-        JSON.stringify({ duplicateFrames: duplicates }, null, 2) + "\n",
+        JSON.stringify({ duplicateFrames: duplicates }, null, 2) + '\n',
       );
       return duplicates.length === 0 ? 0 : 1;
     }
-    case "projects": {
+    case 'projects': {
       const [subcommand, target] = args;
       if (!target) throw new Error(USAGE);
-      if (subcommand === "list") {
+      if (subcommand === 'list') {
         process.stdout.write(
-          JSON.stringify(await listProjects(target), null, 2) + "\n",
+          JSON.stringify(await listProjects(target), null, 2) + '\n',
         );
         return 0;
       }
-      if (subcommand === "create") {
-        const title = flag(args, "--title");
+      if (subcommand === 'create') {
+        const title = flag(args, '--title');
         if (!title) throw new Error(USAGE);
         const created = await createProjectFile(target, {
           title,
-          minutes: Number(flag(args, "--minutes") ?? "5"),
+          minutes: Number(flag(args, '--minutes') ?? '5'),
         });
-        process.stdout.write(JSON.stringify(created, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(created, null, 2) + '\n');
         return 0;
       }
-      if (subcommand === "status") {
+      if (subcommand === 'status') {
         process.stdout.write(
-          JSON.stringify(await projectStatus(target), null, 2) + "\n",
+          JSON.stringify(await projectStatus(target), null, 2) + '\n',
         );
         return 0;
       }
       throw new Error(USAGE);
     }
-    case "doctor": {
+    case 'doctor': {
       const report = await doctor({
-        registryPath: flag(args, "--registry"),
+        registryPath: flag(args, '--registry'),
       });
-      process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+      process.stdout.write(JSON.stringify(report, null, 2) + '\n');
       return report.ok ? 0 : 1;
     }
-    case "models": {
+    case 'models': {
       const [subcommand, registryPath, modelId] = args;
-      if (subcommand === "gpu") {
+      if (subcommand === 'gpu') {
         process.stdout.write(
-          JSON.stringify(await detectGpus(), null, 2) + "\n",
+          JSON.stringify(await detectGpus(), null, 2) + '\n',
         );
         return 0;
       }
-      if (subcommand === "profiles") {
-        process.stdout.write(JSON.stringify(HARDWARE_PROFILES, null, 2) + "\n");
+      if (subcommand === 'profiles') {
+        process.stdout.write(JSON.stringify(HARDWARE_PROFILES, null, 2) + '\n');
         return 0;
       }
       if (!registryPath) throw new Error(USAGE);
-      if (subcommand === "list") {
+      if (subcommand === 'list') {
         process.stdout.write(
-          JSON.stringify(await loadModelRegistry(registryPath), null, 2) + "\n",
+          JSON.stringify(await loadModelRegistry(registryPath), null, 2) + '\n',
         );
         return 0;
       }
-      if (subcommand === "register") {
-        const id = flag(args, "--id");
-        const kind = flag(args, "--kind");
-        const command = flag(args, "--command");
-        const weights = flag(args, "--weights");
+      if (subcommand === 'register') {
+        const id = flag(args, '--id');
+        const kind = flag(args, '--kind');
+        const command = flag(args, '--command');
+        const weights = flag(args, '--weights');
         if (!id || !kind || !command || !weights) throw new Error(USAGE);
-        if (kind !== "video" && kind !== "image" && kind !== "voice") {
+        if (kind !== 'video' && kind !== 'image' && kind !== 'voice') {
           throw new Error(USAGE);
         }
         const model = await registerModel(registryPath, {
           id,
           kind,
           command,
-          weights: weights.split(",").map((path) => ({ path })),
-          minVramMiB: flag(args, "--min-vram")
-            ? Number(flag(args, "--min-vram"))
+          weights: weights.split(',').map((path) => ({ path })),
+          minVramMiB: flag(args, '--min-vram')
+            ? Number(flag(args, '--min-vram'))
             : undefined,
         });
-        process.stdout.write(JSON.stringify(model, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(model, null, 2) + '\n');
         return 0;
       }
-      if (subcommand === "preset") {
-        const profile = flag(args, "--profile");
-        const repoDir = flag(args, "--repo");
-        const checkpointDir = flag(args, "--ckpt-dir");
-        const weights = flag(args, "--weights");
+      if (subcommand === 'preset') {
+        const profile = flag(args, '--profile');
+        const repoDir = flag(args, '--repo');
+        const checkpointDir = flag(args, '--ckpt-dir');
+        const weights = flag(args, '--weights');
         if (!profile || !repoDir || !checkpointDir || !weights) {
           throw new Error(USAGE);
         }
         if (
-          profile !== "cpu" &&
-          profile !== "gpu-intermediaria" &&
-          profile !== "gpu-forte"
+          profile !== 'cpu' &&
+          profile !== 'gpu-intermediaria' &&
+          profile !== 'gpu-forte'
         ) {
           throw new Error(USAGE);
         }
@@ -307,14 +307,14 @@ export async function runVideoCli(argv: string[]): Promise<number> {
           {
             repoDir,
             checkpointDir,
-            weights: weights.split(",").filter(Boolean),
-            pythonCommand: flag(args, "--python"),
+            weights: weights.split(',').filter(Boolean),
+            pythonCommand: flag(args, '--python'),
           },
         );
-        process.stdout.write(JSON.stringify(model, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(model, null, 2) + '\n');
         return 0;
       }
-      if (subcommand === "verify") {
+      if (subcommand === 'verify') {
         if (!modelId) throw new Error(USAGE);
         const registry = await loadModelRegistry(registryPath);
         const model = registry.models.find(
@@ -322,16 +322,16 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         );
         if (!model) throw new Error(`Unknown model: ${modelId}`);
         const verification = await verifyModel(model);
-        process.stdout.write(JSON.stringify(verification, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(verification, null, 2) + '\n');
         return verification.ok ? 0 : 1;
       }
       throw new Error(USAGE);
     }
-    case "generate": {
+    case 'generate': {
       const [path, sceneId] = args;
-      const registryPath = flag(args, "--registry");
-      const modelId = flag(args, "--model");
-      const output = flag(args, "--output");
+      const registryPath = flag(args, '--registry');
+      const modelId = flag(args, '--model');
+      const output = flag(args, '--output');
       if (!path || !sceneId || !registryPath || !modelId || !output) {
         throw new Error(USAGE);
       }
@@ -340,7 +340,7 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         (candidate) => candidate.id === sceneId,
       );
       if (!scene) throw new Error(`Unknown scene: ${sceneId}`);
-      const libraryPath = flag(args, "--library");
+      const libraryPath = flag(args, '--library');
       const generated = await generateSceneWithModel(project, scene, {
         registryPath,
         modelId,
@@ -348,82 +348,82 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         library: libraryPath ? await loadLibrary(libraryPath) : undefined,
       });
       scene.visual = {
-        kind: "video",
+        kind: 'video',
         path: output,
         sha256: generated.sha256,
       };
       await saveProject(path, project);
-      process.stdout.write(JSON.stringify(generated, null, 2) + "\n");
+      process.stdout.write(JSON.stringify(generated, null, 2) + '\n');
       return 0;
     }
-    case "library": {
+    case 'library': {
       const [subcommand, libraryPath, projectPath, sceneId] = args;
       if (!libraryPath) throw new Error(USAGE);
-      if (subcommand === "show") {
+      if (subcommand === 'show') {
         process.stdout.write(
-          JSON.stringify(await loadLibrary(libraryPath), null, 2) + "\n",
+          JSON.stringify(await loadLibrary(libraryPath), null, 2) + '\n',
         );
         return 0;
       }
-      if (subcommand === "add-character") {
-        const id = flag(args, "--id");
-        const name = flag(args, "--name");
-        const description = flag(args, "--description");
+      if (subcommand === 'add-character') {
+        const id = flag(args, '--id');
+        const name = flag(args, '--name');
+        const description = flag(args, '--description');
         if (!id || !name || !description) throw new Error(USAGE);
-        const reference = flag(args, "--reference");
+        const reference = flag(args, '--reference');
         const character = await libraryAddCharacter(libraryPath, {
           id,
           name,
           description,
-          wardrobe: flag(args, "--wardrobe"),
+          wardrobe: flag(args, '--wardrobe'),
           references: reference ? [{ path: reference }] : [],
         });
-        process.stdout.write(JSON.stringify(character, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(character, null, 2) + '\n');
         return 0;
       }
-      if (subcommand === "add-setting") {
-        const id = flag(args, "--id");
-        const name = flag(args, "--name");
-        const description = flag(args, "--description");
+      if (subcommand === 'add-setting') {
+        const id = flag(args, '--id');
+        const name = flag(args, '--name');
+        const description = flag(args, '--description');
         if (!id || !name || !description) throw new Error(USAGE);
-        const reference = flag(args, "--reference");
+        const reference = flag(args, '--reference');
         const setting = await libraryAddSetting(libraryPath, {
           id,
           name,
           description,
           references: reference ? [{ path: reference }] : [],
         });
-        process.stdout.write(JSON.stringify(setting, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(setting, null, 2) + '\n');
         return 0;
       }
-      if (subcommand === "add-wardrobe") {
-        const id = flag(args, "--id");
-        const name = flag(args, "--name");
-        const description = flag(args, "--description");
+      if (subcommand === 'add-wardrobe') {
+        const id = flag(args, '--id');
+        const name = flag(args, '--name');
+        const description = flag(args, '--description');
         if (!id || !name || !description) throw new Error(USAGE);
         const wardrobe = await libraryAddWardrobe(libraryPath, {
           id,
           name,
           description,
-          characterId: flag(args, "--character"),
+          characterId: flag(args, '--character'),
         });
-        process.stdout.write(JSON.stringify(wardrobe, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(wardrobe, null, 2) + '\n');
         return 0;
       }
-      if (subcommand === "set-voice") {
+      if (subcommand === 'set-voice') {
         const characterId = projectPath;
-        const engine = flag(args, "--engine");
+        const engine = flag(args, '--engine');
         if (!characterId || !engine) throw new Error(USAGE);
-        if (engine !== "piper" && engine !== "kokoro" && engine !== "command") {
+        if (engine !== 'piper' && engine !== 'kokoro' && engine !== 'command') {
           throw new Error(USAGE);
         }
         const voice: CharacterVoiceProfile = {
           engine,
-          modelPath: flag(args, "--model"),
-          voiceId: flag(args, "--voice-id"),
-          language: flag(args, "--language"),
-          speaker: flag(args, "--speaker")
-            ? Number(flag(args, "--speaker"))
+          modelPath: flag(args, '--model'),
+          voiceId: flag(args, '--voice-id'),
+          language: flag(args, '--language'),
+          speaker: flag(args, '--speaker')
+            ? Number(flag(args, '--speaker'))
             : undefined,
         };
         const character = await librarySetCharacterVoice(
@@ -431,22 +431,22 @@ export async function runVideoCli(argv: string[]): Promise<number> {
           characterId,
           voice,
         );
-        process.stdout.write(JSON.stringify(character, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(character, null, 2) + '\n');
         return 0;
       }
       if (
-        subcommand === "approve" ||
-        subcommand === "reject" ||
-        subcommand === "pending"
+        subcommand === 'approve' ||
+        subcommand === 'reject' ||
+        subcommand === 'pending'
       ) {
         if (!projectPath || !sceneId) throw new Error(USAGE);
         const project = await loadProject(projectPath);
         const approval: SceneApproval =
-          subcommand === "approve"
-            ? "approved"
-            : subcommand === "reject"
-              ? "rejected"
-              : "pending";
+          subcommand === 'approve'
+            ? 'approved'
+            : subcommand === 'reject'
+              ? 'rejected'
+              : 'pending';
         await setSceneApproval(libraryPath, project.title, sceneId, approval);
         const library = await loadLibrary(libraryPath);
         process.stdout.write(
@@ -458,36 +458,36 @@ export async function runVideoCli(argv: string[]): Promise<number> {
             },
             null,
             2,
-          ) + "\n",
+          ) + '\n',
         );
         return 0;
       }
-      if (subcommand === "continuity") {
-        const fact = flag(args, "--fact");
-        const state = flag(args, "--character-state");
+      if (subcommand === 'continuity') {
+        const fact = flag(args, '--fact');
+        const state = flag(args, '--character-state');
         const characterState: Record<string, string> = {};
         if (state) {
-          const [id, ...rest] = state.split("=");
-          characterState[id] = rest.join("=");
+          const [id, ...rest] = state.split('=');
+          characterState[id] = rest.join('=');
         }
         const continuity = await updateContinuity(libraryPath, {
           facts: fact ? [fact] : undefined,
           characterState,
         });
-        process.stdout.write(JSON.stringify(continuity, null, 2) + "\n");
+        process.stdout.write(JSON.stringify(continuity, null, 2) + '\n');
         return 0;
       }
       throw new Error(USAGE);
     }
-    case "voice": {
+    case 'voice': {
       const [subcommand, path, target, lineIndex] = args;
       if (!path || !target) throw new Error(USAGE);
       const project = await loadProject(path);
-      const libraryPath = flag(args, "--library");
+      const libraryPath = flag(args, '--library');
       const libraryCharacters = libraryPath
         ? (await loadLibrary(libraryPath)).characters
         : [];
-      if (subcommand === "check") {
+      if (subcommand === 'check') {
         const character =
           project.characters.find((candidate) => candidate.id === target) ??
           libraryCharacters.find((candidate) => candidate.id === target);
@@ -501,12 +501,12 @@ export async function runVideoCli(argv: string[]): Promise<number> {
             { characterId: target, voice: character.voice, problems },
             null,
             2,
-          ) + "\n",
+          ) + '\n',
         );
         return problems.length === 0 ? 0 : 1;
       }
-      if (subcommand === "synth") {
-        const output = flag(args, "--output");
+      if (subcommand === 'synth') {
+        const output = flag(args, '--output');
         const scene = project.scenes.find(
           (candidate) => candidate.id === target,
         );
@@ -524,25 +524,25 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         );
         await saveProject(path, project);
         process.stdout.write(
-          JSON.stringify({ sceneId: target, audioPath }, null, 2) + "\n",
+          JSON.stringify({ sceneId: target, audioPath }, null, 2) + '\n',
         );
         return 0;
       }
       throw new Error(USAGE);
     }
-    case "score": {
+    case 'score': {
       const [subcommand] = args;
-      if (subcommand !== "generate") throw new Error(USAGE);
-      const output = flag(args, "--output");
-      const seconds = Number(flag(args, "--seconds") ?? "0");
-      const mood = flag(args, "--mood") ?? "cinematico";
+      if (subcommand !== 'generate') throw new Error(USAGE);
+      const output = flag(args, '--output');
+      const seconds = Number(flag(args, '--seconds') ?? '0');
+      const mood = flag(args, '--mood') ?? 'cinematico';
       if (!output || !(seconds > 0)) throw new Error(USAGE);
       if (
-        mood !== "cinematico" &&
-        mood !== "tensao" &&
-        mood !== "vitoria" &&
-        mood !== "melancolia" &&
-        mood !== "acao"
+        mood !== 'cinematico' &&
+        mood !== 'tensao' &&
+        mood !== 'vitoria' &&
+        mood !== 'melancolia' &&
+        mood !== 'acao'
       ) {
         throw new Error(USAGE);
       }
@@ -552,19 +552,19 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         mood: mood as ScoreMood,
       });
       process.stdout.write(
-        JSON.stringify({ musicPath, mood, seconds }, null, 2) + "\n",
+        JSON.stringify({ musicPath, mood, seconds }, null, 2) + '\n',
       );
       return 0;
     }
-    case "preview": {
+    case 'preview': {
       const path = args[0];
-      const output = flag(args, "--output");
+      const output = flag(args, '--output');
       if (!path || !output) throw new Error(USAGE);
       const project = await loadProject(path);
       const result = await renderPreview(project, {
         outputPath: output,
         workDir:
-          flag(args, "--work-dir") ?? join(dirname(output), ".video-preview"),
+          flag(args, '--work-dir') ?? join(dirname(output), '.video-preview'),
       });
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
@@ -573,11 +573,11 @@ export async function runVideoCli(argv: string[]): Promise<number> {
           { ...result, duplicateFrames: duplicates, avSync },
           null,
           2,
-        ) + "\n",
+        ) + '\n',
       );
       return duplicates.length === 0 && avSync.inSync ? 0 : 1;
     }
-    case "mcp":
+    case 'mcp':
       await runMcpServer();
       return 0;
     default:
@@ -593,7 +593,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     },
     (error: unknown) => {
       process.stderr.write(
-        (error instanceof Error ? error.message : String(error)) + "\n",
+        (error instanceof Error ? error.message : String(error)) + '\n',
       );
       process.exitCode = 1;
     },

@@ -5,10 +5,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFile } from "node:child_process";
-import { access, mkdir, stat } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { promisify } from "node:util";
+import { execFile } from 'node:child_process';
+import { access, mkdir, stat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 
@@ -47,19 +47,19 @@ export function parseWanAdapterArgs(argv: string[]): {
 } {
   if (argv.length < 2) {
     throw new Error(
-      "Wan adapter expects preset options, then the JSON brief and " +
-        "the output path as the last two arguments.",
+      'Wan adapter expects preset options, then the JSON brief and ' +
+        'the output path as the last two arguments.',
     );
   }
   const briefJson = argv[argv.length - 2];
   const outputPath = argv[argv.length - 1];
   const args = argv.slice(0, -2);
   const options: WanAdapterOptions = {
-    repoDir: "",
-    checkpointDir: "",
-    task: "",
-    size: "",
-    pythonCommand: "python3",
+    repoDir: '',
+    checkpointDir: '',
+    task: '',
+    size: '',
+    pythonCommand: 'python3',
     imageToVideo: false,
     wanArgs: [],
   };
@@ -67,30 +67,30 @@ export function parseWanAdapterArgs(argv: string[]): {
     const arg = args[index];
     const value = args[index + 1];
     switch (arg) {
-      case "--repo":
-        options.repoDir = value ?? "";
+      case '--repo':
+        options.repoDir = value ?? '';
         index++;
         break;
-      case "--ckpt-dir":
-        options.checkpointDir = value ?? "";
+      case '--ckpt-dir':
+        options.checkpointDir = value ?? '';
         index++;
         break;
-      case "--task":
-        options.task = value ?? "";
+      case '--task':
+        options.task = value ?? '';
         index++;
         break;
-      case "--size":
-        options.size = value ?? "";
+      case '--size':
+        options.size = value ?? '';
         index++;
         break;
-      case "--python":
-        options.pythonCommand = value ?? "python3";
+      case '--python':
+        options.pythonCommand = value ?? 'python3';
         index++;
         break;
-      case "--image-to-video":
+      case '--image-to-video':
         options.imageToVideo = true;
         break;
-      case "--wan-arg":
+      case '--wan-arg':
         if (value) options.wanArgs.push(value);
         index++;
         break;
@@ -100,14 +100,14 @@ export function parseWanAdapterArgs(argv: string[]): {
   }
   if (!options.repoDir || !options.checkpointDir || !options.task) {
     throw new Error(
-      "Wan adapter needs --repo, --ckpt-dir and --task from the " +
-        "registered preset; nothing was generated.",
+      'Wan adapter needs --repo, --ckpt-dir and --task from the ' +
+        'registered preset; nothing was generated.',
     );
   }
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   const brief = JSON.parse(briefJson) as WanBrief;
   if (!brief.prompt) {
-    throw new Error("Generation brief has no prompt; nothing was generated.");
+    throw new Error('Generation brief has no prompt; nothing was generated.');
   }
   return { options, brief, outputPath };
 }
@@ -117,11 +117,11 @@ export function wanPrompt(brief: WanBrief): string {
   return [
     brief.prompt,
     ...(brief.characters ?? []).map((character) => character.brief),
-    brief.continuity ?? "",
+    brief.continuity ?? '',
     ...(brief.rules ?? []),
   ]
     .filter(Boolean)
-    .join("\n");
+    .join('\n');
 }
 
 /** Official Wan generate.py argument list for one scene. */
@@ -131,31 +131,31 @@ export function buildWanArgs(
   outputPath: string,
 ): string[] {
   const args = [
-    join(options.repoDir, "generate.py"),
-    "--task",
+    join(options.repoDir, 'generate.py'),
+    '--task',
     options.task,
-    "--size",
+    '--size',
     options.size,
-    "--ckpt_dir",
+    '--ckpt_dir',
     options.checkpointDir,
-    "--offload_model",
-    "True",
-    "--t5_cpu",
+    '--offload_model',
+    'True',
+    '--t5_cpu',
     ...options.wanArgs,
   ];
   const reference = brief.characters?.find(
     (character) => character.referenceImages.length > 0,
   )?.referenceImages[0];
   if (options.imageToVideo && reference) {
-    args.push("--image", reference);
+    args.push('--image', reference);
   }
-  args.push("--prompt", wanPrompt(brief), "--save_file", outputPath);
+  args.push('--prompt', wanPrompt(brief), '--save_file', outputPath);
   return args;
 }
 
 export async function runWanAdapter(argv: string[]): Promise<string> {
   const { options, brief, outputPath } = parseWanAdapterArgs(argv);
-  const generatePy = join(options.repoDir, "generate.py");
+  const generatePy = join(options.repoDir, 'generate.py');
   try {
     await access(generatePy);
   } catch {
@@ -166,11 +166,11 @@ export async function runWanAdapter(argv: string[]): Promise<string> {
   }
   try {
     const info = await stat(options.checkpointDir);
-    if (!info.isDirectory()) throw new Error("not a directory");
+    if (!info.isDirectory()) throw new Error('not a directory');
   } catch {
     throw new Error(
       `Wan checkpoint directory missing: ${options.checkpointDir}. ` +
-        "The engine never downloads weights.",
+        'The engine never downloads weights.',
     );
   }
   await mkdir(dirname(outputPath), { recursive: true });
@@ -183,7 +183,7 @@ export async function runWanAdapter(argv: string[]): Promise<string> {
   if (!info || info.size === 0) {
     throw new Error(
       `Wan generation produced no file at ${outputPath}; failing closed ` +
-        "instead of inventing a scene.",
+        'instead of inventing a scene.',
     );
   }
   return outputPath;
@@ -192,11 +192,11 @@ export async function runWanAdapter(argv: string[]): Promise<string> {
 if (import.meta.url === `file://${process.argv[1]}`) {
   runWanAdapter(process.argv.slice(2)).then(
     (outputPath) => {
-      process.stdout.write(outputPath + "\n");
+      process.stdout.write(outputPath + '\n');
     },
     (error: unknown) => {
       process.stderr.write(
-        (error instanceof Error ? error.message : String(error)) + "\n",
+        (error instanceof Error ? error.message : String(error)) + '\n',
       );
       process.exitCode = 1;
     },

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { FilmProject } from "./types.js";
+import type { FilmProject } from './types.js';
 
 export interface ValidationIssue {
   code: string;
@@ -20,10 +20,10 @@ export interface ValidationReport {
 
 export function normalizeText(value: string): string {
   return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 }
 
@@ -40,23 +40,23 @@ export function validateProject(project: FilmProject): ValidationReport {
   const add = (code: string, message: string, sceneId?: string) =>
     issues.push({ code, message, ...(sceneId ? { sceneId } : {}) });
 
-  if (!project.title.trim()) add("title", "Project title is empty.");
+  if (!project.title.trim()) add('title', 'Project title is empty.');
   if (project.targetDurationSeconds <= 0) {
-    add("target", "Target duration must be positive.");
+    add('target', 'Target duration must be positive.');
   }
   if (project.width <= 0 || project.height <= 0 || project.fps <= 0) {
-    add("format", "Width, height and fps must be positive.");
+    add('format', 'Width, height and fps must be positive.');
   }
 
   const characterIds = new Set<string>();
   for (const character of project.characters) {
     if (characterIds.has(character.id)) {
-      add("character-duplicate", `Duplicate character id: ${character.id}`);
+      add('character-duplicate', `Duplicate character id: ${character.id}`);
     }
     characterIds.add(character.id);
     if (!character.description.trim()) {
       add(
-        "character-description",
+        'character-description',
         `Character ${character.id} needs a visual description for consistency.`,
       );
     }
@@ -76,26 +76,26 @@ export function validateProject(project: FilmProject): ValidationReport {
   for (const scene of project.scenes) {
     total += scene.durationSeconds;
     if (sceneIds.has(scene.id)) {
-      add("scene-duplicate-id", `Duplicate scene id: ${scene.id}`, scene.id);
+      add('scene-duplicate-id', `Duplicate scene id: ${scene.id}`, scene.id);
     }
     sceneIds.add(scene.id);
     if (scene.durationSeconds <= 0 || scene.durationSeconds > 120) {
       add(
-        "scene-duration",
+        'scene-duration',
         `Scene ${scene.id} duration must be in (0, 120] seconds.`,
         scene.id,
       );
     }
     if (!scene.location.trim() || !scene.action.trim()) {
       add(
-        "scene-beat",
+        'scene-beat',
         `Scene ${scene.id} needs a location and an action.`,
         scene.id,
       );
     }
     if (project.rules.forbidOverlayText && scene.overlayText?.trim()) {
       add(
-        "overlay-text",
+        'overlay-text',
         `Scene ${scene.id} has overlay text, which the film rules forbid.`,
         scene.id,
       );
@@ -103,7 +103,7 @@ export function validateProject(project: FilmProject): ValidationReport {
     for (const id of scene.characterIds) {
       if (!characterIds.has(id)) {
         add(
-          "scene-character",
+          'scene-character',
           `Scene ${scene.id} references unknown character ${id}.`,
           scene.id,
         );
@@ -114,7 +114,7 @@ export function validateProject(project: FilmProject): ValidationReport {
       const previous = sceneKeys.get(key);
       if (previous) {
         add(
-          "scene-duplicate",
+          'scene-duplicate',
           `Scene ${scene.id} duplicates the location/action of ${previous}.`,
           scene.id,
         );
@@ -126,7 +126,7 @@ export function validateProject(project: FilmProject): ValidationReport {
         const previousVisual = visualHashes.get(hash);
         if (previousVisual) {
           add(
-            "visual-duplicate",
+            'visual-duplicate',
             `Scene ${scene.id} reuses the visual of ${previousVisual}.`,
             scene.id,
           );
@@ -138,7 +138,7 @@ export function validateProject(project: FilmProject): ValidationReport {
     for (const line of scene.dialogue) {
       if (!characterIds.has(line.characterId)) {
         add(
-          "dialogue-character",
+          'dialogue-character',
           `Dialogue in ${scene.id} references unknown character ${line.characterId}.`,
           scene.id,
         );
@@ -149,7 +149,7 @@ export function validateProject(project: FilmProject): ValidationReport {
         LABEL_PATTERNS.some((pattern) => pattern.test(spoken))
       ) {
         add(
-          "spoken-label",
+          'spoken-label',
           `Dialogue in ${scene.id} speaks a season/episode label.`,
           scene.id,
         );
@@ -157,7 +157,7 @@ export function validateProject(project: FilmProject): ValidationReport {
       for (const term of forbiddenTerms) {
         if (spoken.includes(term)) {
           add(
-            "spoken-forbidden",
+            'spoken-forbidden',
             `Dialogue in ${scene.id} speaks a forbidden term.`,
             scene.id,
           );
@@ -167,26 +167,26 @@ export function validateProject(project: FilmProject): ValidationReport {
     }
   }
 
-  if (project.cinema.subtitles === "burn" && project.rules.forbidOverlayText) {
+  if (project.cinema.subtitles === 'burn' && project.rules.forbidOverlayText) {
     add(
-      "subtitles-burn",
-      "Burned subtitles are overlay text and the film rules forbid them; use sidecar or turn subtitles off.",
+      'subtitles-burn',
+      'Burned subtitles are overlay text and the film rules forbid them; use sidecar or turn subtitles off.',
     );
   }
   if (
     project.cinema.transitionSeconds < 0 ||
     project.cinema.transitionSeconds > 5
   ) {
-    add("transition", "Transition duration must be between 0 and 5 seconds.");
+    add('transition', 'Transition duration must be between 0 and 5 seconds.');
   }
   if (project.scenes.length === 0) {
-    add("scenes-empty", "Project has no scenes.");
+    add('scenes-empty', 'Project has no scenes.');
   }
   if (Math.abs(total - project.targetDurationSeconds) > 0.5) {
     add(
-      "duration-target",
+      'duration-target',
       `Scenes total ${total}s but the target is ${project.targetDurationSeconds}s. ` +
-        "Add distinct scenes; never fill time by repeating a scene.",
+        'Add distinct scenes; never fill time by repeating a scene.',
     );
   }
 

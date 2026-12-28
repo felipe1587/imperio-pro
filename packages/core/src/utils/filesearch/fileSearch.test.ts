@@ -82,10 +82,12 @@ describe('FileSearch', () => {
     await fileSearch.initialize();
     const results = await fileSearch.search('');
 
+    // Sorted: directories first, then alphabetical ('.gitignore' <
+    // '.imperioignore' since the rename from '.geminiignore').
     expect(results).toEqual([
       'src/',
-      IMPERIO_PRO_IGNORE_FILE_NAME,
       '.gitignore',
+      IMPERIO_PRO_IGNORE_FILE_NAME,
       'src/not-ignored.js',
     ]);
   });

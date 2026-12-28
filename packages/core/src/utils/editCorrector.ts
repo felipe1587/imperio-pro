@@ -136,7 +136,9 @@ Return ONLY the corrected string in the specified JSON format with the key 'corr
 /**
  * Unescapes a string that might have been overly escaped by an LLM.
  */
-export function unescapeStringForLegacyEscapingBug(inputString: string): string {
+export function unescapeStringForLegacyEscapingBug(
+  inputString: string,
+): string {
   // Regex explanation:
   // \\ : Matches exactly one literal backslash character.
   // (n|t|r|'|"|`|\\|\n) : This is a capturing group. It matches one of the following:
@@ -182,7 +184,6 @@ export function unescapeStringForLegacyEscapingBug(inputString: string): string 
 export function resetEditCorrectorCaches_TEST_ONLY() {
   fileContentCorrectionCache.clear();
 }
-
 
 /** @deprecated Use unescapeStringForLegacyEscapingBug. */
 export const unescapeStringForGeminiBug = unescapeStringForLegacyEscapingBug;

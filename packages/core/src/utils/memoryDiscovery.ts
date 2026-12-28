@@ -13,6 +13,10 @@ import {
 } from '../tools/memoryTool.js';
 import { processImports } from './memoryImportProcessor.js';
 import {
+  IMPERIO_CONTEXT_FILENAME,
+  LEGACY_CONTEXT_FILENAME,
+} from '../config/imperioNaming.js';
+import {
   IMPERIO_PRO_DIR,
   homedir,
   isSubpath,
@@ -317,6 +321,38 @@ export interface MemoryLoadResult {
   fileIdentities?: string[];
 }
 
+/**
+ * Picks which existing context files to load from one directory.
+ *
+ * The canonical/legacy pair (IMPERIO.md / GEMINI.md) are aliases for
+ * the same logical file under dual-read: the first existing alias in
+ * configured order wins and the two are never merged. Any other
+ * configured filename is a distinct file the user asked for, so all
+ * of those are kept, in configured order.
+ */
+function selectContextPaths(
+  entries: ReadonlyArray<{ filename: string; filePath: string | null }>,
+): string[] {
+  const selected: string[] = [];
+  let aliasSelected = false;
+  for (const { filename, filePath } of entries) {
+    if (!filePath) {
+      continue;
+    }
+    const isAlias =
+      filename === IMPERIO_CONTEXT_FILENAME ||
+      filename === LEGACY_CONTEXT_FILENAME;
+    if (isAlias) {
+      if (aliasSelected) {
+        continue;
+      }
+      aliasSelected = true;
+    }
+    selected.push(filePath);
+  }
+  return selected;
+}
+
 export async function getGlobalMemoryPaths(): Promise<string[]> {
   const userHome = homedir();
   const imperioMdFilenames = getAllImperioMdFilenames();
@@ -331,16 +367,13 @@ export async function getGlobalMemoryPaths(): Promise<string[]> {
         '[DEBUG] [MemoryDiscovery] Found global memory file:',
         globalPath,
       );
-      return globalPath;
+      return { filename, filePath: globalPath };
     } catch {
-      return null;
+      return { filename, filePath: null };
     }
   });
 
-  // Dual-read: first existing candidate wins, never merge both.
-  return (await Promise.all(accessChecks))
-    .filter((p): p is string => p !== null)
-    .slice(0, 1);
+  return selectContextPaths(await Promise.all(accessChecks));
 }
 
 export async function getUserProjectMemoryPaths(
@@ -373,16 +406,13 @@ export async function getUserProjectMemoryPaths(
         '[DEBUG] [MemoryDiscovery] Found legacy user project memory file:',
         legacyMemoryPath,
       );
-      return legacyMemoryPath;
+      return { filename, filePath: legacyMemoryPath };
     } catch {
-      return null;
+      return { filename, filePath: null };
     }
   });
 
-  // Dual-read: first existing candidate wins, never merge both.
-  return (await Promise.all(accessChecks))
-    .filter((p): p is string => p !== null)
-    .slice(0, 1);
+  return selectContextPaths(await Promise.all(accessChecks));
 }
 
 export function getExtensionMemoryPaths(
@@ -473,7 +503,9 @@ async function findUpwardImperioFiles(
   let currentDir = toAbsolutePath(startDir);
   const resolvedStopDirKey = normalizePath(stopDir);
   const imperioMdFilenames = getAllImperioMdFilenames();
-  const globalImperioProDirKey = normalizePath(path.join(homedir(), IMPERIO_PRO_DIR));
+  const globalImperioProDirKey = normalizePath(
+    path.join(homedir(), IMPERIO_PRO_DIR),
+  );
 
   debugLogger.debug(
     '[DEBUG] [MemoryDiscovery] Starting upward search from',
@@ -492,17 +524,13 @@ async function findUpwardImperioFiles(
       const potentialPath = toAbsolutePath(path.join(currentDir, filename));
       try {
         await fs.access(potentialPath, fsSync.constants.R_OK);
-        return potentialPath;
+        return { filename, filePath: potentialPath };
       } catch {
-        return null;
+        return { filename, filePath: null };
       }
     });
 
-    // Dual-read: first existing candidate per directory wins
-    // (IMPERIO.md before legacy GEMINI.md); never merge both.
-    const foundPathsInDir = (await Promise.all(accessChecks))
-      .filter((p): p is string => p !== null)
-      .slice(0, 1);
+    const foundPathsInDir = selectContextPaths(await Promise.all(accessChecks));
 
     upwardPaths.unshift(...foundPathsInDir);
 

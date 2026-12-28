@@ -35,7 +35,10 @@ describe('IgnoreFileParser', () => {
         IMPERIO_PRO_IGNORE_FILE_NAME,
         'ignored.txt\n/ignored_dir/',
       );
-      const parser = new IgnoreFileParser(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME);
+      const parser = new IgnoreFileParser(
+        projectRoot,
+        IMPERIO_PRO_IGNORE_FILE_NAME,
+      );
 
       expect(parser.isIgnored('ignored.txt', false)).toBe(true);
       expect(parser.isIgnored('ignored_dir/file.txt', false)).toBe(true);

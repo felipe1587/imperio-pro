@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFile } from "node:child_process";
-import { access, mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
-import { promisify } from "node:util";
-import { sha256File } from "./characters.js";
+import { execFile } from 'node:child_process';
+import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { promisify } from 'node:util';
+import { sha256File } from './characters.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -20,7 +20,7 @@ const execFileAsync = promisify(execFile);
  */
 export interface LocalModel {
   id: string;
-  kind: "video" | "image" | "voice";
+  kind: 'video' | 'image' | 'voice';
   /** Owner-run local command that performs generation. */
   command: string;
   args?: string[];
@@ -54,7 +54,7 @@ export interface ModelVerification {
 export async function loadModelRegistry(path: string): Promise<ModelRegistry> {
   try {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const raw = JSON.parse(await readFile(path, "utf8")) as ModelRegistry;
+    const raw = JSON.parse(await readFile(path, 'utf8')) as ModelRegistry;
     return { version: 1, models: raw.models ?? [] };
   } catch {
     return { version: 1, models: [] };
@@ -66,7 +66,7 @@ export async function saveModelRegistry(
   registry: ModelRegistry,
 ): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, JSON.stringify(registry, null, 2) + "\n");
+  await writeFile(path, JSON.stringify(registry, null, 2) + '\n');
 }
 
 export async function registerModel(
@@ -92,20 +92,20 @@ export async function registerModel(
 
 /** Detects NVIDIA GPUs locally; returns [] when no tool/GPU is present. */
 export async function detectGpus(
-  nvidiaSmiPath = "nvidia-smi",
+  nvidiaSmiPath = 'nvidia-smi',
 ): Promise<GpuInfo[]> {
   try {
     const { stdout } = await execFileAsync(nvidiaSmiPath, [
-      "--query-gpu=name,memory.total,memory.used,utilization.gpu",
-      "--format=csv,noheader,nounits",
+      '--query-gpu=name,memory.total,memory.used,utilization.gpu',
+      '--format=csv,noheader,nounits',
     ]);
     return stdout
-      .split("\n")
+      .split('\n')
       .map((line) => line.trim())
       .filter(Boolean)
       .map((line) => {
         const [name, total, used, utilization] = line
-          .split(",")
+          .split(',')
           .map((part) => part.trim());
         return {
           name,
@@ -129,7 +129,7 @@ export async function verifyModel(
   options: { nvidiaSmiPath?: string } = {},
 ): Promise<ModelVerification> {
   const problems: string[] = [];
-  if (!model.command) problems.push("No local generation command registered.");
+  if (!model.command) problems.push('No local generation command registered.');
   const weights = [];
   for (const weight of model.weights) {
     let present = true;
@@ -153,7 +153,7 @@ export async function verifyModel(
     weights.push({ path: weight.path, present, sha256 });
   }
   if (model.weights.length === 0) {
-    problems.push("No weight files registered for this model.");
+    problems.push('No weight files registered for this model.');
   }
   const gpu = await detectGpus(options.nvidiaSmiPath);
   if (model.minVramMiB && gpu.length > 0) {
@@ -170,14 +170,14 @@ export async function verifyModel(
 export async function requireUsableModel(
   registryPath: string,
   modelId: string,
-  kind: LocalModel["kind"],
+  kind: LocalModel['kind'],
 ): Promise<LocalModel> {
   const registry = await loadModelRegistry(registryPath);
   const model = registry.models.find((candidate) => candidate.id === modelId);
   if (!model) {
     throw new Error(
       `Model ${modelId} is not registered. Register a local model and its ` +
-        "weights first; the engine never downloads or chooses a model.",
+        'weights first; the engine never downloads or chooses a model.',
     );
   }
   if (model.kind !== kind) {
@@ -187,7 +187,7 @@ export async function requireUsableModel(
   if (!verification.ok) {
     throw new Error(
       `Model ${modelId} failed verification:\n` +
-        verification.problems.map((problem) => `- ${problem}`).join("\n"),
+        verification.problems.map((problem) => `- ${problem}`).join('\n'),
     );
   }
   return model;

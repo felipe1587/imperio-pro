@@ -23,8 +23,7 @@ export const SURFACE_NOT_SET = 'terminal';
 export function determineSurface(): string {
   // Priority 1 & 2: Explicit overrides from environment variables.
   const customSurface =
-    getImperioProEnv('IMPERIO_PRO_SURFACE') ||
-    process.env['SURFACE'];
+    getImperioProEnv('IMPERIO_PRO_SURFACE') || process.env['SURFACE'];
   if (customSurface) {
     return customSurface;
   }

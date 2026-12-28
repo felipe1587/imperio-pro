@@ -265,6 +265,16 @@ describe('gitUtils', () => {
         XDG_CONFIG_HOME: path.join(fakeHome, '.config'),
       });
 
+      // Contract: an empty GIT_CONFIG_GLOBAL (which git treats as
+      // /dev/null) is dropped so git falls back to ~/.gitconfig, and
+      // HOME is preserved for that lookup.
+      expect(env['GIT_CONFIG_GLOBAL']).toBeUndefined();
+      expect(env['HOME']).toBe(fakeHome);
+      // Point spawned git at that same ~/.gitconfig explicitly: some
+      // hosts wrap git and inject their own global config when the
+      // variable is unset, which would mask the behavior under test.
+      env['GIT_CONFIG_GLOBAL'] = path.join(fakeHome, '.gitconfig');
+
       await spawnAsync('git', ['init'], { cwd: repoDir, env });
 
       const branchRes = await spawnAsync(

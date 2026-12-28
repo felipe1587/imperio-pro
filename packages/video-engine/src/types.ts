@@ -18,7 +18,7 @@ export interface CharacterReference {
  */
 export interface CharacterVoiceProfile {
   /** Local engine that synthesizes this character. */
-  engine: "piper" | "kokoro" | "command";
+  engine: 'piper' | 'kokoro' | 'command';
   /** Piper voice model (.onnx) on the owner's disk. */
   modelPath?: string;
   /** Piper voice config (.onnx.json); defaults to modelPath + ".json". */
@@ -52,7 +52,7 @@ export interface DialogueLine {
 }
 
 export interface SceneVisual {
-  kind: "image" | "video";
+  kind: 'image' | 'video';
   path: string;
   sha256?: string;
 }
@@ -107,7 +107,7 @@ export const DEFAULT_RULES: FilmRules = {
 };
 
 export function createProject(
-  partial: Partial<FilmProject> & Pick<FilmProject, "title">,
+  partial: Partial<FilmProject> & Pick<FilmProject, 'title'>,
 ): FilmProject {
   return {
     version: 1,
@@ -124,31 +124,31 @@ export function createProject(
 }
 
 export type CameraMove =
-  | "static"
-  | "dolly-in"
-  | "dolly-out"
-  | "pan-left"
-  | "pan-right"
-  | "tilt-up"
-  | "tilt-down";
+  | 'static'
+  | 'dolly-in'
+  | 'dolly-out'
+  | 'pan-left'
+  | 'pan-right'
+  | 'tilt-up'
+  | 'tilt-down';
 
-export type TransitionKind = "cut" | "fade" | "fadeblack" | "dissolve";
+export type TransitionKind = 'cut' | 'fade' | 'fadeblack' | 'dissolve';
 
 /** Moods of the locally synthesized official score. */
 export type ScoreMood =
-  | "cinematico"
-  | "tensao"
-  | "vitoria"
-  | "melancolia"
-  | "acao";
+  | 'cinematico'
+  | 'tensao'
+  | 'vitoria'
+  | 'melancolia'
+  | 'acao';
 
 export type ColorGradePreset =
-  | "none"
-  | "cinematic"
-  | "noir"
-  | "warm"
-  | "cold"
-  | "vintage";
+  | 'none'
+  | 'cinematic'
+  | 'noir'
+  | 'warm'
+  | 'cold'
+  | 'vintage';
 
 export interface CinemaSettings {
   cameraMove: CameraMove;
@@ -175,15 +175,15 @@ export interface CinemaSettings {
   dialogueVolume: number;
   loudnessNormalize: boolean;
   /** Optional sidecar/burned subtitles. Off by default per film rules. */
-  subtitles: "off" | "sidecar" | "burn";
-  quality: "draft" | "standard" | "high" | "master";
+  subtitles: 'off' | 'sidecar' | 'burn';
+  quality: 'draft' | 'standard' | 'high' | 'master';
 }
 
 export const DEFAULT_CINEMA: CinemaSettings = {
-  cameraMove: "dolly-in",
-  transition: "fade",
+  cameraMove: 'dolly-in',
+  transition: 'fade',
   transitionSeconds: 0.4,
-  colorGrade: "cinematic",
+  colorGrade: 'cinematic',
   brightness: 0,
   contrast: 1.05,
   saturation: 1.05,
@@ -193,23 +193,23 @@ export const DEFAULT_CINEMA: CinemaSettings = {
   musicDucking: true,
   dialogueVolume: 1,
   loudnessNormalize: true,
-  subtitles: "off",
-  quality: "standard",
+  subtitles: 'off',
+  quality: 'standard',
 };
 
 export const FORMAT_PRESETS = {
-  "kwai-vertical": { width: 1080, height: 1920, fps: 30 },
-  "vertical-hd": { width: 720, height: 1280, fps: 30 },
-  "horizontal-fullhd": { width: 1920, height: 1080, fps: 24 },
-  "cinema-wide": { width: 2048, height: 858, fps: 24 },
+  'kwai-vertical': { width: 1080, height: 1920, fps: 30 },
+  'vertical-hd': { width: 720, height: 1280, fps: 30 },
+  'horizontal-fullhd': { width: 1920, height: 1080, fps: 24 },
+  'cinema-wide': { width: 2048, height: 858, fps: 24 },
   square: { width: 1080, height: 1080, fps: 30 },
 } as const;
 
 export type FormatPreset = keyof typeof FORMAT_PRESETS;
 
 export const QUALITY_PROFILES = {
-  draft: { crf: 28, preset: "veryfast", audioBitrate: "96k" },
-  standard: { crf: 23, preset: "medium", audioBitrate: "128k" },
-  high: { crf: 18, preset: "slow", audioBitrate: "192k" },
-  master: { crf: 14, preset: "veryslow", audioBitrate: "256k" },
+  draft: { crf: 28, preset: 'veryfast', audioBitrate: '96k' },
+  standard: { crf: 23, preset: 'medium', audioBitrate: '128k' },
+  high: { crf: 18, preset: 'slow', audioBitrate: '192k' },
+  master: { crf: 14, preset: 'veryslow', audioBitrate: '256k' },
 } as const;

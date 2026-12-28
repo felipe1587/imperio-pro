@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
-import { sha256File } from "./characters.js";
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { sha256File } from './characters.js';
 import type {
   Character,
   CharacterVoiceProfile,
   FilmProject,
   Scene,
-} from "./types.js";
+} from './types.js';
 
 /**
  * Permanent production library: characters, settings and wardrobes that
@@ -51,7 +51,7 @@ export interface ContinuityState {
   updatedAt: string;
 }
 
-export type SceneApproval = "pending" | "approved" | "rejected";
+export type SceneApproval = 'pending' | 'approved' | 'rejected';
 
 export interface ProductionLibrary {
   version: 1;
@@ -83,7 +83,7 @@ export async function loadLibrary(path: string): Promise<ProductionLibrary> {
   try {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     const raw = JSON.parse(
-      await readFile(path, "utf8"),
+      await readFile(path, 'utf8'),
     ) as Partial<ProductionLibrary>;
     return { ...emptyLibrary(), ...raw, version: 1 };
   } catch {
@@ -96,7 +96,7 @@ export async function saveLibrary(
   library: ProductionLibrary,
 ): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, JSON.stringify(library, null, 2) + "\n");
+  await writeFile(path, JSON.stringify(library, null, 2) + '\n');
 }
 
 async function fingerprintReferences<
@@ -229,7 +229,7 @@ export function continuityBrief(library: ProductionLibrary): string {
       ([id, state]) => `Character ${id} current state: ${state}`,
     ),
   ];
-  return lines.join("\n");
+  return lines.join('\n');
 }
 
 export function approvalKey(projectTitle: string, sceneId: string): string {
@@ -254,7 +254,7 @@ export function sceneApprovals(
   return project.scenes.map((scene) => ({
     scene,
     approval:
-      library.approvals[approvalKey(project.title, scene.id)] ?? "pending",
+      library.approvals[approvalKey(project.title, scene.id)] ?? 'pending',
   }));
 }
 
@@ -264,6 +264,6 @@ export function unapprovedScenes(
   project: FilmProject,
 ): string[] {
   return sceneApprovals(library, project)
-    .filter((entry) => entry.approval !== "approved")
+    .filter((entry) => entry.approval !== 'approved')
     .map((entry) => entry.scene.id);
 }

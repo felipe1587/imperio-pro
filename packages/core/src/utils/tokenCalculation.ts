@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioPartListUnion as PartListUnion, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioPartListUnion as PartListUnion,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 import type { ContentGenerator } from '../core/contentGenerator.js';
 import { debugLogger } from './debugLogger.js';
 

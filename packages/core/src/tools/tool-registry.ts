@@ -525,8 +525,8 @@ export class ToolRegistry {
               func.name,
               DISCOVERED_TOOL_PREFIX + func.name,
               func.description ?? '',
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-              parameters as Record<string, unknown>,
+
+              parameters,
               this.messageBus,
             ),
           );

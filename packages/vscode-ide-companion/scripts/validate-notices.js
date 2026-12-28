@@ -1,6 +1,9 @@
 /**
  * @license
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 // Validates NOTICES.txt before packaging. The `validate:notices` script
