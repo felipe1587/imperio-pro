@@ -2,8 +2,8 @@
 
 This guide covers the `imperio extensions` commands and extension manifests.
 `imperio-extension.json` is the canonical read-precedence filename; existing
-`gemini-extension.json` manifests remain supported as a read-only fallback.
-New extensions and the bundled examples use the canonical filename; existing
+`gemini-extension.json` manifests remain supported as a read-only fallback. New
+extensions and the bundled examples use the canonical filename; existing
 registry extensions keep working under the legacy name.
 
 ## Manage extensions
@@ -106,9 +106,10 @@ imperio extensions link <path>
 
 ## Extension format
 
-Imperio Pro loads extensions from `<home>/.imperio/extensions`. Each extension must have either `imperio-extension.json` (preferred when both
-exist) or the legacy `gemini-extension.json` file in its root directory. For
-context instructions, `IMPERIO.md` is preferred and `GEMINI.md` remains a fallback.
+Imperio Pro loads extensions from `<home>/.imperio/extensions`. Each extension
+must have either `imperio-extension.json` (preferred when both exist) or the
+legacy `gemini-extension.json` file in its root directory. For context
+instructions, `IMPERIO.md` is preferred and `GEMINI.md` remains a fallback.
 
 ### `imperio-extension.json` (canonical) and `gemini-extension.json` (legacy)
 
@@ -161,9 +162,9 @@ The manifest file defines the extension's behavior and configuration.
     instead of putting them both in `command`.
 - `contextFileName`: The name of the file that contains the context for the
   extension. This will be used to load the context from the extension directory.
-  If this property is not used but an `IMPERIO.md` file (or a legacy
-  `GEMINI.md` fallback) is present in your extension directory, then that
-  file will be loaded.
+  If this property is not used but an `IMPERIO.md` file (or a legacy `GEMINI.md`
+  fallback) is present in your extension directory, then that file will be
+  loaded.
 - `excludeTools`: An array of tool names to exclude from the model. You can also
   specify command-specific restrictions for tools that support it, like the
   `run_shell_command` tool. For example,

@@ -36,8 +36,8 @@ directory, allowing the agent to manage its plan for the current session.
 - **Interface:** Updates the progress indicator and task tree above the CLI
   input prompt.
 - **Persistence:** Task state is saved automatically to the
-  `.imperio/tmp/tracker/<session-id>` directory. Task states are session-specific
-  and do not persist across different sessions.
+  `.imperio/tmp/tracker/<session-id>` directory. Task states are
+  session-specific and do not persist across different sessions.
 - **Dependencies:** Tasks can depend on other tasks, forming a directed acyclic
   graph (DAG). The agent must resolve dependencies before starting blocked
   tasks.

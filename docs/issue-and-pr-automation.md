@@ -34,8 +34,8 @@ is to perform an initial analysis and apply the correct labels.
 - **Workflow File**: `.github/workflows/imperio-pro-automated-issue-triage.yml`
 - **When it runs**: Immediately after an issue is created or reopened.
 - **What it does**:
-  - It uses the model configured for Imperio Pro to analyze the issue's title and body against a
-    detailed set of guidelines.
+  - It uses the model configured for Imperio Pro to analyze the issue's title
+    and body against a detailed set of guidelines.
   - **Applies one `area/*` label**: Categorizes the issue into a functional area
     of the project (for example, `area/ux`, `area/models`, `area/platform`).
   - **Applies one `kind/*` label**: Identifies the type of issue (for example,
@@ -109,8 +109,8 @@ process.
 - **What it does**:
   - It actively seeks out issues that either have no labels at all or still have
     the `status/need-triage` label.
-  - It then triggers the same Imperio Pro-based analysis as the initial
-    triage bot to apply the correct labels.
+  - It then triggers the same Imperio Pro-based analysis as the initial triage
+    bot to apply the correct labels.
 - **What you should do**:
   - You typically don't need to do anything. This workflow is a safety net to
     ensure every issue is eventually categorized, even if the initial triage

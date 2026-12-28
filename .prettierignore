@@ -26,3 +26,6 @@ Thumbs.db
 packages/sdk/test-data/*.json
 *.mdx
 packages/vscode-ide-companion/NOTICES.txt
+
+# Generated base64 video asset chunks, not source code.
+docs/assets/secure-video/

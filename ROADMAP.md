@@ -31,8 +31,8 @@ roadmap based on community discussions as well as when our priorities evolve.
 
 Our development is guided by the following principles:
 
-- **Power & Simplicity:** Deliver access to state-of-the-art models with
-  an intuitive and easy-to-use lightweight command-line interface.
+- **Power & Simplicity:** Deliver access to state-of-the-art models with an
+  intuitive and easy-to-use lightweight command-line interface.
 - **Extensibility:** An adaptable agent to help you with a variety of use cases
   and environments along with the ability to run these agents anywhere.
 - **Intelligent:** Imperio Pro should be reliably ranked among the best agentic
@@ -68,8 +68,7 @@ initiatives that interest you.
 - **Authentication:** Secure user access via the Império local provider, API
   keys, legacy Gemini Code Assist login, etc.
 - **Model:** Support new models (including Gemini), multi-modality, local
-  execution, and
-  performance tuning.
+  execution, and performance tuning.
 - **User Experience:** Improve the CLI's usability, performance, interactive
   features, and documentation.
 - **Tooling:** Built-in tools and the MCP ecosystem.

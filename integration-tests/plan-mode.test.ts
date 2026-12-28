@@ -7,7 +7,11 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { IMPERIO_PRO_DIR, TestRig, checkModelOutputContent } from './test-helper.js';
+import {
+  IMPERIO_PRO_DIR,
+  TestRig,
+  checkModelOutputContent,
+} from './test-helper.js';
 
 describe('Plan Mode', () => {
   let rig: TestRig;

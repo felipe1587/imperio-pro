@@ -209,8 +209,8 @@ The CLI uses different strategies depending on the installation type:
 
 To verify an extension's installation type, inspect the `type` field in the
 metadata file at `~/.imperio/extensions/<name>/.imperio-extension-install.json`
-(existing installs may still carry the legacy
-`.gemini-extension-install.json`, which is read as a fallback).
+(existing installs may still carry the legacy `.gemini-extension-install.json`,
+which is read as a fallback).
 
 </details>
 

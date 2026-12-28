@@ -58,6 +58,8 @@ export default tseslint.config(
       'packages/**/dist/**',
       'tools/**/dist/**',
       'bundle/**',
+      // Generated base64 video asset chunks, not source code.
+      'docs/assets/secure-video/**',
       'package/bundle/**',
       '.integration-tests/**',
       '**/.vscode-test/**',

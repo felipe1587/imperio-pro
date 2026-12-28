@@ -6,10 +6,10 @@ with your own Markdown file. This feature is controlled via the
 
 ## Overview
 
-The `IMPERIO_PRO_SYSTEM_MD` variable instructs the CLI to use an external Markdown
-file for its system prompt, completely overriding the built-in default. This is
-a full replacement, not a merge. If you use a custom file, none of the original
-core instructions will apply unless you include them yourself.
+The `IMPERIO_PRO_SYSTEM_MD` variable instructs the CLI to use an external
+Markdown file for its system prompt, completely overriding the built-in default.
+This is a full replacement, not a merge. If you use a custom file, none of the
+original core instructions will apply unless you include them yourself.
 
 This feature is intended for advanced users who need to enforce strict,
 project-specific behavior or create a customized persona.
@@ -40,7 +40,8 @@ via a `.imperio/.env` file. See
   - Tilde expansion is supported (for example, `~/my-system.md`).
 
 - Disable the override (use built‑in prompt):
-  - `IMPERIO_PRO_SYSTEM_MD=false` or `IMPERIO_PRO_SYSTEM_MD=0` or unset the variable.
+  - `IMPERIO_PRO_SYSTEM_MD=false` or `IMPERIO_PRO_SYSTEM_MD=0` or unset the
+    variable.
 
 If the override is enabled but the target file does not exist, the CLI will
 error with: `missing system prompt file '<path>'`.
@@ -57,8 +58,8 @@ error with: `missing system prompt file '<path>'`.
 
 ## UI indicator
 
-When `IMPERIO_PRO_SYSTEM_MD` is active, the CLI shows a `|⌐■_■|` indicator in the UI
-to signal custom system‑prompt mode.
+When `IMPERIO_PRO_SYSTEM_MD` is active, the CLI shows a `|⌐■_■|` indicator in
+the UI to signal custom system‑prompt mode.
 
 ## Variable Substitution
 
@@ -121,9 +122,11 @@ IMPERIO.md focused on high‑level guidance and project specifics.
 
 - Error: `missing system prompt file '…'`
   - Ensure the referenced path exists and is readable.
-  - For `IMPERIO_PRO_SYSTEM_MD=1|true`, create `./.imperio/system.md` in your project.
+  - For `IMPERIO_PRO_SYSTEM_MD=1|true`, create `./.imperio/system.md` in your
+    project.
 - Override not taking effect
-  - Confirm the variable is loaded (use `.imperio/.env` or export in your shell).
+  - Confirm the variable is loaded (use `.imperio/.env` or export in your
+    shell).
   - Paths are resolved from the current working directory; try an absolute path.
 - Restore defaults
   - Unset `IMPERIO_PRO_SYSTEM_MD` or set it to `0`/`false`.

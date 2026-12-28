@@ -78,8 +78,8 @@ fetch(url, { method: 'HEAD' })
 
 ## Verify discovery
 
-Imperio Pro automatically discovers skills in the `.imperio/skills` directory (as
-well as the `.agents/skills` alias).
+Imperio Pro automatically discovers skills in the `.imperio/skills` directory
+(as well as the `.agents/skills` alias).
 
 To check if Imperio Pro found your new skill, use the `/skills list` command
 within an interactive session:
@@ -124,8 +124,8 @@ Now that the skill is discovered, you can trigger its activation by asking a
 relevant question.
 
 1.  **Trigger**: Start a new session and ask: "Can you audit https://google.com"
-2.  **Activation**: Imperio Pro identifies that the request matches the `api-auditor`
-    description and calls the `activate_skill` tool.
+2.  **Activation**: Imperio Pro identifies that the request matches the
+    `api-auditor` description and calls the `activate_skill` tool.
 3.  **Consent**: You will see a confirmation prompt. Type **y** to approve.
 4.  **Execution**: Once activated, Imperio Pro uses the `run_shell_command` tool
     to execute your bundled script:

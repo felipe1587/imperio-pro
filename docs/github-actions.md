@@ -9,8 +9,9 @@ does not install npm packages or build the CLI.
 
 The example workflow currently uses the **legacy Google provider**. Before
 running it, add a repository secret named `GEMINI_API_KEY` containing a Gemini
-API key. This secret is not needed by the Império local provider; a hosted GitHub
-runner also cannot reach a model server running only on your personal machine.
+API key. This secret is not needed by the Império local provider; a hosted
+GitHub runner also cannot reach a model server running only on your personal
+machine.
 
 The example workflow is manually dispatched and grants read-only repository
 permissions by default. Update its permissions only when the task needs to

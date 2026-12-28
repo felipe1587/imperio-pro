@@ -9,8 +9,8 @@ all your projects, streamlining your workflow and ensuring consistency.
 
 Imperio Pro discovers commands from two locations, loaded in a specific order:
 
-1.  **User commands (global):** Located in `~/.imperio/commands/`. These commands
-    are available in any project you are working on.
+1.  **User commands (global):** Located in `~/.imperio/commands/`. These
+    commands are available in any project you are working on.
 2.  **Project commands (local):** Located in
     `<your-project-root>/.imperio/commands/`. These commands are specific to the
     current project and can be checked into version control to be shared with
@@ -43,8 +43,9 @@ Your command definition files must be written in the TOML format and use the
 
 ### Required fields
 
-- `prompt` (String): The prompt that will be sent to the model configured for Imperio Pro when
-  the command is executed. This can be a single-line or multi-line string.
+- `prompt` (String): The prompt that will be sent to the model configured for
+  Imperio Pro when the command is executed. This can be a single-line or
+  multi-line string.
 
 ### Optional fields
 
@@ -236,7 +237,8 @@ operate on specific files.
   skipped.
 - **Directory listing**: `@{path/to/dir}` is traversed and each file present
   within the directory and all subdirectories is inserted into the prompt. This
-  respects `.gitignore` and `.imperioignore` (legacy `.geminiignore` also read) if enabled.
+  respects `.gitignore` and `.imperioignore` (legacy `.geminiignore` also read)
+  if enabled.
 - **Workspace-aware**: The command searches for the path in the current
   directory and any other workspace directories. Absolute paths are allowed if
   they are within the workspace.

@@ -38,8 +38,8 @@ Configure MCP servers for Imperio Pro by editing your `settings.json`.
 
 1.  Open `~/.imperio/settings.json` (or the project-specific
     `.imperio/settings.json`).
-2.  Add the `mcpServers` block. This tells Imperio Pro: "Run this Docker container
-    and talk to it."
+2.  Add the `mcpServers` block. This tells Imperio Pro: "Run this Docker
+    container and talk to it."
 
 ```json
 {

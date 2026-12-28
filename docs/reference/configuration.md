@@ -26,8 +26,8 @@ The provider is selected with the `IMPERIO_PROVIDER` environment variable:
 
 - `imperio-local` selects the local Império provider. The aliases `local` and
   `ollama` are also accepted.
-- `legacy-google` selects the isolated Google/Gemini compatibility adapter.
-  The aliases `gemini`, `google`, and `vertex` are also accepted.
+- `legacy-google` selects the isolated Google/Gemini compatibility adapter. The
+  aliases `gemini`, `google`, and `vertex` are also accepted.
 - An unknown or explicitly blank value is rejected. The application does not
   silently route an invalid provider selection to a cloud provider.
 - When the variable is unset, the pre-migration authentication detection is
@@ -37,13 +37,13 @@ The provider is selected with the `IMPERIO_PROVIDER` environment variable:
 The local provider uses an Ollama-compatible HTTP server and supports these
 environment variables:
 
-| Variable | Description | Default |
-| :--- | :--- | :--- |
-| `IMPERIO_LOCAL_BASE_URL` | Local model server base URL | `http://127.0.0.1:11434` |
-| `IMPERIO_LOCAL_MODEL` | Default model name | None |
-| `IMPERIO_LOCAL_EMBED_MODEL` | Embedding model name | None |
-| `IMPERIO_LOCAL_TIMEOUT_MS` | Request timeout in milliseconds | `120000` |
-| `IMPERIO_LOCAL_ALLOW_REMOTE` | Allow a non-loopback endpoint when set to `true` | `false` |
+| Variable                     | Description                                      | Default                  |
+| :--------------------------- | :----------------------------------------------- | :----------------------- |
+| `IMPERIO_LOCAL_BASE_URL`     | Local model server base URL                      | `http://127.0.0.1:11434` |
+| `IMPERIO_LOCAL_MODEL`        | Default model name                               | None                     |
+| `IMPERIO_LOCAL_EMBED_MODEL`  | Embedding model name                             | None                     |
+| `IMPERIO_LOCAL_TIMEOUT_MS`   | Request timeout in milliseconds                  | `120000`                 |
+| `IMPERIO_LOCAL_ALLOW_REMOTE` | Allow a non-loopback endpoint when set to `true` | `false`                  |
 
 The local adapter does not consume Google/Gemini credentials and does not fall
 back to a cloud provider when the local endpoint is unavailable. Unsupported
@@ -378,8 +378,8 @@ their corresponding top-level category object in your `settings.json` file.
 
 - **`ui.hideContextSummary`** (boolean):
 
-  - **Description:** Hide the context summary (IMPERIO.md, MCP servers) above the
-    input.
+  - **Description:** Hide the context summary (IMPERIO.md, MCP servers) above
+    the input.
   - **Default:** `false`
 
 - **`ui.footer.items`** (array):
@@ -604,11 +604,10 @@ their corresponding top-level category object in your `settings.json` file.
 
 #### `modelConfigs`
 
-Resolution conditions use the canonical `useImperio3_1` /
-`useImperio3_5Flash` / `useImperio3_1FlashLite` spellings; the legacy
-`useGemini3_1` / `useGemini3_5Flash` / `useGemini3_1FlashLite` spellings in
-existing settings files are still accepted (canonical wins when both are
-present).
+Resolution conditions use the canonical `useImperio3_1` / `useImperio3_5Flash` /
+`useImperio3_1FlashLite` spellings; the legacy `useGemini3_1` /
+`useGemini3_5Flash` / `useGemini3_1FlashLite` spellings in existing settings
+files are still accepted (canonical wins when both are present).
 
 - **`modelConfigs.aliases`** (object):
 
@@ -1784,7 +1783,8 @@ present).
 
 - **`context.fileFiltering.respectImperioIgnore`** (boolean):
 
-  - **Description:** Respect .imperioignore and legacy .geminiignore files when searching.
+  - **Description:** Respect .imperioignore and legacy .geminiignore files when
+    searching.
   - **Default:** `true`
   - **Requires restart:** Yes
 
@@ -1816,10 +1816,9 @@ present).
 
 - **`context.fileFiltering.customIgnoreFilePaths`** (array):
   - **Description:** Additional ignore file paths to respect. These files take
-    precedence over .imperioignore (and legacy
-    .geminiignore) and .gitignore. Files earlier in the array
-    take precedence over files later in the array, e.g. the first file takes
-    precedence over the second one.
+    precedence over .imperioignore (and legacy .geminiignore) and .gitignore.
+    Files earlier in the array take precedence over files later in the array,
+    e.g. the first file takes precedence over the second one.
   - **Default:** `[]`
   - **Requires restart:** Yes
 
@@ -2705,28 +2704,29 @@ variable is absent. If both are set, the `IMPERIO_PRO_*` value takes precedence.
 These aliases preserve existing local scripts; they do not change provider
 credentials such as `GEMINI_API_KEY` or Google Cloud variables.
 
-| Canonical variable | Legacy fallback |
-| --- | --- |
-| `IMPERIO_PRO_HOME` | `GEMINI_CLI_HOME` |
-| `IMPERIO_PRO_DEFAULT_AUTH_TYPE` | `GEMINI_DEFAULT_AUTH_TYPE` |
-| `IMPERIO_PRO_NO_RELAUNCH` | `GEMINI_CLI_NO_RELAUNCH` |
-| `IMPERIO_PRO_AUTH_OVERRIDE` | `GEMINI_CLI_AUTH_OVERRIDE` |
-| `IMPERIO_PRO_WORKTREE_HANDLED` | `GEMINI_CLI_WORKTREE_HANDLED` |
-| `IMPERIO_PRO_ACTIVITY_LOG_TARGET` | `GEMINI_CLI_ACTIVITY_LOG_TARGET` |
-| `IMPERIO_PRO_TRUSTED_FOLDERS_PATH` | `GEMINI_CLI_TRUSTED_FOLDERS_PATH` |
-| `IMPERIO_PRO_USE_COMPUTE_ADC` | `GEMINI_CLI_USE_COMPUTE_ADC` |
-| `IMPERIO_PRO_INTEGRATION_TEST` | `GEMINI_CLI_INTEGRATION_TEST` |
-| `IMPERIO_PRO_SURFACE` | `GEMINI_CLI_SURFACE` |
-| `IMPERIO_PRO_TRUST_WORKSPACE` | `GEMINI_CLI_TRUST_WORKSPACE`, `GEMINI_CLI_WORKSPACE_TRUSTED` |
-| `IMPERIO_PRO_IDE_WORKSPACE_PATH` | `GEMINI_CLI_IDE_WORKSPACE_PATH` |
-| `IMPERIO_PRO_EXTENSION_REGISTRY_URI` | `GEMINI_CLI_EXTENSION_REGISTRY_URI` |
-| `IMPERIO_PRO_CUSTOM_HEADERS` | `GEMINI_CLI_CUSTOM_HEADERS` |
-| `IMPERIO_PRO_PLANS_DIR` | `GEMINI_PLANS_DIR` |
+| Canonical variable                   | Legacy fallback                                              |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `IMPERIO_PRO_HOME`                   | `GEMINI_CLI_HOME`                                            |
+| `IMPERIO_PRO_DEFAULT_AUTH_TYPE`      | `GEMINI_DEFAULT_AUTH_TYPE`                                   |
+| `IMPERIO_PRO_NO_RELAUNCH`            | `GEMINI_CLI_NO_RELAUNCH`                                     |
+| `IMPERIO_PRO_AUTH_OVERRIDE`          | `GEMINI_CLI_AUTH_OVERRIDE`                                   |
+| `IMPERIO_PRO_WORKTREE_HANDLED`       | `GEMINI_CLI_WORKTREE_HANDLED`                                |
+| `IMPERIO_PRO_ACTIVITY_LOG_TARGET`    | `GEMINI_CLI_ACTIVITY_LOG_TARGET`                             |
+| `IMPERIO_PRO_TRUSTED_FOLDERS_PATH`   | `GEMINI_CLI_TRUSTED_FOLDERS_PATH`                            |
+| `IMPERIO_PRO_USE_COMPUTE_ADC`        | `GEMINI_CLI_USE_COMPUTE_ADC`                                 |
+| `IMPERIO_PRO_INTEGRATION_TEST`       | `GEMINI_CLI_INTEGRATION_TEST`                                |
+| `IMPERIO_PRO_SURFACE`                | `GEMINI_CLI_SURFACE`                                         |
+| `IMPERIO_PRO_TRUST_WORKSPACE`        | `GEMINI_CLI_TRUST_WORKSPACE`, `GEMINI_CLI_WORKSPACE_TRUSTED` |
+| `IMPERIO_PRO_IDE_WORKSPACE_PATH`     | `GEMINI_CLI_IDE_WORKSPACE_PATH`                              |
+| `IMPERIO_PRO_EXTENSION_REGISTRY_URI` | `GEMINI_CLI_EXTENSION_REGISTRY_URI`                          |
+| `IMPERIO_PRO_CUSTOM_HEADERS`         | `GEMINI_CLI_CUSTOM_HEADERS`                                  |
+| `IMPERIO_PRO_PLANS_DIR`              | `GEMINI_PLANS_DIR`                                           |
 
-Prefer migrating each script to the canonical name when convenient. The canonical `.imperio` directory is written for new data; an existing
-legacy `.gemini` directory is migrated (copied, non-destructively) into it
-on startup and still read as a fallback. Provider-specific Google/Gemini
-variables remain only for the legacy provider integration.
+Prefer migrating each script to the canonical name when convenient. The
+canonical `.imperio` directory is written for new data; an existing legacy
+`.gemini` directory is migrated (copied, non-destructively) into it on startup
+and still read as a fallback. Provider-specific Google/Gemini variables remain
+only for the legacy provider integration.
 
 The CLI automatically loads environment variables from an `.env` file. The
 loading order is:
@@ -2757,8 +2757,8 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
     PowerShell: `$env:IMPERIO_MODEL="gemini-3-flash-preview"`)
 - **`IMPERIO_PRO_DEFAULT_AUTH_TYPE`**:
   - Selects the default authentication method when the CLI prompts for sign-in.
-  - The legacy `GEMINI_DEFAULT_AUTH_TYPE` remains a fallback for existing scripts;
-    prefer the `IMPERIO_PRO_` name for new configuration.
+  - The legacy `GEMINI_DEFAULT_AUTH_TYPE` remains a fallback for existing
+    scripts; prefer the `IMPERIO_PRO_` name for new configuration.
 - **`IMPERIO_PRO_TRUST_WORKSPACE`** :
   - If set to `"true"`, trusts the current workspace for the duration of the
     session; `"false"` explicitly marks it untrusted.
@@ -2775,19 +2775,21 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
 - **`IMPERIO_PRO_HOME`** :
   - Overrides the home directory used for Imperio Pro user-level configuration
     and storage. The default remains the operating system's home directory.
-  - Storage uses the canonical `.imperio` layout; an existing legacy
-    `.gemini` layout is copied into it on startup (source kept, destination
-    wins) and this setting does not delete existing user data.
+  - Storage uses the canonical `.imperio` layout; an existing legacy `.gemini`
+    layout is copied into it on startup (source kept, destination wins) and this
+    setting does not delete existing user data.
   - Example: `export IMPERIO_PRO_HOME="/path/to/user/config"` (Windows
     PowerShell: `$env:IMPERIO_PRO_HOME="C:\path\to\user\config"`)
 - **`IMPERIO_PRO_SYSTEM_DEFAULTS_PATH`** : overrides the system defaults file.
 - **`IMPERIO_PRO_SYSTEM_SETTINGS_PATH`** : overrides the system settings file.
-- **`IMPERIO_PRO_AUTH_OVERRIDE`** : internal one-time authentication selection for
-  the supervised CLI process.
-- **`IMPERIO_PRO_NO_RELAUNCH`** :
-  internal flag used to prevent recursive CLI relaunch.
-- **`IMPERIO_PRO_EXTENSION_REGISTRY_URI`** : overrides the extension registry endpoint.
-- **`IMPERIO_PRO_INTEGRATION_TEST`** : internal flag used by integration-test workflows.
+- **`IMPERIO_PRO_AUTH_OVERRIDE`** : internal one-time authentication selection
+  for the supervised CLI process.
+- **`IMPERIO_PRO_NO_RELAUNCH`** : internal flag used to prevent recursive CLI
+  relaunch.
+- **`IMPERIO_PRO_EXTENSION_REGISTRY_URI`** : overrides the extension registry
+  endpoint.
+- **`IMPERIO_PRO_INTEGRATION_TEST`** : internal flag used by integration-test
+  workflows.
 - **`IMPERIO_PRO_SURFACE`** :
   - Specifies a custom label to include in the `User-Agent` header for API
     traffic reporting.
@@ -2795,14 +2797,17 @@ the `advanced.excludedEnvVars` setting in your `settings.json` file.
     channels.
   - Example: `export IMPERIO_PRO_SURFACE="my-custom-tool"` (Windows PowerShell:
     `$env:IMPERIO_PRO_SURFACE="my-custom-tool"`)
-- **`IMPERIO_PRO_ACTIVITY_LOG_TARGET`** : selects the activity-log output target.
-- **`IMPERIO_PRO_USE_COMPUTE_ADC`** : enables Compute Application Default Credentials
-  where supported.
-- **`IMPERIO_PRO_CUSTOM_HEADERS`** : supplies custom request headers where supported.
-- **`IMPERIO_PRO_PLANS_DIR`** : directory used by plan-mode helper scripts; the legacy `GEMINI_PLANS_DIR` remains a fallback.
-- **`IMPERIO_PRO_EXP_AGENT`** : enables the
-  experimental agent session mode.
-- **`IMPERIO_PRO_IDE_WORKSPACE_PATH`** : overrides the IDE-provided workspace path.
+- **`IMPERIO_PRO_ACTIVITY_LOG_TARGET`** : selects the activity-log output
+  target.
+- **`IMPERIO_PRO_USE_COMPUTE_ADC`** : enables Compute Application Default
+  Credentials where supported.
+- **`IMPERIO_PRO_CUSTOM_HEADERS`** : supplies custom request headers where
+  supported.
+- **`IMPERIO_PRO_PLANS_DIR`** : directory used by plan-mode helper scripts; the
+  legacy `GEMINI_PLANS_DIR` remains a fallback.
+- **`IMPERIO_PRO_EXP_AGENT`** : enables the experimental agent session mode.
+- **`IMPERIO_PRO_IDE_WORKSPACE_PATH`** : overrides the IDE-provided workspace
+  path.
 - **`GOOGLE_API_KEY`**:
   - Your Google Cloud API key.
   - Required for using Vertex AI in express mode.
@@ -3079,15 +3084,14 @@ for that specific session.
 ## Context files (hierarchical instructional context)
 
 While not strictly configuration for the CLI's _behavior_, context files
-(defaulting to `IMPERIO.md`, with legacy `GEMINI.md` still read as a
-fallback, and configurable via the `context.fileName` setting)
-are crucial for configuring the _instructional context_ (also referred to as
-"memory") provided to the Gemini model. This powerful feature lets you give
-project-specific instructions, coding style guides, or any relevant background
-information to the AI, making its responses more tailored and accurate to your
-needs. The CLI includes UI elements, such as an indicator in the footer showing
-the number of loaded context files, to keep you informed about the active
-context.
+(defaulting to `IMPERIO.md`, with legacy `GEMINI.md` still read as a fallback,
+and configurable via the `context.fileName` setting) are crucial for configuring
+the _instructional context_ (also referred to as "memory") provided to the
+Gemini model. This powerful feature lets you give project-specific instructions,
+coding style guides, or any relevant background information to the AI, making
+its responses more tailored and accurate to your needs. The CLI includes UI
+elements, such as an indicator in the footer showing the number of loaded
+context files, to keep you informed about the active context.
 
 - **Purpose:** These Markdown files contain instructions, guidelines, or context
   that you want the Gemini model to be aware of during your interactions. The
@@ -3135,11 +3139,11 @@ you. Project-specific context files are highly encouraged to establish
 conventions and context.
 
 - **Hierarchical loading and precedence:** The CLI implements a sophisticated
-  hierarchical memory system by loading context files (for example, `IMPERIO.md`)
-  from several locations. Content from files lower in this list (more specific)
-  typically overrides or supplements content from files higher up (more
-  general). The exact concatenation order and final context can be inspected
-  using the `/memory show` command. The typical loading order is:
+  hierarchical memory system by loading context files (for example,
+  `IMPERIO.md`) from several locations. Content from files lower in this list
+  (more specific) typically overrides or supplements content from files higher
+  up (more general). The exact concatenation order and final context can be
+  inspected using the `/memory show` command. The typical loading order is:
   1.  **Global context file:**
       - Location: `~/.imperio/<configured-context-filename>` (for example,
         `~/.imperio/IMPERIO.md` in your user home directory).

@@ -11,8 +11,8 @@
 [![License](https://img.shields.io/github/license/felipe1587/imperio-pro)](https://github.com/felipe1587/imperio-pro/blob/main/LICENSE)
 
 Imperio Pro is an open-source AI coding agent that runs from your terminal. Its
-new local provider connects to an Ollama-compatible model server on your machine,
-without requiring a cloud API key.
+new local provider connects to an Ollama-compatible model server on your
+machine, without requiring a cloud API key.
 
 Learn all about Imperio Pro in our [documentation](docs/index.md).
 
@@ -71,8 +71,8 @@ release is published.
 
 - Automate operational tasks like querying pull requests or handling complex
   rebases
-- Use MCP servers to connect new capabilities, including media generation
-  tools that you configure
+- Use MCP servers to connect new capabilities, including media generation tools
+  that you configure
 - Run non-interactively in scripts for workflow automation
 
 ## 🔐 Provider and authentication
@@ -259,8 +259,8 @@ Learn the basics.
 
 - **[Official Roadmap](./ROADMAP.md)** - See what's coming next.
 - **[Changelog](docs/changelogs/index.md)** - See recent notable updates.
-- **[GitHub Issues](https://github.com/felipe1587/imperio-pro/issues)** -
-  Report bugs or request features.
+- **[GitHub Issues](https://github.com/felipe1587/imperio-pro/issues)** - Report
+  bugs or request features.
 - **[Security Advisories](https://github.com/felipe1587/imperio-pro/security/advisories)** -
   Security updates.
 

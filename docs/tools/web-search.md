@@ -1,7 +1,7 @@
 # Web search tool (`imperio_web_search`)
 
-The `imperio_web_search` tool allows the Imperio Pro agent to retrieve up-to-date
-information, news, and facts from the internet via Google Search.
+The `imperio_web_search` tool allows the Imperio Pro agent to retrieve
+up-to-date information, news, and facts from the internet via Google Search.
 
 ## Technical reference
 

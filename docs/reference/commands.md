@@ -233,8 +233,8 @@ Slash commands provide meta-level control over the CLI itself.
 
 - **Description:** To help users easily create a `IMPERIO.md` file, this command
   analyzes the current directory and generates a tailored context file, making
-  it simpler for them to provide project-specific instructions to the
-  Imperio Pro agent.
+  it simpler for them to provide project-specific instructions to the Imperio
+  Pro agent.
 
 ### `/mcp`
 
@@ -278,7 +278,8 @@ Slash commands provide meta-level control over the CLI itself.
   - **`show`**:
     - **Description:** Display the full, concatenated content of the current
       hierarchical memory that has been loaded from all `IMPERIO.md` files. This
-      lets you inspect the instructional context provided to the configured model.
+      lets you inspect the instructional context provided to the configured
+      model.
   - **Note:** For more details on how `IMPERIO.md` files contribute to
     hierarchical memory, see the
     [CLI Configuration documentation](./configuration.md).
@@ -413,7 +414,8 @@ Slash commands provide meta-level control over the CLI itself.
 
 ### `/setup-github`
 
-- **Description:** Set up GitHub Actions to triage issues and review PRs with Imperio Pro.
+- **Description:** Set up GitHub Actions to triage issues and review PRs with
+  Imperio Pro.
 
 ### `/skills`
 
@@ -454,7 +456,8 @@ Slash commands provide meta-level control over the CLI itself.
 
 ### `/theme`
 
-- **Description:** Open a dialog that lets you change the visual theme of Imperio Pro.
+- **Description:** Open a dialog that lets you change the visual theme of
+  Imperio Pro.
 
 ### `/tools`
 
@@ -535,7 +538,8 @@ your prompt to Imperio Pro. These commands include git-aware filtering.
     - Spaces in paths should be escaped with a backslash (for example,
       `@My\ Documents/file.txt`).
     - The command uses the `read_many_files` tool internally. The content is
-      fetched and then inserted into your query before being sent to the configured model.
+      fetched and then inserted into your query before being sent to the
+      configured model.
     - **Git-aware filtering:** By default, git-ignored files (like
       `node_modules/`, `dist/`, `.env`, `.git/`) are excluded. This behavior can
       be changed via the `context.fileFiltering` settings.
@@ -555,8 +559,8 @@ your prompt to Imperio Pro. These commands include git-aware filtering.
 ### Error handling for `@` commands
 
 - If the path specified after `@` is not found or is invalid, an error message
-  will be displayed, and the query might not be sent to the configured model, or it
-  will be sent without the file content.
+  will be displayed, and the query might not be sent to the configured model, or
+  it will be sent without the file content.
 - If the `read_many_files` tool encounters an error (for example, permission
   issues), this will also be reported.
 
@@ -584,14 +588,14 @@ Imperio Pro.
       - While in shell mode, text you type is interpreted directly as a shell
         command.
     - **Exiting shell mode:**
-      - When exited, the UI reverts to its standard appearance and normal Imperio Pro CLI
-        behavior resumes.
+      - When exited, the UI reverts to its standard appearance and normal
+        Imperio Pro CLI behavior resumes.
 
 - **Caution for all `!` usage:** Commands you execute in shell mode have the
   same permissions and impact as if you ran them directly in your terminal.
 
 - **Environment variable:** When a command is executed via `!` or in shell mode,
-  the `IMPERIO_CLI=1` (and `IMPERIO_PRO=1`) environment variables are set in
-  the subprocess's environment. This allows scripts or tools to detect if they
-  are being run from within Imperio Pro. The legacy `GEMINI_CLI=1` variable is
-  also set for backward compatibility.
+  the `IMPERIO_CLI=1` (and `IMPERIO_PRO=1`) environment variables are set in the
+  subprocess's environment. This allows scripts or tools to detect if they are
+  being run from within Imperio Pro. The legacy `GEMINI_CLI=1` variable is also
+  set for backward compatibility.

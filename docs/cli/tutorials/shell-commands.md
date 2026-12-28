@@ -53,8 +53,8 @@ This loop lets Imperio Pro work autonomously.
 
 ## How to manage background processes
 
-You can ask Imperio Pro to start long-running tasks, like development servers or file
-watchers.
+You can ask Imperio Pro to start long-running tasks, like development servers or
+file watchers.
 
 **Prompt:** `Start the React dev server in the background.`
 

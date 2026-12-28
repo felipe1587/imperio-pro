@@ -1,8 +1,8 @@
 # Memory Import Processor
 
-The Memory Import Processor is a feature that lets you modularize your IMPERIO.md
-files (legacy `GEMINI.md` files are still read as a fallback) by importing
-content from other files using the `@file.md` syntax.
+The Memory Import Processor is a feature that lets you modularize your
+IMPERIO.md files (legacy `GEMINI.md` files are still read as a fallback) by
+importing content from other files using the `@file.md` syntax.
 
 ## Overview
 

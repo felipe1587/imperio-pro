@@ -24,8 +24,8 @@ The core is responsible for:
 
 - **Provider orchestration:** selecting the configured provider and translating
   requests at the provider boundary.
-- **Prompt and conversation management:** assembling instructions, history,
-  tool definitions, and project context.
+- **Prompt and conversation management:** assembling instructions, history, tool
+  definitions, and project context.
 - **Tool management:** registering tools, validating calls, executing approved
   operations, and returning results to the model.
 - **Session and state management:** preserving conversation state and durable
@@ -36,8 +36,7 @@ The core is responsible for:
 ## Security considerations
 
 - The local provider does not read Google/Gemini credentials.
-- Legacy Google credentials are consumed only by the legacy compatibility
-  path.
+- Legacy Google credentials are consumed only by the legacy compatibility path.
 - Provider selection fails closed for unknown explicit values; an invalid
   provider must not silently route a request to a cloud service.
 - Tool execution can affect the local machine and must remain subject to the
@@ -47,8 +46,8 @@ The core is responsible for:
 
 Capabilities depend on the selected provider and configured model. The local
 provider currently rejects unsupported request content rather than silently
-dropping it. Exact token counting is not yet implemented by that provider, so
-it refuses the operation instead of returning an estimate.
+dropping it. Exact token counting is not yet implemented by that provider, so it
+refuses the operation instead of returning an estimate.
 
 Legacy model fallback and quota behavior apply only to the corresponding legacy
 Google path; they must not be assumed for the local provider.
