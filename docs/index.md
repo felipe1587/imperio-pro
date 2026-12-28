@@ -1,8 +1,8 @@
 # Imperio Pro documentation
 
-Imperio Pro brings the power of AI models directly into your terminal. Use
-it to understand code, automate tasks, and build workflows with your local
-project context.
+Imperio Pro brings the power of AI models directly into your terminal. Use it to
+understand code, automate tasks, and build workflows with your local project
+context.
 
 ## Install
 
@@ -81,8 +81,8 @@ Settings and customization options for Imperio Pro.
 - **[Custom commands](./cli/custom-commands.md):** Personalized shortcuts.
 - **[Enterprise configuration](./cli/enterprise.md):** Professional environment
   controls.
-- **[Ignore files (.imperioignore)](./cli/imperio-ignore.md):** Exclusion pattern
-  reference.
+- **[Ignore files (.imperioignore)](./cli/imperio-ignore.md):** Exclusion
+  pattern reference.
 - **[Model configuration](./cli/generation-settings.md):** Fine-tune generation
   parameters like temperature and thinking budget.
 - **[Project context (IMPERIO.md)](./cli/imperio-context.md):** Technical

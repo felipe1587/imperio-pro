@@ -334,7 +334,8 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('exits if configuredAuthType does not match enforcedType', async () => {
-    mockSettings.merged.security.auth.enforcedType = AuthType.LEGACY_OAUTH_PERSONAL;
+    mockSettings.merged.security.auth.enforcedType =
+      AuthType.LEGACY_OAUTH_PERSONAL;
     const nonInteractiveConfig = createLocalMockConfig({
       getOutputFormat: vi.fn().mockReturnValue(OutputFormat.TEXT),
     });
@@ -360,7 +361,8 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('exits if auth from env var does not match enforcedType', async () => {
-    mockSettings.merged.security.auth.enforcedType = AuthType.LEGACY_OAUTH_PERSONAL;
+    mockSettings.merged.security.auth.enforcedType =
+      AuthType.LEGACY_OAUTH_PERSONAL;
     process.env['GEMINI_API_KEY'] = 'fake-key';
     const nonInteractiveConfig = createLocalMockConfig({
       getOutputFormat: vi.fn().mockReturnValue(OutputFormat.TEXT),

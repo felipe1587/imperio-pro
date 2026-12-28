@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2026 Imperio Pro
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 /**
@@ -12,7 +14,7 @@
  * provider SDKs, provider implementations, credentials, or transport code.
  * SDK-specific request/response conversion belongs in the owning adapter.
  */
-import type { LlmRole } from "../../telemetry/llmRole.js";
+import type { LlmRole } from '../../telemetry/llmRole.js';
 import type {
   ImperioCountTokensParameters,
   ImperioCountTokensResponse,
@@ -22,7 +24,7 @@ import type {
   ImperioGenerateContentResponse,
   ImperioPaidTier,
   ImperioUserTierId,
-} from "../imperio/imperioTypes.js";
+} from '../imperio/imperioTypes.js';
 
 export interface ContentGenerator {
   generateContent(

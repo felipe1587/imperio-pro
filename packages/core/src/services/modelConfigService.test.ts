@@ -1062,9 +1062,9 @@ describe('ModelConfigService', () => {
       };
       const service = new ModelConfigService(config);
 
-      expect(service.resolveModelId('flash', { useImperio3_5Flash: true })).toBe(
-        'gemini-3.5-flash',
-      );
+      expect(
+        service.resolveModelId('flash', { useImperio3_5Flash: true }),
+      ).toBe('gemini-3.5-flash');
       expect(
         service.resolveModelId('flash', { useImperio3_5Flash: false }),
       ).toBe('gemini-2.0-flash');

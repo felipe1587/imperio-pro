@@ -21,24 +21,24 @@
  * An unknown `IMPERIO_PROVIDER` throws (fail-closed, via
  * `resolveImperioProviderKind`) instead of falling back to Google.
  */
-import { resolveImperioProviderKind } from "./providerSelection.js";
+import { resolveImperioProviderKind } from './providerSelection.js';
 
 export type ImperioAuth =
-  | { kind: "imperio-local"; credential: "none" }
-  | { kind: "legacy-google"; credential: "explicit-legacy" }
-  | { kind: "unselected"; credential: "legacy-detection" };
+  | { kind: 'imperio-local'; credential: 'none' }
+  | { kind: 'legacy-google'; credential: 'explicit-legacy' }
+  | { kind: 'unselected'; credential: 'legacy-detection' };
 
 export function resolveImperioAuth(
   env: Record<string, string | undefined> = process.env,
 ): ImperioAuth {
   const kind = resolveImperioProviderKind(env);
-  if (kind === "imperio-local") {
-    return { kind, credential: "none" };
+  if (kind === 'imperio-local') {
+    return { kind, credential: 'none' };
   }
-  if (kind === "legacy-google") {
-    return { kind, credential: "explicit-legacy" };
+  if (kind === 'legacy-google') {
+    return { kind, credential: 'explicit-legacy' };
   }
-  return { kind: "unselected", credential: "legacy-detection" };
+  return { kind: 'unselected', credential: 'legacy-detection' };
 }
 
 /**
@@ -48,5 +48,5 @@ export function resolveImperioAuth(
 export function isImperioLocalSelected(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return resolveImperioAuth(env).kind === "imperio-local";
+  return resolveImperioAuth(env).kind === 'imperio-local';
 }

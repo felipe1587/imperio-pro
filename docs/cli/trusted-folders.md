@@ -35,8 +35,8 @@ dialog will automatically appear, prompting you to make a choice:
 - **Don't trust**: Marks the folder as untrusted. The CLI will operate in a
   restricted "safe mode."
 
-Your choice is saved in a central file (`~/.imperio/trustedFolders.json`), so you
-will only be asked once per folder.
+Your choice is saved in a central file (`~/.imperio/trustedFolders.json`), so
+you will only be asked once per folder.
 
 ## Understanding folder contents: The discovery phase
 

@@ -29,9 +29,7 @@ export interface HeadlessModeOptions {
  * @returns true if the environment is considered headless.
  */
 export function isHeadlessMode(options?: HeadlessModeOptions): boolean {
-  if (
-    getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST') !== 'true'
-  ) {
+  if (getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST') !== 'true') {
     const isCI =
       process.env['CI'] === 'true' || process.env['GITHUB_ACTIONS'] === 'true';
     if (isCI) {

@@ -168,9 +168,7 @@ beforeEach(() => {
         const memoryDir = config.storage.getProjectMemoryTempDir();
         const inboxDir = path.join(memoryDir, '.inbox');
 
-        const homeDir =
-          process.env['IMPERIO_PRO_HOME'] ??
-          os.homedir();
+        const homeDir = process.env['IMPERIO_PRO_HOME'] ?? os.homedir();
         const globalImperioDir = path.join(homeDir, '.imperio');
 
         await fs.mkdir(path.join(inboxDir, 'private'), { recursive: true });

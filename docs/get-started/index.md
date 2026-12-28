@@ -30,14 +30,14 @@ For more installation options, see
 ## Authenticate
 
 For a local setup, no Google sign-in is required: run Imperio Pro and select
-**Use the Império local provider** when asked how to authenticate, then point
-it at your local model server as described in
+**Use the Império local provider** when asked how to authenticate, then point it
+at your local model server as described in
 [Imperio Pro Authentication Setup](./authentication.mdx).
 
-Legacy Google authentication (Sign in with Google, Gemini API key, or Vertex
-AI) remains available for compatibility. Certain Google account types may
-require you to configure a Google Cloud project; see the authentication guide
-for those methods.
+Legacy Google authentication (Sign in with Google, Gemini API key, or Vertex AI)
+remains available for compatibility. Certain Google account types may require
+you to configure a Google Cloud project; see the authentication guide for those
+methods.
 
 ## Configure
 

@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioContent, ImperioPartListUnion } from '../providers/imperio/imperioTypes.js';
+import type {
+  ImperioContent,
+  ImperioPartListUnion,
+} from '../providers/imperio/imperioTypes.js';
 import type { BaseLlmClient } from '../core/baseLlmClient.js';
 import type { Config } from '../config/config.js';
 import type { LocalLiteRtLmClient } from '../core/localLiteRtLmClient.js';

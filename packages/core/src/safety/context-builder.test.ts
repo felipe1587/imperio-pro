@@ -7,7 +7,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ContextBuilder } from './context-builder.js';
 import type { Config } from '../config/config.js';
-import type { ImperioContent as Content, ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioFunctionCall as FunctionCall,
+} from '../providers/contracts/conversation.js';
 import type { ImperioClient } from '../core/client.js';
 
 describe('ContextBuilder', () => {

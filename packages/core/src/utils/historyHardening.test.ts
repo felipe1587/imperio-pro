@@ -13,7 +13,10 @@ import {
 } from './historyHardening.js';
 import type { HistoryTurn } from '../core/agentChatHistory.js';
 import { deriveStableId } from './cryptoUtils.js';
-import type { ImperioPart as Part, ImperioContent as Content } from '../providers/contracts/conversation.js';
+import type {
+  ImperioPart as Part,
+  ImperioContent as Content,
+} from '../providers/contracts/conversation.js';
 
 describe('hardenHistory', () => {
   it('should return an empty array if input is empty', () => {

@@ -51,7 +51,7 @@ export class RecordingContentGenerator implements ContentGenerator {
     );
     const recordedResponse: FakeResponse = {
       method: 'generateContent',
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+
       response: {
         candidates: response.candidates,
         usageMetadata: response.usageMetadata,

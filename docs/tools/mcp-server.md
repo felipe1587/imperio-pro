@@ -7,8 +7,8 @@ This document provides a guide to configuring and using Model Context Protocol
 
 An MCP server is an application that exposes tools and resources to Imperio Pro
 through the Model Context Protocol, allowing it to interact with external
-systems and data sources. MCP servers act as a bridge between the configured model
-and your local environment or other services like APIs.
+systems and data sources. MCP servers act as a bridge between the configured
+model and your local environment or other services like APIs.
 
 An MCP server enables Imperio Pro to:
 
@@ -725,8 +725,8 @@ After discovery:
 
 ## Tool execution flow
 
-When the configured model decides to use an MCP tool, the following execution flow
-occurs:
+When the configured model decides to use an MCP tool, the following execution
+flow occurs:
 
 ### 1. Tool invocation
 

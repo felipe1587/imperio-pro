@@ -7,9 +7,9 @@
 import type {
   ImperioPart,
   ImperioPartLike,
-} from "../providers/imperio/imperioTypes.js";
-import type { ContentPart } from "./types.js";
-import { debugLogger } from "../utils/debugLogger.js";
+} from '../providers/imperio/imperioTypes.js';
+import type { ContentPart } from './types.js';
+import { debugLogger } from '../utils/debugLogger.js';
 
 /**
  * Serialize a value that cannot be represented structurally, without
@@ -22,15 +22,15 @@ function safeSerialize(value: unknown): string {
     const serialized = JSON.stringify(value);
     return serialized ?? String(value);
   } catch {
-    return "[unserializable part]";
+    return '[unserializable part]';
   }
 }
 
 function unknownPart(part: unknown): ContentPart {
   return {
-    type: "text",
+    type: 'text',
     text: safeSerialize(part),
-    _meta: { partType: "unknown" },
+    _meta: { partType: 'unknown' },
   };
 }
 
@@ -47,12 +47,12 @@ export function imperioPartsToContentParts(
 ): ContentPart[] {
   if (!Array.isArray(parts)) {
     throw new Error(
-      "imperioPartsToContentParts received a non-array (fail-closed).",
+      'imperioPartsToContentParts received a non-array (fail-closed).',
     );
   }
   const result: ContentPart[] = [];
   for (const part of parts) {
-    if (!part || typeof part !== "object") {
+    if (!part || typeof part !== 'object') {
       result.push(unknownPart(part));
       continue;
     }
@@ -61,28 +61,26 @@ export function imperioPartsToContentParts(
     // silently dropped the media (the mirror of the data+uri loss
     // fixed on the way back).
     const facets: ContentPart[] = [];
-    if (typeof part.text === "string") {
+    if (typeof part.text === 'string') {
       if (part.thought === true) {
         facets.push({
-          type: "thought",
+          type: 'thought',
           thought: part.text,
-          ...(typeof part.thoughtSignature === "string" &&
+          ...(typeof part.thoughtSignature === 'string' &&
           part.thoughtSignature.trim()
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
       } else if (part.thought === undefined || part.thought === false) {
-        facets.push({ type: "text", text: part.text });
+        facets.push({ type: 'text', text: part.text });
         if (
-          typeof part.thoughtSignature === "string" &&
+          typeof part.thoughtSignature === 'string' &&
           part.thoughtSignature.trim()
         ) {
           // A signature on a non-thought part has no facet to ride
           // on; preserve it as unknown instead of dropping the one
           // field thought-continuity checks key off.
-          facets.push(
-            unknownPart({ thoughtSignature: part.thoughtSignature }),
-          );
+          facets.push(unknownPart({ thoughtSignature: part.thoughtSignature }));
         }
       } else {
         // A non-boolean thought flag (the string "false" from a JSON
@@ -94,7 +92,7 @@ export function imperioPartsToContentParts(
     if (part.inlineData !== undefined) {
       if (
         part.inlineData &&
-        typeof part.inlineData.data === "string" &&
+        typeof part.inlineData.data === 'string' &&
         // Whitespace-only data/mimeType is empty, not a payload or
         // a media type: it previously produced a media part that
         // lied about carrying content. (Data with real content is
@@ -102,13 +100,13 @@ export function imperioPartsToContentParts(
         part.inlineData.data.trim()
       ) {
         facets.push({
-          type: "media",
+          type: 'media',
           data: part.inlineData.data,
           mimeType:
-            typeof part.inlineData.mimeType === "string" &&
+            typeof part.inlineData.mimeType === 'string' &&
             part.inlineData.mimeType.trim()
               ? part.inlineData.mimeType.trim()
-              : "application/octet-stream",
+              : 'application/octet-stream',
         });
       } else {
         // A malformed media facet next to a valid text facet used to
@@ -120,14 +118,14 @@ export function imperioPartsToContentParts(
     if (part.fileData !== undefined) {
       if (
         part.fileData &&
-        typeof part.fileData.fileUri === "string" &&
+        typeof part.fileData.fileUri === 'string' &&
         part.fileData.fileUri.trim()
       ) {
         facets.push({
-          type: "media",
+          type: 'media',
           uri: part.fileData.fileUri.trim(),
           mimeType:
-            typeof part.fileData.mimeType === "string" &&
+            typeof part.fileData.mimeType === 'string' &&
             part.fileData.mimeType.trim()
               ? part.fileData.mimeType.trim()
               : undefined,
@@ -140,10 +138,10 @@ export function imperioPartsToContentParts(
       result.push(...facets);
     } else if (
       (part.functionCall &&
-        typeof part.functionCall === "object" &&
+        typeof part.functionCall === 'object' &&
         !Array.isArray(part.functionCall)) ||
       (part.functionResponse &&
-        typeof part.functionResponse === "object" &&
+        typeof part.functionResponse === 'object' &&
         !Array.isArray(part.functionResponse))
     ) {
       // Skip function calls/responses, they are emitted as distinct
@@ -167,50 +165,50 @@ export function contentPartsToImperioParts(
 ): ImperioPart[] {
   if (!Array.isArray(content)) {
     throw new Error(
-      "contentPartsToImperioParts received a non-array (fail-closed).",
+      'contentPartsToImperioParts received a non-array (fail-closed).',
     );
   }
   const result: ImperioPart[] = [];
   for (const part of content) {
-    if (!part || typeof part !== "object") {
+    if (!part || typeof part !== 'object') {
       // Symmetric with the inbound direction: a malformed entry is
       // serialized as unknown text, not a TypeError on `.type`.
       result.push({ text: safeSerialize(part) });
       continue;
     }
     switch (part.type) {
-      case "text":
+      case 'text':
         // A known variant with a malformed payload must not be cast
         // into a part that lies about its contents; serialize it as
         // unknown, same rule as the inbound direction.
         result.push(
-          typeof part.text === "string"
+          typeof part.text === 'string'
             ? { text: part.text }
             : { text: safeSerialize(part) },
         );
         break;
-      case "thought":
-        if (typeof part.thought !== "string") {
+      case 'thought':
+        if (typeof part.thought !== 'string') {
           result.push({ text: safeSerialize(part) });
           break;
         }
         result.push({
           text: part.thought,
           thought: true,
-          ...(typeof part.thoughtSignature === "string" &&
+          ...(typeof part.thoughtSignature === 'string' &&
           part.thoughtSignature.trim()
             ? { thoughtSignature: part.thoughtSignature }
             : {}),
         });
         break;
-      case "media": {
+      case 'media': {
         // Preserve both representations when both are present; the
         // previous data-wins branch silently dropped the URI.
         const media: ImperioPart = {};
         if (
-          (part.data !== undefined && typeof part.data !== "string") ||
-          (part.uri !== undefined && typeof part.uri !== "string") ||
-          (part.mimeType !== undefined && typeof part.mimeType !== "string")
+          (part.data !== undefined && typeof part.data !== 'string') ||
+          (part.uri !== undefined && typeof part.uri !== 'string') ||
+          (part.mimeType !== undefined && typeof part.mimeType !== 'string')
         ) {
           result.push({ text: safeSerialize(part) });
           break;
@@ -222,7 +220,7 @@ export function contentPartsToImperioParts(
         if (part.data?.trim()) {
           media.inlineData = {
             data: part.data,
-            mimeType: mimeType || "application/octet-stream",
+            mimeType: mimeType || 'application/octet-stream',
           };
         }
         if (part.uri?.trim()) {
@@ -236,10 +234,10 @@ export function contentPartsToImperioParts(
         }
         break;
       }
-      case "reference":
+      case 'reference':
         // References are converted to text for the model
         result.push(
-          typeof part.text === "string"
+          typeof part.text === 'string'
             ? { text: part.text }
             : { text: safeSerialize(part) },
         );
@@ -272,13 +270,13 @@ export function buildToolResponseData(response: {
   outputFile?: string;
   contentLength?: number;
 }): Record<string, unknown> | undefined {
-  if (!response || typeof response !== "object") {
+  if (!response || typeof response !== 'object') {
     return undefined;
   }
   const parts: Record<string, unknown> = {};
   if (
     response.data &&
-    typeof response.data === "object" &&
+    typeof response.data === 'object' &&
     !Array.isArray(response.data)
   ) {
     // defineProperty, not Object.assign: a `__proto__` key in tool
@@ -288,9 +286,9 @@ export function buildToolResponseData(response: {
     // malformed `data.errorType` cannot bypass that validation.
     for (const [key, value] of Object.entries(response.data)) {
       if (
-        key === "errorType" ||
-        key === "outputFile" ||
-        key === "contentLength"
+        key === 'errorType' ||
+        key === 'outputFile' ||
+        key === 'contentLength'
       ) {
         continue;
       }
@@ -306,18 +304,18 @@ export function buildToolResponseData(response: {
   // omitted, never forwarded as a value that lies about its type.
   // Whitespace-only is empty (same rule as every other field here):
   // it previously forwarded a metadata value that says nothing.
-  if (typeof response.errorType === "string" && response.errorType.trim()) {
-    parts["errorType"] = response.errorType.trim();
+  if (typeof response.errorType === 'string' && response.errorType.trim()) {
+    parts['errorType'] = response.errorType.trim();
   }
-  if (typeof response.outputFile === "string" && response.outputFile.trim()) {
-    parts["outputFile"] = response.outputFile.trim();
+  if (typeof response.outputFile === 'string' && response.outputFile.trim()) {
+    parts['outputFile'] = response.outputFile.trim();
   }
   if (
     response.contentLength !== undefined &&
     Number.isInteger(response.contentLength) &&
     response.contentLength >= 0
   ) {
-    parts["contentLength"] = response.contentLength;
+    parts['contentLength'] = response.contentLength;
   }
   return Object.keys(parts).length > 0 ? parts : undefined;
 }

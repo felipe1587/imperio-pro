@@ -14,10 +14,7 @@ import { debugLogger } from '../utils/debugLogger.js';
 import { type SandboxPermissions } from '../services/sandboxManager.js';
 import { deduplicateAbsolutePaths } from '../utils/paths.js';
 import { normalizeCommand } from '../utils/shell-utils.js';
-import {
-  IMPERIO_DIR_NAME,
-  LEGACY_DIR_NAME,
-} from '../config/imperioNaming.js';
+import { IMPERIO_DIR_NAME, LEGACY_DIR_NAME } from '../config/imperioNaming.js';
 
 export const SandboxModeConfigSchema = z.object({
   network: z.boolean(),

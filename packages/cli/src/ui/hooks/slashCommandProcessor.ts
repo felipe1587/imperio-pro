@@ -11,16 +11,16 @@ import {
   useState,
   createElement,
 } from 'react';
-import type { ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
-import process from 'node:process';
-import type { UseHistoryManagerReturn } from './useHistoryManager.js';
 import type {
+  ImperioPartListUnion as PartListUnion,
   Config,
   ExtensionsStartingEvent,
   ExtensionsStoppingEvent,
   ToolCallConfirmationDetails,
   AgentDefinition,
 } from '@imperio-pro/imperio-pro-core';
+import process from 'node:process';
+import type { UseHistoryManagerReturn } from './useHistoryManager.js';
 import {
   GitService,
   Logger,

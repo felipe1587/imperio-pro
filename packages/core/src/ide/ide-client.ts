@@ -36,6 +36,17 @@ import {
   type StdioConfig,
 } from './ide-connection-utils.js';
 import { getVersion } from '../utils/version.js';
+import type { z } from 'zod';
+
+// The MCP SDK and this package resolve different zod copies, so passing
+// these schemas directly fails identity checks (TS2345) and triggers
+// TS2589 deep instantiation. Cast only at the SDK boundary; the runtime
+// schema object is unchanged.
+type NotificationSchema = Parameters<Client['setNotificationHandler']>[0];
+function asNotificationSchema(schema: unknown): NotificationSchema {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+  return schema as NotificationSchema;
+}
 import { getImperioProEnv } from '../utils/paths.js';
 
 const logger = {
@@ -517,8 +528,8 @@ export class IdeClient {
     }
 
     this.client.setNotificationHandler(
-      IdeContextNotificationSchema,
-      (notification) => {
+      asNotificationSchema(IdeContextNotificationSchema),
+      (notification: z.infer<typeof IdeContextNotificationSchema>) => {
         ideContextStore.set(notification.params);
         const isTrusted = notification.params.workspaceState?.isTrusted;
         if (isTrusted !== undefined) {
@@ -544,8 +555,8 @@ export class IdeClient {
       );
     };
     this.client.setNotificationHandler(
-      IdeDiffAcceptedNotificationSchema,
-      (notification) => {
+      asNotificationSchema(IdeDiffAcceptedNotificationSchema),
+      (notification: z.infer<typeof IdeDiffAcceptedNotificationSchema>) => {
         const { filePath, content } = notification.params;
         const resolver = this.diffResponses.get(filePath);
         if (resolver) {
@@ -558,8 +569,8 @@ export class IdeClient {
     );
 
     this.client.setNotificationHandler(
-      IdeDiffRejectedNotificationSchema,
-      (notification) => {
+      asNotificationSchema(IdeDiffRejectedNotificationSchema),
+      (notification: z.infer<typeof IdeDiffRejectedNotificationSchema>) => {
         const { filePath } = notification.params;
         const resolver = this.diffResponses.get(filePath);
         if (resolver) {
@@ -574,8 +585,8 @@ export class IdeClient {
     // For backwards compatibility. Newer extension versions will only send
     // IdeDiffRejectedNotificationSchema.
     this.client.setNotificationHandler(
-      IdeDiffClosedNotificationSchema,
-      (notification) => {
+      asNotificationSchema(IdeDiffClosedNotificationSchema),
+      (notification: z.infer<typeof IdeDiffClosedNotificationSchema>) => {
         const { filePath } = notification.params;
         const resolver = this.diffResponses.get(filePath);
         if (resolver) {

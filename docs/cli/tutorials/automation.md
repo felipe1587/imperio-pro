@@ -58,8 +58,8 @@ git diff | imperio -p "Write a commit message for these changes"
 
 ## Use Imperio Pro output in scripts
 
-Because Imperio Pro prints to stdout, you can chain it with other tools or save the
-results to a file.
+Because Imperio Pro prints to stdout, you can chain it with other tools or save
+the results to a file.
 
 ### Scenario: Bulk documentation generator
 

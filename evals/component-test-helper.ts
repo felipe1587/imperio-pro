@@ -94,10 +94,11 @@ export class ComponentRig {
     this.config = makeFakeConfig(configParams);
     await this.config.initialize();
 
-    // Refresh auth using USE_GEMINI to initialize the real BaseLlmClient.
+    // Refresh auth using the legacy API-key auth to initialize the real
+    // BaseLlmClient.
     // This must happen BEFORE stubbing the home overrides because OAuth
     // credential lookup resolves through homedir().
-    await this.config.refreshAuth(AuthType.USE_GEMINI);
+    await this.config.refreshAuth(AuthType.LEGACY_API_KEY);
 
     // Isolate storage paths (session files, skills, extraction state) by
     // pointing the canonical home override at a per-test temp

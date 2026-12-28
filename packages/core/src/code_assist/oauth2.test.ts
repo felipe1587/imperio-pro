@@ -288,7 +288,11 @@ describe('oauth2', () => {
         access_token: 'test-access-token',
         refresh_token: 'test-refresh-token',
       };
-      const credsPath = path.join(tempHomeDir, IMPERIO_PRO_DIR, 'oauth_creds.json');
+      const credsPath = path.join(
+        tempHomeDir,
+        IMPERIO_PRO_DIR,
+        'oauth_creds.json',
+      );
       await fs.promises.mkdir(path.dirname(credsPath), { recursive: true });
 
       const initialCreds = {
@@ -350,7 +354,11 @@ describe('oauth2', () => {
 
     it('should clear credentials file', async () => {
       // Setup initial state with files
-      const credsPath = path.join(tempHomeDir, IMPERIO_PRO_DIR, 'oauth_creds.json');
+      const credsPath = path.join(
+        tempHomeDir,
+        IMPERIO_PRO_DIR,
+        'oauth_creds.json',
+      );
 
       await fs.promises.mkdir(path.dirname(credsPath), { recursive: true });
       await fs.promises.writeFile(credsPath, '{}');
@@ -362,7 +370,11 @@ describe('oauth2', () => {
 
     it('should emit post_auth event when loading cached credentials', async () => {
       const cachedCreds = { refresh_token: 'cached-token' };
-      const credsPath = path.join(tempHomeDir, IMPERIO_PRO_DIR, 'oauth_creds.json');
+      const credsPath = path.join(
+        tempHomeDir,
+        IMPERIO_PRO_DIR,
+        'oauth_creds.json',
+      );
       await fs.promises.mkdir(path.dirname(credsPath), { recursive: true });
       await fs.promises.writeFile(credsPath, JSON.stringify(cachedCreds));
 
@@ -396,11 +408,17 @@ describe('oauth2', () => {
       } as unknown as Config;
 
       await expect(
-        getOauthClient(AuthType.LEGACY_OAUTH_PERSONAL, mockConfigNonInteractive),
+        getOauthClient(
+          AuthType.LEGACY_OAUTH_PERSONAL,
+          mockConfigNonInteractive,
+        ),
       ).rejects.toThrow(FatalAuthenticationError);
 
       await expect(
-        getOauthClient(AuthType.LEGACY_OAUTH_PERSONAL, mockConfigNonInteractive),
+        getOauthClient(
+          AuthType.LEGACY_OAUTH_PERSONAL,
+          mockConfigNonInteractive,
+        ),
       ).rejects.toThrow(
         'Manual authorization is required but the current session is non-interactive.',
       );
@@ -535,7 +553,10 @@ describe('oauth2', () => {
           .mockResolvedValue({ email: 'test-user-code-account@gmail.com' }),
       } as unknown as Response);
 
-      await getOauthClient(AuthType.LEGACY_OAUTH_PERSONAL, mockConfigWithNoBrowser);
+      await getOauthClient(
+        AuthType.LEGACY_OAUTH_PERSONAL,
+        mockConfigWithNoBrowser,
+      );
 
       // Verify Google Account was cached
       const googleAccountPath = path.join(
@@ -624,7 +645,10 @@ describe('oauth2', () => {
       });
 
       it('should return the Compute client on successful ADC authentication', async () => {
-        const client = await getOauthClient(AuthType.LEGACY_COMPUTE_ADC, mockConfig);
+        const client = await getOauthClient(
+          AuthType.LEGACY_COMPUTE_ADC,
+          mockConfig,
+        );
         expect(client).toBe(mockComputeClient);
       });
 
@@ -1432,7 +1456,10 @@ describe('oauth2', () => {
           .mockImplementation(() => {});
 
         await expect(
-          getOauthClient(AuthType.LEGACY_OAUTH_PERSONAL, mockConfigWithNoBrowser),
+          getOauthClient(
+            AuthType.LEGACY_OAUTH_PERSONAL,
+            mockConfigWithNoBrowser,
+          ),
         ).rejects.toThrow('Failed to authenticate with user code.');
 
         expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -1849,7 +1876,11 @@ describe('oauth2', () => {
       expect(
         vi.mocked(OAuthCredentialStorage.saveCredentials),
       ).toHaveBeenCalledWith(mockTokens);
-      const credsPath = path.join(tempHomeDir, IMPERIO_PRO_DIR, 'oauth_creds.json');
+      const credsPath = path.join(
+        tempHomeDir,
+        IMPERIO_PRO_DIR,
+        'oauth_creds.json',
+      );
       expect(fs.existsSync(credsPath)).toBe(false);
     });
 
@@ -1865,7 +1896,11 @@ describe('oauth2', () => {
       // Create a dummy unencrypted credential file.
       // If the logic is correct, this file should be ignored.
       const unencryptedCreds = { refresh_token: 'unencrypted-token' };
-      const credsPath = path.join(tempHomeDir, IMPERIO_PRO_DIR, 'oauth_creds.json');
+      const credsPath = path.join(
+        tempHomeDir,
+        IMPERIO_PRO_DIR,
+        'oauth_creds.json',
+      );
       await fs.promises.mkdir(path.dirname(credsPath), { recursive: true });
       await fs.promises.writeFile(credsPath, JSON.stringify(unencryptedCreds));
 
@@ -1897,7 +1932,11 @@ describe('oauth2', () => {
       );
 
       // Create a dummy unencrypted credential file. It should not be deleted.
-      const credsPath = path.join(tempHomeDir, IMPERIO_PRO_DIR, 'oauth_creds.json');
+      const credsPath = path.join(
+        tempHomeDir,
+        IMPERIO_PRO_DIR,
+        'oauth_creds.json',
+      );
       await fs.promises.mkdir(path.dirname(credsPath), { recursive: true });
       await fs.promises.writeFile(credsPath, '{}');
 

@@ -4,20 +4,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFile } from "node:child_process";
-import { createHash } from "node:crypto";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { promisify } from "node:util";
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { promisify } from 'node:util';
 import {
   buildSrt,
   crossfadePlan,
   sceneCheckpointKey,
   sceneVideoFilter,
-} from "./cinema.js";
-import { ensureProjectScore } from "./score.js";
-import { QUALITY_PROFILES, type FilmProject, type Scene } from "./types.js";
-import { validateProject } from "./validate.js";
+} from './cinema.js';
+import { ensureProjectScore } from './score.js';
+import { QUALITY_PROFILES, type FilmProject, type Scene } from './types.js';
+import { validateProject } from './validate.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -31,7 +31,7 @@ export interface RenderOptions {
   /** Cancels scene renders and assembly; checkpoints stay for resume. */
   signal?: AbortSignal;
   /** Receives resource samples while rendering. */
-  onResourceSample?: (sample: import("./jobs.js").ResourceSample) => void;
+  onResourceSample?: (sample: import('./jobs.js').ResourceSample) => void;
   resourceSampleIntervalMs?: number;
 }
 
@@ -53,7 +53,7 @@ let activeSignal: AbortSignal | undefined;
 
 async function run(command: string, args: string[]): Promise<string> {
   if (activeSignal?.aborted) {
-    throw new Error("Render cancelled; checkpoints kept for resume.");
+    throw new Error('Render cancelled; checkpoints kept for resume.');
   }
   try {
     const { stdout } = await execFileAsync(command, args, {
@@ -63,9 +63,9 @@ async function run(command: string, args: string[]): Promise<string> {
     return stdout;
   } catch (error) {
     const detail =
-      error instanceof Error && "stderr" in error
-        ? String((error as { stderr?: unknown }).stderr ?? "")
-        : "";
+      error instanceof Error && 'stderr' in error
+        ? String((error as { stderr?: unknown }).stderr ?? '')
+        : '';
     throw new Error(
       `${command} failed: ${error instanceof Error ? error.message : String(error)} ${detail.slice(-2000)}`,
     );
@@ -74,15 +74,15 @@ async function run(command: string, args: string[]): Promise<string> {
 
 export async function probeDurationSeconds(
   path: string,
-  ffprobePath = "ffprobe",
+  ffprobePath = 'ffprobe',
 ): Promise<number> {
   const stdout = await run(ffprobePath, [
-    "-v",
-    "error",
-    "-show_entries",
-    "format=duration",
-    "-of",
-    "csv=p=0",
+    '-v',
+    'error',
+    '-show_entries',
+    'format=duration',
+    '-of',
+    'csv=p=0',
     path,
   ]);
   const duration = Number.parseFloat(stdout.trim());
@@ -107,27 +107,27 @@ async function renderScene(
   if (!scene.visual) {
     throw new Error(
       `Scene ${scene.id} has no visual. Supply a local image/video or ` +
-        "configure a generation adapter; the engine never fakes a scene.",
+        'configure a generation adapter; the engine never fakes a scene.',
     );
   }
   const duration = String(scene.durationSeconds);
-  const args: string[] = ["-y", "-v", "error"];
-  if (scene.visual.kind === "image") {
-    args.push("-loop", "1", "-t", duration, "-i", scene.visual.path);
+  const args: string[] = ['-y', '-v', 'error'];
+  if (scene.visual.kind === 'image') {
+    args.push('-loop', '1', '-t', duration, '-i', scene.visual.path);
   } else {
-    args.push("-stream_loop", "-1", "-t", duration, "-i", scene.visual.path);
+    args.push('-stream_loop', '-1', '-t', duration, '-i', scene.visual.path);
   }
   const audioPath = sceneAudioPath(scene);
   if (audioPath) {
-    args.push("-i", audioPath);
+    args.push('-i', audioPath);
   } else {
     args.push(
-      "-f",
-      "lavfi",
-      "-t",
+      '-f',
+      'lavfi',
+      '-t',
       duration,
-      "-i",
-      "anullsrc=channel_layout=stereo:sample_rate=48000",
+      '-i',
+      'anullsrc=channel_layout=stereo:sample_rate=48000',
     );
   }
   const videoFilter = sceneVideoFilter(project, scene, {
@@ -137,26 +137,26 @@ async function renderScene(
   });
   const quality = QUALITY_PROFILES[project.cinema.quality];
   args.push(
-    "-filter_complex",
+    '-filter_complex',
     `[0:v]${videoFilter}[v];[1:a]aresample=48000,volume=${project.cinema.dialogueVolume},apad,atrim=0:${duration}[a]`,
-    "-map",
-    "[v]",
-    "-map",
-    "[a]",
-    "-t",
+    '-map',
+    '[v]',
+    '-map',
+    '[a]',
+    '-t',
     duration,
-    "-c:v",
-    "libx264",
-    "-preset",
+    '-c:v',
+    'libx264',
+    '-preset',
     quality.preset,
-    "-crf",
+    '-crf',
     String(quality.crf),
-    "-c:a",
-    "aac",
-    "-b:a",
+    '-c:a',
+    'aac',
+    '-b:a',
     quality.audioBitrate,
-    "-movflags",
-    "+faststart",
+    '-movflags',
+    '+faststart',
     outputPath,
   );
   await run(ffmpegPath, args);
@@ -182,7 +182,7 @@ export async function renderProject(
   activeSignal = options.signal;
   let stopMonitor: (() => void) | undefined;
   if (options.onResourceSample) {
-    const { startResourceMonitor } = await import("./jobs.js");
+    const { startResourceMonitor } = await import('./jobs.js');
     stopMonitor = startResourceMonitor(
       options.resourceSampleIntervalMs ?? 5000,
       options.onResourceSample,
@@ -203,29 +203,29 @@ async function renderProjectInner(
   const report = validateProject(project);
   if (!report.ok) {
     throw new Error(
-      "Project failed validation:\n" +
+      'Project failed validation:\n' +
         report.issues
           .map((issue) => `- [${issue.code}] ${issue.message}`)
-          .join("\n"),
+          .join('\n'),
     );
   }
-  const ffmpegPath = options.ffmpegPath ?? "ffmpeg";
-  const ffprobePath = options.ffprobePath ?? "ffprobe";
+  const ffmpegPath = options.ffmpegPath ?? 'ffmpeg';
+  const ffprobePath = options.ffprobePath ?? 'ffprobe';
   await mkdir(options.workDir, { recursive: true });
   await mkdir(dirname(options.outputPath), { recursive: true });
   if (activeSignal?.aborted) {
-    throw new Error("Render cancelled; checkpoints kept for resume.");
+    throw new Error('Render cancelled; checkpoints kept for resume.');
   }
   // Official score: owner track when set (missing = fail-closed),
   // otherwise the locally synthesized procedural score for the mood,
   // mixed below with the existing sidechain ducking.
   await ensureProjectScore(project, options.workDir, ffmpegPath);
 
-  const checkpointPath = join(options.workDir, "checkpoint.json");
+  const checkpointPath = join(options.workDir, 'checkpoint.json');
   let checkpoint: Record<string, string> = {};
   try {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    checkpoint = JSON.parse(await readFile(checkpointPath, "utf8")) as Record<
+    checkpoint = JSON.parse(await readFile(checkpointPath, 'utf8')) as Record<
       string,
       string
     >;
@@ -233,7 +233,7 @@ async function renderProjectInner(
     checkpoint = {};
   }
   const sceneFiles: string[] = project.scenes.map((_, index) =>
-    join(options.workDir, `scene-${String(index + 1).padStart(3, "0")}.mp4`),
+    join(options.workDir, `scene-${String(index + 1).padStart(3, '0')}.mp4`),
   );
   let resumedScenes = 0;
   // Checkpoint writes are serialized so parallel scene renders never
@@ -276,16 +276,16 @@ async function renderProjectInner(
   );
   await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
-  const listPath = join(options.workDir, "concat.txt");
+  const listPath = join(options.workDir, 'concat.txt');
   await writeFile(
     listPath,
     sceneFiles
       .map((file) => `file '${file.replace(/'/g, "'\\''")}'`)
-      .join("\n") + "\n",
+      .join('\n') + '\n',
   );
   let subtitlePath: string | undefined;
-  if (project.cinema.subtitles !== "off") {
-    subtitlePath = options.outputPath.replace(/\.mp4$/i, ".srt");
+  if (project.cinema.subtitles !== 'off') {
+    subtitlePath = options.outputPath.replace(/\.mp4$/i, '.srt');
     await writeFile(subtitlePath, buildSrt(project));
   }
   const crossfade = crossfadePlan(project);
@@ -293,34 +293,34 @@ async function renderProjectInner(
     Boolean(crossfade) ||
     Boolean(project.cinema.musicPath) ||
     project.cinema.loudnessNormalize ||
-    project.cinema.subtitles === "burn";
+    project.cinema.subtitles === 'burn';
   if (!needsFinalPass) {
     await run(ffmpegPath, [
-      "-y",
-      "-v",
-      "error",
-      "-f",
-      "concat",
-      "-safe",
-      "0",
-      "-i",
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'concat',
+      '-safe',
+      '0',
+      '-i',
       listPath,
-      "-c",
-      "copy",
-      "-movflags",
-      "+faststart",
+      '-c',
+      'copy',
+      '-movflags',
+      '+faststart',
       options.outputPath,
     ]);
   } else {
     const quality = QUALITY_PROFILES[project.cinema.quality];
-    const args = ["-y", "-v", "error"];
+    const args = ['-y', '-v', 'error'];
     const filters: string[] = [];
     let dialogueLabel: string;
     if (crossfade) {
       // Real crossfade: pad every scene but the last by the transition
       // duration, then xfade/acrossfade at each scene boundary so the
       // total duration stays exactly the sum of the scenes.
-      for (const file of sceneFiles) args.push("-i", file);
+      for (const file of sceneFiles) args.push('-i', file);
       const d = crossfade.durationSeconds;
       project.scenes.forEach((_, index) => {
         const last = index === project.scenes.length - 1;
@@ -333,8 +333,8 @@ async function renderProjectInner(
             : `[${index}:a]apad=pad_dur=${d}[a${index}]`,
         );
       });
-      let videoLabel = "v0";
-      let audioLabel = "a0";
+      let videoLabel = 'v0';
+      let audioLabel = 'a0';
       crossfade.offsets.forEach((offset, index) => {
         const nextVideo = `vx${index}`;
         const nextAudio = `ax${index}`;
@@ -346,70 +346,70 @@ async function renderProjectInner(
         audioLabel = nextAudio;
       });
       const burn =
-        project.cinema.subtitles === "burn" && subtitlePath
+        project.cinema.subtitles === 'burn' && subtitlePath
           ? `subtitles='${subtitlePath.replace(/'/g, "\\'")}'`
-          : "null";
+          : 'null';
       filters.push(`[${videoLabel}]${burn}[v]`);
       dialogueLabel = audioLabel;
     } else {
-      args.push("-f", "concat", "-safe", "0", "-i", listPath);
+      args.push('-f', 'concat', '-safe', '0', '-i', listPath);
       const burn =
-        project.cinema.subtitles === "burn" && subtitlePath
+        project.cinema.subtitles === 'burn' && subtitlePath
           ? `subtitles='${subtitlePath.replace(/'/g, "\\'")}'`
-          : "null";
+          : 'null';
       filters.push(`[0:v]${burn}[v]`);
-      dialogueLabel = "0:a";
+      dialogueLabel = '0:a';
     }
     if (project.cinema.musicPath) {
       const musicIndex = crossfade ? sceneFiles.length : 1;
-      args.push("-stream_loop", "-1", "-i", project.cinema.musicPath);
+      args.push('-stream_loop', '-1', '-i', project.cinema.musicPath);
       if (project.cinema.musicDucking) {
         // Sidechain ducking: the dialogue itself drives a compressor on
         // the music, so the track drops under speech and returns after.
         filters.push(
           `[${dialogueLabel}]asplit=2[dialogue][sidechain]`,
           `[${musicIndex}:a]aresample=48000,volume=${project.cinema.musicVolume}[music]`,
-          "[music][sidechain]sidechaincompress=threshold=0.02:ratio=12:attack=20:release=400[ducked]",
+          '[music][sidechain]sidechaincompress=threshold=0.02:ratio=12:attack=20:release=400[ducked]',
           `[dialogue][ducked]amix=inputs=2:duration=first:dropout_transition=2${
-            project.cinema.loudnessNormalize ? ",loudnorm" : ""
+            project.cinema.loudnessNormalize ? ',loudnorm' : ''
           }[a]`,
         );
       } else {
         filters.push(
           `[${musicIndex}:a]aresample=48000,volume=${project.cinema.musicVolume}[music]`,
           `[${dialogueLabel}][music]amix=inputs=2:duration=first:dropout_transition=2${
-            project.cinema.loudnessNormalize ? ",loudnorm" : ""
+            project.cinema.loudnessNormalize ? ',loudnorm' : ''
           }[a]`,
         );
       }
     } else {
       filters.push(
         `[${dialogueLabel}]${
-          project.cinema.loudnessNormalize ? "loudnorm" : "anull"
+          project.cinema.loudnessNormalize ? 'loudnorm' : 'anull'
         }[a]`,
       );
     }
     args.push(
-      "-filter_complex",
-      filters.join(";"),
-      "-map",
-      "[v]",
-      "-map",
-      "[a]",
-      "-t",
+      '-filter_complex',
+      filters.join(';'),
+      '-map',
+      '[v]',
+      '-map',
+      '[a]',
+      '-t',
       String(project.targetDurationSeconds),
-      "-c:v",
-      "libx264",
-      "-preset",
+      '-c:v',
+      'libx264',
+      '-preset',
       quality.preset,
-      "-crf",
+      '-crf',
       String(quality.crf),
-      "-c:a",
-      "aac",
-      "-b:a",
+      '-c:a',
+      'aac',
+      '-b:a',
       quality.audioBitrate,
-      "-movflags",
-      "+faststart",
+      '-movflags',
+      '+faststart',
       options.outputPath,
     );
     await run(ffmpegPath, args);
@@ -418,7 +418,7 @@ async function renderProjectInner(
   const frameFiles = await extractCheckFrames(
     project,
     options.outputPath,
-    join(options.workDir, "frames"),
+    join(options.workDir, 'frames'),
     ffmpegPath,
   );
   const durationSeconds = await probeDurationSeconds(
@@ -445,7 +445,7 @@ export async function extractCheckFrames(
   project: FilmProject,
   videoPath: string,
   framesDir: string,
-  ffmpegPath = "ffmpeg",
+  ffmpegPath = 'ffmpeg',
 ): Promise<string[]> {
   await mkdir(framesDir, { recursive: true });
   const frames: string[] = [];
@@ -455,18 +455,18 @@ export async function extractCheckFrames(
     cursor += scene.durationSeconds;
     const file = join(
       framesDir,
-      `frame-${String(index + 1).padStart(3, "0")}-${scene.id}.jpg`,
+      `frame-${String(index + 1).padStart(3, '0')}-${scene.id}.jpg`,
     );
     await run(ffmpegPath, [
-      "-y",
-      "-v",
-      "error",
-      "-ss",
+      '-y',
+      '-v',
+      'error',
+      '-ss',
       String(at),
-      "-i",
+      '-i',
       videoPath,
-      "-frames:v",
-      "1",
+      '-frames:v',
+      '1',
       file,
     ]);
     frames.push(file);
@@ -477,22 +477,22 @@ export async function extractCheckFrames(
 /** 64-bit average hash of a frame, for near-duplicate detection. */
 export async function averageHash(
   imagePath: string,
-  ffmpegPath = "ffmpeg",
+  ffmpegPath = 'ffmpeg',
 ): Promise<bigint> {
   const { stdout } = await execFileAsync(
     ffmpegPath,
     [
-      "-v",
-      "error",
-      "-i",
+      '-v',
+      'error',
+      '-i',
       imagePath,
-      "-vf",
-      "scale=8:8,format=gray",
-      "-f",
-      "rawvideo",
-      "-",
+      '-vf',
+      'scale=8:8,format=gray',
+      '-f',
+      'rawvideo',
+      '-',
     ],
-    { encoding: "buffer", maxBuffer: 1024 * 1024 },
+    { encoding: 'buffer', maxBuffer: 1024 * 1024 },
   );
   const pixels: Buffer = stdout;
   if (pixels.length < 64) throw new Error(`Could not hash frame ${imagePath}`);
@@ -517,22 +517,22 @@ export function hammingDistance(a: bigint, b: bigint): number {
 
 export async function frameSignature(
   imagePath: string,
-  ffmpegPath = "ffmpeg",
+  ffmpegPath = 'ffmpeg',
 ): Promise<Buffer> {
   const { stdout } = await execFileAsync(
     ffmpegPath,
     [
-      "-v",
-      "error",
-      "-i",
+      '-v',
+      'error',
+      '-i',
       imagePath,
-      "-vf",
-      "scale=16:16,format=rgb24",
-      "-f",
-      "rawvideo",
-      "-",
+      '-vf',
+      'scale=16:16,format=rgb24',
+      '-f',
+      'rawvideo',
+      '-',
     ],
-    { encoding: "buffer", maxBuffer: 1024 * 1024 },
+    { encoding: 'buffer', maxBuffer: 1024 * 1024 },
   );
   return stdout.subarray(0, 16 * 16 * 3);
 }
@@ -557,7 +557,7 @@ export interface FrameDuplicate {
 export async function findDuplicateFrames(
   frameFiles: string[],
   maxDistance = 4,
-  ffmpegPath = "ffmpeg",
+  ffmpegPath = 'ffmpeg',
 ): Promise<FrameDuplicate[]> {
   const hashes: Array<{
     file: string;
@@ -566,10 +566,10 @@ export async function findDuplicateFrames(
     signature: Buffer;
   }> = [];
   for (const file of frameFiles) {
-    const { readFile } = await import("node:fs/promises");
-    const sha = createHash("sha256")
+    const { readFile } = await import('node:fs/promises');
+    const sha = createHash('sha256')
       .update(await readFile(file))
-      .digest("hex");
+      .digest('hex');
     hashes.push({
       file,
       hash: await averageHash(file, ffmpegPath),
@@ -610,26 +610,26 @@ export interface AvSyncReport {
 /** Checks audio/video stream duration drift of a rendered MP4. */
 export async function checkAvSync(
   path: string,
-  ffprobePath = "ffprobe",
+  ffprobePath = 'ffprobe',
   toleranceSeconds = 0.25,
 ): Promise<AvSyncReport> {
   const stdout = await run(ffprobePath, [
-    "-v",
-    "error",
-    "-show_entries",
-    "stream=codec_type,duration",
-    "-of",
-    "csv=p=0",
+    '-v',
+    'error',
+    '-show_entries',
+    'stream=codec_type,duration',
+    '-of',
+    'csv=p=0',
     path,
   ]);
   let video = 0;
   let audio = 0;
-  for (const line of stdout.split("\n")) {
-    const [type, duration] = line.split(",");
-    const value = Number.parseFloat(duration ?? "");
+  for (const line of stdout.split('\n')) {
+    const [type, duration] = line.split(',');
+    const value = Number.parseFloat(duration ?? '');
     if (!Number.isFinite(value)) continue;
-    if (type === "video") video = Math.max(video, value);
-    if (type === "audio") audio = Math.max(audio, value);
+    if (type === 'video') video = Math.max(video, value);
+    if (type === 'audio') audio = Math.max(audio, value);
   }
   const drift = Math.abs(video - audio);
   return {
@@ -655,7 +655,7 @@ export async function renderPreview(
     ...project,
     width: Math.max(2, Math.round((project.width * scale) / 2) * 2),
     height: Math.max(2, Math.round((project.height * scale) / 2) * 2),
-    cinema: { ...project.cinema, quality: "draft" },
+    cinema: { ...project.cinema, quality: 'draft' },
   };
   return renderProject(previewProject, options);
 }

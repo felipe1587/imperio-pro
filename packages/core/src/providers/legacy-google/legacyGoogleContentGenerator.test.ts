@@ -27,9 +27,7 @@ describe('createLegacyGoogleContentGenerator (legacy adapter)', () => {
 
   it('constructs the SDK exactly as the pre-Phase-1 inline code did', async () => {
     const models = { generateContent: vi.fn() };
-    vi.mocked(GoogleGenAI).mockImplementation(
-      () => ({ models }) as never,
-    );
+    vi.mocked(GoogleGenAI).mockImplementation(() => ({ models }) as never);
     const gen = await createLegacyGoogleContentGenerator({
       authKind: 'gemini-api-key',
       apiKey: 'test-api-key',
@@ -44,9 +42,7 @@ describe('createLegacyGoogleContentGenerator (legacy adapter)', () => {
   });
 
   it('allows explicitly-selected gateway with empty key (gateway injects auth)', async () => {
-    vi.mocked(GoogleGenAI).mockImplementation(
-      () => ({ models: {} }) as never,
-    );
+    vi.mocked(GoogleGenAI).mockImplementation(() => ({ models: {} }) as never);
     await createLegacyGoogleContentGenerator({
       authKind: 'gateway',
       apiKey: '',
@@ -62,9 +58,7 @@ describe('createLegacyGoogleContentGenerator regressions (frente C)', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('passes an explicit empty gateway key so the SDK cannot fall back to an env key', async () => {
-    vi.mocked(GoogleGenAI).mockImplementation(
-      () => ({ models: {} }) as never,
-    );
+    vi.mocked(GoogleGenAI).mockImplementation(() => ({ models: {} }) as never);
     await createLegacyGoogleContentGenerator({
       authKind: 'gateway',
       httpOptions: { headers: {}, baseUrl: 'https://gateway.example.com' },
@@ -114,9 +108,7 @@ describe('createLegacyGoogleContentGenerator regressions (frente C)', () => {
   });
 
   it('still accepts the historical vertexai spelling in the adapter', async () => {
-    vi.mocked(GoogleGenAI).mockImplementation(
-      () => ({ models: {} }) as never,
-    );
+    vi.mocked(GoogleGenAI).mockImplementation(() => ({ models: {} }) as never);
     await createLegacyGoogleContentGenerator({
       authKind: 'vertex-ai',
       vertexai: true,
@@ -168,9 +160,7 @@ describe('createLegacyGoogleContentGenerator regressions (frente B)', () => {
   });
 
   it('omits a blank base URL instead of passing an empty endpoint', async () => {
-    vi.mocked(GoogleGenAI).mockImplementation(
-      () => ({ models: {} }) as never,
-    );
+    vi.mocked(GoogleGenAI).mockImplementation(() => ({ models: {} }) as never);
     await createLegacyGoogleContentGenerator({
       authKind: 'gateway',
       apiKey: '',
@@ -208,9 +198,7 @@ describe('createLegacyContentGenerator regressions (coração/legado)', () => {
   });
 
   it('still constructs Vertex ADC when project/location or explicit credentials make the SDK discard the env key', async () => {
-    vi.mocked(GoogleGenAI).mockImplementation(
-      () => ({ models: {} }) as never,
-    );
+    vi.mocked(GoogleGenAI).mockImplementation(() => ({ models: {} }) as never);
     vi.stubEnv('GEMINI_API_KEY', 'gemini-key');
     vi.stubEnv('GOOGLE_API_KEY', '');
     vi.stubEnv('GOOGLE_CLOUD_PROJECT', 'proj');
@@ -254,9 +242,7 @@ describe('createLegacyContentGenerator regressions (frente B, ciclo atual)', () 
 
     // A valid env endpoint is resolved and passed explicitly, the
     // same endpoint the SDK would have used, now validated.
-    vi.mocked(GoogleGenAI).mockImplementation(
-      () => ({ models: {} }) as never,
-    );
+    vi.mocked(GoogleGenAI).mockImplementation(() => ({ models: {} }) as never);
     vi.stubEnv('GOOGLE_GEMINI_BASE_URL', 'https://gateway.example.com');
     await createLegacyGoogleContentGenerator({
       authKind: 'gemini-api-key',
@@ -378,9 +364,9 @@ describe('createLegacyContentGenerator regressions (frente B, novo ciclo)', () =
         httpOptions: { headers: {}, timeout: 1000 },
       } as never),
     ).toThrow(/fail-closed/);
-    expect(() =>
-      createLegacyGoogleContentGenerator(null as never),
-    ).toThrow(/fail-closed/);
+    expect(() => createLegacyGoogleContentGenerator(null as never)).toThrow(
+      /fail-closed/,
+    );
     expect(GoogleGenAI).not.toHaveBeenCalled();
   });
 
@@ -393,9 +379,7 @@ describe('createLegacyContentGenerator regressions (frente B, novo ciclo)', () =
         httpOptions: { headers: {} },
       }),
     ).toThrow(/fail-closed/);
-    vi.mocked(GoogleGenAI).mockImplementation(
-      () => ({ models: {} }) as never,
-    );
+    vi.mocked(GoogleGenAI).mockImplementation(() => ({ models: {} }) as never);
     const googleAuthOptions = { clientOptions: { apiEndpoint: 'x' } };
     await createLegacyGoogleContentGenerator({
       authKind: 'vertex-ai',

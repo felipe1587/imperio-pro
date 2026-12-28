@@ -101,15 +101,55 @@ describe('FakeContentGenerator', () => {
     expect(responses).toEqual(fakeGenerateContentStreamResponse.response);
   });
 
+  it('derives functionCalls from candidate parts when absent', async () => {
+    const functionCall = { name: 'list_directory', args: { path: '.' } };
+    const generator = new FakeContentGenerator([
+      {
+        method: 'generateContentStream',
+        response: [
+          {
+            candidates: [
+              {
+                content: {
+                  parts: [{ text: 'working' }, { functionCall }],
+                  role: 'model',
+                },
+              },
+            ],
+          },
+        ] as ImperioGenerateContentResponse[],
+      },
+    ]);
+    const stream = await generator.generateContentStream(
+      {} as ImperioGenerateContentParameters,
+      'id',
+      LlmRole.MAIN,
+    );
+    const responses = [];
+    for await (const response of stream) {
+      responses.push(response);
+    }
+    expect(responses[0]?.functionCalls).toEqual([functionCall]);
+    // Same object reference: downstream call-id assignment must
+    // reflect on the part kept in history.
+    expect(responses[0]?.functionCalls?.[0]).toBe(
+      responses[0]?.candidates?.[0]?.content?.parts?.[1]?.functionCall,
+    );
+  });
+
   it('should return responses for countTokens', async () => {
     const generator = new FakeContentGenerator([fakeCountTokensResponse]);
-    const response = await generator.countTokens({} as ImperioCountTokensParameters);
+    const response = await generator.countTokens(
+      {} as ImperioCountTokensParameters,
+    );
     expect(response).toEqual(fakeCountTokensResponse.response);
   });
 
   it('should return responses for embedContent', async () => {
     const generator = new FakeContentGenerator([fakeEmbedContentResponse]);
-    const response = await generator.embedContent({} as ImperioEmbedContentParameters);
+    const response = await generator.embedContent(
+      {} as ImperioEmbedContentParameters,
+    );
     expect(response).toEqual(fakeEmbedContentResponse.response);
   });
 

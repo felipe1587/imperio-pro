@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioFunctionDeclaration as FunctionDeclaration, ImperioPartListUnion as PartListUnion } from '../providers/contracts/conversation.js';
+import type {
+  ImperioFunctionDeclaration as FunctionDeclaration,
+  ImperioPartListUnion as PartListUnion,
+} from '../providers/contracts/conversation.js';
 import { ToolErrorType } from './tool-error.js';
 import type { GrepMatch } from './grep-utils.js';
 import type { DiffUpdateResult } from '../ide/ide-client.js';

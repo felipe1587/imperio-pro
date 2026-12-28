@@ -3706,8 +3706,6 @@ describe('InputPrompt', () => {
     });
 
     it('should toggle paste expansion on double-click', async () => {
-      vi.spyOn(Date, 'now').mockReturnValue(1000);
-
       const id = '[Pasted Text: 10 lines]';
       const largeText =
         'line1\nline2\nline3\nline4\nline5\nline6\nline7\nline8\nline9\nline10';
@@ -3777,9 +3775,13 @@ describe('InputPrompt', () => {
         expect(stdout.lastFrame()).toMatchSnapshot();
       });
 
-      // Simulate double-click to expand
+      // Simulate double-click to expand. Freeze Date.now only around the
+      // clicks so the double-click threshold is deterministic under load;
+      // a frozen clock during waitFor would break its timeout deadline.
+      const expandDateSpy = vi.spyOn(Date, 'now').mockReturnValue(1000);
       await simulateClick(5, 2);
       await simulateClick(5, 2);
+      expandDateSpy.mockRestore();
 
       // 2. Verify expanded content is visible
       await waitFor(() => {
@@ -3788,8 +3790,10 @@ describe('InputPrompt', () => {
       });
 
       // Simulate double-click to collapse
+      const collapseDateSpy = vi.spyOn(Date, 'now').mockReturnValue(2000);
       await simulateClick(5, 2);
       await simulateClick(5, 2);
+      collapseDateSpy.mockRestore();
 
       // 3. Verify placeholder is restored
       await waitFor(() => {
@@ -3873,9 +3877,12 @@ describe('InputPrompt', () => {
         expect(stdout.lastFrame()).toContain('line1');
       });
 
-      // Simulate double-click WAY to the right on the first line
+      // Simulate double-click WAY to the right on the first line. Freeze
+      // Date.now only around the clicks (see double-click test above).
+      const dateSpy = vi.spyOn(Date, 'now').mockReturnValue(1000);
       await simulateClick(90, 2);
       await simulateClick(90, 2);
+      dateSpy.mockRestore();
 
       // Verify it is NOW collapsed
       await waitFor(() => {

@@ -13,7 +13,7 @@ import {
 } from './setup.js';
 import { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 import { CodeAssistServer } from '../code_assist/server.js';
-import type { OAuth2Client } from 'google-auth-library';
+import type { LegacyGoogleAuthClient } from '../providers/legacy-google/googleAuthLibrary.js';
 import { UserTierId, type GeminiUserTier } from './types.js';
 import type { Config } from '../config/config.js';
 import {
@@ -102,7 +102,7 @@ describe('setupUser', () => {
         cloudaicompanionProject: 'server-project',
       });
 
-      const client = {} as OAuth2Client;
+      const client = {} as LegacyGoogleAuthClient;
       // First call
       await setupUser(client, mockConfig);
       // Second call
@@ -117,7 +117,7 @@ describe('setupUser', () => {
         cloudaicompanionProject: 'server-project',
       });
 
-      const client = {} as OAuth2Client;
+      const client = {} as LegacyGoogleAuthClient;
       vi.stubEnv('GOOGLE_CLOUD_PROJECT', 'p1');
       await setupUser(client, mockConfig);
 
@@ -133,7 +133,7 @@ describe('setupUser', () => {
         cloudaicompanionProject: 'server-project',
       });
 
-      const client = {} as OAuth2Client;
+      const client = {} as LegacyGoogleAuthClient;
       await setupUser(client, mockConfig);
 
       vi.advanceTimersByTime(31000); // 31s > 30s expiration
@@ -150,7 +150,7 @@ describe('setupUser', () => {
         cloudaicompanionProject: 'server-project',
       });
 
-      const client = {} as OAuth2Client;
+      const client = {} as LegacyGoogleAuthClient;
       await expect(setupUser(client, mockConfig)).rejects.toThrow(
         'Network error',
       );
@@ -166,7 +166,7 @@ describe('setupUser', () => {
       mockLoad.mockResolvedValue({
         currentTier: mockPaidTier,
       });
-      await setupUser({} as OAuth2Client, mockConfig);
+      await setupUser({} as LegacyGoogleAuthClient, mockConfig);
       expect(CodeAssistServer).toHaveBeenCalledWith(
         {},
         'test-project',
@@ -187,7 +187,7 @@ describe('setupUser', () => {
           'User-Agent': 'GeminiCLI/1.0.0/gemini-2.0-flash (darwin; arm64)',
         },
       };
-      await setupUser({} as OAuth2Client, mockConfig, httpOptions);
+      await setupUser({} as LegacyGoogleAuthClient, mockConfig, httpOptions);
       expect(CodeAssistServer).toHaveBeenCalledWith(
         {},
         'test-project',
@@ -204,7 +204,7 @@ describe('setupUser', () => {
         cloudaicompanionProject: 'server-project',
         currentTier: mockPaidTier,
       });
-      const result = await setupUser({} as OAuth2Client, mockConfig);
+      const result = await setupUser({} as LegacyGoogleAuthClient, mockConfig);
       expect(result.projectId).toBe('server-project');
     });
 
@@ -215,24 +215,24 @@ describe('setupUser', () => {
         throw new ProjectIdRequiredError();
       });
 
-      await expect(setupUser({} as OAuth2Client, mockConfig)).rejects.toThrow(
-        ProjectIdRequiredError,
-      );
+      await expect(
+        setupUser({} as LegacyGoogleAuthClient, mockConfig),
+      ).rejects.toThrow(ProjectIdRequiredError);
     });
 
     it('should throw InvalidNumericProjectIdError when GOOGLE_CLOUD_PROJECT is numeric', async () => {
       vi.stubEnv('GOOGLE_CLOUD_PROJECT', '1234567890');
-      await expect(setupUser({} as OAuth2Client, mockConfig)).rejects.toThrow(
-        InvalidNumericProjectIdError,
-      );
+      await expect(
+        setupUser({} as LegacyGoogleAuthClient, mockConfig),
+      ).rejects.toThrow(InvalidNumericProjectIdError);
     });
 
     it('should throw InvalidNumericProjectIdError when GOOGLE_CLOUD_PROJECT_ID is numeric', async () => {
       vi.stubEnv('GOOGLE_CLOUD_PROJECT', '');
       vi.stubEnv('GOOGLE_CLOUD_PROJECT_ID', '1234567890');
-      await expect(setupUser({} as OAuth2Client, mockConfig)).rejects.toThrow(
-        InvalidNumericProjectIdError,
-      );
+      await expect(
+        setupUser({} as LegacyGoogleAuthClient, mockConfig),
+      ).rejects.toThrow(InvalidNumericProjectIdError);
     });
   });
 
@@ -253,7 +253,10 @@ describe('setupUser', () => {
           },
         };
       });
-      const userDataPromise = setupUser({} as OAuth2Client, mockConfig);
+      const userDataPromise = setupUser(
+        {} as LegacyGoogleAuthClient,
+        mockConfig,
+      );
       await vi.advanceTimersByTimeAsync(1500);
       const userData = await userDataPromise;
       expect(mockOnboardUser).toHaveBeenCalledWith(
@@ -282,7 +285,10 @@ describe('setupUser', () => {
       mockLoad.mockResolvedValue({
         allowedTiers: [mockFreeTier],
       });
-      const userData = await setupUser({} as OAuth2Client, mockConfig);
+      const userData = await setupUser(
+        {} as LegacyGoogleAuthClient,
+        mockConfig,
+      );
       expect(mockOnboardUser).toHaveBeenCalledWith(
         expect.objectContaining({
           tierId: UserTierId.FREE,
@@ -308,7 +314,10 @@ describe('setupUser', () => {
           cloudaicompanionProject: undefined,
         },
       });
-      const userData = await setupUser({} as OAuth2Client, mockConfig);
+      const userData = await setupUser(
+        {} as LegacyGoogleAuthClient,
+        mockConfig,
+      );
       expect(userData).toEqual({
         projectId: 'test-project',
         userTier: UserTierId.STANDARD,
@@ -344,7 +353,7 @@ describe('setupUser', () => {
           },
         });
 
-      const promise = setupUser({} as OAuth2Client, mockConfig);
+      const promise = setupUser({} as LegacyGoogleAuthClient, mockConfig);
 
       await vi.advanceTimersByTimeAsync(5000);
       await vi.advanceTimersByTimeAsync(5000);
@@ -377,7 +386,7 @@ describe('setupUser', () => {
         });
 
       mockValidationHandler.mockResolvedValue('verify');
-      const result = await setupUser({} as OAuth2Client, mockConfig);
+      const result = await setupUser({} as LegacyGoogleAuthClient, mockConfig);
 
       expect(mockValidationHandler).toHaveBeenCalledWith(
         'https://verify',
@@ -403,17 +412,17 @@ describe('setupUser', () => {
 
       mockValidationHandler.mockResolvedValue('cancel');
 
-      await expect(setupUser({} as OAuth2Client, mockConfig)).rejects.toThrow(
-        ValidationCancelledError,
-      );
+      await expect(
+        setupUser({} as LegacyGoogleAuthClient, mockConfig),
+      ).rejects.toThrow(ValidationCancelledError);
     });
 
     it('should throw error if LoadCodeAssist returns empty response', async () => {
       mockLoad.mockResolvedValue(null);
 
-      await expect(setupUser({} as OAuth2Client, mockConfig)).rejects.toThrow(
-        'LoadCodeAssist returned empty response',
-      );
+      await expect(
+        setupUser({} as LegacyGoogleAuthClient, mockConfig),
+      ).rejects.toThrow('LoadCodeAssist returned empty response');
     });
 
     it('should bound verification retries and throw ValidationRequiredError if verification repeatedly fails', async () => {
@@ -432,9 +441,9 @@ describe('setupUser', () => {
 
       mockValidationHandler.mockResolvedValue('verify');
 
-      await expect(setupUser({} as OAuth2Client, mockConfig)).rejects.toThrow(
-        ValidationRequiredError,
-      );
+      await expect(
+        setupUser({} as LegacyGoogleAuthClient, mockConfig),
+      ).rejects.toThrow(ValidationRequiredError);
       expect(mockValidationHandler).toHaveBeenCalledTimes(3);
       expect(mockLoad).toHaveBeenCalledTimes(4);
     });

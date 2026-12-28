@@ -6,7 +6,9 @@
 
 import type { CommandActionReturn } from './types.js';
 
-export function performInit(doesImperioContextExist: boolean): CommandActionReturn {
+export function performInit(
+  doesImperioContextExist: boolean,
+): CommandActionReturn {
   if (doesImperioContextExist) {
     return {
       type: 'message',

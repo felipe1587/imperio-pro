@@ -155,14 +155,24 @@ async function startCompanionStandIn(authToken: string) {
         { name: 'imperio-pro-companion-mcp-server', version: '1.0.0' },
         { capabilities: { logging: {} } },
       );
-      mcp.registerTool(
+      // The MCP SDK and this package resolve different zod copies; cast
+      // only at the SDK boundary (runtime registration is unchanged).
+      const registerTool = mcp.registerTool.bind(mcp) as unknown as (
+        name: string,
+        config: { description: string; inputSchema: unknown },
+        handler: () => Promise<{ content: unknown[] }>,
+      ) => void;
+      registerTool(
         'openDiff',
         { description: 'stand-in', inputSchema: OpenDiffRequestSchema.shape },
         async () => ({ content: [] }),
       );
-      mcp.registerTool(
+      registerTool(
         'closeDiff',
-        { description: 'stand-in', inputSchema: CloseDiffRequestSchema.shape },
+        {
+          description: 'stand-in',
+          inputSchema: CloseDiffRequestSchema.shape,
+        },
         async () => ({ content: [{ type: 'text', text: '{}' }] }),
       );
       await mcp.connect(transport);

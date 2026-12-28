@@ -170,10 +170,10 @@ describe('patch-create-comment', () => {
   describe('Log Content Parsing - Existing PR Scenarios', () => {
     it('should detect existing PR and generate appropriate comment', () => {
       const result = runPatchCreateComment(
-        '--original-pr 8655 --exit-code 0 --commit ghi9012 --channel stable --repository imperio-pro/imperio-pro --test',
+        '--original-pr 8655 --exit-code 0 --commit a1b9012 --channel stable --repository imperio-pro/imperio-pro --test',
         {
           LOG_CONTENT:
-            'Hotfix branch hotfix/v0.4.1/stable/cherry-pick-ghi9012 already has an open PR.\nFound existing PR #8700: https://github.com/imperio-pro/imperio-pro/pull/8700',
+            'Hotfix branch hotfix/v0.4.1/stable/cherry-pick-a1b9012 already has an open PR.\nFound existing PR #8700: https://github.com/imperio-pro/imperio-pro/pull/8700',
         },
       );
 
@@ -191,10 +191,10 @@ describe('patch-create-comment', () => {
 
     it('should detect branch exists but no PR scenario', () => {
       const result = runPatchCreateComment(
-        '--original-pr 8655 --exit-code 0 --commit jkl3456 --channel preview --repository imperio-pro/imperio-pro --test',
+        '--original-pr 8655 --exit-code 0 --commit c2d3456 --channel preview --repository imperio-pro/imperio-pro --test',
         {
           LOG_CONTENT:
-            'Hotfix branch hotfix/v0.5.0-preview.2/preview/cherry-pick-jkl3456 exists but has no open PR.\nHotfix branch hotfix/v0.5.0-preview.2/preview/cherry-pick-jkl3456 already exists.',
+            'Hotfix branch hotfix/v0.5.0-preview.2/preview/cherry-pick-c2d3456 exists but has no open PR.\nHotfix branch hotfix/v0.5.0-preview.2/preview/cherry-pick-c2d3456 already exists.',
         },
       );
 
@@ -203,7 +203,7 @@ describe('patch-create-comment', () => {
         'ℹ️ **[Step 2/4] Patch branch exists but no PR found!**',
       );
       expect(result.stdout).toContain(
-        'Delete the branch: `git branch -D hotfix/v0.5.0-preview.2/preview/cherry-pick-jkl3456`',
+        'Delete the branch: `git branch -D hotfix/v0.5.0-preview.2/preview/cherry-pick-c2d3456`',
       );
       expect(result.stdout).toContain('Run the patch command again');
     });
@@ -212,7 +212,7 @@ describe('patch-create-comment', () => {
   describe('Log Content Parsing - Failure Scenarios', () => {
     it('should generate failure comment when exit code is non-zero', () => {
       const result = runPatchCreateComment(
-        '--original-pr 8655 --exit-code 1 --commit mno7890 --channel stable --repository imperio-pro/imperio-pro --run-id 12345 --test',
+        '--original-pr 8655 --exit-code 1 --commit e3f7890 --channel stable --repository imperio-pro/imperio-pro --run-id 12345 --test',
         {
           LOG_CONTENT: 'Error: Failed to create patch',
         },
@@ -232,7 +232,7 @@ describe('patch-create-comment', () => {
 
     it('should generate fallback failure comment when no output is generated', () => {
       const result = runPatchCreateComment(
-        '--original-pr 8655 --exit-code 1 --commit pqr4567 --channel preview --repository imperio-pro/imperio-pro --run-id 67890 --test',
+        '--original-pr 8655 --exit-code 1 --commit a4b4567 --channel preview --repository imperio-pro/imperio-pro --run-id 67890 --test',
         {
           LOG_CONTENT: '',
         },
@@ -251,10 +251,10 @@ describe('patch-create-comment', () => {
   describe('Channel and NPM Tag Detection', () => {
     it('should correctly map stable channel to latest npm tag', () => {
       const result = runPatchCreateComment(
-        '--original-pr 8655 --exit-code 0 --commit stu8901 --channel stable --repository imperio-pro/imperio-pro --test',
+        '--original-pr 8655 --exit-code 0 --commit c5d8901 --channel stable --repository imperio-pro/imperio-pro --test',
         {
           LOG_CONTENT:
-            'Creating hotfix branch hotfix/v0.4.1/stable/cherry-pick-stu8901 from release/v0.4.1',
+            'Creating hotfix branch hotfix/v0.4.1/stable/cherry-pick-c5d8901 from release/v0.4.1',
         },
       );
 
@@ -264,10 +264,10 @@ describe('patch-create-comment', () => {
 
     it('should correctly map preview channel to preview npm tag', () => {
       const result = runPatchCreateComment(
-        '--original-pr 8655 --exit-code 0 --commit vwx2345 --channel preview --repository imperio-pro/imperio-pro --test',
+        '--original-pr 8655 --exit-code 0 --commit e6f2345 --channel preview --repository imperio-pro/imperio-pro --test',
         {
           LOG_CONTENT:
-            'Creating hotfix branch hotfix/v0.5.0-preview.2/preview/cherry-pick-vwx2345 from release/v0.5.0-preview.2',
+            'Creating hotfix branch hotfix/v0.5.0-preview.2/preview/cherry-pick-e6f2345 from release/v0.5.0-preview.2',
         },
       );
 
@@ -277,19 +277,23 @@ describe('patch-create-comment', () => {
   });
 
   describe('No Original PR Scenario', () => {
-    it('should skip comment when no original PR is specified', () => {
+    // The workflow only invokes this script when inputs.original_pr is set,
+    // so a missing PR is a wiring error and must fail loudly instead of
+    // silently skipping the comment.
+    it('should fail when no original PR is specified', () => {
       const result = runPatchCreateComment(
-        '--original-pr 0 --exit-code 0 --commit yza6789 --channel stable --repository imperio-pro/imperio-pro --test',
+        '--original-pr 0 --exit-code 0 --commit a7b6789 --channel stable --repository imperio-pro/imperio-pro --test',
         {
           LOG_CONTENT:
-            'Creating hotfix branch hotfix/v0.4.1/stable/cherry-pick-yza6789 from release/v0.4.1',
+            'Creating hotfix branch hotfix/v0.4.1/stable/cherry-pick-a7b6789 from release/v0.4.1',
           ORIGINAL_PR: '', // Override with empty PR
         },
       );
 
-      expect(result.success).toBe(true);
-      expect(result.stdout).toContain(
-        'No original PR specified, skipping comment',
+      expect(result.success).toBe(false);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain(
+        'Invalid or missing original PR: . Refusing to skip the comment silently.',
       );
     });
   });
@@ -346,7 +350,7 @@ git push origin hotfix/v0.4.1/stable/cherry-pick-abc1234
   describe('Test Mode Flag', () => {
     it('should generate mock content in test mode for success', () => {
       const result = runPatchCreateComment(
-        '--original-pr 8655 --exit-code 0 --commit efg4567 --channel preview --repository imperio-pro/imperio-pro --test',
+        '--original-pr 8655 --exit-code 0 --commit b8c4567 --channel preview --repository imperio-pro/imperio-pro --test',
       );
 
       expect(result.success).toBe(true);
@@ -358,7 +362,7 @@ git push origin hotfix/v0.4.1/stable/cherry-pick-abc1234
 
     it('should generate mock content in test mode for failure', () => {
       const result = runPatchCreateComment(
-        '--original-pr 8655 --exit-code 1 --commit hij8901 --channel stable --repository imperio-pro/imperio-pro --test',
+        '--original-pr 8655 --exit-code 1 --commit d9e8901 --channel stable --repository imperio-pro/imperio-pro --test',
       );
 
       expect(result.success).toBe(true);

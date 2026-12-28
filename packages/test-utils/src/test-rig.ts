@@ -471,7 +471,7 @@ export class TestRig {
           useAlternateBuffer: true,
         },
         ...((env['IMPERIO_TEST_TYPE'] || env['GEMINI_TEST_TYPE']) ===
-          'integration'
+        'integration'
           ? {
               model: {
                 name: PREVIEW_IMPERIO_FLASH_MODEL,
@@ -479,7 +479,9 @@ export class TestRig {
             }
           : {}),
         sandbox:
-          env['IMPERIO_PRO_SANDBOX'] !== 'false' ? env['IMPERIO_PRO_SANDBOX'] : false,
+          env['IMPERIO_PRO_SANDBOX'] !== 'false'
+            ? env['IMPERIO_PRO_SANDBOX']
+            : false,
         // Don't show the IDE connection dialog when running from VsCode
         ide: { enabled: false, hasSeenNudge: true },
       },
@@ -1100,7 +1102,10 @@ export class TestRig {
         return logs.some(
           (logData) =>
             logData.attributes &&
-            matchesTelemetryName(logData.attributes['event.name'] ?? '', eventName),
+            matchesTelemetryName(
+              logData.attributes['event.name'] ?? '',
+              eventName,
+            ),
         );
       },
       timeout,
@@ -1414,7 +1419,10 @@ export class TestRig {
       // Look for tool call logs
       if (
         logData.attributes &&
-        matchesTelemetryName(logData.attributes['event.name'] ?? '', 'tool_call')
+        matchesTelemetryName(
+          logData.attributes['event.name'] ?? '',
+          'tool_call',
+        )
       ) {
         const toolName = logData.attributes.function_name!;
         logs.push({
@@ -1439,7 +1447,10 @@ export class TestRig {
     const apiRequests = logs.filter(
       (logData) =>
         logData.attributes &&
-        matchesTelemetryName(logData.attributes['event.name'] ?? '', 'api_request'),
+        matchesTelemetryName(
+          logData.attributes['event.name'] ?? '',
+          'api_request',
+        ),
     );
     return apiRequests;
   }
@@ -1449,7 +1460,10 @@ export class TestRig {
     const apiRequests = logs.filter(
       (logData) =>
         logData.attributes &&
-        matchesTelemetryName(logData.attributes['event.name'] ?? '', 'api_request'),
+        matchesTelemetryName(
+          logData.attributes['event.name'] ?? '',
+          'api_request',
+        ),
     );
     return apiRequests.pop() || null;
   }
@@ -1698,7 +1712,10 @@ export class TestRig {
       // Look for tool call logs
       if (
         logData.attributes &&
-        matchesTelemetryName(logData.attributes['event.name'] ?? '', 'hook_call')
+        matchesTelemetryName(
+          logData.attributes['event.name'] ?? '',
+          'hook_call',
+        )
       ) {
         logs.push({
           hookCall: {

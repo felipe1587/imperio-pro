@@ -4,9 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type {
-  LegacyGoogleCredentials as Credentials,
-} from '../providers/legacy-google/googleAuthLibrary.js';
+import type { LegacyGoogleCredentials as Credentials } from '../providers/legacy-google/googleAuthLibrary.js';
 import { HybridTokenStorage } from '../mcp/token-storage/hybrid-token-storage.js';
 import { OAUTH_FILE } from '../config/storage.js';
 import type { OAuthCredentials } from '../mcp/token-storage/types.js';

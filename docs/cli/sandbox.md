@@ -191,10 +191,10 @@ BUILD_SANDBOX=1 IMPERIO_PRO_SANDBOX=docker imperio -p "run my custom build"
 
 ... **Troubleshooting and Side Effects:**
 
-The Windows Native sandbox runs commands through the native
-`ImperioSandbox.exe` helper (compiled from `ImperioSandbox.cs` at build time,
-or on first run when no helper is present), which sets a "Low Mandatory
-Level" on files and directories it needs to write to.
+The Windows Native sandbox runs commands through the native `ImperioSandbox.exe`
+helper (compiled from `ImperioSandbox.cs` at build time, or on first run when no
+helper is present), which sets a "Low Mandatory Level" on files and directories
+it needs to write to.
 
 - **Persistence**: These integrity level changes are persistent on the
   filesystem. Even after the sandbox session ends, files created or modified by
@@ -250,7 +250,8 @@ such as Snapcraft and Rockcraft.
 
 - Linux only.
 - LXC/LXD must be installed (`snap install lxd` or `apt install lxd`).
-- A container must be created and running before starting Imperio Pro. Imperio Pro does **not** create the container automatically.
+- A container must be created and running before starting Imperio Pro. Imperio
+  Pro does **not** create the container automatically.
 
 **Quick setup**:
 

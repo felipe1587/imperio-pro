@@ -103,7 +103,6 @@ export function supersedeStaleSnapshots(chat: ImperioChat): void {
 
     const replacementPart: Part = {
       functionResponse: {
-        // eslint-disable-next-line @typescript-eslint/no-misused-spread
         ...originalPart.functionResponse,
         response: { output: SNAPSHOT_SUPERSEDED_PLACEHOLDER },
       },

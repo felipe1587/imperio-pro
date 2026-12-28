@@ -61,9 +61,7 @@ export function setImperioMdFilename(newFilename: string | string[]): void {
  * Resets the context filenames to the provided value, or the default if none provided.
  * This replaces all current filenames.
  */
-export function resetImperioMdFilename(
-  filename?: string | string[],
-): void {
+export function resetImperioMdFilename(filename?: string | string[]): void {
   const filenames =
     filename === undefined
       ? [...contextFilenameCandidates()]
@@ -102,7 +100,10 @@ export function getAllImperioMdFilenames(): string[] {
 }
 
 export function getGlobalMemoryFilePath(): string {
-  return path.join(Storage.getGlobalImperioProDir(), getCurrentImperioMdFilename());
+  return path.join(
+    Storage.getGlobalImperioProDir(),
+    getCurrentImperioMdFilename(),
+  );
 }
 
 export function getProjectMemoryIndexFilePath(storage: Storage): string {

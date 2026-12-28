@@ -118,7 +118,7 @@ each tool.
 
 | Tool                                             | Kind    | Description                                                                           |
 | :----------------------------------------------- | :------ | :------------------------------------------------------------------------------------ |
-| [`activate_skill`](../tools/activate-skill.md)   | `Other` | Loads specialized procedural expertise from the `.imperio/skills` directory.           |
+| [`activate_skill`](../tools/activate-skill.md)   | `Other` | Loads specialized procedural expertise from the `.imperio/skills` directory.          |
 | [`get_internal_docs`](../tools/internal-docs.md) | `Think` | Accesses Imperio Pro's own documentation for accurate answers about its capabilities. |
 
 ### Planning
@@ -148,10 +148,10 @@ each tool.
 
 ### Web
 
-| Tool                                          | Kind     | Description                                                                                                                                                                              |
-| :-------------------------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tool                                           | Kind     | Description                                                                                                                                                                              |
+| :--------------------------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`imperio_web_search`](../tools/web-search.md) | `Search` | Performs a Google Search to find up-to-date information.                                                                                                                                 |
-| [`web_fetch`](../tools/web-fetch.md)          | `Fetch`  | Retrieves and processes content from specific URLs. Outbound requests are validated against private and reserved IP ranges. In Plan Mode, this tool requires explicit user confirmation. |
+| [`web_fetch`](../tools/web-fetch.md)           | `Fetch`  | Retrieves and processes content from specific URLs. Outbound requests are validated against private and reserved IP ranges. In Plan Mode, this tool requires explicit user confirmation. |
 
 ### Tool argument keys
 
@@ -183,7 +183,7 @@ representation of each tool's arguments.
 | `tracker_add_dependency` | `taskId`, `dependencyId`                                                                                                                                                                             |
 | `tracker_visualize`      | _(none)_                                                                                                                                                                                             |
 | `update_topic`           | `title`, `summary`, `strategic_intent`                                                                                                                                                               |
-| `imperio_web_search`      | `query`                                                                                                                                                                                              |
+| `imperio_web_search`     | `query`                                                                                                                                                                                              |
 | `web_fetch`              | `prompt`                                                                                                                                                                                             |
 
 For example, to write a policy rule that blocks any `write_file` call targeting

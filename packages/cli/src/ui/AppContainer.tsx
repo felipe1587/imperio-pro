@@ -1111,7 +1111,9 @@ Logging in with Google (legacy)... Restarting Imperio Pro to continue.
       // We skip validation for the legacy Gemini API key here because it might be stored
       // in the keychain, which we can't check synchronously.
       // The useAuth hook handles validation for this case.
-      if (settings.merged.security.auth.selectedType === AuthType.LEGACY_API_KEY) {
+      if (
+        settings.merged.security.auth.selectedType === AuthType.LEGACY_API_KEY
+      ) {
         return;
       }
 

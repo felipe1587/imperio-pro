@@ -107,9 +107,9 @@ export class ImperioCredentialsAuthProvider extends BaseA2AAuthProvider {
 
     if (this.useIdToken) {
       try {
-        const idClient = await (await this.getAuth()).getIdTokenClient(
-          this.audience!,
-        );
+        const idClient = await (
+          await this.getAuth()
+        ).getIdTokenClient(this.audience!);
         const idToken = await idClient.idTokenProvider.fetchIdToken(
           this.audience!,
         );

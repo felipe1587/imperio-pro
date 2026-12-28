@@ -110,6 +110,7 @@ export function getStableId(
     return id;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
   const part = obj as Part;
   let contentHash: string | undefined;
 

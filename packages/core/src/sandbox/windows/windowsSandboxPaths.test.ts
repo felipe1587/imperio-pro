@@ -205,7 +205,11 @@ describe('isInheritedWritePath', () => {
       isInheritedWritePath('C:\\ws\\secret\\new.txt', granted, forbidden),
     ).toBe(false);
     expect(
-      isInheritedWritePath('C:\\ws\\sub\\.. \\secret\\new.txt', granted, forbidden),
+      isInheritedWritePath(
+        'C:\\ws\\sub\\.. \\secret\\new.txt',
+        granted,
+        forbidden,
+      ),
     ).toBe(false);
   });
 

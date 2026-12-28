@@ -1457,33 +1457,37 @@ export const useImperioStream = (
         return;
       }
 
-      const finishReasonMessages: Partial<
-        Record<string, string | undefined>
-      > = {
-        [ImperioLegacyFinishReason.FINISH_REASON_UNSPECIFIED]: undefined,
-        [ImperioLegacyFinishReason.STOP]: undefined,
-        [ImperioLegacyFinishReason.MAX_TOKENS]: 'Response truncated due to token limits.',
-        [ImperioLegacyFinishReason.SAFETY]: 'Response stopped due to safety reasons.',
-        [ImperioLegacyFinishReason.RECITATION]: 'Response stopped due to recitation policy.',
-        [ImperioLegacyFinishReason.LANGUAGE]:
-          'Response stopped due to unsupported language.',
-        [ImperioLegacyFinishReason.BLOCKLIST]: 'Response stopped due to forbidden terms.',
-        [ImperioLegacyFinishReason.PROHIBITED_CONTENT]:
-          'Response stopped due to prohibited content.',
-        [ImperioLegacyFinishReason.SPII]:
-          'Response stopped due to sensitive personally identifiable information.',
-        [ImperioLegacyFinishReason.OTHER]: 'Response stopped for other reasons.',
-        [ImperioLegacyFinishReason.MALFORMED_FUNCTION_CALL]:
-          'Response stopped due to malformed function call.',
-        [ImperioLegacyFinishReason.IMAGE_SAFETY]:
-          'Response stopped due to image safety violations.',
-        [ImperioLegacyFinishReason.UNEXPECTED_TOOL_CALL]:
-          'Response stopped due to unexpected tool call.',
-        [ImperioLegacyFinishReason.IMAGE_PROHIBITED_CONTENT]:
-          'Response stopped due to prohibited image content.',
-        [ImperioLegacyFinishReason.NO_IMAGE]:
-          'Response stopped because no image was generated.',
-      };
+      const finishReasonMessages: Partial<Record<string, string | undefined>> =
+        {
+          [ImperioLegacyFinishReason.FINISH_REASON_UNSPECIFIED]: undefined,
+          [ImperioLegacyFinishReason.STOP]: undefined,
+          [ImperioLegacyFinishReason.MAX_TOKENS]:
+            'Response truncated due to token limits.',
+          [ImperioLegacyFinishReason.SAFETY]:
+            'Response stopped due to safety reasons.',
+          [ImperioLegacyFinishReason.RECITATION]:
+            'Response stopped due to recitation policy.',
+          [ImperioLegacyFinishReason.LANGUAGE]:
+            'Response stopped due to unsupported language.',
+          [ImperioLegacyFinishReason.BLOCKLIST]:
+            'Response stopped due to forbidden terms.',
+          [ImperioLegacyFinishReason.PROHIBITED_CONTENT]:
+            'Response stopped due to prohibited content.',
+          [ImperioLegacyFinishReason.SPII]:
+            'Response stopped due to sensitive personally identifiable information.',
+          [ImperioLegacyFinishReason.OTHER]:
+            'Response stopped for other reasons.',
+          [ImperioLegacyFinishReason.MALFORMED_FUNCTION_CALL]:
+            'Response stopped due to malformed function call.',
+          [ImperioLegacyFinishReason.IMAGE_SAFETY]:
+            'Response stopped due to image safety violations.',
+          [ImperioLegacyFinishReason.UNEXPECTED_TOOL_CALL]:
+            'Response stopped due to unexpected tool call.',
+          [ImperioLegacyFinishReason.IMAGE_PROHIBITED_CONTENT]:
+            'Response stopped due to prohibited image content.',
+          [ImperioLegacyFinishReason.NO_IMAGE]:
+            'Response stopped because no image was generated.',
+        };
 
       const message = finishReasonMessages[finishReason];
       if (message) {

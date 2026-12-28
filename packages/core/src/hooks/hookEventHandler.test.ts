@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioGenerateContentParameters as GenerateContentParameters, ImperioGenerateContentResponse as GenerateContentResponse } from '../providers/contracts/conversation.js';
+import type {
+  ImperioGenerateContentParameters as GenerateContentParameters,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+} from '../providers/contracts/conversation.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { HookEventHandler } from './hookEventHandler.js';
 import type { Config } from '../config/config.js';

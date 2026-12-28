@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioPartListUnion as PartListUnion } from '@imperio-pro/imperio-pro-core';
-import { parseSlashCommand } from './utils/commands.js';
 import {
+  type ImperioPartListUnion as PartListUnion,
   FatalInputError,
   Logger,
   uiTelemetryService,
   type Config,
 } from '@imperio-pro/imperio-pro-core';
+import { parseSlashCommand } from './utils/commands.js';
 import { CommandService } from './services/CommandService.js';
 import { BuiltinCommandLoader } from './services/BuiltinCommandLoader.js';
 import { FileCommandLoader } from './services/FileCommandLoader.js';

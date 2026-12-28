@@ -241,7 +241,6 @@ export function collapseOlderFunctionResponses(
         return {
           ...part,
           functionResponse: {
-            // eslint-disable-next-line @typescript-eslint/no-misused-spread
             ...part.functionResponse,
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
             response: newResp as Record<string, unknown>,
@@ -428,7 +427,6 @@ async function truncateHistoryToBudget(
 
               newParts.unshift({
                 functionResponse: {
-                  // eslint-disable-next-line @typescript-eslint/no-misused-spread
                   ...part.functionResponse,
                   response: { output: truncatedMessage },
                 },

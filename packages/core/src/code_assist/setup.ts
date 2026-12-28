@@ -14,9 +14,7 @@ import {
   type OnboardUserRequest,
 } from './types.js';
 import { CodeAssistServer, type HttpOptions } from './server.js';
-import type {
-  LegacyGoogleAuthClient as AuthClient,
-} from '../providers/legacy-google/googleAuthLibrary.js';
+import type { LegacyGoogleAuthClient as AuthClient } from '../providers/legacy-google/googleAuthLibrary.js';
 import { ChangeAuthRequestedError } from '../utils/errors.js';
 import { ValidationRequiredError } from '../utils/imperioQuotaErrors.js';
 import { debugLogger } from '../utils/debugLogger.js';

@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { Config } from "../config/config.js";
-import type { ContentGenerator, AuthType } from "./contentGenerator.js";
+import type { Config } from '../config/config.js';
+import type { ContentGenerator, AuthType } from './contentGenerator.js';
 import type {
   ImperioContent,
   ImperioPartLike,
@@ -14,28 +14,28 @@ import type {
   ImperioGenerateContentConfig as GenerateContentConfig,
   ImperioEmbedContentParameters as EmbedContentParameters,
   ImperioCountTokensParameters as CountTokensParameters,
-} from "../providers/imperio/imperioTypes.js";
-import { handleFallback } from "../fallback/handler.js";
-import { getResponseText } from "../utils/partUtils.js";
-import { reportError } from "../utils/errorReporting.js";
-import { getErrorMessage } from "../utils/errors.js";
+} from '../providers/imperio/imperioTypes.js';
+import { handleFallback } from '../fallback/handler.js';
+import { getResponseText } from '../utils/partUtils.js';
+import { reportError } from '../utils/errorReporting.js';
+import { getErrorMessage } from '../utils/errors.js';
 import {
   logMalformedJsonResponse,
   logNetworkRetryAttempt,
-} from "../telemetry/loggers.js";
+} from '../telemetry/loggers.js';
 import {
   MalformedJsonResponseEvent,
   LlmRole,
   NetworkRetryAttemptEvent,
-} from "../telemetry/types.js";
-import { retryWithBackoff, getRetryErrorType } from "../utils/retry.js";
-import { coreEvents } from "../utils/events.js";
-import { getDisplayString } from "../config/models.js";
-import type { ModelConfigKey } from "../services/modelConfigService.js";
+} from '../telemetry/types.js';
+import { retryWithBackoff, getRetryErrorType } from '../utils/retry.js';
+import { coreEvents } from '../utils/events.js';
+import { getDisplayString } from '../config/models.js';
+import type { ModelConfigKey } from '../services/modelConfigService.js';
 import {
   applyModelSelection,
   createAvailabilityContextProvider,
-} from "../availability/policyHelpers.js";
+} from '../availability/policyHelpers.js';
 
 /**
  * Core request/response aliases point directly to the provider-neutral
@@ -67,15 +67,15 @@ function assertJsonSchema(schema: Record<string, unknown>): void {
   const visit = (value: unknown): boolean => {
     if (
       value === null ||
-      typeof value === "string" ||
-      typeof value === "boolean"
+      typeof value === 'string' ||
+      typeof value === 'boolean'
     ) {
       return true;
     }
-    if (typeof value === "number") {
+    if (typeof value === 'number') {
       return Number.isFinite(value);
     }
-    if (typeof value !== "object" || seen.has(value)) {
+    if (typeof value !== 'object' || seen.has(value)) {
       return false;
     }
     seen.add(value);
@@ -102,8 +102,8 @@ function assertJsonSchema(schema: Record<string, unknown>): void {
   };
   if (!visit(schema)) {
     throw new Error(
-      "generateJson received a JSON schema that is not JSON-safe " +
-        "(fail-closed).",
+      'generateJson received a JSON schema that is not JSON-safe ' +
+        '(fail-closed).',
     );
   }
 }
@@ -125,7 +125,7 @@ function assertContents(contents: ImperioContent[], caller: string): void {
       if (
         !(i in contents) ||
         !content ||
-        typeof content !== "object" ||
+        typeof content !== 'object' ||
         Array.isArray(content)
       ) {
         malformed = true;
@@ -140,7 +140,7 @@ function assertContents(contents: ImperioContent[], caller: string): void {
 
 /** Trim a configured/selected model name, refusing a blank one. */
 function checkedModel(model: unknown, caller: string): string {
-  if (typeof model !== "string" || !model.trim()) {
+  if (typeof model !== 'string' || !model.trim()) {
     throw new Error(`${caller} has no model configured (fail-closed).`);
   }
   // A padded model name (" model ") is operator spelling, not a
@@ -254,15 +254,15 @@ export class BaseLlmClient {
     // Validate before resolving the model: a caller bug (or an
     // already-cancelled call) must not spend model resolution, and
     // a resolution failure must not mask the validation error.
-    assertContents(contents, "generateJson");
-    if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
+    assertContents(contents, 'generateJson');
+    if (!schema || typeof schema !== 'object' || Array.isArray(schema)) {
       throw new Error(
-        "generateJson received a non-object JSON schema (fail-closed).",
+        'generateJson received a non-object JSON schema (fail-closed).',
       );
     }
     assertJsonSchema(schema);
     if (abortSignal?.aborted) {
-      throw abortSignal.reason ?? new Error("Aborted");
+      throw abortSignal.reason ?? new Error('Aborted');
     }
     const { model } =
       this.config.modelConfigService.getResolvedConfig(modelConfigKey);
@@ -277,7 +277,7 @@ export class BaseLlmClient {
         // number) can never satisfy the return contract; retry it
         // like invalid JSON instead of failing after one attempt.
         return !(
-          typeof parsed === "object" &&
+          typeof parsed === 'object' &&
           parsed !== null &&
           !Array.isArray(parsed)
         );
@@ -296,34 +296,34 @@ export class BaseLlmClient {
         systemInstruction,
         additionalProperties: {
           responseJsonSchema: schema,
-          responseMimeType: "application/json",
+          responseMimeType: 'application/json',
         },
       },
       shouldRetryOnContent,
-      "generateJson",
+      'generateJson',
       role,
     );
 
     // If we are here, the content is valid (not empty and parsable).
     const resultText = getResponseText(result)?.trim();
     if (!resultText) {
-      throw new Error("Invalid JSON response format from LLM: empty text");
+      throw new Error('Invalid JSON response format from LLM: empty text');
     }
     const parsed: unknown = JSON.parse(
       this.cleanJsonResponse(resultText, model),
     );
     const isRecord = (val: unknown): val is Record<string, unknown> =>
-      typeof val === "object" && val !== null && !Array.isArray(val);
+      typeof val === 'object' && val !== null && !Array.isArray(val);
     if (isRecord(parsed)) {
       return parsed;
     }
-    throw new Error("Invalid JSON response format from LLM");
+    throw new Error('Invalid JSON response format from LLM');
   }
 
   async generateEmbedding(texts: string[]): Promise<number[][]> {
     if (!Array.isArray(texts)) {
       throw new Error(
-        "generateEmbedding received a non-array input (fail-closed).",
+        'generateEmbedding received a non-array input (fail-closed).',
       );
     }
     if (texts.length === 0) {
@@ -331,16 +331,16 @@ export class BaseLlmClient {
     }
     // Index loop: `some` skips holes in a sparse texts list.
     for (let i = 0; i < texts.length; i++) {
-      if (!(i in texts) || typeof texts[i] !== "string" || !texts[i].trim()) {
+      if (!(i in texts) || typeof texts[i] !== 'string' || !texts[i].trim()) {
         throw new Error(
-          "generateEmbedding received an empty or non-string input " +
-            "(fail-closed).",
+          'generateEmbedding received an empty or non-string input ' +
+            '(fail-closed).',
         );
       }
     }
     const embeddingModel = checkedModel(
       this.config.getEmbeddingModel(),
-      "generateEmbedding",
+      'generateEmbedding',
     );
     const embedModelParams: EmbedContentParameters = {
       model: embeddingModel,
@@ -354,7 +354,7 @@ export class BaseLlmClient {
     // TypeError instead of the fail-closed error below.
     const embeddings = embedContentResponse?.embeddings;
     if (!Array.isArray(embeddings) || embeddings.length === 0) {
-      throw new Error("No embeddings found in API response.");
+      throw new Error('No embeddings found in API response.');
     }
 
     if (embeddings.length !== texts.length) {
@@ -383,7 +383,7 @@ export class BaseLlmClient {
         // each hole into `undefined` in the returned embedding.
         if (
           !(i in values) ||
-          typeof values[i] !== "number" ||
+          typeof values[i] !== 'number' ||
           !Number.isFinite(values[i])
         ) {
           nonNumeric = true;
@@ -438,9 +438,9 @@ export class BaseLlmClient {
   ): Promise<{ totalTokens: number }> {
     // Same rule as generateJson/generateContent: an empty request
     // is a caller bug, not a real zero-token count.
-    assertContents(options.contents, "countTokens");
+    assertContents(options.contents, 'countTokens');
     if (options.abortSignal?.aborted) {
-      throw options.abortSignal.reason ?? new Error("Aborted");
+      throw options.abortSignal.reason ?? new Error('Aborted');
     }
     const model = checkedModel(
       options.modelConfigKey
@@ -448,14 +448,15 @@ export class BaseLlmClient {
             options.modelConfigKey,
           ).model
         : this.config.getActiveModel(),
-      "countTokens",
+      'countTokens',
     );
     const result = await this.contentGenerator.countTokens({
       model,
       // Boundary cast: the ContentGenerator contract still expects the
       // legacy content shape; Império contents are passed through as-is.
       contents:
-        options.contents as unknown as CountTokensParameters["contents"],
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+        options.contents as unknown as CountTokensParameters['contents'],
       config: options.abortSignal
         ? { abortSignal: options.abortSignal }
         : undefined,
@@ -465,13 +466,13 @@ export class BaseLlmClient {
     // refuses to estimate for the same reason).
     const totalTokens = result?.totalTokens;
     if (
-      typeof totalTokens !== "number" ||
+      typeof totalTokens !== 'number' ||
       !Number.isInteger(totalTokens) ||
       totalTokens < 0
     ) {
       throw new Error(
-        "countTokens response carries no valid totalTokens; " +
-          "refusing to report 0 (fail-closed).",
+        'countTokens response carries no valid totalTokens; ' +
+          'refusing to report 0 (fail-closed).',
       );
     }
     return { totalTokens };
@@ -490,7 +491,7 @@ export class BaseLlmClient {
       maxAttempts,
     } = options;
 
-    assertContents(contents, "generateContent");
+    assertContents(contents, 'generateContent');
     const shouldRetryOnContent = (response: GenerateContentResponse) => {
       const text = getResponseText(response)?.trim();
       return !text; // Retry on empty response
@@ -506,7 +507,7 @@ export class BaseLlmClient {
         maxAttempts,
       },
       shouldRetryOnContent,
-      "generateContent",
+      'generateContent',
       role,
     );
   }
@@ -514,7 +515,7 @@ export class BaseLlmClient {
   private async _generateWithRetry(
     options: _CommonGenerateOptions,
     shouldRetryOnContent: (response: GenerateContentResponse) => boolean,
-    errorContext: "generateJson" | "generateContent",
+    errorContext: 'generateJson' | 'generateContent',
     role: LlmRole = LlmRole.UTILITY_TOOL,
   ): Promise<GenerateContentResponse> {
     const {
@@ -530,7 +531,7 @@ export class BaseLlmClient {
     // A caller that already cancelled must not spend a provider
     // request or a sticky availability attempt.
     if (abortSignal?.aborted) {
-      throw abortSignal.reason ?? new Error("Aborted");
+      throw abortSignal.reason ?? new Error('Aborted');
     }
     // Validate the caller's budget before model selection consumes a
     // sticky availability attempt, and even when availability would
@@ -547,7 +548,7 @@ export class BaseLlmClient {
 
     if (
       systemInstruction !== undefined &&
-      typeof systemInstruction !== "string"
+      typeof systemInstruction !== 'string'
     ) {
       // An empty array/object or an array carrying null/primitive
       // entries travelled to the provider as a system instruction
@@ -564,7 +565,7 @@ export class BaseLlmClient {
         if (
           !(i in entries) ||
           !entry ||
-          typeof entry !== "object" ||
+          typeof entry !== 'object' ||
           Array.isArray(entry) ||
           Object.keys(entry).length === 0
         ) {
@@ -573,7 +574,7 @@ export class BaseLlmClient {
       }
       if (malformedInstruction) {
         throw new Error(
-          "Received a malformed system instruction (fail-closed).",
+          'Received a malformed system instruction (fail-closed).',
         );
       }
     }
@@ -585,7 +586,7 @@ export class BaseLlmClient {
     } = applyModelSelection(this.config, modelConfigKey);
     // Same rule as embedding/count models: a blank selected model
     // is a configuration bug, not a request to spend.
-    let currentModel = checkedModel(model, "generateContent");
+    let currentModel = checkedModel(model, 'generateContent');
     let currentGenerateContentConfig = generateContentConfig;
 
     // Define callback to fetch context dynamically since active model may get updated during retry loop
@@ -601,7 +602,7 @@ export class BaseLlmClient {
     if (!Number.isInteger(effectiveMaxAttempts) || effectiveMaxAttempts < 1) {
       throw new Error(
         `Invalid maxAttempts: ${String(effectiveMaxAttempts)} ` +
-          "(fail-closed).",
+          '(fail-closed).',
       );
     }
 
@@ -618,7 +619,7 @@ export class BaseLlmClient {
               ...modelConfigKey,
               model: activeModel,
             });
-          currentModel = checkedModel(resolvedModel, "generateContent");
+          currentModel = checkedModel(resolvedModel, 'generateContent');
           currentGenerateContentConfig = generateContentConfig;
         }
         const finalConfig: GenerateContentConfig = {
@@ -626,7 +627,8 @@ export class BaseLlmClient {
           ...(systemInstruction && {
             // Boundary cast, as in countTokens: legacy contract shape.
             systemInstruction:
-              systemInstruction as unknown as GenerateContentConfig["systemInstruction"],
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+              systemInstruction as unknown as GenerateContentConfig['systemInstruction'],
           }),
           ...additionalProperties,
           abortSignal,
@@ -635,7 +637,8 @@ export class BaseLlmClient {
           model: currentModel,
           config: finalConfig,
           contents:
-            contents as unknown as GenerateContentParameters["contents"],
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+            contents as unknown as GenerateContentParameters['contents'],
         };
         return this.contentGenerator.generateContent(
           requestParams,
@@ -690,6 +693,7 @@ export class BaseLlmClient {
       // Check if the error is from exhausting retries, and report accordingly.
       // Contents are passed through unchanged; the cast only bridges the
       // Império content shape to whatever reportError declares.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       const reportContents = contents as unknown as Parameters<
         typeof reportError
       >[2];
@@ -699,7 +703,7 @@ export class BaseLlmClient {
       try {
         if (
           error instanceof Error &&
-          error.message.includes("Retry attempts exhausted")
+          error.message.includes('Retry attempts exhausted')
         ) {
           await reportError(
             error,

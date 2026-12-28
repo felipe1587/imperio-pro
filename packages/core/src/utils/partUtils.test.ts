@@ -11,7 +11,11 @@ import {
   flatMapTextParts,
   appendToLastTextPart,
 } from './partUtils.js';
-import type { ImperioGenerateContentResponse, ImperioPart, ImperioPartUnion } from '../providers/imperio/imperioTypes.js';
+import type {
+  ImperioGenerateContentResponse,
+  ImperioPart,
+  ImperioPartUnion,
+} from '../providers/imperio/imperioTypes.js';
 
 const mockResponse = (
   parts?: Array<{ text?: string; functionCall?: unknown }>,
@@ -49,7 +53,9 @@ describe('partUtils', () => {
     });
 
     it('should return empty string for non-text parts', () => {
-      const part: ImperioPart = { inlineData: { mimeType: 'image/png', data: '' } };
+      const part: ImperioPart = {
+        inlineData: { mimeType: 'image/png', data: '' },
+      };
       expect(partToString(part)).toBe('');
       const part2: ImperioPart = { functionCall: { name: 'test' } };
       expect(partToString(part2)).toBe('');
@@ -122,7 +128,9 @@ describe('partUtils', () => {
     });
 
     it('should return descriptive string for inlineData part', () => {
-      const part = { inlineData: { mimeType: 'image/png', data: '' } } as ImperioPart;
+      const part = {
+        inlineData: { mimeType: 'image/png', data: '' },
+      } as ImperioPart;
       expect(partToString(part, verboseOptions)).toBe(
         '[Image: image/png, 0.0 KB]',
       );
@@ -153,7 +161,9 @@ describe('partUtils', () => {
           { inlineData: { mimeType: 'audio/mp3', data: '' } },
         ],
       ];
-      expect(partToString(parts as unknown as ImperioPart, verboseOptions)).toBe(
+      expect(
+        partToString(parts as unknown as ImperioPart, verboseOptions),
+      ).toBe(
         'start middle[Function Call: func1] end[Audio: audio/mp3, 0.0 KB]',
       );
     });
@@ -200,7 +210,9 @@ describe('partUtils', () => {
 
   describe('flatMapTextImperioParts', () => {
     // A simple async transform function that splits a string into character parts.
-    const splitCharsTransform = async (text: string): Promise<ImperioPartUnion[]> =>
+    const splitCharsTransform = async (
+      text: string,
+    ): Promise<ImperioPartUnion[]> =>
       text.split('').map((char) => ({ text: char }));
 
     it('should return an empty array for empty input', async () => {
@@ -223,7 +235,9 @@ describe('partUtils', () => {
 
     it('should transform an array of text parts and flatten the result', async () => {
       // A transform that duplicates the text to test the "flatMap" behavior.
-      const duplicateTransform = async (text: string): Promise<ImperioPartUnion[]> => [
+      const duplicateTransform = async (
+        text: string,
+      ): Promise<ImperioPartUnion[]> => [
         { text: `${text}` },
         { text: `${text}` },
       ];
@@ -262,7 +276,9 @@ describe('partUtils', () => {
     });
 
     it('should handle a transform that returns an empty array', async () => {
-      const removeTransform = async (_text: string): Promise<ImperioPartUnion[]> => [];
+      const removeTransform = async (
+        _text: string,
+      ): Promise<ImperioPartUnion[]> => [];
       const parts: ImperioPartUnion[] = [
         { text: 'remove' },
         { functionCall: { name: 'keep' } },

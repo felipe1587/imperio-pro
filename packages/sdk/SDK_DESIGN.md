@@ -55,8 +55,8 @@ const agent = new ImperioProAgent({
 
 Validation:
 
-- Static string instructions show up where IMPERIO.md content normally would (legacy GEMINI.md is read as fallback) in
-  model call
+- Static string instructions show up where IMPERIO.md content normally would
+  (legacy GEMINI.md is read as fallback) in model call
 - Dynamic instructions show up and contain dynamic content.
 
 ## `Custom Tools`

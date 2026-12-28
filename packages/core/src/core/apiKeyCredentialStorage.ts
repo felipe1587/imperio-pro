@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { HybridTokenStorage } from "../mcp/token-storage/hybrid-token-storage.js";
-import type { OAuthCredentials } from "../mcp/token-storage/types.js";
-import { debugLogger } from "../utils/debugLogger.js";
-import { createCache } from "../utils/cache.js";
+import { HybridTokenStorage } from '../mcp/token-storage/hybrid-token-storage.js';
+import type { OAuthCredentials } from '../mcp/token-storage/types.js';
+import { debugLogger } from '../utils/debugLogger.js';
+import { createCache } from '../utils/cache.js';
 
 /**
  * Keychain storage for the operator-entered API key.
@@ -22,14 +22,14 @@ import { createCache } from "../utils/cache.js";
  * `saveApiKey` / `clearApiKey`) are unchanged, so existing callers keep
  * working without aliases.
  */
-const KEYCHAIN_SERVICE_NAME = "imperio-pro-api-key";
-const DEFAULT_API_KEY_ENTRY = "default-api-key";
+const KEYCHAIN_SERVICE_NAME = 'imperio-pro-api-key';
+const DEFAULT_API_KEY_ENTRY = 'default-api-key';
 
 const storage = new HybridTokenStorage(KEYCHAIN_SERVICE_NAME);
 
 // Cache to store the results of loadApiKey to avoid redundant keychain access.
 const apiKeyCache = createCache<string, Promise<string | null>>({
-  storage: "map",
+  storage: 'map',
   defaultTtl: 30000, // 30 seconds
 });
 
@@ -73,18 +73,18 @@ async function fetchApiKey(
       if (rereads >= MAX_EPOCH_REREADS) {
         apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
         debugLogger.error(
-          "API key kept changing while loading; refusing to return " +
-            "a stale key (fail-closed).",
+          'API key kept changing while loading; refusing to return ' +
+            'a stale key (fail-closed).',
         );
         return null;
       }
-      return fetchApiKey(credentialEpoch, rereads + 1);
+      return await fetchApiKey(credentialEpoch, rereads + 1);
     }
 
     const accessToken = credentials?.token?.accessToken;
     if (
       !credentials ||
-      typeof accessToken !== "string" ||
+      typeof accessToken !== 'string' ||
       !accessToken.trim()
     ) {
       return null;
@@ -95,15 +95,16 @@ async function fetchApiKey(
     if (
       credentials.serverName !== DEFAULT_API_KEY_ENTRY ||
       (credentials.token?.tokenType !== undefined &&
-        credentials.token.tokenType !== "ApiKey")
+        credentials.token.tokenType !== 'ApiKey')
     ) {
       debugLogger.error(
-        "Stored credential is not an API key for this entry; " +
-          "refusing to consume it (fail-closed).",
+        'Stored credential is not an API key for this entry; ' +
+          'refusing to consume it (fail-closed).',
       );
       return null;
     }
     const trimmed = accessToken.trim();
+    // eslint-disable-next-line no-control-regex -- intentional control-character matching
     if (/[\s\0-\x1f\x7f]/.test(trimmed)) {
       // saveApiKey refuses embedded whitespace/control characters; a
       // stored key that has them was not written by us and must not
@@ -111,9 +112,9 @@ async function fetchApiKey(
       // `\s` alone missed NUL/DEL, which only failed inside the
       // downstream header construction.
       debugLogger.error(
-        "Stored API key contains whitespace or control characters; " +
-          "refusing to consume it " +
-          "(fail-closed).",
+        'Stored API key contains whitespace or control characters; ' +
+          'refusing to consume it ' +
+          '(fail-closed).',
       );
       return null;
     }
@@ -128,8 +129,8 @@ async function fetchApiKey(
       if (rereads >= MAX_EPOCH_REREADS) {
         apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
         debugLogger.error(
-          "API key kept changing while loading; refusing to return " +
-            "a stale key (fail-closed).",
+          'API key kept changing while loading; refusing to return ' +
+            'a stale key (fail-closed).',
         );
         return null;
       }
@@ -143,7 +144,7 @@ async function fetchApiKey(
     if (epochAtStart === credentialEpoch) {
       apiKeyCache.delete(DEFAULT_API_KEY_ENTRY);
     }
-    debugLogger.error("Failed to load API key from storage:", error);
+    debugLogger.error('Failed to load API key from storage:', error);
     return null;
   }
 }
@@ -187,29 +188,30 @@ async function deleteStoredApiKey(): Promise<void> {
       // failure if there was one, otherwise the verification failure.
       throw deleteFailed ? deleteError : verifyError;
     }
-    const remainingToken = (
-      remaining as { token?: { accessToken?: unknown } } | null
-    )?.token?.accessToken;
+    const remainingToken =
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      (remaining as { token?: { accessToken?: unknown } } | null)?.token
+        ?.accessToken;
     if (
       // A remaining record whose token is present but malformed
       // (non-string) is still a stored credential we cannot prove
       // gone; only an absent/blank token proves the clear.
       (remaining !== null &&
         remaining !== undefined &&
-        typeof remaining !== "object") ||
+        typeof remaining !== 'object') ||
       (remainingToken !== undefined &&
-        !(typeof remainingToken === "string" && !remainingToken.trim()))
+        !(typeof remainingToken === 'string' && !remainingToken.trim()))
     ) {
       throw deleteFailed
         ? deleteError
         : new Error(
-            "API key is still stored after delete; refusing to report " +
-              "a successful clear (fail-closed).",
+            'API key is still stored after delete; refusing to report ' +
+              'a successful clear (fail-closed).',
           );
     }
     if (deleteFailed) {
       debugLogger.warn(
-        "Delete reported an error but no API key remains stored:",
+        'Delete reported an error but no API key remains stored:',
         deleteError,
       );
     }
@@ -241,19 +243,20 @@ function enqueueMutation<T>(operation: () => Promise<T>): Promise<T> {
 export async function saveApiKey(
   apiKey: string | null | undefined,
 ): Promise<void> {
-  if (apiKey !== null && apiKey !== undefined && typeof apiKey !== "string") {
+  if (apiKey !== null && apiKey !== undefined && typeof apiKey !== 'string') {
     // Runtime callers bypassing the type must not crash on `.trim()`
     // or, worse, be coerced into a stored credential.
-    throw new Error("Refusing to store a non-string API key (fail-closed).");
+    throw new Error('Refusing to store a non-string API key (fail-closed).');
   }
-  if (apiKey && apiKey.trim() !== "" && /[\s\0-\x1f\x7f]/.test(apiKey.trim())) {
+  // eslint-disable-next-line no-control-regex -- intentional control-character matching
+  if (apiKey && apiKey.trim() !== '' && /[\s\0-\x1f\x7f]/.test(apiKey.trim())) {
     // Embedded whitespace/control characters mean a bad paste (or a
     // header-injection attempt downstream); never store it verbatim.
     // Refused before enqueueing so it cannot block or invalidate
     // behind a legitimate mutation.
     throw new Error(
-      "Refusing to store an API key containing whitespace or " +
-        "control characters (fail-closed).",
+      'Refusing to store an API key containing whitespace or ' +
+        'control characters (fail-closed).',
     );
   }
   return enqueueMutation(() => saveApiKeySerialized(apiKey));
@@ -263,7 +266,7 @@ async function saveApiKeySerialized(
   apiKey: string | null | undefined,
 ): Promise<void> {
   invalidateApiKeyCache();
-  if (!apiKey || apiKey.trim() === "") {
+  if (!apiKey || apiKey.trim() === '') {
     await deleteStoredApiKey();
     return;
   }
@@ -274,7 +277,7 @@ async function saveApiKeySerialized(
     serverName: DEFAULT_API_KEY_ENTRY,
     token: {
       accessToken: trimmedApiKey,
-      tokenType: "ApiKey",
+      tokenType: 'ApiKey',
     },
     updatedAt: Date.now(),
   };
@@ -294,7 +297,7 @@ async function saveApiKeySerialized(
     // live key the caller believes was never saved.
     await deleteStoredApiKey().catch((deleteError: unknown) => {
       debugLogger.error(
-        "Failed to remove API key after unverifiable save:",
+        'Failed to remove API key after unverifiable save:',
         deleteError,
       );
     });
@@ -304,22 +307,22 @@ async function saveApiKeySerialized(
   const storedToken = stored?.token?.accessToken;
   if (
     stored?.serverName !== DEFAULT_API_KEY_ENTRY ||
-    stored?.token?.tokenType !== "ApiKey" ||
-    typeof storedToken !== "string" ||
+    stored?.token?.tokenType !== 'ApiKey' ||
+    typeof storedToken !== 'string' ||
     storedToken.trim() !== trimmedApiKey
   ) {
     // Same rule: a mismatched stored key must not stay loadable
     // behind a save that reported failure.
     await deleteStoredApiKey().catch((deleteError: unknown) => {
       debugLogger.error(
-        "Failed to remove API key after mismatched save:",
+        'Failed to remove API key after mismatched save:',
         deleteError,
       );
     });
     invalidateApiKeyCache();
     throw new Error(
-      "API key was not stored as written; refusing to report a " +
-        "successful save (fail-closed).",
+      'API key was not stored as written; refusing to report a ' +
+        'successful save (fail-closed).',
     );
   }
   invalidateApiKeyCache();

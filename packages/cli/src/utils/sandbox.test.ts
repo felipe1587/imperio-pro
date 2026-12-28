@@ -233,7 +233,7 @@ describe('sandbox', () => {
       // Verify that an isolated temporary directory was created
       expect(fs.mkdtempSync).toHaveBeenCalledWith(
         expect.stringContaining(
-          path.join('/var/folders/test/T', 'gemini-sandbox-'),
+          path.join('/var/folders/test/T', 'imperio-sandbox-'),
         ),
       );
 
@@ -511,7 +511,7 @@ describe('sandbox', () => {
         vi.mocked(os.platform).mockReturnValue('darwin');
         // Mock existsSync to return false for the profile file but true for temp directories
         vi.mocked(fs.existsSync).mockImplementation((p) =>
-          String(p).includes('gemini-sandbox-macos-'),
+          String(p).includes('imperio-sandbox-macos-'),
         );
 
         vi.stubEnv('SEATBELT_PROFILE', profile);
@@ -542,7 +542,7 @@ describe('sandbox', () => {
 
         // Verify fs.writeFileSync was called with the correct file mode and content for the profile
         expect(fs.writeFileSync).toHaveBeenCalledWith(
-          expect.stringContaining(`gemini-sandbox-macos-${profile}-`),
+          expect.stringContaining(`imperio-sandbox-macos-${profile}-`),
           expect.stringContaining('deny default'),
           expect.objectContaining({
             encoding: 'utf8',
@@ -669,7 +669,7 @@ describe('sandbox', () => {
       // Should only create the sandbox temp directory, not the settings fallback directory
       expect(fs.mkdtempSync).toHaveBeenCalledTimes(1);
       expect(fs.mkdtempSync).toHaveBeenCalledWith(
-        path.join('/mock/tmp', 'gemini-sandbox-'),
+        path.join('/mock/tmp', 'imperio-sandbox-'),
       );
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringMatching(/settings\.json$/),
@@ -1067,7 +1067,7 @@ describe('sandbox', () => {
         expect.arrayContaining([
           '--volume',
           expect.stringMatching(
-            /gemini-sandbox.*:[\\/]home[\\/]node[\\/]\.gemini:rw$/,
+            /imperio-sandbox.*:[\\/]home[\\/]node[\\/]\.gemini:rw$/,
           ),
         ]),
         expect.any(Object),
@@ -1075,7 +1075,7 @@ describe('sandbox', () => {
 
       // Verify that ephemeral sandbox directory permissions are restricted to owner (0o700)
       expect(fs.chmodSync).toHaveBeenCalledWith(
-        expect.stringContaining('gemini-sandbox-'),
+        expect.stringContaining('imperio-sandbox-'),
         0o700,
       );
     });
@@ -1897,7 +1897,7 @@ describe('sandbox', () => {
       // The helper is delivered through the mounted sandbox temp directory.
       expect(fs.writeFileSync).toHaveBeenCalledWith(
         expect.stringMatching(new RegExp(`${IDE_BRIDGE_HELPER_FILENAME}$`)),
-        expect.stringContaining('gemini-ide-bridge'),
+        expect.stringContaining('imperio-pro-ide-bridge'),
         { mode: 0o600 },
       );
       expect(IdeBridge).toHaveBeenCalledWith({

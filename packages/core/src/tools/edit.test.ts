@@ -68,7 +68,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { ApprovalMode } from '../policy/types.js';
 import { type Config } from '../config/config.js';
-import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 type SchemaUnion = Record<string, unknown>;
 import { createMockWorkspaceContext } from '../test-utils/mockWorkspaceContext.js';
 import { StandardFileSystemService } from '../services/fileSystemService.js';

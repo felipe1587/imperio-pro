@@ -16,7 +16,10 @@ import {
   COLLAPSED_FUNCTION_RESPONSE_MAX_BYTES,
   ChatCompressionService,
 } from '../context/chatCompressionService.js';
-import type { ImperioContent as Content, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 import type { ImperioChat } from '../core/imperioChat.js';
 import { CompressionStatus } from '../core/turn.js';
 import { makeFakeConfig } from '../test-utils/config.js';

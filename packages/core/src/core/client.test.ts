@@ -14,7 +14,11 @@ import {
   type Mock,
 } from 'vitest';
 
-import type { ImperioContent as Content, ImperioGenerateContentResponse as GenerateContentResponse, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioGenerateContentResponse as GenerateContentResponse,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 import { ImperioClient } from './client.js';
 import {
   AuthType,

@@ -62,7 +62,8 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
       })),
       {
         getGlobalSettingsPath: () => '/tmp/gemini/settings.json',
-        getGlobalGeminiDir: () => '/tmp/gemini',
+        getGlobalImperioProDir: () => '/tmp/imperio',
+        getGlobalGeminiDir: () => '/tmp/imperio',
       },
     ),
     IMPERIO_PRO_DIR: '.gemini',
@@ -133,12 +134,17 @@ describe('mcp list command', () => {
     vi.restoreAllMocks();
   });
 
-  it('should display message when no servers configured', async () => {
+  it('should list only the built-in video server when no servers configured', async () => {
     mockedLoadSettings.mockReturnValue(createMockSettings({ mcpServers: {} }));
 
     await listMcpServers();
 
-    expect(debugLogger.log).toHaveBeenCalledWith('No MCP servers configured.');
+    expect(debugLogger.log).toHaveBeenCalledWith(
+      expect.stringContaining('imperio-video:'),
+    );
+    expect(debugLogger.log).not.toHaveBeenCalledWith(
+      'No MCP servers configured.',
+    );
   });
 
   it('should display different server types with connected status', async () => {
@@ -404,7 +410,9 @@ describe('mcp list command', () => {
         'blocked-server: /test/server  (stdio) - Blocked',
       ),
     );
-    expect(mockedCreateTransport).not.toHaveBeenCalled();
+    expect(
+      mockedCreateTransport.mock.calls.map((call) => call[0]),
+    ).not.toContain('blocked-server');
   });
 
   it('should display disabled status for servers disabled via enablement manager', async () => {
@@ -527,7 +535,9 @@ describe('mcp list command', () => {
         'blocked-server: /test/server  (stdio) - Blocked',
       ),
     );
-    expect(mockedCreateTransport).not.toHaveBeenCalled();
+    expect(
+      mockedCreateTransport.mock.calls.map((call) => call[0]),
+    ).not.toContain('blocked-server');
   });
 
   it('should block servers case-insensitively when excluded', async () => {
@@ -565,7 +575,9 @@ describe('mcp list command', () => {
         'blocked-server: /test/server  (stdio) - Blocked',
       ),
     );
-    expect(mockedCreateTransport).not.toHaveBeenCalled();
+    expect(
+      mockedCreateTransport.mock.calls.map((call) => call[0]),
+    ).not.toContain('blocked-server');
   });
 
   it('should restrict allowed servers to the intersection of all defined allowlists', async () => {

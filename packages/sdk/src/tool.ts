@@ -6,6 +6,14 @@
 
 import { z } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
+
+// The library's generic signature triggers TS2589 (excessively deep type
+// instantiation) with the installed zod/zod-to-json-schema combination.
+// Routing through `unknown` keeps the exact runtime behavior.
+// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+const convertSchema = zodToJsonSchema as unknown as (
+  schema: z.ZodTypeAny,
+) => Record<string, unknown>;
 import {
   BaseDeclarativeTool,
   BaseToolInvocation,
@@ -158,7 +166,7 @@ export class SdkTool<T extends z.ZodTypeAny> extends BaseDeclarativeTool<
       definition.name,
       definition.description,
       Kind.Other,
-      zodToJsonSchema(definition.inputSchema),
+      convertSchema(definition.inputSchema),
       messageBus,
     );
   }

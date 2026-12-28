@@ -117,10 +117,7 @@ export class AgentSession implements AgentProtocol {
     }
     for (const key of ['eventId', 'streamId'] as const) {
       const value = options[key];
-      if (
-        value !== undefined &&
-        (typeof value !== 'string' || !value.trim())
-      ) {
+      if (value !== undefined && (typeof value !== 'string' || !value.trim())) {
         throw new Error(
           `AgentSession.stream ${key} must be a non-empty string (fail-closed).`,
         );

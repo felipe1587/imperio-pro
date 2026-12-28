@@ -348,7 +348,9 @@ describe('memory commands', () => {
         },
         isTrustedFolder: () => true,
       } as unknown as Config;
-      vi.mocked(Storage.getGlobalImperioProDir).mockReturnValue(globalMemoryDir);
+      vi.mocked(Storage.getGlobalImperioProDir).mockReturnValue(
+        globalMemoryDir,
+      );
     });
 
     afterEach(async () => {

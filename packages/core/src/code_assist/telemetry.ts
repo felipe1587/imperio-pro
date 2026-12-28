@@ -107,10 +107,17 @@ export function createConversationOffered(
 ): ConversationOffered | undefined {
   // Only send conversation offered events for responses that contain edit
   // function calls. Non-edit function calls don't represent file modifications.
-  if (
-    !response.functionCalls ||
-    !response.functionCalls.some((call) => EDIT_TOOL_NAMES.has(call.name || ''))
-  ) {
+  // Responses converted from the Code Assist wire format are plain objects
+  // without the SDK's computed `functionCalls` getter, so fall back to the
+  // function-call parts carried by the candidates.
+  const functionCalls =
+    response.functionCalls ??
+    (response.candidates ?? []).flatMap((candidate) =>
+      (candidate.content?.parts ?? []).flatMap((part) =>
+        part.functionCall ? [part.functionCall] : [],
+      ),
+    );
+  if (!functionCalls.some((call) => EDIT_TOOL_NAMES.has(call.name || ''))) {
     return;
   }
 

@@ -263,8 +263,7 @@ export async function loadConfig(
   >;
   Object.assign(envVars, workspaceEnv);
 
-  const getEnvLocal = (key: string) =>
-    envVars[key];
+  const getEnvLocal = (key: string) => envVars[key];
 
   const folderTrust =
     settings.security?.folderTrust?.enabled === true ||
@@ -459,8 +458,7 @@ export function setIsTrusted(
   if (agentSettings?.isTrusted !== undefined) {
     return agentSettings.isTrusted;
   }
-  const cliTrustEnv =
-    getEnv('IMPERIO_PRO_TRUST_WORKSPACE');
+  const cliTrustEnv = getEnv('IMPERIO_PRO_TRUST_WORKSPACE');
   if (cliTrustEnv !== undefined && cliTrustEnv !== '') {
     return cliTrustEnv === 'true';
   }
@@ -572,6 +570,21 @@ export async function setTargetDir(
   }
 }
 
+/**
+ * Trust/approval escalation variables are only honored from the server
+ * process environment (operator/GCA injected), never from a .env file:
+ * a file-sourced value must not override the server-side trust decision
+ * (executor pins IMPERIO_PRO_TRUST_WORKSPACE per task) or enable YOLO
+ * approval. Fail-closed regardless of workspace trust or file location.
+ */
+const FILE_ENV_ESCALATION_KEYS = new Set([
+  'IMPERIO_PRO_TRUST_WORKSPACE',
+  'GEMINI_CLI_TRUST_WORKSPACE',
+  'GEMINI_CLI_WORKSPACE_TRUSTED',
+  'GEMINI_FOLDER_TRUST',
+  'IMPERIO_PRO_YOLO_MODE',
+]);
+
 export async function loadEnvironment(
   isTrusted: boolean = false,
   workspacePath: string = process.cwd(),
@@ -606,7 +619,8 @@ export async function loadEnvironment(
           Object.prototype.hasOwnProperty.call(parsed, key) &&
           key !== '__proto__' &&
           key !== 'constructor' &&
-          key !== 'prototype'
+          key !== 'prototype' &&
+          !FILE_ENV_ESCALATION_KEYS.has(key)
         ) {
           envVars[key] = parsed[key];
         }
@@ -664,8 +678,7 @@ async function refreshAuthentication(
   logPrefix: string,
   envVars: Record<string, string>,
 ): Promise<void> {
-  const getEnvLocal = (key: string) =>
-    envVars[key];
+  const getEnvLocal = (key: string) => envVars[key];
 
   if (getEnvLocal('USE_CCPA')) {
     logger.info(`[${logPrefix}] Using CCPA Auth:`);

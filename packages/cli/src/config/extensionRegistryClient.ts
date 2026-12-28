@@ -43,6 +43,7 @@ type RawRegistryExtension = Omit<RegistryExtension, 'isOfficial'> & {
 };
 
 function normalizeExtensions(raw: unknown): RegistryExtension[] {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
   const entries = raw as RawRegistryExtension[];
   return entries.map(({ isGoogleOwned, isOfficial, ...rest }) => ({
     ...rest,

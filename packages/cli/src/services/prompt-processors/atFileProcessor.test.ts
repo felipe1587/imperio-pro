@@ -9,8 +9,10 @@ import { createMockCommandContext } from '../../test-utils/mockCommandContext.js
 import { type CommandContext } from '../../ui/commands/types.js';
 import { AtFileProcessor } from './atFileProcessor.js';
 import { MessageType } from '../../ui/types.js';
-import type { Config } from '@imperio-pro/imperio-pro-core';
-import type { ImperioPartUnion as PartUnion } from '@imperio-pro/imperio-pro-core';
+import type {
+  Config,
+  ImperioPartUnion as PartUnion,
+} from '@imperio-pro/imperio-pro-core';
 
 // Mock the core dependency
 const mockReadPathFromWorkspace = vi.hoisted(() => vi.fn());
@@ -208,7 +210,7 @@ describe('AtFileProcessor', () => {
       expect(context.ui.addItem).toHaveBeenCalledWith(
         {
           type: MessageType.INFO,
-          text: "File '@{ignored.txt}' was ignored by .gitignore or .geminiignore and was not included in the prompt.",
+          text: "File '@{ignored.txt}' was ignored by .gitignore or .imperioignore and was not included in the prompt.",
         },
         expect.any(Number),
       );

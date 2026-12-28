@@ -12,11 +12,11 @@ import {
   renameSync,
   rmSync,
   writeFileSync,
-} from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+} from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -50,11 +50,11 @@ function readManifest(relPath, label) {
   }
   let data;
   try {
-    data = JSON.parse(readFileSync(filePath, "utf-8"));
+    data = JSON.parse(readFileSync(filePath, 'utf-8'));
   } catch (e) {
     fail(`${label} manifest is not valid JSON (${relPath}): ${e.message}`);
   }
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
     fail(`${label} manifest is not a JSON object: ${relPath}`);
   }
   return data;
@@ -63,10 +63,10 @@ function readManifest(relPath, label) {
 function checkManifest(data, label, expectedName, expectedVersion) {
   if (data.name !== expectedName) {
     fail(
-      `${label} manifest is ${data.name ?? "(unnamed)"}, expected ${expectedName}; refusing to prepare the wrong package.`,
+      `${label} manifest is ${data.name ?? '(unnamed)'}, expected ${expectedName}; refusing to prepare the wrong package.`,
     );
   }
-  if (typeof data.version !== "string" || !SEMVER.test(data.version)) {
+  if (typeof data.version !== 'string' || !SEMVER.test(data.version)) {
     fail(`${label} manifest has no valid semver version: ${data.version}`);
   }
   if (expectedVersion && data.version !== expectedVersion) {
@@ -79,8 +79,8 @@ function checkManifest(data, label, expectedName, expectedVersion) {
 function writeManifest(relPath, data) {
   const filePath = resolve(rootDir, relPath);
   const tempPath = `${filePath}.tmp-${process.pid}`;
-  writeFileSync(tempPath, JSON.stringify(data, null, 2) + "\n", {
-    flag: "wx",
+  writeFileSync(tempPath, JSON.stringify(data, null, 2) + '\n', {
+    flag: 'wx',
   });
   renameSync(tempPath, filePath);
 }
@@ -89,17 +89,17 @@ function writeManifest(relPath, data) {
 // entry-less bundle/ used to produce a "successful" release package whose
 // bin pointed at a file that does not exist.
 function validateBundle() {
-  const sourceBundleDir = resolve(rootDir, "bundle");
-  requireRealDir(sourceBundleDir, "bundle/");
-  const entry = join(sourceBundleDir, "imperio.js");
+  const sourceBundleDir = resolve(rootDir, 'bundle');
+  requireRealDir(sourceBundleDir, 'bundle/');
+  const entry = join(sourceBundleDir, 'imperio.js');
   let stat;
   try {
     stat = lstatSync(entry);
   } catch {
-    fail("bundle/imperio.js not found. Please run `npm run bundle` first.");
+    fail('bundle/imperio.js not found. Please run `npm run bundle` first.');
   }
   if (!stat.isFile() || stat.size === 0) {
-    fail("bundle/imperio.js is not a non-empty regular file.");
+    fail('bundle/imperio.js is not a non-empty regular file.');
   }
   const stack = [sourceBundleDir];
   while (stack.length > 0) {
@@ -119,64 +119,64 @@ function validateBundle() {
 }
 
 function copyBundleIntoCli(sourceBundleDir) {
-  const cliDir = resolve(rootDir, "packages/cli");
-  requireRealDir(cliDir, "packages/cli");
-  const destBundleDir = join(cliDir, "bundle");
+  const cliDir = resolve(rootDir, 'packages/cli');
+  requireRealDir(cliDir, 'packages/cli');
+  const destBundleDir = join(cliDir, 'bundle');
   try {
     const stat = lstatSync(destBundleDir);
     if (!stat.isDirectory()) {
       fail(
-        "packages/cli/bundle exists and is not a real directory; refusing to delete through it.",
+        'packages/cli/bundle exists and is not a real directory; refusing to delete through it.',
       );
     }
   } catch (err) {
-    if (err.code !== "ENOENT") throw err;
+    if (err.code !== 'ENOENT') throw err;
   }
   const tempDest = join(cliDir, `.bundle.tmp-${process.pid}`);
   cpSync(sourceBundleDir, tempDest, { recursive: true, dereference: false });
-  const copiedEntry = join(tempDest, "imperio.js");
+  const copiedEntry = join(tempDest, 'imperio.js');
   const copiedStat = lstatSync(copiedEntry);
   if (!copiedStat.isFile() || copiedStat.size === 0) {
     rmSync(tempDest, { recursive: true, force: true });
-    fail("Copied bundle is missing a non-empty imperio.js.");
+    fail('Copied bundle is missing a non-empty imperio.js.');
   }
   rmSync(destBundleDir, { recursive: true, force: true });
   renameSync(tempDest, destBundleDir);
-  console.log("Copied bundle/ directory to packages/cli/");
+  console.log('Copied bundle/ directory to packages/cli/');
 }
 
 function inheritedOptionalDependencies(rootPkg) {
   const optionalDependencies = rootPkg.optionalDependencies;
   if (
     !optionalDependencies ||
-    typeof optionalDependencies !== "object" ||
+    typeof optionalDependencies !== 'object' ||
     Array.isArray(optionalDependencies) ||
     Object.keys(optionalDependencies).length === 0
   ) {
     fail(
-      "Root package.json has no optionalDependencies to inherit; the bundled CLI would ship without its native dependencies.",
+      'Root package.json has no optionalDependencies to inherit; the bundled CLI would ship without its native dependencies.',
     );
   }
   for (const [name, range] of Object.entries(optionalDependencies)) {
-    if (typeof range !== "string" || range.trim() === "") {
+    if (typeof range !== 'string' || range.trim() === '') {
       fail(`Root optionalDependency ${name} has an invalid range: ${range}`);
     }
   }
   const inherited = { ...optionalDependencies };
-  delete inherited["imperio-pro-devtools"];
-  delete inherited["@imperio-pro/imperio-pro-devtools"];
+  delete inherited['imperio-pro-devtools'];
+  delete inherited['@imperio-pro/imperio-pro-devtools'];
   if (Object.keys(inherited).length === 0) {
-    fail("No optionalDependencies left to inherit after excluding devtools.");
+    fail('No optionalDependencies left to inherit after excluding devtools.');
   }
   return inherited;
 }
 
 function prepareCliManifest(rootPkg, optionalDependencies) {
-  const cliPkg = readManifest("packages/cli/package.json", "cli");
-  checkManifest(cliPkg, "cli", "@imperio-pro/imperio-pro", rootPkg.version);
-  cliPkg.files = ["bundle/"];
+  const cliPkg = readManifest('packages/cli/package.json', 'cli');
+  checkManifest(cliPkg, 'cli', '@imperio-pro/imperio-pro', rootPkg.version);
+  cliPkg.files = ['bundle/'];
   cliPkg.bin = {
-    imperio: "bundle/imperio.js",
+    imperio: 'bundle/imperio.js',
   };
   delete cliPkg.dependencies;
   delete cliPkg.devDependencies;
@@ -188,26 +188,26 @@ function prepareCliManifest(rootPkg, optionalDependencies) {
 }
 
 // --- Preflight everything before mutating the tree. ---
-const rootPkg = readManifest("package.json", "root");
-checkManifest(rootPkg, "root", "@imperio-pro/imperio-pro");
+const rootPkg = readManifest('package.json', 'root');
+checkManifest(rootPkg, 'root', '@imperio-pro/imperio-pro');
 const optionalDependencies = inheritedOptionalDependencies(rootPkg);
 const cliPkg = prepareCliManifest(rootPkg, optionalDependencies);
 const sourceBundleDir = validateBundle();
 
 // --- Mutate: bundle first, then the manifest. ---
 copyBundleIntoCli(sourceBundleDir);
-writeManifest("packages/cli/package.json", cliPkg);
+writeManifest('packages/cli/package.json', cliPkg);
 
-const written = readManifest("packages/cli/package.json", "cli");
+const written = readManifest('packages/cli/package.json', 'cli');
 if (
-  written.bin?.imperio !== "bundle/imperio.js" ||
-  !written.files?.includes("bundle/")
+  written.bin?.imperio !== 'bundle/imperio.js' ||
+  !written.files?.includes('bundle/')
 ) {
-  fail("packages/cli/package.json was not prepared as expected.");
+  fail('packages/cli/package.json was not prepared as expected.');
 }
-console.log("Updated packages/cli/package.json for bundled npm release.");
+console.log('Updated packages/cli/package.json for bundled npm release.');
 console.log(
-  "optionalDependencies:",
+  'optionalDependencies:',
   JSON.stringify(optionalDependencies, null, 2),
 );
-console.log("Successfully prepared packages for npm release.");
+console.log('Successfully prepared packages for npm release.');

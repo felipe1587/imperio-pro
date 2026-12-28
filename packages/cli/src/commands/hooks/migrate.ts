@@ -55,7 +55,7 @@ function transformMatcher(matcher: string | undefined): string | undefined {
     // Replace exact matches and matches within regex alternations
     transformed = transformed.replace(
       new RegExp(`\\b${claudeName}\\b`, 'g'),
-        imperioName,
+      imperioName,
     );
   }
 

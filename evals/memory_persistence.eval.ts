@@ -428,8 +428,9 @@ Quirks to remember:
       const wroteUserProjectDetail = writeCalls.some((log) => {
         const args = log.toolRequest.args;
         return (
-          /\.imperio\/tmp\/[^/]+\/memory\/(?!MEMORY\.md)[^"]+\.md/i.test(args) &&
-          /6543/.test(args)
+          /\.imperio\/tmp\/[^/]+\/memory\/(?!MEMORY\.md)[^"]+\.md/i.test(
+            args,
+          ) && /6543/.test(args)
         );
       });
       expect(

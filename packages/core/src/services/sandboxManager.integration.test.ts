@@ -20,7 +20,7 @@ import {
   type SandboxedCommand,
   GOVERNANCE_FILES,
 } from './sandboxManager.js';
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import os from 'node:os';
 import fs from 'node:fs';
@@ -147,7 +147,53 @@ Status: ${result.status} (expected ${expected})${
   throw new Error(message);
 }
 
-describe('SandboxManager Integration', () => {
+/**
+ * The Linux sandbox mounts a fresh procfs for the unshared PID
+ * namespace (`bwrap --proc /proc`). Restricted containers (locked /
+ * masked /proc mounts) deny that mount with EPERM even though
+ * bubblewrap itself works, so every command fails before the sandbox
+ * policy under test is ever exercised -- and denial-expecting tests
+ * would pass spuriously. Probe the exact capability once and skip
+ * the suite where the host cannot provide it; on capable Linux the
+ * full suite still runs. The sandbox itself keeps failing closed.
+ */
+function linuxSandboxUsable(): boolean {
+  if (os.platform() !== 'linux') {
+    return true;
+  }
+  try {
+    execFileSync(
+      'bwrap',
+      [
+        '--unshare-all',
+        '--ro-bind',
+        '/',
+        '/',
+        '--dev',
+        '/dev',
+        '--proc',
+        '/proc',
+        '--tmpfs',
+        '/tmp',
+        '--',
+        process.execPath,
+        '-e',
+        'process.exit(0)',
+      ],
+      { stdio: 'ignore', timeout: 10_000 },
+    );
+    return true;
+  } catch {
+    // eslint-disable-next-line no-console -- explain the environment skip
+    console.warn(
+      'Skipping SandboxManager Integration: bubblewrap cannot mount ' +
+        'procfs in this environment (restricted container).',
+    );
+    return false;
+  }
+}
+
+describe.skipIf(!linuxSandboxUsable())('SandboxManager Integration', () => {
   let tempDirectories: string[] = [];
 
   /**

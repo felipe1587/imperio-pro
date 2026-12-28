@@ -53,7 +53,9 @@ describe('Storage – initialize', () => {
 
     // Mock storage migration operations.
     vi.mocked(StorageMigration.migrateDirectory).mockResolvedValue(undefined);
-    vi.mocked(StorageMigration.migrateLegacyGlobalConfigDirectory).mockResolvedValue(undefined);
+    vi.mocked(
+      StorageMigration.migrateLegacyGlobalConfigDirectory,
+    ).mockResolvedValue(undefined);
   });
 
   it('sets up the registry and performs migration if `getProjectTempDir` is called', async () => {
@@ -62,11 +64,15 @@ describe('Storage – initialize', () => {
       path.join(os.homedir(), IMPERIO_PRO_DIR, 'tmp', PROJECT_SLUG),
     );
 
-    expect(StorageMigration.migrateLegacyGlobalConfigDirectory).toHaveBeenCalledWith(
+    expect(
+      StorageMigration.migrateLegacyGlobalConfigDirectory,
+    ).toHaveBeenCalledWith(
       path.join(os.homedir(), LEGACY_DIR_NAME),
       path.join(os.homedir(), IMPERIO_DIR_NAME),
     );
-    expect(StorageMigration.migrateLegacyGlobalConfigDirectory).toHaveBeenCalledWith(
+    expect(
+      StorageMigration.migrateLegacyGlobalConfigDirectory,
+    ).toHaveBeenCalledWith(
       path.join(projectRoot, LEGACY_DIR_NAME),
       path.join(projectRoot, IMPERIO_DIR_NAME),
     );
@@ -476,7 +482,8 @@ describe('Storage - System Paths', () => {
 
   it('prefers IMPERIO_PRO_SYSTEM_SETTINGS_PATH over the legacy variable', () => {
     process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = '/legacy/settings.json';
-    process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] = '/imperio-pro/settings.json';
+    process.env['IMPERIO_PRO_SYSTEM_SETTINGS_PATH'] =
+      '/imperio-pro/settings.json';
     expect(Storage.getSystemSettingsPath()).toBe('/imperio-pro/settings.json');
   });
 
@@ -519,7 +526,9 @@ describe('Storage - System Paths', () => {
 
     it('consistently resolves getGlobalRuntimeDir to getGlobalGeminiDir in both normal and sandbox mode', () => {
       vi.stubEnv('SANDBOX', '');
-      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalImperioProDir());
+      expect(Storage.getGlobalRuntimeDir()).toBe(
+        Storage.getGlobalImperioProDir(),
+      );
       expect(Storage.getGoogleAccountsPath()).toBe(
         path.join(Storage.getGlobalImperioProDir(), 'google_accounts.json'),
       );
@@ -537,7 +546,9 @@ describe('Storage - System Paths', () => {
       );
 
       vi.stubEnv('SANDBOX', 'docker');
-      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalImperioProDir());
+      expect(Storage.getGlobalRuntimeDir()).toBe(
+        Storage.getGlobalImperioProDir(),
+      );
       expect(Storage.getGoogleAccountsPath()).toBe(
         path.join(Storage.getGlobalImperioProDir(), 'google_accounts.json'),
       );
@@ -581,7 +592,9 @@ describe('Storage - System Paths', () => {
       vi.stubEnv('SANDBOX', 'sandbox-exec');
       vi.mocked(homedir).mockReturnValue('');
 
-      expect(Storage.getGlobalRuntimeDir()).toBe(Storage.getGlobalImperioProDir());
+      expect(Storage.getGlobalRuntimeDir()).toBe(
+        Storage.getGlobalImperioProDir(),
+      );
 
       vi.mocked(homedir).mockReturnValue(os.homedir());
     });

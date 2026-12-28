@@ -115,12 +115,24 @@ describe('ExtensionManager', () => {
   });
 
   it('prefers the canonical manifest and falls back to the legacy manifest', async () => {
-    const extensionDir = fs.mkdtempSync(path.join(tempHomeDir, 'imperio-extension-manifest-'));
+    const extensionDir = fs.mkdtempSync(
+      path.join(tempHomeDir, 'imperio-extension-manifest-'),
+    );
     try {
-      fs.writeFileSync(path.join(extensionDir, 'gemini-extension.json'), JSON.stringify({ name: 'legacy', version: '1.0.0' }));
-      expect(await extensionManager.loadExtensionConfig(extensionDir)).toMatchObject({ name: 'legacy' });
-      fs.writeFileSync(path.join(extensionDir, 'imperio-extension.json'), JSON.stringify({ name: 'canonical', version: '2.0.0' }));
-      expect(await extensionManager.loadExtensionConfig(extensionDir)).toMatchObject({ name: 'canonical' });
+      fs.writeFileSync(
+        path.join(extensionDir, 'gemini-extension.json'),
+        JSON.stringify({ name: 'legacy', version: '1.0.0' }),
+      );
+      expect(
+        await extensionManager.loadExtensionConfig(extensionDir),
+      ).toMatchObject({ name: 'legacy' });
+      fs.writeFileSync(
+        path.join(extensionDir, 'imperio-extension.json'),
+        JSON.stringify({ name: 'canonical', version: '2.0.0' }),
+      );
+      expect(
+        await extensionManager.loadExtensionConfig(extensionDir),
+      ).toMatchObject({ name: 'canonical' });
     } finally {
       fs.rmSync(extensionDir, { recursive: true, force: true });
     }

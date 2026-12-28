@@ -480,7 +480,9 @@ describe('loadConfig', () => {
 
         await loadConfig(mockSettings, mockExtensionLoader, taskId);
 
-        expect(refreshAuthMock).toHaveBeenCalledWith(AuthType.LEGACY_COMPUTE_ADC);
+        expect(refreshAuthMock).toHaveBeenCalledWith(
+          AuthType.LEGACY_COMPUTE_ADC,
+        );
         expect(refreshAuthMock).not.toHaveBeenCalledWith(
           AuthType.LEGACY_OAUTH_PERSONAL,
         );
@@ -498,7 +500,9 @@ describe('loadConfig', () => {
 
         await loadConfig(mockSettings, mockExtensionLoader, taskId);
 
-        expect(refreshAuthMock).toHaveBeenCalledWith(AuthType.LEGACY_COMPUTE_ADC);
+        expect(refreshAuthMock).toHaveBeenCalledWith(
+          AuthType.LEGACY_COMPUTE_ADC,
+        );
         expect(refreshAuthMock).toHaveBeenCalledWith(
           AuthType.LEGACY_OAUTH_PERSONAL,
         );
@@ -521,7 +525,9 @@ describe('loadConfig', () => {
           'COMPUTE_ADC failed: ADC not found. (LOGIN_WITH_GOOGLE fallback skipped due to headless mode. Run in an interactive terminal to use OAuth.)',
         );
 
-        expect(refreshAuthMock).toHaveBeenCalledWith(AuthType.LEGACY_COMPUTE_ADC);
+        expect(refreshAuthMock).toHaveBeenCalledWith(
+          AuthType.LEGACY_COMPUTE_ADC,
+        );
         expect(refreshAuthMock).not.toHaveBeenCalledWith(
           AuthType.LEGACY_OAUTH_PERSONAL,
         );

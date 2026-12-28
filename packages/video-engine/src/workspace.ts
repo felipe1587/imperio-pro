@@ -4,22 +4,22 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFile } from "node:child_process";
-import { access, mkdir, readdir, stat } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { promisify } from "node:util";
-import { detectGpus, loadModelRegistry, verifyModel } from "./models.js";
+import { execFile } from 'node:child_process';
+import { access, mkdir, readdir, stat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
+import { detectGpus, loadModelRegistry, verifyModel } from './models.js';
 import {
   detectHardwareProfile,
   HARDWARE_PROFILES,
   profileReadiness,
   type HardwareProfileId,
   type ProfileReadiness,
-} from "./profiles.js";
-import { voiceConfigFromEnv } from "./voice.js";
-import { loadProject, saveProject } from "./project.js";
-import { createProject, FORMAT_PRESETS, type FormatPreset } from "./types.js";
-import { validateProject } from "./validate.js";
+} from './profiles.js';
+import { voiceConfigFromEnv } from './voice.js';
+import { loadProject, saveProject } from './project.js';
+import { createProject, FORMAT_PRESETS, type FormatPreset } from './types.js';
+import { validateProject } from './validate.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -48,7 +48,7 @@ export async function listProjects(
     return [];
   }
   const summaries: ProjectSummary[] = [];
-  for (const entry of entries.filter((name) => name.endsWith(".json")).sort()) {
+  for (const entry of entries.filter((name) => name.endsWith('.json')).sort()) {
     const path = join(directory, entry);
     try {
       const project = await loadProject(path);
@@ -77,11 +77,11 @@ export async function createProjectFile(
     await access(path);
     throw new Error(`Project already exists: ${path}`);
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("Project already")) {
+    if (error instanceof Error && error.message.startsWith('Project already')) {
       throw error;
     }
   }
-  const preset = FORMAT_PRESETS[options.preset ?? "kwai-vertical"];
+  const preset = FORMAT_PRESETS[options.preset ?? 'kwai-vertical'];
   const project = createProject({
     title: options.title,
     targetDurationSeconds: (options.minutes ?? 5) * 60,
@@ -126,8 +126,8 @@ export interface DoctorReport {
 
 async function toolVersion(command: string): Promise<string | undefined> {
   try {
-    const { stdout } = await execFileAsync(command, ["-version"]);
-    return stdout.split("\n")[0]?.trim();
+    const { stdout } = await execFileAsync(command, ['-version']);
+    return stdout.split('\n')[0]?.trim();
   } catch {
     return undefined;
   }
@@ -141,11 +141,11 @@ async function toolVersion(command: string): Promise<string | undefined> {
 export async function doctor(
   options: { registryPath?: string } = {},
 ): Promise<DoctorReport> {
-  const ffmpegVersion = await toolVersion("ffmpeg");
-  const ffprobeVersion = await toolVersion("ffprobe");
+  const ffmpegVersion = await toolVersion('ffmpeg');
+  const ffprobeVersion = await toolVersion('ffprobe');
   const problems: string[] = [];
-  if (!ffmpegVersion) problems.push("ffmpeg not found on this machine.");
-  if (!ffprobeVersion) problems.push("ffprobe not found on this machine.");
+  if (!ffmpegVersion) problems.push('ffmpeg not found on this machine.');
+  if (!ffprobeVersion) problems.push('ffprobe not found on this machine.');
   const gpu = await detectGpus();
   let modelsRegistered = 0;
   let registry: Awaited<ReturnType<typeof loadModelRegistry>> | undefined;
@@ -197,7 +197,7 @@ export async function doctor(
     },
     score: {
       procedural: true,
-      moods: ["cinematico", "tensao", "vitoria", "melancolia", "acao"],
+      moods: ['cinematico', 'tensao', 'vitoria', 'melancolia', 'acao'],
     },
     problems,
   };

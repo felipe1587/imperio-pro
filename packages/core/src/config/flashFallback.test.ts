@@ -6,7 +6,10 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Config } from './config.js';
-import { DEFAULT_IMPERIO_MODEL, DEFAULT_IMPERIO_FLASH_MODEL } from './models.js';
+import {
+  DEFAULT_IMPERIO_MODEL,
+  DEFAULT_IMPERIO_FLASH_MODEL,
+} from './models.js';
 import { logFlashFallback } from '../telemetry/loggers.js';
 import { FlashFallbackEvent } from '../telemetry/types.js';
 

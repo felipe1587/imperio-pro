@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { cpus, freemem, totalmem } from "node:os";
-import { dirname, join } from "node:path";
-import { detectGpus, type GpuInfo } from "./models.js";
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cpus, freemem, totalmem } from 'node:os';
+import { dirname, join } from 'node:path';
+import { detectGpus, type GpuInfo } from './models.js';
 
 /**
  * Local job control for generation/render tasks: a queue with cancellation
@@ -15,16 +15,16 @@ import { detectGpus, type GpuInfo } from "./models.js";
  * resource sampling (CPU/memory/GPU) with no external service involved.
  */
 export type JobStatus =
-  | "queued"
-  | "running"
-  | "done"
-  | "failed"
-  | "cancelled"
-  | "interrupted";
+  | 'queued'
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'cancelled'
+  | 'interrupted';
 
 export interface JobRecord {
   id: string;
-  kind: "generation" | "render";
+  kind: 'generation' | 'render';
   label: string;
   status: JobStatus;
   createdAt: string;
@@ -43,7 +43,7 @@ export interface ResourceSample {
 }
 
 export async function sampleResources(): Promise<ResourceSample> {
-  const { loadavg } = await import("node:os");
+  const { loadavg } = await import('node:os');
   return {
     at: new Date().toISOString(),
     cpuCount: cpus().length,
@@ -70,7 +70,7 @@ export class JobQueue {
     await mkdir(dirname(this.statePath), { recursive: true });
     await writeFile(
       this.statePath,
-      JSON.stringify({ version: 1, jobs: this.records }, null, 2) + "\n",
+      JSON.stringify({ version: 1, jobs: this.records }, null, 2) + '\n',
     );
   }
 
@@ -81,7 +81,7 @@ export class JobQueue {
   async recover(): Promise<JobRecord[]> {
     try {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-      const raw = JSON.parse(await readFile(this.statePath, "utf8")) as {
+      const raw = JSON.parse(await readFile(this.statePath, 'utf8')) as {
         jobs: JobRecord[];
       };
       this.records = raw.jobs ?? [];
@@ -90,8 +90,8 @@ export class JobQueue {
     }
     let changed = false;
     for (const record of this.records) {
-      if (record.status === "running" || record.status === "queued") {
-        record.status = "interrupted";
+      if (record.status === 'running' || record.status === 'queued') {
+        record.status = 'interrupted';
         record.updatedAt = new Date().toISOString();
         changed = true;
       }
@@ -113,7 +113,7 @@ export class JobQueue {
 
   async run<T>(
     id: string,
-    kind: JobRecord["kind"],
+    kind: JobRecord['kind'],
     label: string,
     task: (signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
@@ -121,7 +121,7 @@ export class JobQueue {
       id,
       kind,
       label,
-      status: "queued",
+      status: 'queued',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -134,15 +134,15 @@ export class JobQueue {
     const controller = new AbortController();
     this.controllers.set(id, controller);
     this.running++;
-    record.status = "running";
+    record.status = 'running';
     record.updatedAt = new Date().toISOString();
     await this.persist();
     try {
       const result = await task(controller.signal);
-      record.status = controller.signal.aborted ? "cancelled" : "done";
+      record.status = controller.signal.aborted ? 'cancelled' : 'done';
       return result;
     } catch (error) {
-      record.status = controller.signal.aborted ? "cancelled" : "failed";
+      record.status = controller.signal.aborted ? 'cancelled' : 'failed';
       record.detail = error instanceof Error ? error.message : String(error);
       throw error;
     } finally {
@@ -156,7 +156,7 @@ export class JobQueue {
 }
 
 export function jobStatePath(workDir: string): string {
-  return join(workDir, "jobs.json");
+  return join(workDir, 'jobs.json');
 }
 
 /** Samples resources on an interval until stopped; used during renders. */

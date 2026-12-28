@@ -95,26 +95,28 @@ export function clonePart<T extends ImperioPartLike>(part: T): T {
 /**
  * Safely updates a ImperioPart object with new fields.
  */
-export function updatePart<T extends ImperioPartLike>(part: T, updates: Partial<T>): T {
+export function updatePart<T extends ImperioPartLike>(
+  part: T,
+  updates: Partial<T>,
+): T {
   return { ...part, ...updates };
 }
 
 /**
  * Safely clones a FunctionResponse object.
  */
-export function cloneFunctionResponse<T extends NonNullable<ImperioPartLike['functionResponse']>>(
-  resp: T,
-): T {
-  // eslint-disable-next-line @typescript-eslint/no-misused-spread
+export function cloneFunctionResponse<
+  T extends NonNullable<ImperioPartLike['functionResponse']>,
+>(resp: T): T {
   return { ...resp };
 }
 
 /**
  * Safely clones a FunctionCall object.
  */
-export function cloneFunctionCall<T extends NonNullable<ImperioPartLike['functionCall']>>(
-  call: T,
-): T {
+export function cloneFunctionCall<
+  T extends NonNullable<ImperioPartLike['functionCall']>,
+>(call: T): T {
   return { ...call };
 }
 

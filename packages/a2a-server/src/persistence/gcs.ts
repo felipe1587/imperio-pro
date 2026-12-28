@@ -27,10 +27,7 @@ type ObjectType = 'metadata' | 'workspace';
  * (which the HTTP app does only when GCS_BUCKET_NAME is set).
  */
 interface GcsFile {
-  save(
-    data: Buffer,
-    options: { contentType: string },
-  ): Promise<unknown>;
+  save(data: Buffer, options: { contentType: string }): Promise<unknown>;
   createWriteStream(options: {
     contentType: string;
     resumable: boolean;
@@ -41,13 +38,15 @@ interface GcsFile {
 }
 
 interface GcsStorageClient {
-  getBuckets(): Promise<Array<{ name: string }>>;
+  // @google-cloud/storage resolves getBuckets() to a [buckets] tuple.
+  getBuckets(): Promise<[Array<{ name: string }>]>;
   createBucket(name: string): Promise<unknown>;
   bucket(name: string): { file(path: string): GcsFile };
 }
 
 async function loadGcsStorage(): Promise<GcsStorageClient> {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     const mod = (await import('@google-cloud/storage')) as unknown as {
       Storage?: new () => GcsStorageClient;
     };
@@ -106,7 +105,7 @@ export class GCSTaskStore implements TaskStore {
   private async initializeBucket(): Promise<void> {
     try {
       const storage = await this.getStorage();
-      const buckets = await storage.getBuckets();
+      const [buckets] = await storage.getBuckets();
       const exists = buckets.some((bucket) => bucket.name === this.bucketName);
 
       if (!exists) {

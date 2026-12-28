@@ -650,9 +650,8 @@ export class ModelConfigService {
     config2: GenerateContentConfig | undefined,
   ): GenerateContentConfig {
     return ModelConfigService.genericDeepMerge(
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
       config1 as Record<string, unknown> | undefined,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+
       config2 as Record<string, unknown> | undefined,
     ) as GenerateContentConfig;
   }

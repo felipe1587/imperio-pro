@@ -51,9 +51,7 @@ export function checkPathTrust(options: TrustOptions): TrustResult {
   ) {
     return { isTrusted: false, source: 'env' };
   }
-  if (
-    getImperioProEnv('IMPERIO_PRO_TRUST_WORKSPACE') === 'true'
-  ) {
+  if (getImperioProEnv('IMPERIO_PRO_TRUST_WORKSPACE') === 'true') {
     return { isTrusted: true, source: 'env' };
   }
 

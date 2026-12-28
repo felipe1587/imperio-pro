@@ -53,7 +53,8 @@ vi.mock('@google/genai', () => ({ GoogleGenAI: vi.fn() }));
 
 type Heart = typeof import('../../core/contentGenerator.js');
 type AuthType = import('../../core/contentGenerator.js').AuthType;
-type ContentGenerator = import('../../core/contentGenerator.js').ContentGenerator;
+type ContentGenerator =
+  import('../../core/contentGenerator.js').ContentGenerator;
 
 let createContentGenerator: Heart['createContentGenerator'];
 let createContentGeneratorConfig: Heart['createContentGeneratorConfig'];
@@ -62,10 +63,7 @@ let AuthType: Heart['AuthType'];
 
 beforeAll(async () => {
   registerContentGeneratorTestDoubles({
-    backendModelMappings: (
-      _config,
-      codeAssist,
-    ): Record<string, string> =>
+    backendModelMappings: (_config, codeAssist): Record<string, string> =>
       codeAssist ? { 'gemini-3.5-flash': 'gemini-3-flash' } : {},
   });
   const heart = await import('../../core/contentGenerator.js');

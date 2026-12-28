@@ -666,7 +666,12 @@ describe('Session Cleanup (Refactored)', () => {
   });
 
   describe('Error handling & resilience', () => {
-    it.skipIf(process.platform === 'win32')(
+    // Root ignores chmod-based EACCES simulation, so this premise only
+    // holds for a non-root user (as in CI).
+    it.skipIf(
+      process.platform === 'win32' ||
+        (typeof process.getuid === 'function' && process.getuid() === 0),
+    )(
       'should handle file system errors gracefully (e.g., EACCES)',
       async () => {
         const sessions = await seedSessions();
@@ -696,31 +701,31 @@ describe('Session Cleanup (Refactored)', () => {
       },
     );
 
-    it.skipIf(process.platform === 'win32')(
-      'should handle global read errors gracefully',
-      async () => {
-        const config = createMockConfig();
-        const settings: Settings = {
-          general: { sessionRetention: { enabled: true, maxAge: '1d' } },
-        };
+    it.skipIf(
+      process.platform === 'win32' ||
+        (typeof process.getuid === 'function' && process.getuid() === 0),
+    )('should handle global read errors gracefully', async () => {
+      const config = createMockConfig();
+      const settings: Settings = {
+        general: { sessionRetention: { enabled: true, maxAge: '1d' } },
+      };
 
-        // Make the chats directory unreadable
-        await fs.chmod(chatsDir, 0o000);
+      // Make the chats directory unreadable
+      await fs.chmod(chatsDir, 0o000);
 
-        try {
-          const result = await cleanupExpiredSessions(config, settings);
+      try {
+        const result = await cleanupExpiredSessions(config, settings);
 
-          // It shouldn't crash, but it should fail
-          expect(result.disabled).toBe(false);
-          expect(result.failed).toBe(1);
-          expect(debugLogger.warn).toHaveBeenCalledWith(
-            expect.stringContaining('Session cleanup failed'),
-          );
-        } finally {
-          await fs.chmod(chatsDir, 0o777);
-        }
-      },
-    );
+        // It shouldn't crash, but it should fail
+        expect(result.disabled).toBe(false);
+        expect(result.failed).toBe(1);
+        expect(debugLogger.warn).toHaveBeenCalledWith(
+          expect.stringContaining('Session cleanup failed'),
+        );
+      } finally {
+        await fs.chmod(chatsDir, 0o777);
+      }
+    });
 
     it('should NOT delete tempDir if safeSessionId is empty', async () => {
       const config = createMockConfig();

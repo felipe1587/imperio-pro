@@ -13,23 +13,23 @@ import {
   afterEach,
   type Mocked,
   type Mock,
-} from "vitest";
+} from 'vitest';
 
 import {
   BaseLlmClient,
   type GenerateContentOptions,
   type GenerateJsonOptions,
-} from "./baseLlmClient.js";
-import type { ImperioGenerateContentResponse as GenerateContentResponse } from "../providers/contracts/conversation.js";
-import type { ContentGenerator } from "./contentGenerator.js";
-import type { Config } from "../config/config.js";
-import { reportError } from "../utils/errorReporting.js";
-import { logMalformedJsonResponse } from "../telemetry/loggers.js";
-import { retryWithBackoff } from "../utils/retry.js";
-import { MalformedJsonResponseEvent, LlmRole } from "../telemetry/types.js";
-import { getErrorMessage } from "../utils/errors.js";
-import type { ModelConfigService } from "../services/modelConfigService.js";
-import { makeResolvedModelConfig } from "../services/modelConfigServiceTestUtils.js";
+} from './baseLlmClient.js';
+import type { ImperioGenerateContentResponse as GenerateContentResponse } from '../providers/contracts/conversation.js';
+import type { ContentGenerator } from './contentGenerator.js';
+import type { Config } from '../config/config.js';
+import { reportError } from '../utils/errorReporting.js';
+import { logMalformedJsonResponse } from '../telemetry/loggers.js';
+import { retryWithBackoff } from '../utils/retry.js';
+import { MalformedJsonResponseEvent, LlmRole } from '../telemetry/types.js';
+import { getErrorMessage } from '../utils/errors.js';
+import type { ModelConfigService } from '../services/modelConfigService.js';
+import { makeResolvedModelConfig } from '../services/modelConfigServiceTestUtils.js';
 
 /**
  * Heart migration, partial tree: the runtime dependencies below do not
@@ -43,30 +43,30 @@ import { makeResolvedModelConfig } from "../services/modelConfigServiceTestUtils
  * and services/modelConfigServiceTestUtils are likewise local to this
  * file until those modules exist.
  */
-vi.mock("../fallback/handler.js", () => ({
+vi.mock('../fallback/handler.js', () => ({
   handleFallback: vi.fn(async () => false),
 }));
-vi.mock("../utils/partUtils.js", () => ({
+vi.mock('../utils/partUtils.js', () => ({
   getResponseText: vi.fn((response) => {
     const parts = response?.candidates?.[0]?.content?.parts ?? [];
     const texts = parts
       .map((part: { text?: unknown }) => part.text)
-      .filter((text: unknown) => typeof text === "string");
-    return texts.length > 0 ? texts.join("") : undefined;
+      .filter((text: unknown) => typeof text === 'string');
+    return texts.length > 0 ? texts.join('') : undefined;
   }),
 }));
-vi.mock("../utils/errorReporting.js", () => ({
+vi.mock('../utils/errorReporting.js', () => ({
   reportError: vi.fn(async () => undefined),
 }));
-vi.mock("../telemetry/loggers.js", () => ({
+vi.mock('../telemetry/loggers.js', () => ({
   logMalformedJsonResponse: vi.fn(),
   logNetworkRetryAttempt: vi.fn(),
 }));
-vi.mock("../utils/errors.js", () => ({
+vi.mock('../utils/errors.js', () => ({
   getErrorMessage: vi.fn((e) => (e instanceof Error ? e.message : String(e))),
 }));
-vi.mock("../telemetry/types.js", () => ({
-  LlmRole: { UTILITY_TOOL: "utility-tool" },
+vi.mock('../telemetry/types.js', () => ({
+  LlmRole: { UTILITY_TOOL: 'utility-tool' },
   MalformedJsonResponseEvent: class {
     constructor(public model: string) {}
   },
@@ -80,13 +80,13 @@ vi.mock("../telemetry/types.js", () => ({
     ) {}
   },
 }));
-vi.mock("../utils/events.js", () => ({
+vi.mock('../utils/events.js', () => ({
   coreEvents: { emitRetryAttempt: vi.fn() },
 }));
-vi.mock("../config/models.js", () => ({
+vi.mock('../config/models.js', () => ({
   getDisplayString: vi.fn((model: string) => model),
 }));
-vi.mock("../availability/policyHelpers.js", () => ({
+vi.mock('../availability/policyHelpers.js', () => ({
   // Contract-level stand-in for the absent policyHelpers: select the
   // first available model, consume a sticky attempt when the selection
   // carries one, and resolve the selected model's config.
@@ -121,8 +121,8 @@ vi.mock("../availability/policyHelpers.js", () => ({
   }),
 }));
 
-vi.mock("../utils/retry.js", () => ({
-  getRetryErrorType: vi.fn((e) => (e instanceof Error ? e.name : "unknown")),
+vi.mock('../utils/retry.js', () => ({
+  getRetryErrorType: vi.fn((e) => (e instanceof Error ? e.name : 'unknown')),
   retryWithBackoff: vi.fn(async (fn, options) => {
     // Default implementation - just call the function
     const result = await fn();
@@ -136,10 +136,10 @@ vi.mock("../utils/retry.js", () => ({
         const responseText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (
           !responseText ||
-          responseText.trim() === "" ||
+          responseText.trim() === '' ||
           responseText.includes('{"color": "blue"')
         ) {
-          throw new Error("Retry attempts exhausted for invalid content");
+          throw new Error('Retry attempts exhausted for invalid content');
         }
       }
     }
@@ -187,10 +187,10 @@ const mockContentGenerator = {
 // Helper to create a mock GenerateContentResponse
 const createMockResponse = (text: string): GenerateContentResponse =>
   ({
-    candidates: [{ content: { role: "model", parts: [{ text }] }, index: 0 }],
+    candidates: [{ content: { role: 'model', parts: [{ text }] }, index: 0 }],
   }) as GenerateContentResponse;
 
-describe("BaseLlmClient", () => {
+describe('BaseLlmClient', () => {
   let client: BaseLlmClient;
   let abortController: AbortController;
   let defaultOptions: GenerateJsonOptions;
@@ -205,11 +205,11 @@ describe("BaseLlmClient", () => {
 
     mockConfig = {
       getRequestTimeoutMs: vi.fn().mockReturnValue(undefined),
-      getSessionId: vi.fn().mockReturnValue("test-session-id"),
+      getSessionId: vi.fn().mockReturnValue('test-session-id'),
       getContentGeneratorConfig: vi
         .fn()
-        .mockReturnValue({ authType: "imperio-local" }),
-      getEmbeddingModel: vi.fn().mockReturnValue("test-embedding-model"),
+        .mockReturnValue({ authType: 'imperio-local' }),
+      getEmbeddingModel: vi.fn().mockReturnValue('test-embedding-model'),
       isInteractive: vi.fn().mockReturnValue(false),
       modelConfigService: {
         getResolvedConfig: vi
@@ -223,18 +223,18 @@ describe("BaseLlmClient", () => {
       getUserTier: vi.fn().mockReturnValue(undefined),
       getRetryFetchErrors: vi.fn().mockReturnValue(true),
       getMaxAttempts: vi.fn().mockReturnValue(3),
-      getModel: vi.fn().mockReturnValue("test-model"),
-      getActiveModel: vi.fn().mockReturnValue("test-model"),
+      getModel: vi.fn().mockReturnValue('test-model'),
+      getActiveModel: vi.fn().mockReturnValue('test-model'),
     } as unknown as Mocked<Config>;
 
     client = new BaseLlmClient(mockContentGenerator, mockConfig);
     abortController = new AbortController();
     defaultOptions = {
-      modelConfigKey: { model: "test-model" },
-      contents: [{ role: "user", parts: [{ text: "Give me a color." }] }],
-      schema: { type: "object", properties: { color: { type: "string" } } },
+      modelConfigKey: { model: 'test-model' },
+      contents: [{ role: 'user', parts: [{ text: 'Give me a color.' }] }],
+      schema: { type: 'object', properties: { color: { type: 'string' } } },
       abortSignal: abortController.signal,
-      promptId: "test-prompt-id",
+      promptId: 'test-prompt-id',
       role: LlmRole.UTILITY_TOOL,
     };
   });
@@ -243,14 +243,14 @@ describe("BaseLlmClient", () => {
     abortController.abort();
   });
 
-  describe("generateJson - Success Scenarios", () => {
-    it("should call generateContent with correct parameters, defaults, and utilize retry mechanism", async () => {
+  describe('generateJson - Success Scenarios', () => {
+    it('should call generateContent with correct parameters, defaults, and utilize retry mechanism', async () => {
       const mockResponse = createMockResponse('{"color": "blue"}');
       mockGenerateContent.mockResolvedValue(mockResponse);
 
       const result = await client.generateJson(defaultOptions);
 
-      expect(result).toEqual({ color: "blue" });
+      expect(result).toEqual({ color: 'blue' });
 
       // Ensure the retry mechanism was engaged with shouldRetryOnContent
       expect(retryWithBackoff).toHaveBeenCalledTimes(1);
@@ -265,26 +265,26 @@ describe("BaseLlmClient", () => {
       expect(mockGenerateContent).toHaveBeenCalledTimes(1);
       expect(mockGenerateContent).toHaveBeenCalledWith(
         {
-          model: "test-model",
+          model: 'test-model',
           contents: defaultOptions.contents,
           config: {
             abortSignal: defaultOptions.abortSignal,
             responseJsonSchema: defaultOptions.schema,
-            responseMimeType: "application/json",
+            responseMimeType: 'application/json',
             temperature: 0,
             topP: 1,
             // Crucial: systemInstruction should NOT be in the config object if not provided
           },
         },
-        "test-prompt-id",
+        'test-prompt-id',
         LlmRole.UTILITY_TOOL,
       );
     });
 
-    it("should include system instructions when provided", async () => {
+    it('should include system instructions when provided', async () => {
       const mockResponse = createMockResponse('{"color": "green"}');
       mockGenerateContent.mockResolvedValue(mockResponse);
-      const systemInstruction = "You are a helpful assistant.";
+      const systemInstruction = 'You are a helpful assistant.';
 
       const options: GenerateJsonOptions = {
         ...defaultOptions,
@@ -304,10 +304,10 @@ describe("BaseLlmClient", () => {
       );
     });
 
-    it("should use the provided promptId", async () => {
+    it('should use the provided promptId', async () => {
       const mockResponse = createMockResponse('{"color": "yellow"}');
       mockGenerateContent.mockResolvedValue(mockResponse);
-      const customPromptId = "custom-id-123";
+      const customPromptId = 'custom-id-123';
 
       const options: GenerateJsonOptions = {
         ...defaultOptions,
@@ -323,7 +323,7 @@ describe("BaseLlmClient", () => {
       );
     });
 
-    it("should pass maxAttempts to retryWithBackoff when provided", async () => {
+    it('should pass maxAttempts to retryWithBackoff when provided', async () => {
       const mockResponse = createMockResponse('{"color": "cyan"}');
       mockGenerateContent.mockResolvedValue(mockResponse);
       const customMaxAttempts = 3;
@@ -344,7 +344,7 @@ describe("BaseLlmClient", () => {
       );
     });
 
-    it("should call retryWithBackoff without maxAttempts when not provided", async () => {
+    it('should call retryWithBackoff without maxAttempts when not provided', async () => {
       const mockResponse = createMockResponse('{"color": "indigo"}');
       mockGenerateContent.mockResolvedValue(mockResponse);
 
@@ -360,8 +360,8 @@ describe("BaseLlmClient", () => {
     });
   });
 
-  describe("generateJson - Content Validation and Retries", () => {
-    it("should validate content using shouldRetryOnContent function", async () => {
+  describe('generateJson - Content Validation and Retries', () => {
+    it('should validate content using shouldRetryOnContent function', async () => {
       const mockResponse = createMockResponse('{"color": "blue"}');
       mockGenerateContent.mockResolvedValue(mockResponse);
 
@@ -383,7 +383,7 @@ describe("BaseLlmClient", () => {
       expect(shouldRetryOnContent!(mockResponse)).toBe(false);
 
       // Empty response should trigger retry
-      expect(shouldRetryOnContent!(createMockResponse(""))).toBe(true);
+      expect(shouldRetryOnContent!(createMockResponse(''))).toBe(true);
 
       // Invalid JSON should trigger retry
       expect(
@@ -392,8 +392,8 @@ describe("BaseLlmClient", () => {
     });
   });
 
-  describe("generateJson - Response Cleaning", () => {
-    it("should clean JSON wrapped in markdown backticks and log telemetry", async () => {
+  describe('generateJson - Response Cleaning', () => {
+    it('should clean JSON wrapped in markdown backticks and log telemetry', async () => {
       const malformedResponse = '```json\n{"color": "purple"}\n```';
       mockGenerateContent.mockResolvedValue(
         createMockResponse(malformedResponse),
@@ -401,7 +401,7 @@ describe("BaseLlmClient", () => {
 
       const result = await client.generateJson(defaultOptions);
 
-      expect(result).toEqual({ color: "purple" });
+      expect(result).toEqual({ color: 'purple' });
       expect(logMalformedJsonResponse).toHaveBeenCalledWith(
         mockConfig,
         expect.any(MalformedJsonResponseEvent),
@@ -413,7 +413,7 @@ describe("BaseLlmClient", () => {
       expect(event.model).toBe(defaultOptions.modelConfigKey.model);
     });
 
-    it("should handle extra whitespace correctly without logging malformed telemetry", async () => {
+    it('should handle extra whitespace correctly without logging malformed telemetry', async () => {
       const responseWithWhitespace = '  \n  {"color": "orange"}  \n';
       mockGenerateContent.mockResolvedValue(
         createMockResponse(responseWithWhitespace),
@@ -421,13 +421,13 @@ describe("BaseLlmClient", () => {
 
       const result = await client.generateJson(defaultOptions);
 
-      expect(result).toEqual({ color: "orange" });
+      expect(result).toEqual({ color: 'orange' });
       expect(logMalformedJsonResponse).not.toHaveBeenCalled();
     });
 
-    it("should use the resolved model name when logging malformed JSON telemetry", async () => {
-      const aliasModel = "fast-alias";
-      const resolvedModel = "imperio-flash-resolved";
+    it('should use the resolved model name when logging malformed JSON telemetry', async () => {
+      const aliasModel = 'fast-alias';
+      const resolvedModel = 'imperio-flash-resolved';
 
       // Override the mock for this specific test to simulate resolution
       (
@@ -452,7 +452,7 @@ describe("BaseLlmClient", () => {
 
       const result = await client.generateJson(options);
 
-      expect(result).toEqual({ color: "red" });
+      expect(result).toEqual({ color: 'red' });
 
       expect(logMalformedJsonResponse).toHaveBeenCalled();
       const calls = vi.mocked(logMalformedJsonResponse).mock.calls;
@@ -465,62 +465,62 @@ describe("BaseLlmClient", () => {
     });
   });
 
-  describe("generateJson - Error Handling", () => {
-    it("should throw and report error for empty response after retry exhaustion", async () => {
-      mockGenerateContent.mockResolvedValue(createMockResponse(""));
+  describe('generateJson - Error Handling', () => {
+    it('should throw and report error for empty response after retry exhaustion', async () => {
+      mockGenerateContent.mockResolvedValue(createMockResponse(''));
 
       await expect(client.generateJson(defaultOptions)).rejects.toThrow(
-        "Failed to generate content: Retry attempts exhausted for invalid content",
+        'Failed to generate content: Retry attempts exhausted for invalid content',
       );
 
       // Verify error reporting details
       expect(reportError).toHaveBeenCalledTimes(1);
       expect(reportError).toHaveBeenCalledWith(
         expect.any(Error),
-        "API returned invalid content after all retries.",
+        'API returned invalid content after all retries.',
         defaultOptions.contents,
-        "generateJson-invalid-content",
+        'generateJson-invalid-content',
       );
     });
 
-    it("should throw and report error for invalid JSON syntax after retry exhaustion", async () => {
+    it('should throw and report error for invalid JSON syntax after retry exhaustion', async () => {
       const invalidJson = '{"color": "blue"'; // missing closing brace
       mockGenerateContent.mockResolvedValue(createMockResponse(invalidJson));
 
       await expect(client.generateJson(defaultOptions)).rejects.toThrow(
-        "Failed to generate content: Retry attempts exhausted for invalid content",
+        'Failed to generate content: Retry attempts exhausted for invalid content',
       );
 
       expect(reportError).toHaveBeenCalledTimes(1);
       expect(reportError).toHaveBeenCalledWith(
         expect.any(Error),
-        "API returned invalid content after all retries.",
+        'API returned invalid content after all retries.',
         defaultOptions.contents,
-        "generateJson-invalid-content",
+        'generateJson-invalid-content',
       );
     });
 
-    it("should throw and report generic API errors", async () => {
-      const apiError = new Error("Service Unavailable (503)");
+    it('should throw and report generic API errors', async () => {
+      const apiError = new Error('Service Unavailable (503)');
       // Simulate the generator failing
       mockGenerateContent.mockRejectedValue(apiError);
 
       await expect(client.generateJson(defaultOptions)).rejects.toThrow(
-        "Failed to generate content: Service Unavailable (503)",
+        'Failed to generate content: Service Unavailable (503)',
       );
 
       // Verify generic error reporting
       expect(reportError).toHaveBeenCalledTimes(1);
       expect(reportError).toHaveBeenCalledWith(
         apiError,
-        "Error generating content via API.",
+        'Error generating content via API.',
         defaultOptions.contents,
-        "generateJson-api",
+        'generateJson-api',
       );
     });
 
-    it("should throw immediately without reporting if aborted", async () => {
-      const abortError = new DOMException("Aborted", "AbortError");
+    it('should throw immediately without reporting if aborted', async () => {
+      const abortError = new DOMException('Aborted', 'AbortError');
 
       // Simulate abortion happening during the API call
       mockGenerateContent.mockImplementation(() => {
@@ -540,11 +540,11 @@ describe("BaseLlmClient", () => {
     });
   });
 
-  describe("generateEmbedding", () => {
-    const texts = ["hello world", "goodbye world"];
-    const testEmbeddingModel = "test-embedding-model";
+  describe('generateEmbedding', () => {
+    const texts = ['hello world', 'goodbye world'];
+    const testEmbeddingModel = 'test-embedding-model';
 
-    it("should call embedContent with correct parameters and return embeddings", async () => {
+    it('should call embedContent with correct parameters and return embeddings', async () => {
       const mockEmbeddings = [
         [0.1, 0.2, 0.3],
         [0.4, 0.5, 0.6],
@@ -566,79 +566,79 @@ describe("BaseLlmClient", () => {
       expect(result).toEqual(mockEmbeddings);
     });
 
-    it("should return an empty array if an empty array is passed", async () => {
+    it('should return an empty array if an empty array is passed', async () => {
       const result = await client.generateEmbedding([]);
       expect(result).toEqual([]);
       expect(mockEmbedContent).not.toHaveBeenCalled();
     });
 
-    it("should throw an error if API response has no embeddings array", async () => {
+    it('should throw an error if API response has no embeddings array', async () => {
       mockEmbedContent.mockResolvedValue({});
 
       await expect(client.generateEmbedding(texts)).rejects.toThrow(
-        "No embeddings found in API response.",
+        'No embeddings found in API response.',
       );
     });
 
-    it("should throw an error if API response has an empty embeddings array", async () => {
+    it('should throw an error if API response has an empty embeddings array', async () => {
       mockEmbedContent.mockResolvedValue({
         embeddings: [],
       });
 
       await expect(client.generateEmbedding(texts)).rejects.toThrow(
-        "No embeddings found in API response.",
+        'No embeddings found in API response.',
       );
     });
 
-    it("should throw an error if API returns a mismatched number of embeddings", async () => {
+    it('should throw an error if API returns a mismatched number of embeddings', async () => {
       mockEmbedContent.mockResolvedValue({
         embeddings: [{ values: [1, 2, 3] }], // Only one for two texts
       });
 
       await expect(client.generateEmbedding(texts)).rejects.toThrow(
-        "API returned a mismatched number of embeddings. Expected 2, got 1.",
+        'API returned a mismatched number of embeddings. Expected 2, got 1.',
       );
     });
 
-    it("should throw an error if any embedding has nullish values", async () => {
+    it('should throw an error if any embedding has nullish values', async () => {
       mockEmbedContent.mockResolvedValue({
         embeddings: [{ values: [1, 2, 3] }, { values: undefined }], // Second one is bad
       });
 
       await expect(client.generateEmbedding(texts)).rejects.toThrow(
-        "API returned an empty embedding for input text at index 1",
+        'API returned an empty embedding for input text at index 1',
       );
     });
 
-    it("should throw an error if any embedding has an empty values array", async () => {
+    it('should throw an error if any embedding has an empty values array', async () => {
       mockEmbedContent.mockResolvedValue({
         embeddings: [{ values: [] }, { values: [1, 2, 3] }], // First one is bad
       });
 
       await expect(client.generateEmbedding(texts)).rejects.toThrow(
-        "API returned an empty embedding for input text at index 0",
+        'API returned an empty embedding for input text at index 0',
       );
     });
 
-    it("should propagate errors from the API call", async () => {
-      mockEmbedContent.mockRejectedValue(new Error("API Failure"));
+    it('should propagate errors from the API call', async () => {
+      mockEmbedContent.mockRejectedValue(new Error('API Failure'));
 
       await expect(client.generateEmbedding(texts)).rejects.toThrow(
-        "API Failure",
+        'API Failure',
       );
     });
   });
 
-  describe("generateContent", () => {
-    it("should call generateContent with correct parameters and utilize retry mechanism", async () => {
-      const mockResponse = createMockResponse("This is the content.");
+  describe('generateContent', () => {
+    it('should call generateContent with correct parameters and utilize retry mechanism', async () => {
+      const mockResponse = createMockResponse('This is the content.');
       mockGenerateContent.mockResolvedValue(mockResponse);
 
       const options = {
-        modelConfigKey: { model: "test-model" },
-        contents: [{ role: "user", parts: [{ text: "Give me content." }] }],
+        modelConfigKey: { model: 'test-model' },
+        contents: [{ role: 'user', parts: [{ text: 'Give me content.' }] }],
         abortSignal: abortController.signal,
-        promptId: "content-prompt-id",
+        promptId: 'content-prompt-id',
         role: LlmRole.UTILITY_TOOL,
       };
 
@@ -659,7 +659,7 @@ describe("BaseLlmClient", () => {
       expect(mockGenerateContent).toHaveBeenCalledTimes(1);
       expect(mockGenerateContent).toHaveBeenCalledWith(
         {
-          model: "test-model",
+          model: 'test-model',
           contents: options.contents,
           config: {
             abortSignal: options.abortSignal,
@@ -667,20 +667,20 @@ describe("BaseLlmClient", () => {
             topP: 1,
           },
         },
-        "content-prompt-id",
+        'content-prompt-id',
         LlmRole.UTILITY_TOOL,
       );
     });
 
-    it("should validate content using shouldRetryOnContent function", async () => {
-      const mockResponse = createMockResponse("Some valid content.");
+    it('should validate content using shouldRetryOnContent function', async () => {
+      const mockResponse = createMockResponse('Some valid content.');
       mockGenerateContent.mockResolvedValue(mockResponse);
 
       const options = {
-        modelConfigKey: { model: "test-model" },
-        contents: [{ role: "user", parts: [{ text: "Give me content." }] }],
+        modelConfigKey: { model: 'test-model' },
+        contents: [{ role: 'user', parts: [{ text: 'Give me content.' }] }],
         abortSignal: abortController.signal,
-        promptId: "content-prompt-id",
+        promptId: 'content-prompt-id',
         role: LlmRole.UTILITY_TOOL,
       };
 
@@ -693,62 +693,62 @@ describe("BaseLlmClient", () => {
       expect(shouldRetryOnContent!(mockResponse)).toBe(false);
 
       // Empty response should trigger retry
-      expect(shouldRetryOnContent!(createMockResponse(""))).toBe(true);
-      expect(shouldRetryOnContent!(createMockResponse("   "))).toBe(true);
+      expect(shouldRetryOnContent!(createMockResponse(''))).toBe(true);
+      expect(shouldRetryOnContent!(createMockResponse('   '))).toBe(true);
     });
 
-    it("should throw and report error for empty response after retry exhaustion", async () => {
-      mockGenerateContent.mockResolvedValue(createMockResponse(""));
+    it('should throw and report error for empty response after retry exhaustion', async () => {
+      mockGenerateContent.mockResolvedValue(createMockResponse(''));
       const options = {
-        modelConfigKey: { model: "test-model" },
-        contents: [{ role: "user", parts: [{ text: "Give me content." }] }],
+        modelConfigKey: { model: 'test-model' },
+        contents: [{ role: 'user', parts: [{ text: 'Give me content.' }] }],
         abortSignal: abortController.signal,
-        promptId: "content-prompt-id",
+        promptId: 'content-prompt-id',
         role: LlmRole.UTILITY_TOOL,
       };
 
       await expect(client.generateContent(options)).rejects.toThrow(
-        "Failed to generate content: Retry attempts exhausted for invalid content",
+        'Failed to generate content: Retry attempts exhausted for invalid content',
       );
 
       // Verify error reporting details
       expect(reportError).toHaveBeenCalledTimes(1);
       expect(reportError).toHaveBeenCalledWith(
         expect.any(Error),
-        "API returned invalid content after all retries.",
+        'API returned invalid content after all retries.',
         options.contents,
-        "generateContent-invalid-content",
+        'generateContent-invalid-content',
       );
     });
   });
 
-  describe("Availability Service Integration", () => {
+  describe('Availability Service Integration', () => {
     let mockAvailabilityService: MockAvailabilityService;
     let contentOptions: GenerateContentOptions;
     let jsonOptions: GenerateJsonOptions;
 
     beforeEach(() => {
       mockAvailabilityService = createAvailabilityServiceMock({
-        selectedModel: "test-model",
+        selectedModel: 'test-model',
         skipped: [],
       });
 
       // Reflect setActiveModel into getActiveModel so availability-driven updates
       // are visible to the client under test.
-      mockConfig.getActiveModel = vi.fn().mockReturnValue("test-model");
+      mockConfig.getActiveModel = vi.fn().mockReturnValue('test-model');
       mockConfig.setActiveModel = vi.fn((model: string) => {
         vi.mocked(mockConfig.getActiveModel).mockReturnValue(model);
       });
 
-      vi.spyOn(mockConfig, "getModelAvailabilityService").mockReturnValue(
+      vi.spyOn(mockConfig, 'getModelAvailabilityService').mockReturnValue(
         mockAvailabilityService as never,
       );
 
       contentOptions = {
-        modelConfigKey: { model: "test-model", isChatModel: false },
-        contents: [{ role: "user", parts: [{ text: "Give me a color." }] }],
+        modelConfigKey: { model: 'test-model', isChatModel: false },
+        contents: [{ role: 'user', parts: [{ text: 'Give me a color.' }] }],
         abortSignal: abortController.signal,
-        promptId: "content-prompt-id",
+        promptId: 'content-prompt-id',
         role: LlmRole.UTILITY_TOOL,
       };
 
@@ -758,19 +758,19 @@ describe("BaseLlmClient", () => {
           ...defaultOptions.modelConfigKey,
           isChatModel: true,
         },
-        promptId: "json-prompt-id",
+        promptId: 'json-prompt-id',
       };
     });
 
-    it("should mark model as healthy on success", async () => {
-      const successfulModel = "imperio-pro";
+    it('should mark model as healthy on success', async () => {
+      const successfulModel = 'imperio-pro';
       mockConfig.getActiveModel.mockReturnValue(successfulModel);
       vi.mocked(mockAvailabilityService.selectFirstAvailable).mockReturnValue({
         selectedModel: successfulModel,
         skipped: [],
       });
       mockGenerateContent.mockResolvedValue(
-        createMockResponse("Some text response"),
+        createMockResponse('Some text response'),
       );
 
       await client.generateContent({
@@ -784,9 +784,9 @@ describe("BaseLlmClient", () => {
       );
     });
 
-    it("marks the final attempted model healthy after a retry with availability enabled", async () => {
-      const firstModel = "imperio-pro";
-      const fallbackModel = "imperio-flash";
+    it('marks the final attempted model healthy after a retry with availability enabled', async () => {
+      const firstModel = 'imperio-pro';
+      const fallbackModel = 'imperio-flash';
       let activeModel = firstModel;
       mockConfig.getActiveModel.mockImplementation(() => activeModel);
       mockConfig.setActiveModel.mockImplementation((m) => {
@@ -799,8 +799,8 @@ describe("BaseLlmClient", () => {
 
       // Mock generateContent to fail once and then succeed
       mockGenerateContent
-        .mockResolvedValueOnce(createMockResponse(""))
-        .mockResolvedValueOnce(createMockResponse("final-response"));
+        .mockResolvedValueOnce(createMockResponse(''))
+        .mockResolvedValueOnce(createMockResponse('final-response'));
 
       // 1. First call starts. applyModelSelection(firstModel) -> currentModel = firstModel.
       // 2. apiCall() runs. getActiveModel() === firstModel. call(firstModel). returns ''.
@@ -814,7 +814,7 @@ describe("BaseLlmClient", () => {
       vi.mocked(retryWithBackoff).mockImplementation(async (fn) => {
         // First call
         let res = (await fn()) as GenerateContentResponse;
-        if (res.candidates?.[0]?.content?.parts?.[0]?.text === "") {
+        if (res.candidates?.[0]?.content?.parts?.[0]?.text === '') {
           // Second call
           activeModel = fallbackModel;
           mockConfig.setActiveModel(fallbackModel);
@@ -831,22 +831,22 @@ describe("BaseLlmClient", () => {
         role: LlmRole.UTILITY_TOOL,
       });
 
-      expect(result).toEqual(createMockResponse("final-response"));
+      expect(result).toEqual(createMockResponse('final-response'));
       expect(mockConfig.setActiveModel).toHaveBeenCalledWith(fallbackModel);
       expect(mockAvailabilityService.markHealthy).toHaveBeenCalledWith(
         fallbackModel,
       );
     });
 
-    it("should consume sticky attempt if selection has attempts", async () => {
-      const stickyModel = "imperio-pro-sticky";
+    it('should consume sticky attempt if selection has attempts', async () => {
+      const stickyModel = 'imperio-pro-sticky';
       vi.mocked(mockAvailabilityService.selectFirstAvailable).mockReturnValue({
         selectedModel: stickyModel,
         attempts: 1,
         skipped: [],
       });
       mockGenerateContent.mockResolvedValue(
-        createMockResponse("Some text response"),
+        createMockResponse('Some text response'),
       );
       vi.mocked(retryWithBackoff).mockImplementation(async (fn, options) => {
         const result = await fn();
@@ -872,8 +872,8 @@ describe("BaseLlmClient", () => {
       );
     });
 
-    it("should mark healthy and honor availability selection when using generateJson", async () => {
-      const availableModel = "imperio-json-pro";
+    it('should mark healthy and honor availability selection when using generateJson', async () => {
+      const availableModel = 'imperio-json-pro';
       mockConfig.getActiveModel.mockReturnValue(availableModel);
       vi.mocked(mockAvailabilityService.selectFirstAvailable).mockReturnValue({
         selectedModel: availableModel,
@@ -899,7 +899,7 @@ describe("BaseLlmClient", () => {
         },
       });
 
-      expect(result).toEqual({ color: "violet" });
+      expect(result).toEqual({ color: 'violet' });
       expect(mockAvailabilityService.markHealthy).toHaveBeenCalledWith(
         availableModel,
       );
@@ -910,9 +910,9 @@ describe("BaseLlmClient", () => {
       );
     });
 
-    it("should refresh configuration when model changes mid-retry", async () => {
-      const firstModel = "imperio-pro";
-      const fallbackModel = "imperio-flash";
+    it('should refresh configuration when model changes mid-retry', async () => {
+      const firstModel = 'imperio-pro';
+      const fallbackModel = 'imperio-flash';
 
       // Provide distinct configs per model
       const getResolvedConfigMock = vi.mocked(
@@ -941,8 +941,8 @@ describe("BaseLlmClient", () => {
 
       // First response empty -> triggers retry; second response valid
       mockGenerateContent
-        .mockResolvedValueOnce(createMockResponse(""))
-        .mockResolvedValueOnce(createMockResponse("final-response"));
+        .mockResolvedValueOnce(createMockResponse(''))
+        .mockResolvedValueOnce(createMockResponse('final-response'));
 
       // Custom retry to force two attempts
       vi.mocked(retryWithBackoff).mockImplementation(async (fn, options) => {
@@ -973,7 +973,7 @@ describe("BaseLlmClient", () => {
   });
 });
 
-describe("BaseLlmClient fail-closed regressions", () => {
+describe('BaseLlmClient fail-closed regressions', () => {
   let client: BaseLlmClient;
   let mockConfig: Mocked<Config>;
   const abortController = new AbortController();
@@ -986,8 +986,8 @@ describe("BaseLlmClient fail-closed regressions", () => {
     mockConfig = {
       getContentGeneratorConfig: vi
         .fn()
-        .mockReturnValue({ authType: "imperio-local" }),
-      getEmbeddingModel: vi.fn().mockReturnValue("test-embedding-model"),
+        .mockReturnValue({ authType: 'imperio-local' }),
+      getEmbeddingModel: vi.fn().mockReturnValue('test-embedding-model'),
       isInteractive: vi.fn().mockReturnValue(false),
       modelConfigService: {
         getResolvedConfig: vi
@@ -998,60 +998,60 @@ describe("BaseLlmClient fail-closed regressions", () => {
         .fn()
         .mockReturnValue(createAvailabilityServiceMock()),
       getRetryFetchErrors: vi.fn().mockReturnValue(true),
-      getActiveModel: vi.fn().mockReturnValue("test-model"),
+      getActiveModel: vi.fn().mockReturnValue('test-model'),
     } as unknown as Mocked<Config>;
     client = new BaseLlmClient(mockContentGenerator, mockConfig);
   });
 
-  it("countTokens refuses a missing/invalid total instead of reporting 0", async () => {
+  it('countTokens refuses a missing/invalid total instead of reporting 0', async () => {
     mockCountTokens.mockResolvedValue({});
     await expect(
       client.countTokens({
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
       }),
     ).rejects.toThrow(/fail-closed/);
     mockCountTokens.mockResolvedValue({ totalTokens: Number.NaN });
     await expect(
       client.countTokens({
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
       }),
     ).rejects.toThrow(/fail-closed/);
     mockCountTokens.mockResolvedValue({ totalTokens: 7 });
     await expect(
       client.countTokens({
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
       }),
     ).resolves.toEqual({ totalTokens: 7 });
   });
 
-  it("generateEmbedding refuses empty input and non-numeric values", async () => {
-    await expect(client.generateEmbedding(["ok", "  "])).rejects.toThrow(
+  it('generateEmbedding refuses empty input and non-numeric values', async () => {
+    await expect(client.generateEmbedding(['ok', '  '])).rejects.toThrow(
       /fail-closed/,
     );
     mockEmbedContent.mockResolvedValue({
       embeddings: [{ values: [0.1, Number.NaN] }],
     });
-    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
+    await expect(client.generateEmbedding(['ok'])).rejects.toThrow(
       /non-numeric/,
     );
   });
 
-  it("refuses empty contents and invalid maxAttempts before calling the provider", async () => {
+  it('refuses empty contents and invalid maxAttempts before calling the provider', async () => {
     await expect(
       client.generateContent({
-        modelConfigKey: { model: "test-model" },
+        modelConfigKey: { model: 'test-model' },
         contents: [],
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
     ).rejects.toThrow(/fail-closed/);
     await expect(
       client.generateContent({
-        modelConfigKey: { model: "test-model" },
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        modelConfigKey: { model: 'test-model' },
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
         maxAttempts: 0,
       }),
@@ -1059,27 +1059,27 @@ describe("BaseLlmClient fail-closed regressions", () => {
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 
-  it("a failing reportError does not mask the generation error", async () => {
-    mockGenerateContent.mockRejectedValue(new Error("provider down"));
-    vi.mocked(reportError).mockRejectedValueOnce(new Error("reporting down"));
+  it('a failing reportError does not mask the generation error', async () => {
+    mockGenerateContent.mockRejectedValue(new Error('provider down'));
+    vi.mocked(reportError).mockRejectedValueOnce(new Error('reporting down'));
     await expect(
       client.generateContent({
-        modelConfigKey: { model: "test-model" },
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        modelConfigKey: { model: 'test-model' },
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
-    ).rejects.toThrow("Failed to generate content: provider down");
+    ).rejects.toThrow('Failed to generate content: provider down');
   });
 
-  it("generateJson accepts a bare code fence and refuses a jsonc fence", async () => {
+  it('generateJson accepts a bare code fence and refuses a jsonc fence', async () => {
     const options = {
-      modelConfigKey: { model: "test-model" },
-      contents: [{ role: "user", parts: [{ text: "oi" }] }],
-      schema: { type: "object" },
+      modelConfigKey: { model: 'test-model' },
+      contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
+      schema: { type: 'object' },
       abortSignal: abortController.signal,
-      promptId: "p",
+      promptId: 'p',
       role: LlmRole.UTILITY_TOOL,
     };
     mockGenerateContent.mockResolvedValue(
@@ -1100,21 +1100,21 @@ describe("BaseLlmClient fail-closed regressions", () => {
     await expect(client.generateJson(options)).rejects.toThrow();
   });
 
-  it("generateJson refuses a non-object schema before calling the provider", async () => {
+  it('generateJson refuses a non-object schema before calling the provider', async () => {
     await expect(
       client.generateJson({
-        modelConfigKey: { model: "test-model" },
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        modelConfigKey: { model: 'test-model' },
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
         schema: [] as never,
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
     ).rejects.toThrow(/fail-closed/);
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 
-  it("countTokens refuses empty contents and a fractional total", async () => {
+  it('countTokens refuses empty contents and a fractional total', async () => {
     await expect(client.countTokens({ contents: [] })).rejects.toThrow(
       /fail-closed/,
     );
@@ -1122,35 +1122,35 @@ describe("BaseLlmClient fail-closed regressions", () => {
     mockCountTokens.mockResolvedValue({ totalTokens: 7.5 });
     await expect(
       client.countTokens({
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
       }),
     ).rejects.toThrow(/fail-closed/);
   });
 
-  it("generateEmbedding returns copies, not provider arrays", async () => {
+  it('generateEmbedding returns copies, not provider arrays', async () => {
     const values = [0.1, 0.2];
     mockEmbedContent.mockResolvedValue({ embeddings: [{ values }] });
-    const result = await client.generateEmbedding(["ok"]);
+    const result = await client.generateEmbedding(['ok']);
     expect(result).toEqual([[0.1, 0.2]]);
     result[0].push(0.3);
     expect(values).toEqual([0.1, 0.2]);
   });
 
-  it("pre-aborted calls spend no provider request (frente C)", async () => {
+  it('pre-aborted calls spend no provider request (frente C)', async () => {
     const controller = new AbortController();
     controller.abort();
     await expect(
       client.generateContent({
-        modelConfigKey: { model: "test-model" },
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        modelConfigKey: { model: 'test-model' },
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
         abortSignal: controller.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
     ).rejects.toThrow();
     await expect(
       client.countTokens({
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
         abortSignal: controller.signal,
       }),
     ).rejects.toThrow();
@@ -1159,27 +1159,27 @@ describe("BaseLlmClient fail-closed regressions", () => {
     expect(retryWithBackoff).not.toHaveBeenCalled();
   });
 
-  it("blank embedding/count models fail before the provider (frente C)", async () => {
-    mockConfig.getEmbeddingModel.mockReturnValue("  ");
-    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
+  it('blank embedding/count models fail before the provider (frente C)', async () => {
+    mockConfig.getEmbeddingModel.mockReturnValue('  ');
+    await expect(client.generateEmbedding(['ok'])).rejects.toThrow(
       /fail-closed/,
     );
     expect(mockEmbedContent).not.toHaveBeenCalled();
-    mockConfig.getActiveModel.mockReturnValue("");
+    mockConfig.getActiveModel.mockReturnValue('');
     await expect(
       client.countTokens({
-        contents: [{ role: "user", parts: [{ text: "oi" }] }],
+        contents: [{ role: 'user', parts: [{ text: 'oi' }] }],
       }),
     ).rejects.toThrow(/fail-closed/);
     expect(mockCountTokens).not.toHaveBeenCalled();
   });
 });
 
-describe("BaseLlmClient regressions (frente B)", () => {
+describe('BaseLlmClient regressions (frente B)', () => {
   let client: BaseLlmClient;
   let mockConfig: Mocked<Config>;
   const abortController = new AbortController();
-  const contents = [{ role: "user", parts: [{ text: "oi" }] }];
+  const contents = [{ role: 'user', parts: [{ text: 'oi' }] }];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1189,8 +1189,8 @@ describe("BaseLlmClient regressions (frente B)", () => {
     mockConfig = {
       getContentGeneratorConfig: vi
         .fn()
-        .mockReturnValue({ authType: "imperio-local" }),
-      getEmbeddingModel: vi.fn().mockReturnValue("test-embedding-model"),
+        .mockReturnValue({ authType: 'imperio-local' }),
+      getEmbeddingModel: vi.fn().mockReturnValue('test-embedding-model'),
       isInteractive: vi.fn().mockReturnValue(false),
       modelConfigService: {
         getResolvedConfig: vi
@@ -1201,25 +1201,25 @@ describe("BaseLlmClient regressions (frente B)", () => {
         .fn()
         .mockReturnValue(createAvailabilityServiceMock()),
       getRetryFetchErrors: vi.fn().mockReturnValue(true),
-      getActiveModel: vi.fn().mockReturnValue("test-model"),
+      getActiveModel: vi.fn().mockReturnValue('test-model'),
     } as unknown as Mocked<Config>;
     client = new BaseLlmClient(mockContentGenerator, mockConfig);
   });
 
-  it("refuses non-array contents and non-array embedding input", async () => {
+  it('refuses non-array contents and non-array embedding input', async () => {
     await expect(
       client.generateContent({
-        modelConfigKey: { model: "test-model" },
-        contents: "oi" as never,
+        modelConfigKey: { model: 'test-model' },
+        contents: 'oi' as never,
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
     ).rejects.toThrow(/fail-closed/);
     await expect(
       client.countTokens({ contents: [null] as never }),
     ).rejects.toThrow(/fail-closed/);
-    await expect(client.generateEmbedding("oi" as never)).rejects.toThrow(
+    await expect(client.generateEmbedding('oi' as never)).rejects.toThrow(
       /fail-closed/,
     );
     expect(mockGenerateContent).not.toHaveBeenCalled();
@@ -1227,14 +1227,14 @@ describe("BaseLlmClient regressions (frente B)", () => {
     expect(mockEmbedContent).not.toHaveBeenCalled();
   });
 
-  it("generateJson validates before resolving the model", async () => {
+  it('generateJson validates before resolving the model', async () => {
     await expect(
       client.generateJson({
-        modelConfigKey: { model: "test-model" },
+        modelConfigKey: { model: 'test-model' },
         contents,
         schema: [] as never,
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
     ).rejects.toThrow(/fail-closed/);
@@ -1243,54 +1243,54 @@ describe("BaseLlmClient regressions (frente B)", () => {
     ).not.toHaveBeenCalled();
   });
 
-  it("refuses null embedding entries and mixed dimensions", async () => {
+  it('refuses null embedding entries and mixed dimensions', async () => {
     mockEmbedContent.mockResolvedValue({ embeddings: [null] });
-    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
+    await expect(client.generateEmbedding(['ok'])).rejects.toThrow(
       /empty embedding/,
     );
     mockEmbedContent.mockResolvedValue({
       embeddings: [{ values: [0.1, 0.2] }, { values: [0.3] }],
     });
-    await expect(client.generateEmbedding(["a", "b"])).rejects.toThrow(
+    await expect(client.generateEmbedding(['a', 'b'])).rejects.toThrow(
       /mismatched dimension/,
     );
   });
 
-  it("refuses a blank selected model and malformed system instruction", async () => {
+  it('refuses a blank selected model and malformed system instruction', async () => {
     mockConfig.modelConfigService.getResolvedConfig = vi
       .fn()
-      .mockReturnValue(makeResolvedModelConfig("  ")) as never;
+      .mockReturnValue(makeResolvedModelConfig('  ')) as never;
     await expect(
       client.generateContent({
-        modelConfigKey: { model: "test-model" },
+        modelConfigKey: { model: 'test-model' },
         contents,
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
     ).rejects.toThrow(/fail-closed/);
     await expect(
       client.generateContent({
-        modelConfigKey: { model: "test-model" },
+        modelConfigKey: { model: 'test-model' },
         contents,
         systemInstruction: 42 as never,
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
     ).rejects.toThrow(/fail-closed/);
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 
-  it("wrapped generation errors keep the original as cause", async () => {
-    const providerError = new Error("provider down");
+  it('wrapped generation errors keep the original as cause', async () => {
+    const providerError = new Error('provider down');
     mockGenerateContent.mockRejectedValue(providerError);
     const failure = await client
       .generateContent({
-        modelConfigKey: { model: "test-model" },
+        modelConfigKey: { model: 'test-model' },
         contents,
         abortSignal: abortController.signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       })
       .catch((error: unknown) => error);
@@ -1298,24 +1298,24 @@ describe("BaseLlmClient regressions (frente B)", () => {
     expect((failure as Error).cause).toBe(providerError);
   });
 
-  it("generateJson refuses a schema that is not JSON-safe before the provider (coração/legado)", async () => {
-    const circular: Record<string, unknown> = { type: "object" };
-    circular["self"] = circular;
+  it('generateJson refuses a schema that is not JSON-safe before the provider (coração/legado)', async () => {
+    const circular: Record<string, unknown> = { type: 'object' };
+    circular['self'] = circular;
     for (const schema of [
       circular,
-      { type: "object", properties: { n: { default: Number.NaN } } },
-      { type: "object", properties: { n: { default: 10n } } },
-      { type: "object", validate: () => true },
+      { type: 'object', properties: { n: { default: Number.NaN } } },
+      { type: 'object', properties: { n: { default: 10n } } },
+      { type: 'object', validate: () => true },
       { type: undefined },
-      { type: "object", created: new Date(0) },
+      { type: 'object', created: new Date(0) },
     ]) {
       await expect(
         client.generateJson({
-          modelConfigKey: { model: "test-model" },
+          modelConfigKey: { model: 'test-model' },
           contents,
           schema: schema as never,
           abortSignal: abortController.signal,
-          promptId: "p",
+          promptId: 'p',
           role: LlmRole.UTILITY_TOOL,
         }),
       ).rejects.toThrow(/fail-closed/);
@@ -1323,21 +1323,21 @@ describe("BaseLlmClient regressions (frente B)", () => {
     expect(mockGenerateContent).not.toHaveBeenCalled();
   });
 
-  it("refuses empty or malformed system instruction entries before the provider (coração/legado)", async () => {
+  it('refuses empty or malformed system instruction entries before the provider (coração/legado)', async () => {
     for (const systemInstruction of [
       [],
       [null],
-      ["raw"],
+      ['raw'],
       {},
-      [{ text: "ok" }, null],
+      [{ text: 'ok' }, null],
     ]) {
       await expect(
         client.generateContent({
-          modelConfigKey: { model: "test-model" },
+          modelConfigKey: { model: 'test-model' },
           contents,
           systemInstruction: systemInstruction as never,
           abortSignal: abortController.signal,
-          promptId: "p",
+          promptId: 'p',
           role: LlmRole.UTILITY_TOOL,
         }),
       ).rejects.toThrow(/fail-closed/);
@@ -1346,38 +1346,38 @@ describe("BaseLlmClient regressions (frente B)", () => {
   });
 });
 
-describe("BaseLlmClient regressions (frente B, ciclo atual)", () => {
-  it("malformed embedding responses fail closed instead of crashing", async () => {
+describe('BaseLlmClient regressions (frente B, ciclo atual)', () => {
+  it('malformed embedding responses fail closed instead of crashing', async () => {
     const mockConfig = {
-      getEmbeddingModel: vi.fn().mockReturnValue("test-embedding-model"),
+      getEmbeddingModel: vi.fn().mockReturnValue('test-embedding-model'),
     } as unknown as Mocked<Config>;
     const client = new BaseLlmClient(mockContentGenerator, mockConfig);
     // Null response crashed on `.embeddings`; a string
     // `embeddings` has a length and crashed on `.map`.
     mockEmbedContent.mockResolvedValue(null);
-    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
-      "No embeddings found in API response.",
+    await expect(client.generateEmbedding(['ok'])).rejects.toThrow(
+      'No embeddings found in API response.',
     );
-    mockEmbedContent.mockResolvedValue({ embeddings: "x" });
-    await expect(client.generateEmbedding(["ok"])).rejects.toThrow(
-      "No embeddings found in API response.",
+    mockEmbedContent.mockResolvedValue({ embeddings: 'x' });
+    await expect(client.generateEmbedding(['ok'])).rejects.toThrow(
+      'No embeddings found in API response.',
     );
   });
 });
 
-describe("BaseLlmClient regressions (frente B, novo ciclo)", () => {
-  const sparse = <T,>(value: T): T[] => {
+describe('BaseLlmClient regressions (frente B, novo ciclo)', () => {
+  const sparse = <T>(value: T): T[] => {
     const list: T[] = [];
     list.length = 2;
     list[1] = value;
     return list;
   };
 
-  it("sparse contents/texts/schema are refused, not hole-skipped", async () => {
+  it('sparse contents/texts/schema are refused, not hole-skipped', async () => {
     vi.clearAllMocks();
     const mockConfig = {
-      getEmbeddingModel: vi.fn().mockReturnValue("test-embedding-model"),
-      getActiveModel: vi.fn().mockReturnValue("test-model"),
+      getEmbeddingModel: vi.fn().mockReturnValue('test-embedding-model'),
+      getActiveModel: vi.fn().mockReturnValue('test-model'),
       modelConfigService: {
         getResolvedConfig: vi
           .fn()
@@ -1387,20 +1387,20 @@ describe("BaseLlmClient regressions (frente B, novo ciclo)", () => {
       },
     } as unknown as Mocked<Config>;
     const client = new BaseLlmClient(mockContentGenerator, mockConfig);
-    const contents = sparse({ role: "user", parts: [{ text: "hi" }] });
+    const contents = sparse({ role: 'user', parts: [{ text: 'hi' }] });
     await expect(
       client.countTokens({ contents: contents as never }),
     ).rejects.toThrow(/fail-closed/);
-    await expect(
-      client.generateEmbedding(sparse("hello")),
-    ).rejects.toThrow(/fail-closed/);
+    await expect(client.generateEmbedding(sparse('hello'))).rejects.toThrow(
+      /fail-closed/,
+    );
     await expect(
       client.generateJson({
-        modelConfigKey: { model: "test-model" },
-        contents: [{ role: "user", parts: [{ text: "hi" }] }],
-        schema: { type: "object", required: sparse("color") },
+        modelConfigKey: { model: 'test-model' },
+        contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
+        schema: { type: 'object', required: sparse('color') },
         abortSignal: new AbortController().signal,
-        promptId: "p",
+        promptId: 'p',
         role: LlmRole.UTILITY_TOOL,
       }),
     ).rejects.toThrow(/fail-closed/);
@@ -1408,15 +1408,15 @@ describe("BaseLlmClient regressions (frente B, novo ciclo)", () => {
     expect(mockEmbedContent).not.toHaveBeenCalled();
   });
 
-  it("sparse embedding responses are refused, not returned with holes", async () => {
+  it('sparse embedding responses are refused, not returned with holes', async () => {
     const mockConfig = {
-      getEmbeddingModel: vi.fn().mockReturnValue(" test-embedding-model "),
+      getEmbeddingModel: vi.fn().mockReturnValue(' test-embedding-model '),
     } as unknown as Mocked<Config>;
     const client = new BaseLlmClient(mockContentGenerator, mockConfig);
     mockEmbedContent.mockResolvedValue({
       embeddings: sparse({ values: [0.1, 0.2] }),
     });
-    await expect(client.generateEmbedding(["a", "b"])).rejects.toThrow(
+    await expect(client.generateEmbedding(['a', 'b'])).rejects.toThrow(
       /empty embedding/,
     );
     const sparseValues: number[] = [];
@@ -1425,30 +1425,30 @@ describe("BaseLlmClient regressions (frente B, novo ciclo)", () => {
     mockEmbedContent.mockResolvedValue({
       embeddings: [{ values: sparseValues }],
     });
-    await expect(client.generateEmbedding(["a"])).rejects.toThrow(
+    await expect(client.generateEmbedding(['a'])).rejects.toThrow(
       /non-numeric embedding/,
     );
     // Padded configured model is trimmed before it is sent.
     mockEmbedContent.mockResolvedValue({ embeddings: [{ values: [0.1] }] });
-    await expect(client.generateEmbedding(["a"])).resolves.toEqual([[0.1]]);
+    await expect(client.generateEmbedding(['a'])).resolves.toEqual([[0.1]]);
     expect(mockEmbedContent).toHaveBeenLastCalledWith(
-      expect.objectContaining({ model: "test-embedding-model" }),
+      expect.objectContaining({ model: 'test-embedding-model' }),
     );
   });
 
-  it("padded countTokens model is trimmed before it is sent", async () => {
+  it('padded countTokens model is trimmed before it is sent', async () => {
     const mockConfig = {
-      getActiveModel: vi.fn().mockReturnValue("  test-model  "),
+      getActiveModel: vi.fn().mockReturnValue('  test-model  '),
     } as unknown as Mocked<Config>;
     const client = new BaseLlmClient(mockContentGenerator, mockConfig);
     mockCountTokens.mockResolvedValue({ totalTokens: 3 });
     await expect(
       client.countTokens({
-        contents: [{ role: "user", parts: [{ text: "hi" }] }],
+        contents: [{ role: 'user', parts: [{ text: 'hi' }] }],
       }),
     ).resolves.toEqual({ totalTokens: 3 });
     expect(mockCountTokens).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "test-model" }),
+      expect.objectContaining({ model: 'test-model' }),
     );
   });
 });

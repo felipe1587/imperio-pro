@@ -17,6 +17,7 @@ import type {
   HistoryTurn,
   Config,
   ResumedSessionData,
+  ImperioPart as Part,
 } from '@imperio-pro/imperio-pro-core';
 import {
   convertSessionToHistoryFormats,
@@ -24,8 +25,6 @@ import {
 } from '../../utils/sessionUtils.js';
 
 export { convertSessionToHistoryFormats };
-
-import type { ImperioPart as Part } from '@imperio-pro/imperio-pro-core';
 
 export const useSessionBrowser = (
   config: Config,

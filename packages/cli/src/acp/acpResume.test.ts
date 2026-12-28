@@ -133,7 +133,12 @@ describe('ImperioAgent Session Resume', () => {
 
     (loadCliConfig as Mock).mockResolvedValue(mockConfig);
 
-    agent = new ImperioAgent(mockConfig, mockSettings, mockArgv, mockConnection);
+    agent = new ImperioAgent(
+      mockConfig,
+      mockSettings,
+      mockArgv,
+      mockConnection,
+    );
   });
 
   it('should advertise loadSession capability', async () => {

@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { execFile } from "node:child_process";
-import { access, mkdir, stat } from "node:fs/promises";
-import { dirname } from "node:path";
-import { promisify } from "node:util";
-import type { DialogueSynthesizer } from "./adapters.js";
+import { execFile } from 'node:child_process';
+import { access, mkdir, stat } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { promisify } from 'node:util';
+import type { DialogueSynthesizer } from './adapters.js';
 import type {
   Character,
   CharacterVoiceProfile,
   DialogueLine,
   FilmProject,
-} from "./types.js";
+} from './types.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -44,7 +44,7 @@ export interface VoiceEngineConfig {
   /** Piper binary path, or Python interpreter for piper-tts module. */
   piperCommand?: string;
   /** "binary" (stdin text) or "python" (-m piper_tts). Default binary. */
-  piperMode?: "binary" | "python";
+  piperMode?: 'binary' | 'python';
   /** Owner command wrapping Kokoro KPipeline. */
   kokoroCommand?: string;
   /** Generic owner TTS command (text, output, voiceId, language). */
@@ -62,7 +62,7 @@ async function fileReady(path: string): Promise<boolean> {
 
 async function commandReady(command: string): Promise<boolean> {
   if (!command) return false;
-  if (!command.includes("/")) return true; // resolved via PATH at exec
+  if (!command.includes('/')) return true; // resolved via PATH at exec
   try {
     await access(command);
     return true;
@@ -79,24 +79,24 @@ export async function voiceProblems(
   const problems: string[] = [];
   if (!voice) {
     problems.push(
-      "Personagem sem perfil de voz oficial registrado na biblioteca " +
-        "(library set-voice).",
+      'Personagem sem perfil de voz oficial registrado na biblioteca ' +
+        '(library set-voice).',
     );
     return problems;
   }
-  if (voice.engine === "piper") {
+  if (voice.engine === 'piper') {
     if (!config.piperCommand) {
       problems.push(
-        "Binário/comando do Piper não configurado " +
-          "(IMPERIO_VIDEO_PIPER_COMMAND ou --piper-command).",
+        'Binário/comando do Piper não configurado ' +
+          '(IMPERIO_VIDEO_PIPER_COMMAND ou --piper-command).',
       );
     } else if (!(await commandReady(config.piperCommand))) {
       problems.push(`Comando do Piper não encontrado: ${config.piperCommand}`);
     }
     if (!voice.modelPath) {
       problems.push(
-        "Perfil Piper sem arquivo de voz .onnx do dono (modelPath). " +
-          "O motor não baixa voz de terceiro.",
+        'Perfil Piper sem arquivo de voz .onnx do dono (modelPath). ' +
+          'O motor não baixa voz de terceiro.',
       );
     } else if (!(await fileReady(voice.modelPath))) {
       problems.push(`Arquivo de voz Piper ausente/vazio: ${voice.modelPath}`);
@@ -105,16 +105,16 @@ export async function voiceProblems(
       if (!(await fileReady(configPath))) {
         problems.push(
           `Config da voz Piper ausente/vazio: ${configPath} ` +
-            "(cada voz Piper são dois arquivos: .onnx + .onnx.json).",
+            '(cada voz Piper são dois arquivos: .onnx + .onnx.json).',
         );
       }
     }
-  } else if (voice.engine === "kokoro") {
+  } else if (voice.engine === 'kokoro') {
     if (!config.kokoroCommand) {
       problems.push(
-        "Comando local do Kokoro não configurado " +
-          "(IMPERIO_VIDEO_KOKORO_COMMAND ou --kokoro-command); o Kokoro " +
-          "não tem CLI oficial, entra por comando do dono com KPipeline.",
+        'Comando local do Kokoro não configurado ' +
+          '(IMPERIO_VIDEO_KOKORO_COMMAND ou --kokoro-command); o Kokoro ' +
+          'não tem CLI oficial, entra por comando do dono com KPipeline.',
       );
     } else if (!(await commandReady(config.kokoroCommand))) {
       problems.push(
@@ -122,12 +122,12 @@ export async function voiceProblems(
       );
     }
     if (!voice.voiceId) {
-      problems.push("Perfil Kokoro sem voiceId do personagem.");
+      problems.push('Perfil Kokoro sem voiceId do personagem.');
     }
   } else {
     if (!config.command) {
       problems.push(
-        "Comando TTS local não configurado (IMPERIO_VIDEO_TTS_COMMAND).",
+        'Comando TTS local não configurado (IMPERIO_VIDEO_TTS_COMMAND).',
       );
     } else if (!(await commandReady(config.command))) {
       problems.push(`Comando TTS não encontrado: ${config.command}`);
@@ -147,35 +147,35 @@ export class LocalVoiceSynthesizer implements DialogueSynthesizer {
     const problems = await voiceProblems(voice, this.config);
     if (problems.length > 0 || !voice) {
       throw new Error(
-        "Local voice is not ready (fail-closed, no fake voice):\n" +
-          problems.map((problem) => `- ${problem}`).join("\n"),
+        'Local voice is not ready (fail-closed, no fake voice):\n' +
+          problems.map((problem) => `- ${problem}`).join('\n'),
       );
     }
     if (!line.text.trim()) {
-      throw new Error("Dialogue line has no text to synthesize.");
+      throw new Error('Dialogue line has no text to synthesize.');
     }
     await mkdir(dirname(outputPath), { recursive: true });
-    if (voice.engine === "piper") {
+    if (voice.engine === 'piper') {
       await this.synthesizePiper(line, outputPath, voice);
-    } else if (voice.engine === "kokoro") {
-      await execFileAsync(this.config.kokoroCommand ?? "", [
+    } else if (voice.engine === 'kokoro') {
+      await execFileAsync(this.config.kokoroCommand ?? '', [
         line.text,
         outputPath,
-        voice.voiceId ?? "",
-        voice.language ?? "p",
+        voice.voiceId ?? '',
+        voice.language ?? 'p',
       ]);
     } else {
-      await execFileAsync(this.config.command ?? "", [
+      await execFileAsync(this.config.command ?? '', [
         line.text,
         outputPath,
-        voice.voiceId ?? "",
-        voice.language ?? "pt-BR",
+        voice.voiceId ?? '',
+        voice.language ?? 'pt-BR',
       ]);
     }
     if (!(await fileReady(outputPath))) {
       throw new Error(
         `Voice synthesis produced no audio at ${outputPath}; failing ` +
-          "closed instead of attaching silence as dialogue.",
+          'closed instead of attaching silence as dialogue.',
       );
     }
     return outputPath;
@@ -186,27 +186,27 @@ export class LocalVoiceSynthesizer implements DialogueSynthesizer {
     outputPath: string,
     voice: CharacterVoiceProfile,
   ): Promise<void> {
-    const command = this.config.piperCommand ?? "";
-    const model = voice.modelPath ?? "";
-    if ((this.config.piperMode ?? "binary") === "python") {
-      const args = ["-m", "piper_tts", "-m", model, "-f", outputPath];
+    const command = this.config.piperCommand ?? '';
+    const model = voice.modelPath ?? '';
+    if ((this.config.piperMode ?? 'binary') === 'python') {
+      const args = ['-m', 'piper_tts', '-m', model, '-f', outputPath];
       if (voice.speaker !== undefined) {
-        args.push("--speaker", String(voice.speaker));
+        args.push('--speaker', String(voice.speaker));
       }
-      args.push("--", line.text);
+      args.push('--', line.text);
       await execFileAsync(command, args);
       return;
     }
     // Official binary form: text on stdin, voice model + output file.
-    const args = ["-m", model, "-f", outputPath];
+    const args = ['-m', model, '-f', outputPath];
     if (voice.speaker !== undefined) {
-      args.push("--speaker", String(voice.speaker));
+      args.push('--speaker', String(voice.speaker));
     }
     await new Promise<void>((resolve, reject) => {
       const child = execFile(command, args, (error) =>
         error ? reject(error) : resolve(),
       );
-      child.stdin?.end(line.text + "\n");
+      child.stdin?.end(line.text + '\n');
     });
   }
 }
@@ -215,11 +215,11 @@ export function voiceConfigFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): VoiceEngineConfig {
   return {
-    piperCommand: env["IMPERIO_VIDEO_PIPER_COMMAND"] || undefined,
+    piperCommand: env['IMPERIO_VIDEO_PIPER_COMMAND'] || undefined,
     piperMode:
-      env["IMPERIO_VIDEO_PIPER_MODE"] === "python" ? "python" : "binary",
-    kokoroCommand: env["IMPERIO_VIDEO_KOKORO_COMMAND"] || undefined,
-    command: env["IMPERIO_VIDEO_TTS_COMMAND"] || undefined,
+      env['IMPERIO_VIDEO_PIPER_MODE'] === 'python' ? 'python' : 'binary',
+    kokoroCommand: env['IMPERIO_VIDEO_KOKORO_COMMAND'] || undefined,
+    command: env['IMPERIO_VIDEO_TTS_COMMAND'] || undefined,
   };
 }
 

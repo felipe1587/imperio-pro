@@ -345,7 +345,9 @@ describe('Core System Prompt (prompts.ts)', () => {
     const memory = 'This is custom user memory.\nBe extra polite.';
     const prompt = getCoreSystemPrompt(mockConfig, memory);
 
-    expect(prompt).toContain('# Contextual Instructions (IMPERIO.md)');
+    expect(prompt).toContain(
+      '# Contextual Instructions (IMPERIO.md, GEMINI.md)',
+    );
     expect(prompt).toContain('<loaded_context>');
     expect(prompt).toContain(memory);
     expect(prompt).toContain('You are Imperio Pro, an interactive CLI agent'); // Ensure base prompt follows
@@ -781,7 +783,9 @@ describe('Core System Prompt (prompts.ts)', () => {
     it.each(['true', '1'])(
       'should read from default path when IMPERIO_PRO_SYSTEM_MD is "%s"',
       (value) => {
-        const defaultPath = path.resolve(path.join(IMPERIO_PRO_DIR, 'system.md'));
+        const defaultPath = path.resolve(
+          path.join(IMPERIO_PRO_DIR, 'system.md'),
+        );
         vi.stubEnv('IMPERIO_PRO_SYSTEM_MD', value);
         vi.mocked(fs.existsSync).mockReturnValue(true);
         vi.mocked(fs.readFileSync).mockReturnValue('custom system prompt');
@@ -834,7 +838,9 @@ describe('Core System Prompt (prompts.ts)', () => {
     it.each(['true', '1'])(
       'should write to default path when IMPERIO_PRO_WRITE_SYSTEM_MD is "%s"',
       (value) => {
-        const defaultPath = path.resolve(path.join(IMPERIO_PRO_DIR, 'system.md'));
+        const defaultPath = path.resolve(
+          path.join(IMPERIO_PRO_DIR, 'system.md'),
+        );
         vi.stubEnv('IMPERIO_PRO_WRITE_SYSTEM_MD', value);
         getCoreSystemPrompt(mockConfig);
         expect(fs.writeFileSync).toHaveBeenCalledWith(

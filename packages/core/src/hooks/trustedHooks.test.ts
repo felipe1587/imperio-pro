@@ -24,7 +24,9 @@ vi.mock('../utils/debugLogger.js', () => ({
 describe('TrustedHooksManager', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(Storage.getGlobalImperioProDir).mockReturnValue('/mock/home/.gemini');
+    vi.mocked(Storage.getGlobalImperioProDir).mockReturnValue(
+      '/mock/home/.gemini',
+    );
   });
 
   describe('initialization', () => {

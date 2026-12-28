@@ -8,6 +8,7 @@ import type { Config } from '../../config/config.js';
 import type { SecurityPolicy } from './types.js';
 import { getResponseText } from '../../utils/partUtils.js';
 import { safeTemplateReplace } from '../../utils/textUtils.js';
+import { zodSchemaToJsonSchema } from '../../utils/zodJsonSchema.js';
 import { DEFAULT_IMPERIO_FLASH_MODEL } from '../../config/models.js';
 import { debugLogger } from '../../utils/debugLogger.js';
 import { SafetyCheckDecision } from '../protocol.js';
@@ -72,7 +73,6 @@ Trusted Tools (Context):
 `;
 
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 
 const ToolPolicySchema = z.object({
   permissions: z.nativeEnum(SafetyCheckDecision),
@@ -115,7 +115,7 @@ export async function generatePolicy(
         model,
         config: {
           responseMimeType: 'application/json',
-          responseSchema: zodToJsonSchema(SecurityPolicyResponseSchema, {
+          responseSchema: zodSchemaToJsonSchema(SecurityPolicyResponseSchema, {
             target: 'openApi3',
           }),
         },

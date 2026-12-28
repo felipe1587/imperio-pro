@@ -126,8 +126,7 @@ export const useAuthCommand = (
         return;
       }
 
-      const defaultAuthType =
-        getImperioProEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE');
+      const defaultAuthType = getImperioProEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE');
       const defaultAuthTypeEnvName =
         process.env['IMPERIO_PRO_DEFAULT_AUTH_TYPE'] !== undefined
           ? 'IMPERIO_PRO_DEFAULT_AUTH_TYPE'

@@ -11,8 +11,8 @@
  * Handles channel detection, workflow dispatch, and user feedback.
  */
 
-import yargs from "yargs";
-import { hideBin } from "yargs/helpers";
+import yargs from 'yargs';
+import { hideBin } from 'yargs/helpers';
 
 /**
  * Extract base version, original pr, and originalPr info from hotfix branch name.
@@ -29,12 +29,12 @@ const CHERRY_PICK = /^cherry-pick-[0-9a-f]{7,40}$/i;
 const PR_SEGMENT = /^pr-([1-9]\d*)$/;
 
 function getBranchInfo({ branchName, context }) {
-  const parts = branchName.split("/");
+  const parts = branchName.split('/');
   let version;
   let prNum;
   let channel;
 
-  if (parts[0] !== "hotfix" || !BASE_VERSION.test(parts[1] ?? "")) {
+  if (parts[0] !== 'hotfix' || !BASE_VERSION.test(parts[1] ?? '')) {
     throw new Error(
       `Invalid hotfix branch name: ${branchName}. Expected hotfix/vX.Y.Z/...`,
     );
@@ -80,32 +80,32 @@ function getBranchInfo({ branchName, context }) {
         `Invalid cherry-pick segment in branch name: ${branchName}`,
       );
     }
-    if (version.includes("-preview.")) {
+    if (version.includes('-preview.')) {
       throw new Error(
         `Preview hotfix branch without an explicit channel: ${branchName}`,
       );
     }
     channel =
-      context.eventName === "workflow_dispatch" && version.includes("preview")
-        ? "preview"
-        : "stable";
+      context.eventName === 'workflow_dispatch' && version.includes('preview')
+        ? 'preview'
+        : 'stable';
   } else {
     throw new Error(`Invalid hotfix branch name: ${branchName}`);
   }
 
   // An unknown channel segment used to fall through to the stable default
   // and trigger a stable patch release for a non-stable branch.
-  if (channel !== "stable" && channel !== "preview") {
+  if (channel !== 'stable' && channel !== 'preview') {
     throw new Error(
       `Invalid channel: ${channel}. Must be 'stable' or 'preview'.`,
     );
   }
-  if (channel === "preview" && !version.includes("-preview.")) {
+  if (channel === 'preview' && !version.includes('-preview.')) {
     throw new Error(
       `Preview channel with a non-preview base version: ${branchName}`,
     );
   }
-  if (channel === "stable" && version.includes("-preview.")) {
+  if (channel === 'stable' && version.includes('-preview.')) {
     throw new Error(
       `Stable channel with a preview base version: ${branchName}`,
     );
@@ -116,62 +116,62 @@ function getBranchInfo({ branchName, context }) {
 
 async function main() {
   const argv = await yargs(hideBin(process.argv))
-    .option("head-ref", {
+    .option('head-ref', {
       description:
-        "The hotfix branch name (e.g., hotfix/v0.5.3/preview/cherry-pick-abc1234)",
-      type: "string",
+        'The hotfix branch name (e.g., hotfix/v0.5.3/preview/cherry-pick-abc1234)',
+      type: 'string',
       demandOption: !process.env.GITHUB_ACTIONS,
     })
-    .option("pr-body", {
-      description: "The PR body content",
-      type: "string",
-      default: "",
+    .option('pr-body', {
+      description: 'The PR body content',
+      type: 'string',
+      default: '',
     })
-    .option("dry-run", {
-      description: "Run in test mode without actually triggering workflows",
-      type: "boolean",
+    .option('dry-run', {
+      description: 'Run in test mode without actually triggering workflows',
+      type: 'boolean',
       default: false,
     })
-    .option("test", {
-      description: "Test mode - validate logic without GitHub API calls",
-      type: "boolean",
+    .option('test', {
+      description: 'Test mode - validate logic without GitHub API calls',
+      type: 'boolean',
       default: false,
     })
-    .option("force-skip-tests", {
+    .option('force-skip-tests', {
       description: 'Skip the "Run Tests" step in testing',
-      type: "boolean",
+      type: 'boolean',
       default: false,
     })
-    .option("environment", {
-      choices: ["prod", "dev"],
-      type: "string",
-      default: process.env.ENVIRONMENT || "prod",
+    .option('environment', {
+      choices: ['prod', 'dev'],
+      type: 'string',
+      default: process.env.ENVIRONMENT || 'prod',
     })
     .example(
       '$0 --head-ref "hotfix/v0.5.3/preview/cherry-pick-abc1234" --test',
-      "Test channel detection logic",
+      'Test channel detection logic',
     )
     .example(
       '$0 --head-ref "hotfix/v0.5.3/stable/cherry-pick-abc1234" --dry-run',
-      "Test with GitHub API in dry-run mode",
+      'Test with GitHub API in dry-run mode',
     )
     .strict()
     .help()
-    .alias("help", "h").argv;
+    .alias('help', 'h').argv;
 
-  const testMode = argv.test || process.env.TEST_MODE === "true";
+  const testMode = argv.test || process.env.TEST_MODE === 'true';
 
   let payload;
   try {
-    payload = JSON.parse(process.env.GITHUB_EVENT_PAYLOAD || "{}");
+    payload = JSON.parse(process.env.GITHUB_EVENT_PAYLOAD || '{}');
   } catch (e) {
     throw new Error(`GITHUB_EVENT_PAYLOAD is not valid JSON: ${e.message}`);
   }
   const context = {
-    eventName: process.env.GITHUB_EVENT_NAME || "pull_request",
+    eventName: process.env.GITHUB_EVENT_NAME || 'pull_request',
     repo: {
-      owner: process.env.GITHUB_REPOSITORY_OWNER || "imperio-pro",
-      repo: process.env.GITHUB_REPOSITORY_NAME || "imperio-pro",
+      owner: process.env.GITHUB_REPOSITORY_OWNER || 'imperio-pro',
+      repo: process.env.GITHUB_REPOSITORY_NAME || 'imperio-pro',
     },
     payload,
   };
@@ -187,18 +187,18 @@ async function main() {
   // Get inputs from CLI args or environment
   const headRef = argv.headRef || process.env.HEAD_REF;
   const environment = argv.environment;
-  const body = argv.prBody || process.env.PR_BODY || "";
-  const isDryRun = argv.dryRun || body.includes("[DRY RUN]");
+  const body = argv.prBody || process.env.PR_BODY || '';
+  const isDryRun = argv.dryRun || body.includes('[DRY RUN]');
   const forceSkipTests =
-    argv.forceSkipTests || process.env.FORCE_SKIP_TESTS === "true";
-  const runId = process.env.GITHUB_RUN_ID || "0";
+    argv.forceSkipTests || process.env.FORCE_SKIP_TESTS === 'true';
+  const runId = process.env.GITHUB_RUN_ID || '0';
 
   if (!headRef) {
     throw new Error(
-      "head-ref is required. Use --head-ref or set HEAD_REF environment variable.",
+      'head-ref is required. Use --head-ref or set HEAD_REF environment variable.',
     );
   }
-  if (environment !== "prod" && environment !== "dev") {
+  if (environment !== 'prod' && environment !== 'dev') {
     throw new Error(`Invalid environment: ${environment}`);
   }
   if (!/^\d+$/.test(runId)) {
@@ -218,30 +218,30 @@ async function main() {
   // Fallback to using PR search (inconsistent) if no pr found in branch name.
   if (!testMode && !originalPr) {
     try {
-      console.log("Looking for original PR using search...");
-      const { execFileSync } = await import("node:child_process");
+      console.log('Looking for original PR using search...');
+      const { execFileSync } = await import('node:child_process');
 
       // Split search string into searchArgs to prevent triple escaping on the quoted filters
       const searchArgs =
         `repo:${context.repo.owner}/${context.repo.repo} is:pr in:comments "${headRef}"`.split(
-          " ",
+          ' ',
         );
-      console.log("Search args:", searchArgs);
+      console.log('Search args:', searchArgs);
       // Use gh CLI to search for PRs with comments referencing the hotfix branch
       const result = execFileSync(
-        "gh",
+        'gh',
         [
-          "search",
-          "prs",
-          "--json",
-          "number,title",
-          "--limit",
-          "1",
+          'search',
+          'prs',
+          '--json',
+          'number,title',
+          '--limit',
+          '1',
           ...searchArgs,
-          "Patch PR Created",
+          'Patch PR Created',
         ],
         {
-          encoding: "utf8",
+          encoding: 'utf8',
           env: { ...process.env, GH_TOKEN: process.env.GITHUB_TOKEN },
         },
       );
@@ -256,28 +256,28 @@ async function main() {
         originalPr = searchResults[0].number;
         console.log(`Found original PR: #${originalPr}`);
       } else {
-        console.log("Could not find a matching original PR via search.");
+        console.log('Could not find a matching original PR via search.');
       }
     } catch (e) {
-      console.log("Could not determine original PR:", e.message);
+      console.log('Could not determine original PR:', e.message);
     }
   }
   if (!originalPr && testMode) {
-    console.log("Skipping original PR lookup (test mode)");
+    console.log('Skipping original PR lookup (test mode)');
     originalPr = 8655; // Mock for testing
   }
 
   if (!originalPr) {
     throw new Error(
-      "Could not find the original PR for this patch. Cannot proceed with release.",
+      'Could not find the original PR for this patch. Cannot proceed with release.',
     );
   }
 
   const releaseRef = `release/${version}-pr-${originalPr}`;
   const workflowId =
-    context.eventName === "pull_request"
-      ? "release-patch-3-release.yml"
-      : process.env.WORKFLOW_ID || "release-patch-3-release.yml";
+    context.eventName === 'pull_request'
+      ? 'release-patch-3-release.yml'
+      : process.env.WORKFLOW_ID || 'release-patch-3-release.yml';
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml$/.test(workflowId)) {
     throw new Error(`Invalid workflow id: ${workflowId}`);
   }
@@ -288,17 +288,17 @@ async function main() {
   console.log(`Dry run: ${isDryRun}`);
 
   if (testMode) {
-    console.log("\n🧪 TEST MODE - No API calls will be made");
-    console.log("\n📋 Parsed Results:");
+    console.log('\n🧪 TEST MODE - No API calls will be made');
+    console.log('\n📋 Parsed Results:');
     console.log(`  - Branch: ${headRef}`);
     console.log(
-      `  - Channel: ${channel} → npm tag: ${channel === "stable" ? "latest" : "preview"}`,
+      `  - Channel: ${channel} → npm tag: ${channel === 'stable' ? 'latest' : 'preview'}`,
     );
     console.log(`  - Version: ${version}`);
     console.log(`  - Release ref: ${releaseRef}`);
     console.log(`  - Workflow: ${workflowId}`);
     console.log(`  - Dry run: ${isDryRun}`);
-    console.log("\n✅ Channel detection logic working correctly!");
+    console.log('\n✅ Channel detection logic working correctly!');
     return;
   }
 
@@ -306,56 +306,56 @@ async function main() {
   console.log(`Triggering release workflow: ${workflowId}`);
   if (!testMode) {
     try {
-      const { execFileSync } = await import("node:child_process");
+      const { execFileSync } = await import('node:child_process');
 
       const args = [
-        "workflow",
-        "run",
+        'workflow',
+        'run',
         workflowId,
-        "--ref",
-        "main",
-        "--field",
+        '--ref',
+        'main',
+        '--field',
         `type=${channel}`,
-        "--field",
+        '--field',
         `dry_run=${isDryRun.toString()}`,
-        "--field",
+        '--field',
         `force_skip_tests=${forceSkipTests.toString()}`,
-        "--field",
+        '--field',
         `release_ref=${releaseRef}`,
-        "--field",
+        '--field',
         `environment=${environment}`,
-        "--field",
-        originalPr ? `original_pr=${originalPr.toString()}` : "original_pr=",
+        '--field',
+        originalPr ? `original_pr=${originalPr.toString()}` : 'original_pr=',
       ];
 
-      console.log(`Running command: gh ${args.join(" ")}`);
+      console.log(`Running command: gh ${args.join(' ')}`);
 
-      execFileSync("gh", args, {
-        stdio: "inherit",
+      execFileSync('gh', args, {
+        stdio: 'inherit',
         env: { ...process.env, GH_TOKEN: process.env.GITHUB_TOKEN },
       });
 
-      console.log("✅ Workflow dispatch completed successfully");
+      console.log('✅ Workflow dispatch completed successfully');
     } catch (e) {
-      console.error("❌ Failed to dispatch workflow:", e.message);
+      console.error('❌ Failed to dispatch workflow:', e.message);
       throw e;
     }
   } else {
-    console.log("✅ Would trigger workflow with inputs:", {
+    console.log('✅ Would trigger workflow with inputs:', {
       type: channel,
       dry_run: isDryRun.toString(),
       force_skip_tests: forceSkipTests.toString(),
       release_ref: releaseRef,
-      original_pr: originalPr ? originalPr.toString() : "",
+      original_pr: originalPr ? originalPr.toString() : '',
     });
   }
 
   // Comment back to original PR if we found it
   if (originalPr) {
     console.log(`Commenting on original PR ${originalPr}...`);
-    const npmTag = channel === "stable" ? "latest" : "preview";
+    const npmTag = channel === 'stable' ? 'latest' : 'preview';
 
-    const commentBody = `🚀 **[Step 3/4] Patch Release ${environment === "prod" ? "Waiting for Approval" : "Triggered"}!**
+    const commentBody = `🚀 **[Step 3/4] Patch Release ${environment === 'prod' ? 'Waiting for Approval' : 'Triggered'}!**
 
 **📋 Release Details:**
 - **Environment**: \`${environment}\`
@@ -364,7 +364,7 @@ async function main() {
 - **Hotfix PR**: Merged ✅\n- **Dry Run**: ${isDryRun}
 - **Release Branch**: [\`${releaseRef}\`](https://github.com/${context.repo.owner}/${context.repo.repo}/tree/${releaseRef})
 
-**⏳ Status:** The patch release has been triggered${environment === "prod" ? " and is waiting for deployment approval. Please visit the specific workflow run link below and approve the deployment" : ""}. You'll receive another update when it completes.
+**⏳ Status:** The patch release has been triggered${environment === 'prod' ? ' and is waiting for deployment approval. Please visit the specific workflow run link below and approve the deployment' : ''}. You'll receive another update when it completes.
 
 **🔗 Track Progress:**
 - [View release workflow history](https://github.com/${context.repo.owner}/${context.repo.repo}/actions/workflows/${workflowId})
@@ -373,52 +373,52 @@ async function main() {
     if (!testMode) {
       let tempDir;
       try {
-        const { execFileSync } = await import("node:child_process");
-        const { writeFileSync, mkdtempSync } = await import("node:fs");
-        const { join } = await import("node:path");
-        const { tmpdir } = await import("node:os");
+        const { execFileSync } = await import('node:child_process');
+        const { writeFileSync, mkdtempSync } = await import('node:fs');
+        const { join } = await import('node:path');
+        const { tmpdir } = await import('node:os');
 
         // Create secure temporary directory and file
-        tempDir = mkdtempSync(join(tmpdir(), "patch-trigger-"));
-        const tempFile = join(tempDir, "comment.md");
+        tempDir = mkdtempSync(join(tmpdir(), 'patch-trigger-'));
+        const tempFile = join(tempDir, 'comment.md');
         writeFileSync(tempFile, commentBody);
 
         execFileSync(
-          "gh",
-          ["pr", "comment", originalPr.toString(), "--body-file", tempFile],
+          'gh',
+          ['pr', 'comment', originalPr.toString(), '--body-file', tempFile],
           {
-            stdio: "inherit",
+            stdio: 'inherit',
             env: { ...process.env, GH_TOKEN: process.env.GITHUB_TOKEN },
           },
         );
 
-        console.log("✅ Comment posted successfully");
+        console.log('✅ Comment posted successfully');
       } catch (e) {
-        console.error("❌ Failed to post comment:", e.message);
+        console.error('❌ Failed to post comment:', e.message);
         // Don't throw here since the main workflow dispatch succeeded
       } finally {
         // Clean up temp directory and all its contents
         if (tempDir) {
           try {
-            const { rmSync } = await import("node:fs");
+            const { rmSync } = await import('node:fs');
             rmSync(tempDir, { recursive: true, force: true });
           } catch (cleanupError) {
             console.warn(
-              "⚠️ Failed to clean up temp directory:",
+              '⚠️ Failed to clean up temp directory:',
               cleanupError.message,
             );
           }
         }
       }
     } else {
-      console.log("✅ Would post comment:", commentBody);
+      console.log('✅ Would post comment:', commentBody);
     }
   }
 
-  console.log("Patch trigger completed successfully!");
+  console.log('Patch trigger completed successfully!');
 }
 
 main().catch((error) => {
-  console.error("Error in patch trigger:", error);
+  console.error('Error in patch trigger:', error);
   process.exit(1);
 });

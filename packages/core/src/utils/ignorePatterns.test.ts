@@ -14,7 +14,8 @@ import type { Config } from '../config/config.js';
 
 // Mock the memoryTool module
 vi.mock('../tools/memoryTool.js', () => ({
-  getCurrentGeminiMdFilename: vi.fn(() => 'GEMINI.md'),
+  // Dual-read default: canonical IMPERIO.md first, legacy GEMINI.md still read.
+  getAllImperioMdFilenames: vi.fn(() => ['IMPERIO.md', 'GEMINI.md']),
 }));
 
 describe('FileExclusions', () => {
@@ -54,7 +55,8 @@ describe('FileExclusions', () => {
       expect(patterns).toContain('**/.DS_Store');
       expect(patterns).toContain('**/.env');
 
-      // Should include dynamic patterns
+      // Should include dynamic patterns (canonical + legacy dual-read)
+      expect(patterns).toContain('**/IMPERIO.md');
       expect(patterns).toContain('**/GEMINI.md');
     });
 

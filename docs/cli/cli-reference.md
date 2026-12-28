@@ -29,17 +29,17 @@ and parameters.
 
 These commands are available within the interactive REPL.
 
-| Command              | Description                                     |
-| -------------------- | ----------------------------------------------- |
-| `/skills reload`     | Reload discovered skills from disk              |
-| `/agents reload`     | Reload the agent registry                       |
-| `/commands list`     | List available custom slash commands            |
-| `/commands reload`   | Reload custom slash commands                    |
+| Command              | Description                                      |
+| -------------------- | ------------------------------------------------ |
+| `/skills reload`     | Reload discovered skills from disk               |
+| `/agents reload`     | Reload the agent registry                        |
+| `/commands list`     | List available custom slash commands             |
+| `/commands reload`   | Reload custom slash commands                     |
 | `/memory reload`     | Reload context files (for example, `IMPERIO.md`) |
-| `/mcp reload`        | Restart and reload MCP servers                  |
-| `/extensions reload` | Reload all active extensions                    |
-| `/help`              | Show help for all commands                      |
-| `/quit`              | Exit the interactive session                    |
+| `/mcp reload`        | Restart and reload MCP servers                   |
+| `/extensions reload` | Reload all active extensions                     |
+| `/help`              | Show help for all commands                       |
+| `/quit`              | Exit the interactive session                     |
 
 ## CLI Options
 
@@ -51,7 +51,7 @@ These commands are available within the interactive REPL.
 | `--model`                        | `-m`  | string  | `auto`    | Model to use. See [Model Selection](#model-selection) for available values.                                                                                            |
 | `--prompt`                       | `-p`  | string  | -         | Prompt text. Appended to stdin input if provided. Forces non-interactive mode.                                                                                         |
 | `--prompt-interactive`           | `-i`  | string  | -         | Execute prompt and continue in interactive mode                                                                                                                        |
-| `--worktree`                     | `-w`  | string  | -         | Start Imperio Pro in a new git worktree. If no name is provided, one is generated automatically. Requires `experimental.worktrees: true` in settings.                       |
+| `--worktree`                     | `-w`  | string  | -         | Start Imperio Pro in a new git worktree. If no name is provided, one is generated automatically. Requires `experimental.worktrees: true` in settings.                  |
 | `--sandbox`                      | `-s`  | boolean | `false`   | Run in a sandboxed environment for safer execution                                                                                                                     |
 | `--skip-trust`                   | -     | boolean | `false`   | Trust the current workspace for this session, skipping the folder trust check.                                                                                         |
 | `--approval-mode`                | -     | string  | `default` | Approval mode for tool execution. Choices: `default`, `auto_edit`, `yolo`, `plan`                                                                                      |
@@ -71,8 +71,8 @@ These commands are available within the interactive REPL.
 
 ## Model selection
 
-The `--model` (or `-m`) flag lets you specify which model to use. You can
-use either model aliases (user-friendly names) or concrete model names.
+The `--model` (or `-m`) flag lets you specify which model to use. You can use
+either model aliases (user-friendly names) or concrete model names.
 
 ### Model aliases
 

@@ -1,10 +1,8 @@
 /**
  * @license
- * Copyright 2026 Imperio Pro
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  *
- * Backward-compatible entry point. The implementation lives in the legacy
- * Google adapter; new provider-neutral code should depend on the hook
- * contracts and provider-neutral conversation types instead.
+ * @license
  */
 export * from '../providers/legacy-google/legacyGoogleHookTranslator.js';

@@ -140,7 +140,11 @@ describe('bfsFileSearch', () => {
     });
 
     it('should ignore geminiignored files', async () => {
-      await createTestFile('node_modules/', 'project', IMPERIO_PRO_IGNORE_FILE_NAME);
+      await createTestFile(
+        'node_modules/',
+        'project',
+        IMPERIO_PRO_IGNORE_FILE_NAME,
+      );
       await createTestFile('content', 'project', 'node_modules', 'target.txt');
       const targetFilePath = await createTestFile(
         'content',

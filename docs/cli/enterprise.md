@@ -151,7 +151,8 @@ This results in the following merged configuration:
 - **Location**:
   - **Linux**: `/etc/imperio-pro/settings.json`
   - **Windows**: `C:\ProgramData\imperio-pro\settings.json`
-  - **macOS**: `/Library/Application Support/ImperioPro/settings.json` (the legacy `GeminiCli` directory remains supported)
+  - **macOS**: `/Library/Application Support/ImperioPro/settings.json` (the
+    legacy `GeminiCli` directory remains supported)
   - Override with `IMPERIO_PRO_SYSTEM_SETTINGS_PATH`.
 - **Control**: This file should be managed by system administrators and
   protected with appropriate file permissions to prevent unauthorized
@@ -219,10 +220,9 @@ In shared compute environments (like ML experiment runners or shared build
 servers), you can isolate Imperio Pro state by overriding the user's home
 directory.
 
-By default, Imperio Pro stores configuration and history in `~/.imperio`. You can
-use `IMPERIO_PRO_HOME` to point to a unique directory
-for a specific user or job. The CLI will create a `.imperio` folder inside the
-specified path.
+By default, Imperio Pro stores configuration and history in `~/.imperio`. You
+can use `IMPERIO_PRO_HOME` to point to a unique directory for a specific user or
+job. The CLI will create a `.imperio` folder inside the specified path.
 
 **macOS/Linux**
 
@@ -455,10 +455,10 @@ a custom `sandbox.Dockerfile` as described in the
 
 ## Controlling network access via proxy
 
-In corporate environments with strict network policies, you can configure Imperio Pro
-CLI to route all outbound traffic through a corporate proxy. This can be set via
-an environment variable, but it can also be enforced for custom tools via the
-`mcpServers` configuration.
+In corporate environments with strict network policies, you can configure
+Imperio Pro CLI to route all outbound traffic through a corporate proxy. This
+can be set via an environment variable, but it can also be enforced for custom
+tools via the `mcpServers` configuration.
 
 **Example (for an MCP server):**
 
@@ -560,7 +560,8 @@ logins from accounts belonging to the specified domains.
 ## Putting it all together: example system `settings.json`
 
 Here is an example of a system `settings.json` file that combines several of the
-patterns discussed above to create a secure, controlled environment for Imperio Pro.
+patterns discussed above to create a secure, controlled environment for Imperio
+Pro.
 
 ```json
 {

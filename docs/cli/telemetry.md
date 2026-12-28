@@ -32,23 +32,21 @@ The observability system provides:
 
 ## Telemetry namespace
 
-Imperio Pro emits events and metrics under the canonical `imperio_cli`
-namespace (for example `imperio_cli.tool_call` and
-`imperio_cli.token.usage`), exported to Google Cloud under the
-`custom.googleapis.com/imperio_cli` metric prefix and the `imperio_cli`
-log name. Telemetry persisted by older versions uses the legacy
-`gemini_cli` namespace; dashboards and queries spanning the migration
-must dual-read both namespaces (for example, match
-`imperio_cli.tool_call` or `gemini_cli.tool_call`) until the historical
-data ages out.
+Imperio Pro emits events and metrics under the canonical `imperio_cli` namespace
+(for example `imperio_cli.tool_call` and `imperio_cli.token.usage`), exported to
+Google Cloud under the `custom.googleapis.com/imperio_cli` metric prefix and the
+`imperio_cli` log name. Telemetry persisted by older versions uses the legacy
+`gemini_cli` namespace; dashboards and queries spanning the migration must
+dual-read both namespaces (for example, match `imperio_cli.tool_call` or
+`gemini_cli.tool_call`) until the historical data ages out.
 
 ## Configuration
 
 You control telemetry behavior through the `.imperio/settings.json` file.
 Environment variables can override these settings.
 
-| Setting        | Environment Variable              | Description                                         | Values            | Default                 |
-| -------------- | --------------------------------- | --------------------------------------------------- | ----------------- | ----------------------- |
+| Setting        | Environment Variable                   | Description                                         | Values            | Default                 |
+| -------------- | -------------------------------------- | --------------------------------------------------- | ----------------- | ----------------------- |
 | `enabled`      | `IMPERIO_PRO_TELEMETRY_ENABLED`        | Enable or disable telemetry                         | `true`/`false`    | `false`                 |
 | `traces`       | `IMPERIO_PRO_TELEMETRY_TRACES_ENABLED` | Enable detailed attribute tracing                   | `true`/`false`    | `false`                 |
 | `target`       | `IMPERIO_PRO_TELEMETRY_TARGET`         | Where to send telemetry data                        | `"gcp"`/`"local"` | `"local"`               |
@@ -59,7 +57,7 @@ Environment variables can override these settings.
 | `logPrompts`   | `IMPERIO_PRO_TELEMETRY_LOG_PROMPTS`    | Include prompts in telemetry logs                   | `true`/`false`    | `true`                  |
 | `useCollector` | `IMPERIO_PRO_TELEMETRY_USE_COLLECTOR`  | Use external OTLP collector (advanced)              | `true`/`false`    | `false`                 |
 | `useCliAuth`   | `IMPERIO_PRO_TELEMETRY_USE_CLI_AUTH`   | Use CLI credentials for telemetry (GCP target only) | `true`/`false`    | `false`                 |
-| -              | `IMPERIO_PRO_SURFACE`             | Optional custom label for traffic reporting         | string            | -                       |
+| -              | `IMPERIO_PRO_SURFACE`                  | Optional custom label for traffic reporting         | string            | -                       |
 
 **Note on boolean environment variables:** For boolean settings like `enabled`,
 setting the environment variable to `true` or `1` enables the feature.
@@ -249,8 +247,8 @@ Most integrated environments are identified automatically without additional
 configuration. The identifier is included as a prefix to the `User-Agent` and as
 a "surface" tag in the parenthetical metadata.
 
-| Environment                         | User-Agent Prefix            | Surface Tag |
-| :---------------------------------- | :--------------------------- | :---------- |
+| Environment                         | User-Agent Prefix             | Surface Tag |
+| :---------------------------------- | :---------------------------- | :---------- |
 | **Gemini Code Assist (Agent Mode)** | `ImperioPro-a2a-server`       | `vscode`    |
 | **Zed (via ACP)**                   | `ImperioPro-acp-zed`          | `zed`       |
 | **XCode (via ACP)**                 | `ImperioPro-acp-xcode`        | `xcode`     |
@@ -263,8 +261,8 @@ a "surface" tag in the parenthetical metadata.
 ### Custom identification
 
 You can provide a custom identifier for your own scripts or automation by
-setting `IMPERIO_PRO_SURFACE`. This is useful for
-tracking specific internal tools or distribution channels in your GCP logs.
+setting `IMPERIO_PRO_SURFACE`. This is useful for tracking specific internal
+tools or distribution channels in your GCP logs.
 
 **macOS/Linux**
 

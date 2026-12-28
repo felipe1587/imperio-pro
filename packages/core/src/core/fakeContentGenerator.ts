@@ -49,6 +49,35 @@ export interface FakeContentGeneratorOptions {
   nonStrict?: boolean;
 }
 
+/**
+ * Recorded/fake responses are plain JSON in the wire shape: tool calls live
+ * in `candidates[0].content.parts[].functionCall` and there is no top-level
+ * `functionCalls` field. Real providers populate `functionCalls` (the legacy
+ * SDK derived it with a getter), and the turn/scheduler path reads only that
+ * field, so without this derivation a fake tool turn silently ends after the
+ * model text and no tool is ever scheduled or confirmed. Derive it from the
+ * parts, keeping the same object references so call-id assignment downstream
+ * is reflected in the history part as well.
+ */
+function withDerivedFunctionCalls(
+  response: ImperioGenerateContentResponse,
+): ImperioGenerateContentResponse {
+  if (response.functionCalls && response.functionCalls.length > 0) {
+    return response;
+  }
+  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  const functionCalls = parts
+    .map((part) => part.functionCall)
+    .filter((call) => call != null);
+  if (functionCalls.length === 0) {
+    return response;
+  }
+  response.functionCalls =
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    functionCalls as ImperioGenerateContentResponse['functionCalls'];
+  return response;
+}
+
 // A ContentGenerator that responds with canned responses.
 //
 // Typically these would come from a file, provided by the `--fake-responses`
@@ -124,7 +153,7 @@ export class FakeContentGenerator implements ContentGenerator {
     if (!response || typeof response !== 'object' || Array.isArray(response)) {
       throw new Error('Malformed fake generateContent response');
     }
-    return response;
+    return withDerivedFunctionCalls(response);
   }
 
   async generateContentStream(
@@ -136,10 +165,14 @@ export class FakeContentGenerator implements ContentGenerator {
     const responses = this.getNextResponse('generateContentStream', request);
     async function* stream() {
       for (const response of responses) {
-        if (!response || typeof response !== 'object' || Array.isArray(response)) {
+        if (
+          !response ||
+          typeof response !== 'object' ||
+          Array.isArray(response)
+        ) {
           throw new Error('Malformed fake generateContentStream response');
         }
-        yield response;
+        yield withDerivedFunctionCalls(response);
       }
     }
     return stream();

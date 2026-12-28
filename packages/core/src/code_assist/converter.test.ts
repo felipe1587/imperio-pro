@@ -242,7 +242,9 @@ describe('converter', () => {
         },
       };
       const genaiRes = fromGenerateContentResponse(codeAssistRes);
-      expect(genaiRes).toEqual(expect.objectContaining({ responseId: undefined }));
+      expect(genaiRes).toEqual(
+        expect.objectContaining({ responseId: undefined }),
+      );
       expect(genaiRes.candidates).toEqual(codeAssistRes.response!.candidates);
     });
 

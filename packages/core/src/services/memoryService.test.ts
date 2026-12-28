@@ -587,7 +587,9 @@ describe('memoryService', () => {
       await fs.mkdir(skillsDir, { recursive: true });
       await fs.mkdir(chatsDir, { recursive: true });
       await fs.mkdir(globalMemoryDir, { recursive: true });
-      vi.mocked(Storage.getGlobalImperioProDir).mockReturnValue(globalMemoryDir);
+      vi.mocked(Storage.getGlobalImperioProDir).mockReturnValue(
+        globalMemoryDir,
+      );
 
       const conversation = createConversation({
         sessionId: 'inbox-only-session',
@@ -617,7 +619,7 @@ describe('memoryService', () => {
             path.join(inboxDir, 'global', 'reply-style.patch'),
             [
               `--- /dev/null`,
-              `+++ ${path.join(globalMemoryDir, 'GEMINI.md')}`,
+              `+++ ${path.join(globalMemoryDir, 'IMPERIO.md')}`,
               `@@ -0,0 +1,1 @@`,
               `+Prefer concise architecture summaries.`,
               ``,

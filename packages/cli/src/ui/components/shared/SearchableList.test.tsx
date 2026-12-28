@@ -128,7 +128,7 @@ describe('SearchableList', () => {
 
     await waitFor(() => {
       const frame = lastFrame();
-      expect(frame).toContain('Item One');
+      expect(frame).toContain('● Item One');
       expect(frame).not.toContain('Item Two');
     });
     expect(lastFrame()).toMatchSnapshot();

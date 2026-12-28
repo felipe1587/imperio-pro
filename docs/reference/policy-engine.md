@@ -224,11 +224,11 @@ User, and (if configured) Admin directories.
 
 ### Policy locations
 
-| Tier          | Type   | Location                                                 |
-| :------------ | :----- | :------------------------------------------------------- |
+| Tier          | Type   | Location                                                  |
+| :------------ | :----- | :-------------------------------------------------------- |
 | **User**      | Custom | `~/.imperio/policies/*.toml`                              |
 | **Workspace** | Custom | **(Disabled)** `$WORKSPACE_ROOT/.imperio/policies/*.toml` |
-| **Admin**     | System | _See below (OS specific)_                                |
+| **Admin**     | System | _See below (OS specific)_                                 |
 
 #### System-wide policies (Admin)
 
@@ -238,13 +238,14 @@ locations or supplemental paths.
 
 ##### Standard Locations
 
-These are the default paths the CLI searches for admin policies. On macOS, an existing legacy `GeminiCli/policies` directory remains a compatibility fallback:
+These are the default paths the CLI searches for admin policies. On macOS, an
+existing legacy `GeminiCli/policies` directory remains a compatibility fallback:
 
-| OS          | Policy Directory Path                             |
-| :---------- | :------------------------------------------------ |
-| **Linux**   | `/etc/imperio-pro/policies`                       |
+| OS          | Policy Directory Path                              |
+| :---------- | :------------------------------------------------- |
+| **Linux**   | `/etc/imperio-pro/policies`                        |
 | **macOS**   | `/Library/Application Support/ImperioPro/policies` |
-| **Windows** | `C:\ProgramData\imperio-pro\policies`             |
+| **Windows** | `C:\ProgramData\imperio-pro\policies`              |
 
 ##### Supplemental Admin Policies
 

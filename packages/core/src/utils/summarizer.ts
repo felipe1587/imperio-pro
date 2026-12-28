@@ -89,7 +89,9 @@ export async function summarizeToolOutput(
     String(maxOutputTokens),
   ).replace('{textToSummarize}', textToSummarize);
 
-  const contents: ImperioContent[] = [{ role: 'user', parts: [{ text: prompt }] }];
+  const contents: ImperioContent[] = [
+    { role: 'user', parts: [{ text: prompt }] },
+  ];
   try {
     const parsedResponse = await imperioClient.generateContent(
       modelConfigKey,

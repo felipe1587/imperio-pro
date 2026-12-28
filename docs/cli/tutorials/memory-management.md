@@ -2,8 +2,8 @@
 
 Control what Imperio Pro knows about you and your projects. In this guide,
 you'll learn how to define project-wide rules with `IMPERIO.md` (legacy
-`GEMINI.md` is still read as a fallback), teach the agent
-persistent facts, and inspect the active context.
+`GEMINI.md` is still read as a fallback), teach the agent persistent facts, and
+inspect the active context.
 
 ## Prerequisites
 
@@ -115,8 +115,8 @@ immediately. Force a reload with:
 - **Use negative constraints:** Explicitly telling the agent what _not_ to do
   (for example, "Do not use class components") is often more effective than
   vague positive instructions.
-- **Review often:** Periodically check your `IMPERIO.md` files to remove outdated
-  rules.
+- **Review often:** Periodically check your `IMPERIO.md` files to remove
+  outdated rules.
 
 ## Next steps
 

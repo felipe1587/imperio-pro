@@ -18,13 +18,15 @@ import type { ConfirmationRequest } from '../../ui/types.js';
 import { escapeAnsiCtrlCodes } from '../../ui/utils/textUtils.js';
 import type { ExtensionConfig } from '../extension.js';
 
-export const INSTALL_WARNING_MESSAGE = chalk.yellow(
-  'The extension you are about to install may have been created by a third-party developer and sourced from a public repository. Imperio Pro does not vet, endorse, or guarantee the functionality or security of extensions. Please carefully inspect any extension and its source code before installing to understand the permissions it requires and the actions it may perform.',
-);
+const INSTALL_WARNING_TEXT =
+  'The extension you are about to install may have been created by a third-party developer and sourced from a public repository. Imperio Pro does not vet, endorse, or guarantee the functionality or security of extensions. Please carefully inspect any extension and its source code before installing to understand the permissions it requires and the actions it may perform.';
 
-export const SKILLS_WARNING_MESSAGE = chalk.yellow(
-  "Agent skills inject specialized instructions and domain-specific knowledge into the agent's system prompt. This can change how the agent interprets your requests and interacts with your environment. Review the skill definitions at the location(s) provided below to ensure they meet your security standards.",
-);
+export const INSTALL_WARNING_MESSAGE = chalk.yellow(INSTALL_WARNING_TEXT);
+
+const SKILLS_WARNING_TEXT =
+  "Agent skills inject specialized instructions and domain-specific knowledge into the agent's system prompt. This can change how the agent interprets your requests and interacts with your environment. Review the skill definitions at the location(s) provided below to ensure they meet your security standards.";
+
+export const SKILLS_WARNING_MESSAGE = chalk.yellow(SKILLS_WARNING_TEXT);
 
 /**
  * Builds a consent string for installing agent skills.
@@ -47,7 +49,7 @@ export async function skillsConsentString(
     const destLabel = isLink ? 'Link' : 'Install';
     output.push(`${destLabel} Destination: ${targetDir}`);
   }
-  output.push('\n' + SKILLS_WARNING_MESSAGE);
+  output.push('\n' + chalk.yellow(SKILLS_WARNING_TEXT));
 
   return output.join('\n');
 }
@@ -328,9 +330,9 @@ async function extensionConsentString(
     output.push(...(await renderSkillsList(skills)));
   }
 
-  output.push('\n' + INSTALL_WARNING_MESSAGE);
+  output.push('\n' + chalk.yellow(INSTALL_WARNING_TEXT));
   if (skills.length > 0) {
-    output.push('\n' + SKILLS_WARNING_MESSAGE);
+    output.push('\n' + chalk.yellow(SKILLS_WARNING_TEXT));
   }
 
   return output.join('\n');

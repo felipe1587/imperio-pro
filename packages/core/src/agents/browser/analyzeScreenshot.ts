@@ -130,7 +130,7 @@ class AnalyzeScreenshotInvocation extends BaseToolInvocation<
         ? [
             {
               computerUse: {
-                environment: 'BROWSER',
+                environment: 'ENVIRONMENT_BROWSER',
                 excludedPredefinedFunctions: [
                   'open_web_browser',
                   'click_at',

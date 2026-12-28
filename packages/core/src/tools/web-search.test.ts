@@ -241,9 +241,10 @@ Sources:
                 },
                 {
                   segment: {
-                    // Byte range of "Imperio Pro✨️" (utf-8 encoded)
+                    // Byte range of "Imperio Pro✨️" (utf-8 encoded):
+                    // 17 + 11 ASCII + 3 (✨) + 3 (variation selector) = 34.
                     startIndex: 17,
-                    endIndex: 33,
+                    endIndex: 34,
                   },
                   groundingChunkIndices: [1, 2],
                 },

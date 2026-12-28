@@ -1,15 +1,14 @@
 # Imperio Pro Project Context
 
-Imperio Pro is an open-source AI agent that brings the power of the
-configured AI model directly into the terminal. It is designed to be a
-terminal-first, extensible, and powerful tool for developers.
+Imperio Pro is an open-source AI agent that brings the power of the configured
+AI model directly into the terminal. It is designed to be a terminal-first,
+extensible, and powerful tool for developers.
 
 ## Project Overview
 
 - **Purpose:** Provide a seamless terminal interface for the configured AI
-  models,
-  supporting code understanding, generation, automation, and integration via MCP
-  (Model Context Protocol).
+  models, supporting code understanding, generation, automation, and integration
+  via MCP (Model Context Protocol).
 - **Main Technologies:**
   - **Runtime:** Node.js (>=20.0.0, recommended ~20.19.0 for development)
   - **Language:** TypeScript

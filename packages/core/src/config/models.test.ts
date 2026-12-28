@@ -145,7 +145,10 @@ describe('Dynamic Configuration Parity', () => {
   });
 
   it('resolveClassifierModel should match legacy behavior.', () => {
-    const classifierTiers = [IMPERIO_MODEL_ALIAS_PRO, IMPERIO_MODEL_ALIAS_FLASH];
+    const classifierTiers = [
+      IMPERIO_MODEL_ALIAS_PRO,
+      IMPERIO_MODEL_ALIAS_FLASH,
+    ];
     const anchorModels = [
       PREVIEW_IMPERIO_MODEL_AUTO,
       DEFAULT_IMPERIO_MODEL_AUTO,
@@ -368,7 +371,9 @@ describe('isImperio3Model', () => {
 
 describe('getDisplayString', () => {
   it('should return Auto (Gemini 3) for preview auto model', () => {
-    expect(getDisplayString(PREVIEW_IMPERIO_MODEL_AUTO)).toBe('Auto (Gemini 3)');
+    expect(getDisplayString(PREVIEW_IMPERIO_MODEL_AUTO)).toBe(
+      'Auto (Gemini 3)',
+    );
   });
 
   it('should return Auto (Gemini 2.5) for default auto model', () => {
@@ -378,7 +383,9 @@ describe('getDisplayString', () => {
   });
 
   it('should return concrete model name for pro alias', () => {
-    expect(getDisplayString(IMPERIO_MODEL_ALIAS_PRO)).toBe(PREVIEW_IMPERIO_MODEL);
+    expect(getDisplayString(IMPERIO_MODEL_ALIAS_PRO)).toBe(
+      PREVIEW_IMPERIO_MODEL,
+    );
   });
 
   it('should return concrete model name for flash alias', () => {
@@ -505,9 +512,9 @@ describe('resolveModel', () => {
     });
 
     it('should return default model when access to preview is false and auto-gemini-3 is requested', () => {
-      expect(resolveModel(PREVIEW_IMPERIO_MODEL_AUTO, false, false, false)).toBe(
-        DEFAULT_IMPERIO_MODEL,
-      );
+      expect(
+        resolveModel(PREVIEW_IMPERIO_MODEL_AUTO, false, false, false),
+      ).toBe(DEFAULT_IMPERIO_MODEL);
     });
 
     it('should return default model when access to preview is false and Gemini 3.1 is requested', () => {
@@ -517,9 +524,9 @@ describe('resolveModel', () => {
     });
 
     it('should still return default model when access to preview is false and auto-gemini-2.5 is requested', () => {
-      expect(resolveModel(DEFAULT_IMPERIO_MODEL_AUTO, false, false, false)).toBe(
-        DEFAULT_IMPERIO_MODEL,
-      );
+      expect(
+        resolveModel(DEFAULT_IMPERIO_MODEL_AUTO, false, false, false),
+      ).toBe(DEFAULT_IMPERIO_MODEL);
     });
   });
 });
@@ -588,10 +595,16 @@ describe('resolveClassifierModel', () => {
 
   it('should return pro model when alias is pro', () => {
     expect(
-      resolveClassifierModel(DEFAULT_IMPERIO_MODEL_AUTO, IMPERIO_MODEL_ALIAS_PRO),
+      resolveClassifierModel(
+        DEFAULT_IMPERIO_MODEL_AUTO,
+        IMPERIO_MODEL_ALIAS_PRO,
+      ),
     ).toBe(DEFAULT_IMPERIO_MODEL);
     expect(
-      resolveClassifierModel(PREVIEW_IMPERIO_MODEL_AUTO, IMPERIO_MODEL_ALIAS_PRO),
+      resolveClassifierModel(
+        PREVIEW_IMPERIO_MODEL_AUTO,
+        IMPERIO_MODEL_ALIAS_PRO,
+      ),
     ).toBe(PREVIEW_IMPERIO_MODEL);
   });
 
@@ -702,12 +715,17 @@ describe('isActiveModel', () => {
       isActiveModel(PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL, false, false, true),
     ).toBe(false);
     expect(
-      isActiveModel(PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL, false, false, false),
+      isActiveModel(
+        PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL,
+        false,
+        false,
+        false,
+      ),
     ).toBe(false);
     if (PREVIEW_IMPERIO_FLASH_LITE_MODEL !== 'none') {
-      expect(isActiveModel(PREVIEW_IMPERIO_FLASH_LITE_MODEL, false, false)).toBe(
-        false,
-      );
+      expect(
+        isActiveModel(PREVIEW_IMPERIO_FLASH_LITE_MODEL, false, false),
+      ).toBe(false);
     }
     expect(isActiveModel(DEFAULT_IMPERIO_FLASH_LITE_MODEL, false, false)).toBe(
       true,
@@ -1250,18 +1268,17 @@ describe('PREVIEW_IMPERIO_* canonical names with legacy aliases', () => {
     expect(GEMINI_MODEL_ALIAS_AUTO).toBe(IMPERIO_MODEL_ALIAS_AUTO);
     expect(GEMINI_MODEL_ALIAS_PRO).toBe(IMPERIO_MODEL_ALIAS_PRO);
     expect(GEMINI_MODEL_ALIAS_FLASH).toBe(IMPERIO_MODEL_ALIAS_FLASH);
-    expect(GEMINI_MODEL_ALIAS_FLASH_LITE).toBe(
-      IMPERIO_MODEL_ALIAS_FLASH_LITE,
-    );
+    expect(GEMINI_MODEL_ALIAS_FLASH_LITE).toBe(IMPERIO_MODEL_ALIAS_FLASH_LITE);
     expect(isGemini3Model).toBe(isImperio3Model);
     expect(isGemini2Model).toBe(isImperio2Model);
   });
 
   it('keeps the mutable flash alias as a live binding', () => {
-    setFlashModels('gemini-3-flash-preview-custom', DEFAULT_IMPERIO_FLASH_MODEL);
-    expect(PREVIEW_IMPERIO_FLASH_MODEL).toBe(
+    setFlashModels(
       'gemini-3-flash-preview-custom',
+      DEFAULT_IMPERIO_FLASH_MODEL,
     );
+    expect(PREVIEW_IMPERIO_FLASH_MODEL).toBe('gemini-3-flash-preview-custom');
     expect(PREVIEW_GEMINI_FLASH_MODEL).toBe(PREVIEW_IMPERIO_FLASH_MODEL);
   });
 });

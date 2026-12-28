@@ -14,7 +14,10 @@ import type {
 } from '../routingStrategy.js';
 import { resolveClassifierModel } from '../../config/models.js';
 import { createImperioUserContent as createUserContent } from '../../providers/contracts/conversation.js';
-import type { ImperioContent as Content, ImperioPart as Part } from '../../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioPart as Part,
+} from '../../providers/contracts/conversation.js';
 import type { Config } from '../../config/config.js';
 import {
   isFunctionCall,

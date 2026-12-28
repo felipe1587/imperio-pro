@@ -1,11 +1,11 @@
 # Provide context with project instruction files
 
-`IMPERIO.md` is the canonical project instruction filename. Existing
-`GEMINI.md` files remain supported for workspace compatibility; the filename
-can be customized through `context.fileName`.
-These files provide context to the model configured for Imperio Pro. Use them to
-give project-specific instructions, define a persona, or provide coding-style
-guides that make responses more accurate and tailored to your needs.
+`IMPERIO.md` is the canonical project instruction filename. Existing `GEMINI.md`
+files remain supported for workspace compatibility; the filename can be
+customized through `context.fileName`. These files provide context to the model
+configured for Imperio Pro. Use them to give project-specific instructions,
+define a persona, or provide coding-style guides that make responses more
+accurate and tailored to your needs.
 
 Instead of repeating instructions in every prompt, you can define them once in a
 context file.
@@ -95,11 +95,10 @@ documentation.
 
 ## Customize the context file name
 
-While `IMPERIO.md` is the canonical filename (legacy `GEMINI.md` is
-still read as a fallback when no `IMPERIO.md` exists in a directory), you
-can configure this in your
-`settings.json` file. To specify a different name or a list of names, use the
-`context.fileName` property.
+While `IMPERIO.md` is the canonical filename (legacy `GEMINI.md` is still read
+as a fallback when no `IMPERIO.md` exists in a directory), you can configure
+this in your `settings.json` file. To specify a different name or a list of
+names, use the `context.fileName` property.
 
 **Example `settings.json`:**
 

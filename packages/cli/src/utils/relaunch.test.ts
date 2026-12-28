@@ -376,7 +376,9 @@ describe('relaunchAppInChildProcess', () => {
         authType: 'login_with_google',
       });
 
-      expect(process.env['IMPERIO_PRO_AUTH_OVERRIDE']).toBe('login_with_google');
+      expect(process.env['IMPERIO_PRO_AUTH_OVERRIDE']).toBe(
+        'login_with_google',
+      );
       expect(process.env['GEMINI_CLI_AUTH_OVERRIDE']).toBe('login_with_google');
 
       // Close child

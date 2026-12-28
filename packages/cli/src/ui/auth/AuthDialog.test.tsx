@@ -27,7 +27,7 @@ import { RadioButtonSelect } from '../components/shared/RadioButtonSelect.js';
 import { useKeypress } from '../hooks/useKeypress.js';
 import { validateAuthMethodWithSettings } from './useAuth.js';
 import { runExitCleanup } from '../../utils/cleanup.js';
-import { Text } from 'ink';
+import { Box, Text } from 'ink';
 import { RELAUNCH_EXIT_CODE } from '../../utils/processUtils.js';
 
 // Mocks
@@ -54,14 +54,14 @@ vi.mock('../hooks/useKeypress.js', () => ({
 
 vi.mock('../components/shared/RadioButtonSelect.js', () => ({
   RadioButtonSelect: vi.fn(({ items, initialIndex }) => (
-    <>
+    <Box flexDirection="column">
       {items.map((item: { value: string; label: string }, index: number) => (
         <Text key={item.value}>
           {index === initialIndex ? '(selected)' : '(not selected)'}{' '}
           {item.label}
         </Text>
       ))}
-    </>
+    </Box>
   )),
 }));
 
@@ -437,7 +437,8 @@ describe('AuthDialog', () => {
 
     it('does not clear cached credentials when switching between non-Google auth methods', async () => {
       mockedValidateAuthMethod.mockResolvedValue(null);
-      props.settings.merged.security.auth.selectedType = AuthType.LEGACY_API_KEY;
+      props.settings.merged.security.auth.selectedType =
+        AuthType.LEGACY_API_KEY;
 
       const { unmount } = await renderWithProviders(<AuthDialog {...props} />);
       const { onSelect: handleAuthSelect } =
@@ -643,7 +644,8 @@ describe('AuthDialog', () => {
     });
 
     it('renders correctly with enforced auth type', async () => {
-      props.settings.merged.security.auth.enforcedType = AuthType.LEGACY_API_KEY;
+      props.settings.merged.security.auth.enforcedType =
+        AuthType.LEGACY_API_KEY;
       const { lastFrame, unmount } = await renderWithProviders(
         <AuthDialog {...props} />,
       );

@@ -352,7 +352,11 @@ describe('FileCommandLoader', () => {
 
   it('handles empty homedir gracefully without throwing when loading commands', async () => {
     vi.mocked(homedir).mockReturnValue('');
-    const projectCommandsDir = path.join('/workspace', IMPERIO_PRO_DIR, 'commands');
+    const projectCommandsDir = path.join(
+      '/workspace',
+      IMPERIO_PRO_DIR,
+      'commands',
+    );
     mock({
       [projectCommandsDir]: {
         'project.toml': 'prompt = "Project prompt"',

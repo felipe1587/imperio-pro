@@ -248,12 +248,19 @@ export class IdeBridge {
     );
 
     for (const schema of FORWARDED_NOTIFICATIONS) {
-      client.setNotificationHandler(schema, (notification) => {
-        if (notification.method === 'ide/contextUpdate') {
-          this.lastContextUpdate = notification;
-        }
-        void this.forwardToSandbox(notification);
-      });
+      // The MCP SDK and this package resolve different zod copies, so the
+      // schema identity check fails (TS2345/TS2589) although the runtime
+      // schema is the one the SDK parses with. Cast only at this boundary.
+      client.setNotificationHandler(
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+        schema as unknown as Parameters<Client['setNotificationHandler']>[0],
+        (notification: ForwardedNotification) => {
+          if (notification.method === 'ide/contextUpdate') {
+            this.lastContextUpdate = notification;
+          }
+          void this.forwardToSandbox(notification);
+        },
+      );
     }
     // The un-sandboxed CLI treats any transport error as a lost connection
     // and asks the user to run `/ide enable`; mirror that for the sandbox.

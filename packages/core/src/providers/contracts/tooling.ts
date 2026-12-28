@@ -1,7 +1,9 @@
 /**
  * @license
- * Copyright 2026 Imperio Pro
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * @license
  */
 
 /**
@@ -15,13 +17,13 @@ export type {
   ImperioFunctionDeclaration,
   ImperioPart,
   ImperioToolDefinitionLike,
-} from "../imperio/imperioTypes.js";
+} from '../imperio/imperioTypes.js';
 
 import type {
   ImperioFunctionCall,
   ImperioPart,
   ImperioToolDefinitionLike,
-} from "../imperio/imperioTypes.js";
+} from '../imperio/imperioTypes.js';
 
 /** Minimal callable-tool surface required by the MCP invocation layer. */
 export interface ImperioCallableTool {

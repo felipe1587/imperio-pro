@@ -45,8 +45,8 @@ gemini.tsx / nonInteractiveCli.ts
 
 ## Environment Variables
 
-| Variable                         | Description                                   |
-| -------------------------------- | --------------------------------------------- |
+| Variable                          | Description                                   |
+| --------------------------------- | --------------------------------------------- |
 | `IMPERIO_PRO_ACTIVITY_LOG_TARGET` | File path for JSONL mode (optional, fallback) |
 
 ## API Endpoints

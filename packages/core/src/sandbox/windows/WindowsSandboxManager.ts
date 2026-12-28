@@ -55,10 +55,7 @@ import {
   MANIFEST_KEY_ENV,
 } from './windowsSandboxManifest.js';
 import { isErrnoException } from '../utils/fsUtils.js';
-import {
-  resolveToRealPath,
-  assertValidPathString,
-} from '../../utils/paths.js';
+import { resolveToRealPath, assertValidPathString } from '../../utils/paths.js';
 import {
   type SandboxDenialCache,
   createSandboxDenialCache,

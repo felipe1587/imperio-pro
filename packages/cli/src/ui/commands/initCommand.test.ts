@@ -74,7 +74,11 @@ describe('initCommand', () => {
     )) as SubmitPromptActionReturn;
 
     // Assert: Check that writeFileSync was called correctly
-    expect(fs.writeFileSync).toHaveBeenCalledWith(imperioContextPath, '', 'utf8');
+    expect(fs.writeFileSync).toHaveBeenCalledWith(
+      imperioContextPath,
+      '',
+      'utf8',
+    );
 
     // Assert: Check that an informational message was added to the UI
     expect(mockContext.ui.addItem).toHaveBeenCalledWith(

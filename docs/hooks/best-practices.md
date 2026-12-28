@@ -401,11 +401,11 @@ git add .imperio/settings.json
 Understanding where hooks come from and what they can do is critical for secure
 usage.
 
-| Hook Source                   | Description                                                                                                                        |
-| :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| **System**                    | Configured by system administrators (for example, `/etc/imperio-pro/settings.json`, `/Library/...`). Assumed to be the **safest**. |
+| Hook Source                    | Description                                                                                                                        |
+| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **System**                     | Configured by system administrators (for example, `/etc/imperio-pro/settings.json`, `/Library/...`). Assumed to be the **safest**. |
 | **User** (`~/.imperio/...`)    | Configured by you. You are responsible for ensuring they are safe.                                                                 |
-| **Extensions**                | You explicitly approve and install these. Security depends on the extension source (integrity).                                    |
+| **Extensions**                 | You explicitly approve and install these. Security depends on the extension source (integrity).                                    |
 | **Project** (`./.imperio/...`) | **Untrusted by default.** Safest in trusted internal repos; higher risk in third-party/public repos.                               |
 
 #### Project Hook Security

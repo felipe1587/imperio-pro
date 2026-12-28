@@ -10,6 +10,7 @@ import { SafetyCheckDecision, type SafetyCheckResult } from '../protocol.js';
 import type { SecurityPolicy } from './types.js';
 import { getResponseText } from '../../utils/partUtils.js';
 import { safeTemplateReplace } from '../../utils/textUtils.js';
+import { zodSchemaToJsonSchema } from '../../utils/zodJsonSchema.js';
 
 import { DEFAULT_IMPERIO_FLASH_MODEL } from '../../config/models.js';
 import { debugLogger } from '../../utils/debugLogger.js';
@@ -40,7 +41,6 @@ Output strictly JSON.
 `;
 
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 
 const EnforcementResultSchema = z.object({
   decision: z.enum(['allow', 'deny', 'ask_user']),
@@ -91,7 +91,7 @@ export async function enforcePolicy(
         model,
         config: {
           responseMimeType: 'application/json',
-          responseSchema: zodToJsonSchema(EnforcementResultSchema, {
+          responseSchema: zodSchemaToJsonSchema(EnforcementResultSchema, {
             target: 'openApi3',
           }),
         },

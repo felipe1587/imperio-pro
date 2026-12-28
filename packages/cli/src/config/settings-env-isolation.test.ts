@@ -104,7 +104,11 @@ describe('Environment Isolation', () => {
   });
 
   it('should still load .gemini/.env even if ignoreLocalEnv is true', () => {
-    const workspaceGeminiEnv = path.join(mockWorkspace, IMPERIO_PRO_DIR, '.env');
+    const workspaceGeminiEnv = path.join(
+      mockWorkspace,
+      IMPERIO_PRO_DIR,
+      '.env',
+    );
     vi.mocked(fs.existsSync).mockImplementation(
       (p) => p.toString() === workspaceGeminiEnv,
     );

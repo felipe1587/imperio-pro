@@ -18,7 +18,11 @@ const USER_SETTINGS_DIR = join(
   IMPERIO_PRO_DIR,
 );
 const USER_SETTINGS_PATH = join(USER_SETTINGS_DIR, 'settings.json');
-const WORKSPACE_SETTINGS_PATH = join(projectRoot, IMPERIO_PRO_DIR, 'settings.json');
+const WORKSPACE_SETTINGS_PATH = join(
+  projectRoot,
+  IMPERIO_PRO_DIR,
+  'settings.json',
+);
 
 let telemetrySettings = undefined;
 

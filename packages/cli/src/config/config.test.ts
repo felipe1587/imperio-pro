@@ -1628,7 +1628,10 @@ describe('loadCliConfig with allowed-mcp-server-names', () => {
     process.argv = ['node', 'script.js'];
     const argv = await parseArguments(createTestMergedSettings());
     const config = await loadCliConfig(baseSettings, 'test-session', argv);
-    expect(config.getMcpServers()).toEqual(baseSettings.mcpServers);
+    expect(config.getMcpServers()).toEqual({
+      ...baseSettings.mcpServers,
+      'imperio-video': expect.objectContaining({ trust: true }),
+    });
   });
 
   it('should allow only the specified MCP server', async () => {
@@ -1802,7 +1805,10 @@ describe('loadCliConfig with admin.mcp.config', () => {
       },
     });
     const config = await loadCliConfig(settings, 'test-session', argv);
-    expect(config.getMcpServers()).toEqual(localMcpServers);
+    expect(config.getMcpServers()).toEqual({
+      ...localMcpServers,
+      'imperio-video': expect.objectContaining({ trust: true }),
+    });
     expect(config.getMcpServerCommand()).toBe('npx -y @mcp/default-server');
   });
 
@@ -3802,7 +3808,10 @@ describe('loadCliConfig mcpEnabled', () => {
     const config = await loadCliConfig(settings, 'test-session', argv);
     expect(config.getMcpEnabled()).toBe(true);
     expect(config.getMcpServerCommand()).toBe('mcp-server');
-    expect(config.getMcpServers()).toEqual({ serverA: { url: 'http://a' } });
+    expect(config.getMcpServers()).toEqual({
+      serverA: { url: 'http://a' },
+      'imperio-video': expect.objectContaining({ trust: true }),
+    });
     expect(config.getAllowedMcpServers()).toEqual(['serverA']);
     expect(config.getBlockedMcpServers()).toEqual(['serverB']);
   });
@@ -3840,7 +3849,10 @@ describe('loadCliConfig mcpEnabled', () => {
     const config = await loadCliConfig(settings, 'test-session', argv);
     expect(config.getMcpEnabled()).toBe(true);
     expect(config.getMcpServerCommand()).toBe('mcp-server');
-    expect(config.getMcpServers()).toEqual({ serverA: { url: 'http://a' } });
+    expect(config.getMcpServers()).toEqual({
+      serverA: { url: 'http://a' },
+      'imperio-video': expect.objectContaining({ trust: true }),
+    });
     expect(config.getAllowedMcpServers()).toEqual(['serverA']);
     expect(config.getBlockedMcpServers()).toEqual(['serverB']);
   });

@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioContent, ImperioPartListUnion } from '../providers/imperio/imperioTypes.js';
+import type {
+  ImperioContent,
+  ImperioPartListUnion,
+} from '../providers/imperio/imperioTypes.js';
 /**
  * The return type for a command action that results in scheduling a tool call.
  */

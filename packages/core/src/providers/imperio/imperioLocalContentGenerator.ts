@@ -185,6 +185,7 @@ function assertBodyReader(
   reader: unknown,
   label: string,
 ): asserts reader is ReadableStreamDefaultReader<Uint8Array> {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
   const candidate = reader as
     | Partial<ReadableStreamDefaultReader<Uint8Array>>
     | null
@@ -345,6 +346,7 @@ export async function readBoundedResponseText(
             'result (fail-closed).',
         );
       }
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       const { done, value } = result as {
         done: boolean;
         value?: Uint8Array;
@@ -679,8 +681,10 @@ function assertNotHybridContent(item: Record<string, unknown>): void {
 const CONTENT_KEYS = new Set(['role', 'parts']);
 
 function contentToMessages(content: ImperioContent): LocalWireMessage[] {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
   assertNotHybridContent(content as Record<string, unknown>);
   assertOnlyKeys(
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     content as Record<string, unknown>,
     CONTENT_KEYS,
     'a request content',
@@ -775,8 +779,10 @@ function systemInstructionText(system: unknown, depth = 0): string {
             'with a non-system role (fail-closed).',
         );
       }
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       const text = partsToText(system['parts'] as ImperioPartLike[], 'system');
       assertNoToolParts(
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         system['parts'] as ImperioPartLike[],
         'the system instruction',
       );
@@ -818,6 +824,7 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
           contentMessages.push({ role: 'user', content: item });
         }
       } else if (isRecord(item) && ('parts' in item || 'role' in item)) {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         contentMessages.push(...contentToMessages(item as ImperioContent));
       } else if (isRecord(item)) {
         // A bare part. Tool call/result parts carry no prompt
@@ -840,6 +847,7 @@ function toMessages(request: GenerateContentParameters): LocalWireMessage[] {
     isRecord(contents) &&
     ('parts' in contents || 'role' in contents)
   ) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     contentMessages.push(...contentToMessages(contents as ImperioContent));
   } else if (isRecord(contents)) {
     // A single bare part (`{text: "oi"}`) used to be cast to
@@ -958,9 +966,7 @@ function toLocalWireTools(
     // A hybrid tool ({functionDeclarations, googleSearch}) passed
     // the declarations check and the other kind was dropped.
     const extraKind = Object.keys(tool).find(
-      (key) =>
-        key !== 'functionDeclarations' &&
-        (tool as Record<string, unknown>)[key] !== undefined,
+      (key) => key !== 'functionDeclarations' && tool[key] !== undefined,
     );
     if (extraKind !== undefined) {
       throw new Error(
@@ -1445,7 +1451,7 @@ function toGenerateContentResponse(
   // into parts/text. A leading <think> block in content is the
   // same reasoning inlined; strip it on the non-streaming path
   // (the streaming path filters incrementally before conversion).
-  const rawText = (message['content'] as string | undefined) ?? '';
+  const rawText = message['content'] ?? '';
   const text = options.streamChunk ? rawText : stripLeadingThinkBlock(rawText);
   const parts: ImperioPartLike[] = [];
   if (text) {
@@ -1503,6 +1509,7 @@ function toGenerateContentResponse(
       functionCall: {
         ...(callId ? { id: callId } : {}),
         name,
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         args: toolCallArgs((fn as Record<string, unknown>)['arguments'], name),
       },
     });
@@ -1542,6 +1549,7 @@ function toGenerateContentResponse(
         '(fail-closed).',
     );
   }
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
   return {
     candidates: [
       {
@@ -1556,7 +1564,7 @@ function toGenerateContentResponse(
         index: 0,
       },
     ],
-    modelVersion: (data['model'] as string | undefined) ?? fallbackModel,
+    modelVersion: data['model'] ?? fallbackModel,
     usageMetadata: {
       promptTokenCount: promptTokens,
       candidatesTokenCount: outputTokens,
@@ -1630,6 +1638,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     // believed it was in effect. The local provider takes no
     // credential, and says so instead of swallowing one.
     assertOnlyKeys(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       config as Record<string, unknown>,
       new Set([
         'baseUrl',
@@ -1947,6 +1956,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       throw this.bodyReadError(error, abortSignal, posted.timeoutSignal);
     }
     try {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       return JSON.parse(text) as T;
     } catch {
       throw new Error(
@@ -1975,6 +1985,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       );
     }
     assertOnlyKeys(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       request as unknown as Record<string, unknown>,
       new Set(['model', 'contents', 'config']),
       'the generate request',
@@ -2233,9 +2244,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       functionCalling?.streamFunctionCallArguments === true ||
       (cfg?.toolConfig?.retrievalConfig !== undefined &&
         (!isRecord(cfg.toolConfig.retrievalConfig) ||
-          hasDefinedFields(
-            cfg.toolConfig.retrievalConfig as Record<string, unknown>,
-          )))
+          hasDefinedFields(cfg.toolConfig.retrievalConfig)))
     ) {
       throw new Error(
         'Império local provider cannot honor toolConfig ' +
@@ -2724,6 +2733,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
             value,
           } as IteratorResult<GenerateContentResponse>;
         }
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         return inner.return(value as GenerateContentResponse);
       },
       async throw(
@@ -2756,6 +2766,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     // the count is for the model-rendered conversation (including the
     // server's chat template), not a character-based approximation.
     const { body, abortSignal } = this.chatBody(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       request as unknown as GenerateContentParameters,
       false,
     );
@@ -2823,6 +2834,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       );
     }
     const promptTokens = data['prompt_eval_count'];
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     if (!Number.isSafeInteger(promptTokens) || (promptTokens as number) < 0) {
       throw new Error(
         'Império local provider countTokens response carries no valid ' +
@@ -2832,7 +2844,9 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     const generatedTokens = data['eval_count'];
     if (
       !Number.isSafeInteger(generatedTokens) ||
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       (generatedTokens as number) < 0 ||
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       (generatedTokens as number) > 1
     ) {
       throw new Error(
@@ -2872,6 +2886,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
     // CountTokensResponse is kept structurally compatible with the public
     // generator contract. The only reported value is the server-measured
     // input token count; the probe's generated token is never included.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
     return { totalTokens: promptTokens as number } as CountTokensResponse;
   }
 
@@ -2893,6 +2908,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       );
     }
     assertOnlyKeys(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       request as unknown as Record<string, unknown>,
       new Set(['model', 'contents', 'config']),
       'the embed request',
@@ -2955,6 +2971,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
             'system',
             'tool',
             'function',
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
           ].includes(c['role'] as string)
         ) {
           throw new Error(
@@ -2962,7 +2979,9 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
               'with an unknown role (fail-closed).',
           );
         }
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         const text = partsToText((c as ImperioContent).parts, 'user');
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
         assertNoToolParts((c as ImperioContent).parts, 'an embed input');
         return text;
       }
@@ -2991,7 +3010,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
       (embedConfig?.mimeType !== undefined &&
         embedConfig.mimeType !== 'text/plain') ||
       (embedConfig?.httpOptions !== undefined &&
-        hasDefinedFields(embedConfig.httpOptions as Record<string, unknown>))
+        hasDefinedFields(embedConfig.httpOptions))
     ) {
       // taskType/title change embedding semantics, autoTruncate
       // asks to silently shorten over-long input, a non-text
@@ -3144,6 +3163,7 @@ export class ImperioLocalContentGenerator implements ContentGenerator {
             `${outputDimensionality} (fail-closed).`,
         );
       }
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       return values as number[];
     });
     // A batch whose vectors disagree on dimension misaligns

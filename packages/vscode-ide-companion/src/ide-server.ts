@@ -20,7 +20,11 @@ import express, {
 } from 'express';
 import cors from 'cors';
 import { randomUUID } from 'node:crypto';
-import { type Server as HTTPServer } from 'node:http';
+import {
+  type OutgoingHttpHeader,
+  type OutgoingHttpHeaders,
+  type Server as HTTPServer,
+} from 'node:http';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
 import { tmpdir } from '@imperio-pro/imperio-pro-core';
@@ -202,8 +206,6 @@ export class IDEServer {
         next();
       });
 
-      const mcpServer = createMcpServer(this.diffManager, this.log);
-
       this.openFilesManager = new OpenFilesManager(context);
       const onDidChangeSubscription = this.openFilesManager.onDidChange(() => {
         this.broadcastIdeContextUpdate();
@@ -272,8 +274,30 @@ export class IDEServer {
             }
           };
 
-          // eslint-disable-next-line @typescript-eslint/no-floating-promises
-          mcpServer.connect(transport);
+          // One McpServer per session: a Protocol instance can only be
+          // connected to a single transport, so sharing one across
+          // sessions makes every concurrent initialize after the first
+          // throw "Already connected to a transport".
+          const mcpServer = createMcpServer(this.diffManager, this.log);
+          try {
+            await mcpServer.connect(transport);
+          } catch (error) {
+            clearInterval(keepAlive);
+            const errorMessage =
+              error instanceof Error ? error.message : 'Unknown error';
+            this.log(`Error connecting MCP session: ${errorMessage}`);
+            if (!res.headersSent) {
+              res.status(500).json({
+                jsonrpc: '2.0' as const,
+                error: {
+                  code: -32603,
+                  message: 'Internal server error',
+                },
+                id: null,
+              });
+            }
+            return;
+          }
         } else {
           this.log(
             'Bad Request: No valid session ID provided for non-initialize request.',
@@ -318,6 +342,67 @@ export class IDEServer {
         }
 
         const transport = this.transports[sessionId];
+
+        // The initial `ide/contextUpdate` must go out while the GET SSE
+        // stream is open, but `transport.handleRequest()` only resolves
+        // once that stream ends (the SDK's Node listener awaits the
+        // streaming response body), so sending after the `await` below
+        // would never deliver it. Sending before it is not an option
+        // either: the transport silently drops notifications until the
+        // standalone stream is registered. That registration happens
+        // before the SDK writes the response headers, so `writeHead` is
+        // the first point where the stream is known to be live. Only a
+        // 200 means this request actually opened the stream; an error
+        // response (e.g. 409 for a duplicate stream) must neither send
+        // the notification nor mark the session as notified.
+        if (
+          this.openFilesManager &&
+          !sessionsWithInitialNotification.has(sessionId)
+        ) {
+          const openFilesManager = this.openFilesManager;
+          const log = this.log;
+          const notifiedSessionId: string = sessionId;
+          const originalWriteHead = res.writeHead;
+          const boundWriteHead = originalWriteHead.bind(res);
+          let initialNotificationHandled = false;
+          function writeHeadAndNotify(
+            statusCode: number,
+            statusMessage?: string | undefined,
+            headers?: OutgoingHttpHeaders | OutgoingHttpHeader[] | undefined,
+          ): Response;
+          function writeHeadAndNotify(
+            statusCode: number,
+            headers?: OutgoingHttpHeaders | OutgoingHttpHeader[] | undefined,
+          ): Response;
+          function writeHeadAndNotify(
+            statusCode: number,
+            statusMessageOrHeaders?:
+              | string
+              | OutgoingHttpHeaders
+              | OutgoingHttpHeader[],
+            headers?: OutgoingHttpHeaders | OutgoingHttpHeader[],
+          ): Response {
+            const result =
+              typeof statusMessageOrHeaders === 'string'
+                ? boundWriteHead(statusCode, statusMessageOrHeaders, headers)
+                : boundWriteHead(statusCode, statusMessageOrHeaders);
+            if (!initialNotificationHandled) {
+              initialNotificationHandled = true;
+              res.writeHead = originalWriteHead;
+              if (res.statusCode === 200) {
+                sessionsWithInitialNotification.add(notifiedSessionId);
+                sendIdeContextUpdateNotification(
+                  transport,
+                  log,
+                  openFilesManager,
+                );
+              }
+            }
+            return result;
+          }
+          res.writeHead = writeHeadAndNotify;
+        }
+
         try {
           await transport.handleRequest(req, res);
         } catch (error) {
@@ -327,18 +412,6 @@ export class IDEServer {
           if (!res.headersSent) {
             res.status(400).send('Bad Request');
           }
-        }
-
-        if (
-          this.openFilesManager &&
-          !sessionsWithInitialNotification.has(sessionId)
-        ) {
-          sendIdeContextUpdateNotification(
-            transport,
-            this.log.bind(this),
-            this.openFilesManager,
-          );
-          sessionsWithInitialNotification.add(sessionId);
         }
       };
 
@@ -501,7 +574,15 @@ const createMcpServer = (
     },
     { capabilities: { logging: {} } },
   );
-  server.registerTool(
+  // The MCP SDK and this package resolve different zod copies; cast only
+  // at the SDK boundary (runtime registration is unchanged).
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+  const registerTool = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: { description: string; inputSchema: unknown },
+    handler: (args: never) => Promise<{ content: unknown[] }>,
+  ) => void;
+  registerTool(
     'openDiff',
     {
       description:
@@ -514,7 +595,7 @@ const createMcpServer = (
       return { content: [] };
     },
   );
-  server.registerTool(
+  registerTool(
     'closeDiff',
     {
       description: '(IDE Tool) Close an open diff view for a specific file.',
