@@ -6,7 +6,10 @@
 
 import type { SafetyCheckInput, ConversationTurn } from './protocol.js';
 import { debugLogger } from '../utils/debugLogger.js';
-import type { ImperioContent as Content, ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
+import type {
+  ImperioContent as Content,
+  ImperioFunctionCall as FunctionCall,
+} from '../providers/contracts/conversation.js';
 import type { AgentLoopContext } from '../config/agent-loop-context.js';
 
 /**
@@ -23,8 +26,7 @@ export class ContextBuilder {
    * Builds the full context object with all available data.
    */
   buildFullContext(): SafetyCheckInput['context'] {
-    const clientHistory =
-      (this.context.imperioClient)?.getHistory() || [];
+    const clientHistory = this.context.imperioClient?.getHistory() || [];
     const history = this.convertHistoryToTurns(clientHistory);
 
     debugLogger.debug(

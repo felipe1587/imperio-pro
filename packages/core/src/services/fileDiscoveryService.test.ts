@@ -461,7 +461,10 @@ describe('FileDiscoveryService', () => {
 
     it('should use .geminiignore rules if respectGitIgnore is false', async () => {
       await createTestFile('.gitignore', '*.txt');
-      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, '!important.txt\ntemp/');
+      await createTestFile(
+        IMPERIO_PRO_IGNORE_FILE_NAME,
+        '!important.txt\ntemp/',
+      );
 
       const service = new FileDiscoveryService(projectRoot);
       const files = ['file.txt', 'important.txt', 'temp/file.js'].map((f) =>
@@ -550,7 +553,9 @@ describe('FileDiscoveryService', () => {
     it('should return .geminiignore path by default', () => {
       const service = new FileDiscoveryService(projectRoot);
       const paths = service.getIgnoreFilePaths();
-      expect(paths).toEqual([path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME)]);
+      expect(paths).toEqual([
+        path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME),
+      ]);
     });
 
     it('should not return .geminiignore path if respectImperioIgnore is false', () => {
@@ -566,14 +571,18 @@ describe('FileDiscoveryService', () => {
         customIgnoreFilePaths: ['.customignore'],
       });
       const paths = service.getIgnoreFilePaths();
-      expect(paths).toContain(path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME));
+      expect(paths).toContain(
+        path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME),
+      );
       expect(paths).toContain(path.join(projectRoot, '.customignore'));
     });
 
     it('should return all ignore paths including .gitignore', () => {
       const service = new FileDiscoveryService(projectRoot);
       const paths = service.getAllIgnoreFilePaths();
-      expect(paths).toContain(path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME));
+      expect(paths).toContain(
+        path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME),
+      );
       expect(paths).toContain(path.join(projectRoot, '.gitignore'));
     });
 
@@ -582,7 +591,9 @@ describe('FileDiscoveryService', () => {
         respectGitIgnore: false,
       });
       const paths = service.getAllIgnoreFilePaths();
-      expect(paths).toContain(path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME));
+      expect(paths).toContain(
+        path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME),
+      );
       expect(paths).not.toContain(path.join(projectRoot, '.gitignore'));
     });
 
@@ -591,7 +602,9 @@ describe('FileDiscoveryService', () => {
       const service = new FileDiscoveryService(projectRoot);
       const paths = service.getAllIgnoreFilePaths();
       expect(paths).not.toContain(path.join(projectRoot, '.gitignore'));
-      expect(paths).toContain(path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME));
+      expect(paths).toContain(
+        path.join(projectRoot, IMPERIO_PRO_IGNORE_FILE_NAME),
+      );
     });
 
     it('should ensure .gitignore is the first file in the list', () => {
@@ -727,7 +740,10 @@ describe('FileDiscoveryService', () => {
 
     it('should respect FilterFilesOptions when provided', async () => {
       await createTestFile('.gitignore', 'ignored-by-git.txt');
-      await createTestFile(IMPERIO_PRO_IGNORE_FILE_NAME, 'ignored-by-gemini.txt');
+      await createTestFile(
+        IMPERIO_PRO_IGNORE_FILE_NAME,
+        'ignored-by-gemini.txt',
+      );
       await createTestFile('ignored-by-git.txt');
       await createTestFile('ignored-by-gemini.txt');
 

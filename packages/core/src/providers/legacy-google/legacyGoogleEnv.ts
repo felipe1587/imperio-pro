@@ -85,7 +85,8 @@ export function legacyApiKeyAuthKindForAuthType(
   authType: string | undefined,
 ): LegacyGoogleApiKeyAuthKind | undefined {
   return authType !== undefined && LEGACY_API_KEY_AUTH_KINDS.has(authType)
-    ? (authType as LegacyGoogleApiKeyAuthKind)
+    ? // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
+      (authType as LegacyGoogleApiKeyAuthKind)
     : undefined;
 }
 

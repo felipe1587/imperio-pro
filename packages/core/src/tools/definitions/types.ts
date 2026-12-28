@@ -21,7 +21,9 @@ export interface ToolDefinition {
   /**
    * Optional overrides for specific model families or versions.
    */
-  overrides?: (modelId: string) => Partial<ImperioFunctionDeclaration> | undefined;
+  overrides?: (
+    modelId: string,
+  ) => Partial<ImperioFunctionDeclaration> | undefined;
 }
 
 /**

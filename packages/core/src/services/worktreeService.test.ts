@@ -34,7 +34,7 @@ describe('worktree utilities', () => {
   const worktreeName = 'test-feature';
   const expectedPath = path.join(
     projectRoot,
-    '.gemini',
+    '.imperio',
     'worktrees',
     worktreeName,
   );
@@ -66,7 +66,7 @@ describe('worktree utilities', () => {
       } as never);
 
       const result = await getProjectRootForWorktree(
-        '/mock/project/.gemini/worktrees/my-feature',
+        '/mock/project/.imperio/worktrees/my-feature',
       );
       expect(result).toBe('/mock/project');
     });
@@ -117,9 +117,9 @@ describe('worktree utilities', () => {
     });
 
     it('should return false for a path outside Imperio Pro worktrees', () => {
-      expect(isImperioProWorktree(path.join(projectRoot, 'src'), projectRoot)).toBe(
-        false,
-      );
+      expect(
+        isImperioProWorktree(path.join(projectRoot, 'src'), projectRoot),
+      ).toBe(false);
       expect(
         isImperioProWorktree(path.resolve('/some/other/path'), projectRoot),
       ).toBe(false);

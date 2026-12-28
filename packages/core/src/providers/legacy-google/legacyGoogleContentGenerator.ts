@@ -348,6 +348,7 @@ export function createLegacyContentGenerator(
       // `models` already satisfies the ContentGenerator surface (generateContent,
       // generateContentStream, countTokens, embedContent) — same object the
       // pre-Phase-1 code used inline in contentGenerator.ts.
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- boundary assertion validated by the surrounding contract
       return googleGenAI.models as unknown as ContentGenerator;
     },
     (error: unknown) => {

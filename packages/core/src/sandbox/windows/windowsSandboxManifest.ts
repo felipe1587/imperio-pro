@@ -69,9 +69,7 @@ function isValidManifestKey(keyHex: string): boolean {
  * Keep the marker in sync with ManifestKeyEnv in ImperioSandbox.cs
  * and with packages/core/scripts/compile-windows-sandbox.js.
  */
-export function helperSupportsManifestAuth(
-  helperBytes: Uint8Array,
-): boolean {
+export function helperSupportsManifestAuth(helperBytes: Uint8Array): boolean {
   return Buffer.from(helperBytes).includes(
     Buffer.from(MANIFEST_KEY_ENV, 'utf16le'),
   );

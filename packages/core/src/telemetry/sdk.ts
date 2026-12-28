@@ -347,7 +347,9 @@ export async function initializeTelemetry(
 
   // Store processor references for manual flushing
   spanProcessor = new BatchSpanProcessor(spanExporter);
-  logRecordProcessor = new BatchLogRecordProcessor(logExporter);
+  logRecordProcessor = new BatchLogRecordProcessor({
+    exporter: logExporter,
+  });
 
   sdk = new NodeSDK({
     resource,
@@ -431,6 +433,16 @@ export async function shutdownTelemetry(
   fromProcessExit = true,
 ): Promise<void> {
   if (!telemetryInitialized || !sdk) {
+    // Initialization may have been deferred pending post_auth credentials:
+    // the registered listener captures that config, so it must be removed
+    // even though the SDK never started, or a later login would initialize
+    // telemetry with the stale config instead of the current one.
+    if (authListener) {
+      authEvents.off('post_auth', authListener);
+      authListener = undefined;
+    }
+    callbackRegistered = false;
+    activeTelemetryEmail = undefined;
     return;
   }
   try {

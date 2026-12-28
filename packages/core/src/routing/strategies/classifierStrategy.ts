@@ -12,7 +12,10 @@ import type {
   RoutingDecision,
   RoutingStrategy,
 } from '../routingStrategy.js';
-import { resolveClassifierModel, isImperio3Model } from '../../config/models.js';
+import {
+  resolveClassifierModel,
+  isImperio3Model,
+} from '../../config/models.js';
 import { createImperioUserContent as createUserContent } from '../../providers/contracts/conversation.js';
 import type { Config } from '../../config/config.js';
 import {

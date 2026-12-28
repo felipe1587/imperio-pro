@@ -38,7 +38,10 @@ import {
   type SuccessfulToolCall,
   type CancelledToolCall,
 } from './types.js';
-import type { ImperioPartListUnion as PartListUnion, ImperioPart as Part } from '../providers/contracts/conversation.js';
+import type {
+  ImperioPartListUnion as PartListUnion,
+  ImperioPart as Part,
+} from '../providers/contracts/conversation.js';
 import {
   ImperioProOperation,
   GEN_AI_TOOL_CALL_ID,
@@ -206,7 +209,7 @@ export class ToolExecutor {
     if (this.config.isContextManagementEnabled()) {
       const distiller = new ToolOutputDistillationService(
         this.config,
-        (this.context.imperioClient),
+        this.context.imperioClient,
         this.context.promptId,
       );
       return distiller.distill(call.request.name, call.request.callId, content);

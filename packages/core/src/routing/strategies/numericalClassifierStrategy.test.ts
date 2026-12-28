@@ -898,7 +898,9 @@ describe('NumericalClassifierStrategy', () => {
 
     it('should route to LATEST_IMPERIO_FLASH_MODEL when hasLatestFlashGAAccess is true', async () => {
       mockConfig.hasLatestFlashGAAccess = vi.fn().mockReturnValue(true);
-      vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
+      vi.mocked(mockConfig.getModel).mockReturnValue(
+        PREVIEW_IMPERIO_MODEL_AUTO,
+      );
 
       const mockApiResponse = {
         complexity_reasoning: 'Simple task',

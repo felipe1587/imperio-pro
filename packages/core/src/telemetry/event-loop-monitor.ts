@@ -5,7 +5,7 @@
  */
 
 import process from 'node:process';
-import { monitorEventLoopDelay, type IntervalHistogram } from 'node:perf_hooks';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import type { Config } from '../config/config.js';
 import {
   recordEventLoopDelay,
@@ -13,7 +13,8 @@ import {
 } from './metrics.js';
 
 export class EventLoopMonitor {
-  private eventLoopHistogram: IntervalHistogram | null = null;
+  private eventLoopHistogram: ReturnType<typeof monitorEventLoopDelay> | null =
+    null;
   private intervalId: NodeJS.Timeout | null = null;
   private isRunning = false;
 

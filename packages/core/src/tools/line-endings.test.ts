@@ -115,7 +115,9 @@ describe('Line Ending Preservation', () => {
     mockImperioClientInstance = new (vi.mocked(ImperioClient))(
       mockConfig,
     ) as Mocked<ImperioClient>;
-    vi.mocked(ImperioClient).mockImplementation(() => mockImperioClientInstance);
+    vi.mocked(ImperioClient).mockImplementation(
+      () => mockImperioClientInstance,
+    );
 
     mockBaseLlmClientInstance = {
       generateJson: vi.fn(),

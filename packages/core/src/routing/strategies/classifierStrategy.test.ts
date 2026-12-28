@@ -485,7 +485,9 @@ describe('ClassifierStrategy', () => {
   describe('Gemini 3.1 and Custom Tools Routing', () => {
     it('should route to PREVIEW_IMPERIO_3_1_MODEL when Gemini 3.1 is launched', async () => {
       vi.mocked(mockConfig.getImperio31Launched).mockResolvedValue(true);
-      vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
+      vi.mocked(mockConfig.getModel).mockReturnValue(
+        PREVIEW_IMPERIO_MODEL_AUTO,
+      );
       const mockApiResponse = {
         reasoning: 'Complex task',
         model_choice: 'pro',
@@ -506,7 +508,9 @@ describe('ClassifierStrategy', () => {
 
     it('should route to PREVIEW_IMPERIO_3_1_CUSTOM_TOOLS_MODEL when Gemini 3.1 is launched and auth is USE_GEMINI', async () => {
       vi.mocked(mockConfig.getImperio31Launched).mockResolvedValue(true);
-      vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
+      vi.mocked(mockConfig.getModel).mockReturnValue(
+        PREVIEW_IMPERIO_MODEL_AUTO,
+      );
       vi.mocked(mockConfig.getContentGeneratorConfig).mockReturnValue({
         authType: AuthType.LEGACY_API_KEY,
       });
@@ -530,7 +534,9 @@ describe('ClassifierStrategy', () => {
 
     it('should route to LATEST_IMPERIO_FLASH_MODEL when hasLatestFlashGAAccess is true', async () => {
       mockConfig.hasLatestFlashGAAccess = vi.fn().mockReturnValue(true);
-      vi.mocked(mockConfig.getModel).mockReturnValue(PREVIEW_IMPERIO_MODEL_AUTO);
+      vi.mocked(mockConfig.getModel).mockReturnValue(
+        PREVIEW_IMPERIO_MODEL_AUTO,
+      );
 
       const mockApiResponse = {
         reasoning: 'Simple task',

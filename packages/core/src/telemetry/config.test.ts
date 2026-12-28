@@ -354,7 +354,8 @@ describe('telemetry/config helpers', () => {
       await expect(
         resolveTelemetrySettings({
           env: {
-            IMPERIO_PRO_TELEMETRY_OTLP_HEADERS: '{"Authorization":"secret-token-1"',
+            IMPERIO_PRO_TELEMETRY_OTLP_HEADERS:
+              '{"Authorization":"secret-token-1"',
           },
         }),
       ).rejects.toThrow(

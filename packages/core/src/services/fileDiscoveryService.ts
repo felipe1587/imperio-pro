@@ -91,10 +91,10 @@ export class FileDiscoveryService {
     } else {
       this.gitIgnoreFilter = null;
     }
-    this.imperioProIgnoreFilter = new IgnoreFileParser(
-      this.projectRoot,
-      [IMPERIO_PRO_IGNORE_FILE_NAME, LEGACY_GEMINI_IGNORE_FILE_NAME],
-    );
+    this.imperioProIgnoreFilter = new IgnoreFileParser(this.projectRoot, [
+      IMPERIO_PRO_IGNORE_FILE_NAME,
+      LEGACY_GEMINI_IGNORE_FILE_NAME,
+    ]);
     if (this.defaultFilterFileOptions.customIgnoreFilePaths?.length) {
       this.customIgnoreFilter = new IgnoreFileParser(
         this.projectRoot,

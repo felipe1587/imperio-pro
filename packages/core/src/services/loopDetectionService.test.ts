@@ -1052,7 +1052,9 @@ describe('LoopDetectionService LLM Checks', () => {
         parts: [{ text: 'Some follow up text' }],
       },
     ];
-    vi.mocked(mockImperioClient.getHistory).mockReturnValue(functionCallHistory);
+    vi.mocked(mockImperioClient.getHistory).mockReturnValue(
+      functionCallHistory,
+    );
 
     mockBaseLlmClient.generateJson = vi
       .fn()

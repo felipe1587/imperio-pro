@@ -79,6 +79,40 @@ describe('WindowsSandboxManager', () => {
       return originalExistsSync(p);
     });
 
+    // ensureHelperCompiled also stats the helper and verifies the
+    // manifest-auth protocol marker in its bytes; a bare existsSync
+    // mock makes statSync throw ENOENT on hosts without a compiled
+    // ImperioSandbox.exe (e.g. Linux CI). Present a current,
+    // protocol-speaking helper instead of weakening that check.
+    const helperSourcePath = helperExePath.replace(/\.exe$/, '.cs');
+    const originalStatSync = fs.statSync;
+    const helperMtimeMs = originalExistsSync(helperSourcePath)
+      ? originalStatSync(helperSourcePath).mtimeMs + 1
+      : Date.now();
+    vi.spyOn(fs, 'statSync').mockImplementation(((
+      p: fs.PathLike,
+      ...rest: unknown[]
+    ) => {
+      if (typeof p === 'string' && path.resolve(p) === helperExePath) {
+        return { size: 4096, mtimeMs: helperMtimeMs } as fs.Stats;
+      }
+      return (originalStatSync as (...args: unknown[]) => fs.Stats)(p, ...rest);
+    }) as typeof fs.statSync);
+
+    const originalReadFileSync = fs.readFileSync;
+    vi.spyOn(fs, 'readFileSync').mockImplementation(((
+      p: fs.PathOrFileDescriptor,
+      ...rest: unknown[]
+    ) => {
+      if (typeof p === 'string' && path.resolve(p) === helperExePath) {
+        return Buffer.from(MANIFEST_KEY_ENV, 'utf16le');
+      }
+      return (originalReadFileSync as (...args: unknown[]) => unknown)(
+        p,
+        ...rest,
+      );
+    }) as typeof fs.readFileSync);
+
     testCwd = createTempDir('cwd');
 
     manager = new WindowsSandboxManager({
@@ -582,6 +616,9 @@ describe('WindowsSandboxManager', () => {
     const result = await manager.prepareCommand(req);
     const key = result.env[MANIFEST_KEY_ENV];
     expect(key).toMatch(/^[0-9a-f]{64}$/);
+    if (!key) {
+      throw new Error('manifest key missing from prepared env');
+    }
 
     const forbiddenContent = fs.readFileSync(result.args[3], 'utf8');
     const allowedContent = fs.readFileSync(result.args[5], 'utf8');
