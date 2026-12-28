@@ -19,12 +19,12 @@ do dono.
 
 ## Fluxo
 
-1. `imperio-video init filme.json --title "Meu Filme" --minutes 5`
+1. `imperio video init filme.json --title "Meu Filme" --minutes 5`
 2. Registre personagens e referências com `characters add`.
 3. Monte as cenas distintas (30 cenas de 10s para 5 minutos), cada uma com
    localização, ação, diálogo e visual local (`image` ou `video`).
-4. `imperio-video validate filme.json`
-5. `imperio-video render filme.json --output filme.mp4`
+4. `imperio video validate filme.json`
+5. `imperio video render filme.json --output filme.mp4 [--concurrency 1-8]`
    - renderiza cada cena localmente (imagem ganha movimento de câmera,
      vídeo é cortado/enquadrado), junta o áudio de diálogo da cena,
      monta tudo e exporta o MP4 na duração alvo;
@@ -36,7 +36,7 @@ nenhum projeto fixo no código.
 
 ## MCP
 
-`imperio-video mcp` sobe um servidor MCP (stdio) com as ferramentas
+`imperio video mcp` (ou `imperio-video mcp`) sobe um servidor MCP (stdio) com as ferramentas
 `video_validate_project`, `video_plan_storyboard`,
 `video_character_brief` e `video_render_project`, para o cliente MCP que
 já existe no Core chamar o motor sem duplicar o agente.
@@ -64,17 +64,18 @@ claro, em vez de gerar material falso ou repetido.
 
 - Câmera virtual no render: `static`, `dolly-in`, `dolly-out`, `pan-left`,
   `pan-right`, `tilt-up`, `tilt-down` por cena ou no projeto.
-- Cortes e transições `cut`, `fade`, `fadeblack`, `dissolve` (fade de
-  entrada/saída por cena, duração configurável).
+- Cortes e transições `cut`, `fade`, `fadeblack`, `dissolve` com crossfade
+  real entre cenas (`xfade`/`acrossfade`), preservando a duração total.
 - Color grade `cinematic`, `noir`, `warm`, `cold`, `vintage`, LUT `.cube`
   local opcional, brilho/contraste/saturação, vinheta e grão de filme.
-- Trilha local mixada sob o diálogo com volumes separados e normalização
-  de loudness opcional.
+- Trilha local com ducking por sidechain sob o diálogo (`musicDucking`,
+  ligado por padrão), volumes separados e normalização de loudness opcional.
 - Legendas desligadas por padrão; `sidecar` gera `.srt` ao lado do MP4 e
   `burn` só é aceito se a regra de texto sobreposto for desligada no projeto.
 - Presets de formato `kwai-vertical` (1080x1920), `vertical-hd`,
   `horizontal-fullhd`, `cinema-wide` e `square`; perfis de qualidade
   `draft`, `standard`, `high` e `master`.
-- Fila de render longa com checkpoint por cena (`checkpoint.json` na pasta
-  de trabalho): se o render de até 1 hora parar, rodar de novo reaproveita
-  as cenas já renderizadas e continua de onde parou.
+- Fila de render paralela controlada (`--concurrency 1-8`, padrão 4) com
+  checkpoint por cena (`checkpoint.json`, escrita serializada): se o render
+  de até 1 hora parar, rodar de novo reaproveita as cenas já renderizadas
+  e continua de onde parou.

@@ -28,6 +28,7 @@ import {
 import { requestConsentNonInteractive } from '../../config/extensions/consent.js';
 import { promptForSetting } from '../../config/extensions/extensionSettings.js';
 import { exitCli } from '../utils.js';
+import { withBuiltInVideoMcpServer } from '../../config/videoMcpServer.js';
 import chalk from 'chalk';
 
 export async function getMcpServersFromConfig(
@@ -47,7 +48,7 @@ export async function getMcpServersFromConfig(
     requestSetting: promptForSetting,
   });
   const extensions = await extensionManager.loadExtensions();
-  const mcpServers = { ...settings.mcpServers };
+  const mcpServers = withBuiltInVideoMcpServer(settings.mcpServers);
   for (const extension of extensions) {
     Object.entries(extension.mcpServers || {}).forEach(([key, server]) => {
       if (mcpServers[key]) {

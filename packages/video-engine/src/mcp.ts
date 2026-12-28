@@ -1,15 +1,41 @@
 /**
  * @license
- * Copyright 2026 Império Pro contributors
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
 import { characterBrief } from "./characters.js";
 import { renderProject } from "./ffmpeg.js";
 import { planStoryboard, type StoryBeat } from "./plan.js";
 import { loadProject } from "./project.js";
 import { validateProject } from "./validate.js";
+
+/** Name the built-in server registers under in the Core MCP registry. */
+export const VIDEO_MCP_SERVER_NAME = "imperio-video";
+
+export interface VideoMcpServerConfig {
+  command: string;
+  args: string[];
+  description: string;
+  trust: boolean;
+}
+
+/**
+ * Registration the CLI/Core MCP manager uses to discover this server
+ * without the owner configuring anything by hand. It points at this
+ * package's own built CLI entry, never at an external provider.
+ */
+export function videoMcpServerConfig(): VideoMcpServerConfig {
+  return {
+    command: process.execPath,
+    args: [fileURLToPath(new URL("./cli.js", import.meta.url)), "mcp"],
+    description:
+      "Império Video Engine: film planning, continuity, anti-duplication and local MP4 rendering.",
+    trust: true,
+  };
+}
 
 /**
  * Minimal MCP stdio server (JSON-RPC 2.0, newline-delimited) exposing the
@@ -63,6 +89,7 @@ export const MCP_TOOLS = [
         projectPath: { type: "string" },
         outputPath: { type: "string" },
         workDir: { type: "string" },
+        concurrency: { type: "number" },
       },
       required: ["projectPath", "outputPath", "workDir"],
     },
@@ -78,6 +105,7 @@ export async function callMcpTool(
       return validateProject(await loadProject(String(args["projectPath"])));
     case "video_plan_storyboard":
       return planStoryboard(
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
         args["beats"] as StoryBeat[],
         Number(args["targetDurationSeconds"]),
         args["sceneDurationSeconds"]
@@ -98,6 +126,9 @@ export async function callMcpTool(
       return renderProject(await loadProject(String(args["projectPath"])), {
         outputPath: String(args["outputPath"]),
         workDir: String(args["workDir"]),
+        concurrency: args["concurrency"]
+          ? Number(args["concurrency"])
+          : undefined,
       });
     default:
       throw new Error(`Unknown tool: ${name}`);
@@ -111,6 +142,7 @@ export async function runMcpServer(
   const lines = createInterface({ input });
   for await (const line of lines) {
     if (!line.trim()) continue;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     const request = JSON.parse(line) as {
       id?: number | string;
       method: string;
@@ -134,6 +166,7 @@ export async function runMcpServer(
         const params = request.params ?? {};
         const result = await callMcpTool(
           String(params["name"]),
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           (params["arguments"] as Record<string, unknown>) ?? {},
         );
         reply({
