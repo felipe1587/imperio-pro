@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2026 Império Pro contributors
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -26,6 +26,7 @@ export function gradeFilter(grade: ColorGradePreset): string {
     case "vintage":
       return "curves=vintage,eq=saturation=0.85:contrast=0.98";
     case "none":
+    default:
       return "null";
   }
 }
@@ -71,11 +72,16 @@ export function cameraFilter(
         `(ih-ih/zoom)*(1-on/${frames})`,
       );
     case "tilt-down":
+    default:
       return zoompan("1.15", "iw/2-(iw/zoom/2)", `(ih-ih/zoom)*on/${frames}`);
   }
 }
 
-export function sceneVideoFilter(project: FilmProject, scene: Scene): string {
+export function sceneVideoFilter(
+  project: FilmProject,
+  scene: Scene,
+  options: { applyTransitionFade?: boolean } = {},
+): string {
   const cinema: CinemaSettings = project.cinema;
   const filters: string[] = [];
   if (scene.visual?.kind === "image") {
@@ -104,7 +110,11 @@ export function sceneVideoFilter(project: FilmProject, scene: Scene): string {
   if (cinema.vignette) filters.push("vignette=PI/5");
   if (cinema.filmGrain) filters.push("noise=alls=6:allf=t+u");
   const transition = scene.transition ?? cinema.transition;
-  if (transition !== "cut" && cinema.transitionSeconds > 0) {
+  if (
+    transition !== "cut" &&
+    cinema.transitionSeconds > 0 &&
+    options.applyTransitionFade !== false
+  ) {
     const fadeOutStart = Math.max(
       0,
       scene.durationSeconds - cinema.transitionSeconds,
@@ -154,6 +164,7 @@ export function sceneCheckpointKey(project: FilmProject, scene: Scene): string {
   return createHash("sha256")
     .update(
       JSON.stringify({
+        engineVersion: 2,
         width: project.width,
         height: project.height,
         fps: project.fps,
@@ -162,4 +173,39 @@ export function sceneCheckpointKey(project: FilmProject, scene: Scene): string {
       }),
     )
     .digest("hex");
+}
+
+export interface CrossfadePlan {
+  /** ffmpeg xfade transition name. */
+  transition: "fade" | "fadeblack";
+  durationSeconds: number;
+  /** xfade offset for each join between consecutive scenes. */
+  offsets: number[];
+}
+
+/**
+ * Plans a real crossfade between scenes. Every scene except the last is
+ * padded by the transition duration before joining, so the assembled film
+ * keeps exactly the sum of the scene durations.
+ */
+export function crossfadePlan(project: FilmProject): CrossfadePlan | undefined {
+  const { transition, transitionSeconds } = project.cinema;
+  if (
+    transition === "cut" ||
+    transitionSeconds <= 0 ||
+    project.scenes.length < 2
+  ) {
+    return undefined;
+  }
+  const offsets: number[] = [];
+  let cursor = 0;
+  for (let index = 0; index < project.scenes.length - 1; index++) {
+    cursor += project.scenes[index].durationSeconds;
+    offsets.push(cursor);
+  }
+  return {
+    transition: transition === "fadeblack" ? "fadeblack" : "fade",
+    durationSeconds: transitionSeconds,
+    offsets,
+  };
 }

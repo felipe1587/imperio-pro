@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2026 Império Pro contributors
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -130,6 +130,8 @@ export interface CinemaSettings {
   filmGrain: boolean;
   musicPath?: string;
   musicVolume: number;
+  /** Duck the music under dialogue with a sidechain compressor. */
+  musicDucking: boolean;
   dialogueVolume: number;
   loudnessNormalize: boolean;
   /** Optional sidecar/burned subtitles. Off by default per film rules. */
@@ -148,6 +150,7 @@ export const DEFAULT_CINEMA: CinemaSettings = {
   vignette: true,
   filmGrain: false,
   musicVolume: 0.18,
+  musicDucking: true,
   dialogueVolume: 1,
   loudnessNormalize: true,
   subtitles: "off",

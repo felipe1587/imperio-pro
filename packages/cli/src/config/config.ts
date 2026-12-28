@@ -15,6 +15,8 @@ import { skillsCommand } from '../commands/skills.js';
 import { hooksCommand } from '../commands/hooks.js';
 import { gemmaCommand } from '../commands/gemma.js';
 import { modelsCommand } from '../commands/models.js';
+import { videoCommand } from '../commands/video.js';
+import { withBuiltInVideoMcpServer } from './videoMcpServer.js';
 import {
   setImperioMdFilename,
   resetImperioMdFilename,
@@ -190,6 +192,7 @@ export async function parseArguments(
         hooksCommand,
         gemmaCommand,
         modelsCommand,
+        videoCommand,
       ];
 
       const subcommands = commandModules.flatMap((mod) => {
@@ -284,6 +287,7 @@ export async function parseArguments(
   yargsInstance.command(hooksCommand);
   yargsInstance.command(gemmaCommand);
   yargsInstance.command(modelsCommand);
+  yargsInstance.command(videoCommand);
 
   yargsInstance
     .command('$0 [query..]', 'Launch Imperio Pro', (yargsInstance) =>
@@ -910,7 +914,9 @@ export async function loadCliConfig(
 
   const adminAllowlist = settings.admin?.mcp?.config;
   let mcpServerCommand = mcpEnabled ? settings.mcp?.serverCommand : undefined;
-  let mcpServers = mcpEnabled ? settings.mcpServers : {};
+  let mcpServers = mcpEnabled
+    ? withBuiltInVideoMcpServer(settings.mcpServers)
+    : {};
 
   if (mcpEnabled && adminAllowlist && Object.keys(adminAllowlist).length > 0) {
     const result = applyAdminAllowlist(mcpServers, adminAllowlist);

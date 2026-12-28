@@ -31,8 +31,9 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "0.16.1",
-    "@imperio-pro/imperio-pro-core": "file:../core",
     "@iarna/toml": "2.2.5",
+    "@imperio-pro/imperio-pro-core": "file:../core",
+    "@imperio-pro/imperio-video-engine": "file:../video-engine",
     "@modelcontextprotocol/sdk": "1.32.3",
     "ansi-escapes": "7.3.0",
     "ansi-regex": "6.2.2",

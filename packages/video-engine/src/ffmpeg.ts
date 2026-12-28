@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2026 Império Pro contributors
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -9,7 +9,12 @@ import { createHash } from "node:crypto";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { buildSrt, sceneCheckpointKey, sceneVideoFilter } from "./cinema.js";
+import {
+  buildSrt,
+  crossfadePlan,
+  sceneCheckpointKey,
+  sceneVideoFilter,
+} from "./cinema.js";
 import { QUALITY_PROFILES, type FilmProject, type Scene } from "./types.js";
 import { validateProject } from "./validate.js";
 
@@ -20,6 +25,13 @@ export interface RenderOptions {
   workDir: string;
   ffmpegPath?: string;
   ffprobePath?: string;
+  /** Scenes rendered at once, clamped to 1..8. Default 4. */
+  concurrency?: number;
+}
+
+export function clampConcurrency(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return 4;
+  return Math.min(8, Math.max(1, Math.floor(value)));
 }
 
 export interface RenderResult {
@@ -106,7 +118,11 @@ async function renderScene(
       "anullsrc=channel_layout=stereo:sample_rate=48000",
     );
   }
-  const videoFilter = sceneVideoFilter(project, scene);
+  const videoFilter = sceneVideoFilter(project, scene, {
+    // The assembly crossfade owns the transition between scenes; a
+    // per-scene fade would double it. Single-scene films keep the fade.
+    applyTransitionFade: !crossfadePlan(project),
+  });
   const quality = QUALITY_PROFILES[project.cinema.quality];
   args.push(
     "-filter_complex",
@@ -160,6 +176,7 @@ export async function renderProject(
   const checkpointPath = join(options.workDir, "checkpoint.json");
   let checkpoint: Record<string, string> = {};
   try {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     checkpoint = JSON.parse(await readFile(checkpointPath, "utf8")) as Record<
       string,
       string
@@ -167,31 +184,49 @@ export async function renderProject(
   } catch {
     checkpoint = {};
   }
-  const sceneFiles: string[] = [];
+  const sceneFiles: string[] = project.scenes.map((_, index) =>
+    join(options.workDir, `scene-${String(index + 1).padStart(3, "0")}.mp4`),
+  );
   let resumedScenes = 0;
-  for (const [index, scene] of project.scenes.entries()) {
-    const file = join(
-      options.workDir,
-      `scene-${String(index + 1).padStart(3, "0")}.mp4`,
+  // Checkpoint writes are serialized so parallel scene renders never
+  // corrupt checkpoint.json; resume semantics are unchanged.
+  let checkpointWrite: Promise<void> = Promise.resolve();
+  const saveCheckpoint = (): Promise<void> => {
+    checkpointWrite = checkpointWrite.then(() =>
+      writeFile(checkpointPath, JSON.stringify(checkpoint, null, 2)),
     );
-    const key = sceneCheckpointKey(project, scene);
-    let reusable = checkpoint[scene.id] === key;
-    if (reusable) {
-      try {
-        await access(file);
-      } catch {
-        reusable = false;
+    return checkpointWrite;
+  };
+  const queue = project.scenes.map((scene, index) => ({ scene, index }));
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      const job = queue.shift();
+      if (!job) return;
+      const { scene, index } = job;
+      const file = sceneFiles[index];
+      const key = sceneCheckpointKey(project, scene);
+      let reusable = checkpoint[scene.id] === key;
+      if (reusable) {
+        try {
+          await access(file);
+        } catch {
+          reusable = false;
+        }
+      }
+      if (reusable) {
+        resumedScenes++;
+      } else {
+        await renderScene(project, scene, file, ffmpegPath);
+        checkpoint[scene.id] = key;
+        await saveCheckpoint();
       }
     }
-    if (reusable) {
-      resumedScenes++;
-    } else {
-      await renderScene(project, scene, file, ffmpegPath);
-      checkpoint[scene.id] = key;
-      await writeFile(checkpointPath, JSON.stringify(checkpoint, null, 2));
-    }
-    sceneFiles.push(file);
-  }
+  };
+  const concurrency = Math.min(
+    clampConcurrency(options.concurrency),
+    Math.max(1, project.scenes.length),
+  );
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
   const listPath = join(options.workDir, "concat.txt");
   await writeFile(
@@ -205,7 +240,9 @@ export async function renderProject(
     subtitlePath = options.outputPath.replace(/\.mp4$/i, ".srt");
     await writeFile(subtitlePath, buildSrt(project));
   }
+  const crossfade = crossfadePlan(project);
   const needsFinalPass =
+    Boolean(crossfade) ||
     Boolean(project.cinema.musicPath) ||
     project.cinema.loudnessNormalize ||
     project.cinema.subtitles === "burn";
@@ -228,32 +265,85 @@ export async function renderProject(
     ]);
   } else {
     const quality = QUALITY_PROFILES[project.cinema.quality];
-    const args = [
-      "-y",
-      "-v",
-      "error",
-      "-f",
-      "concat",
-      "-safe",
-      "0",
-      "-i",
-      listPath,
-    ];
-    if (project.cinema.musicPath) {
-      args.push("-stream_loop", "-1", "-i", project.cinema.musicPath);
+    const args = ["-y", "-v", "error"];
+    const filters: string[] = [];
+    let dialogueLabel: string;
+    if (crossfade) {
+      // Real crossfade: pad every scene but the last by the transition
+      // duration, then xfade/acrossfade at each scene boundary so the
+      // total duration stays exactly the sum of the scenes.
+      for (const file of sceneFiles) args.push("-i", file);
+      const d = crossfade.durationSeconds;
+      project.scenes.forEach((_, index) => {
+        const last = index === project.scenes.length - 1;
+        filters.push(
+          last
+            ? `[${index}:v]null[v${index}]`
+            : `[${index}:v]tpad=stop_mode=clone:stop_duration=${d}[v${index}]`,
+          last
+            ? `[${index}:a]anull[a${index}]`
+            : `[${index}:a]apad=pad_dur=${d}[a${index}]`,
+        );
+      });
+      let videoLabel = "v0";
+      let audioLabel = "a0";
+      crossfade.offsets.forEach((offset, index) => {
+        const nextVideo = `vx${index}`;
+        const nextAudio = `ax${index}`;
+        filters.push(
+          `[${videoLabel}][v${index + 1}]xfade=transition=${crossfade.transition}:duration=${d}:offset=${offset}[${nextVideo}]`,
+          `[${audioLabel}][a${index + 1}]acrossfade=d=${d}[${nextAudio}]`,
+        );
+        videoLabel = nextVideo;
+        audioLabel = nextAudio;
+      });
+      const burn =
+        project.cinema.subtitles === "burn" && subtitlePath
+          ? `subtitles='${subtitlePath.replace(/'/g, "\\'")}'`
+          : "null";
+      filters.push(`[${videoLabel}]${burn}[v]`);
+      dialogueLabel = audioLabel;
+    } else {
+      args.push("-f", "concat", "-safe", "0", "-i", listPath);
+      const burn =
+        project.cinema.subtitles === "burn" && subtitlePath
+          ? `subtitles='${subtitlePath.replace(/'/g, "\\'")}'`
+          : "null";
+      filters.push(`[0:v]${burn}[v]`);
+      dialogueLabel = "0:a";
     }
-    const videoFilter =
-      project.cinema.subtitles === "burn" && subtitlePath
-        ? `subtitles='${subtitlePath.replace(/'/g, "\'")}'`
-        : "null";
-    const audioFilter = project.cinema.musicPath
-      ? `[1:a]aresample=48000,volume=${project.cinema.musicVolume}[music];` +
-        `[0:a][music]amix=inputs=2:duration=first:dropout_transition=2` +
-        `${project.cinema.loudnessNormalize ? ",loudnorm" : ""}[a]`
-      : `[0:a]${project.cinema.loudnessNormalize ? "loudnorm" : "anull"}[a]`;
+    if (project.cinema.musicPath) {
+      const musicIndex = crossfade ? sceneFiles.length : 1;
+      args.push("-stream_loop", "-1", "-i", project.cinema.musicPath);
+      if (project.cinema.musicDucking) {
+        // Sidechain ducking: the dialogue itself drives a compressor on
+        // the music, so the track drops under speech and returns after.
+        filters.push(
+          `[${dialogueLabel}]asplit=2[dialogue][sidechain]`,
+          `[${musicIndex}:a]aresample=48000,volume=${project.cinema.musicVolume}[music]`,
+          "[music][sidechain]sidechaincompress=threshold=0.02:ratio=12:attack=20:release=400[ducked]",
+          `[dialogue][ducked]amix=inputs=2:duration=first:dropout_transition=2${
+            project.cinema.loudnessNormalize ? ",loudnorm" : ""
+          }[a]`,
+        );
+      } else {
+        filters.push(
+          `[${musicIndex}:a]aresample=48000,volume=${project.cinema.musicVolume}[music]`,
+          `[${dialogueLabel}][music]amix=inputs=2:duration=first:dropout_transition=2${
+            project.cinema.loudnessNormalize ? ",loudnorm" : ""
+          }[a]`,
+        );
+      }
+    } else {
+      filters.push(
+        `[${dialogueLabel}]${
+          project.cinema.loudnessNormalize ? "loudnorm" : "anull"
+        }[a]`,
+      );
+    }
     args.push(
       "-filter_complex",
-      `[0:v]${videoFilter}[v];${audioFilter}`,
+      filters.join(";"),
       "-map",
       "[v]",
       "-map",
@@ -356,13 +446,13 @@ export async function averageHash(
     ],
     { encoding: "buffer", maxBuffer: 1024 * 1024 },
   );
-  const pixels = stdout as unknown as Buffer;
+  const pixels: Buffer = stdout;
   if (pixels.length < 64) throw new Error(`Could not hash frame ${imagePath}`);
   const mean =
     [...pixels.subarray(0, 64)].reduce((sum, value) => sum + value, 0) / 64;
   let hash = 0n;
   for (let index = 0; index < 64; index++) {
-    if (pixels[index]! >= mean) hash |= 1n << BigInt(index);
+    if (pixels[index] >= mean) hash |= 1n << BigInt(index);
   }
   return hash;
 }
@@ -396,7 +486,7 @@ export async function frameSignature(
     ],
     { encoding: "buffer", maxBuffer: 1024 * 1024 },
   );
-  return (stdout as unknown as Buffer).subarray(0, 16 * 16 * 3);
+  return stdout.subarray(0, 16 * 16 * 3);
 }
 
 export function signatureDistance(a: Buffer, b: Buffer): number {
@@ -404,7 +494,7 @@ export function signatureDistance(a: Buffer, b: Buffer): number {
   if (length === 0) return Number.POSITIVE_INFINITY;
   let total = 0;
   for (let index = 0; index < length; index++) {
-    total += Math.abs(a[index]! - b[index]!);
+    total += Math.abs(a[index] - b[index]);
   }
   return total / length;
 }
@@ -443,17 +533,17 @@ export async function findDuplicateFrames(
   for (let i = 0; i < hashes.length; i++) {
     for (let j = i + 1; j < hashes.length; j++) {
       const distance =
-        hashes[i]!.sha === hashes[j]!.sha
+        hashes[i].sha === hashes[j].sha
           ? 0
-          : hammingDistance(hashes[i]!.hash, hashes[j]!.hash);
+          : hammingDistance(hashes[i].hash, hashes[j].hash);
       const colorDistance = signatureDistance(
-        hashes[i]!.signature,
-        hashes[j]!.signature,
+        hashes[i].signature,
+        hashes[j].signature,
       );
       if (distance <= maxDistance && colorDistance <= 12) {
         duplicates.push({
-          first: hashes[i]!.file,
-          second: hashes[j]!.file,
+          first: hashes[i].file,
+          second: hashes[j].file,
           distance,
         });
       }

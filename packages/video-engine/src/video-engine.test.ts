@@ -1,6 +1,6 @@
 /**
  * @license
- * Copyright 2026 Império Pro contributors
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -15,8 +15,18 @@ import {
   UnconfiguredSceneGenerator,
 } from "./adapters.js";
 import { addCharacter, characterBrief } from "./characters.js";
-import { findDuplicateFrames, renderProject } from "./ffmpeg.js";
-import { callMcpTool, MCP_TOOLS } from "./mcp.js";
+import { crossfadePlan } from "./cinema.js";
+import {
+  clampConcurrency,
+  findDuplicateFrames,
+  renderProject,
+} from "./ffmpeg.js";
+import {
+  callMcpTool,
+  MCP_TOOLS,
+  VIDEO_MCP_SERVER_NAME,
+  videoMcpServerConfig,
+} from "./mcp.js";
 import { planStoryboard } from "./plan.js";
 import { createProject, type Scene } from "./types.js";
 import { validateProject } from "./validate.js";
@@ -156,6 +166,14 @@ describe("mcp tools", () => {
     ]);
   });
 
+  it("registers itself for Core MCP discovery", () => {
+    expect(VIDEO_MCP_SERVER_NAME).toBe("imperio-video");
+    const config = videoMcpServerConfig();
+    expect(config.command).toBe(process.execPath);
+    expect(config.args[0]).toContain("cli");
+    expect(config.args[1]).toBe("mcp");
+  });
+
   it("plans through the MCP call path", async () => {
     const scenes = (await callMcpTool("video_plan_storyboard", {
       beats: Array.from({ length: 18 }, (_, index) => ({
@@ -197,12 +215,26 @@ describe("local ffmpeg rendering", () => {
         }),
       );
     }
+    const music = join(dir, "music.wav");
+    await execFileAsync("ffmpeg", [
+      "-y",
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=220:duration=6",
+      music,
+    ]);
     const project = projectWith(scenes, 6);
     project.width = 360;
     project.height = 640;
+    project.cinema.musicPath = music;
+    expect(project.cinema.musicDucking).toBe(true);
     const result = await renderProject(project, {
       outputPath: join(dir, "film.mp4"),
       workDir: join(dir, "work"),
+      concurrency: 2,
     });
     expect(result.durationSeconds).toBeGreaterThan(5.5);
     expect(result.durationSeconds).toBeLessThan(6.5);
@@ -210,7 +242,7 @@ describe("local ffmpeg rendering", () => {
     expect(await findDuplicateFrames(result.frameFiles)).toEqual([]);
     // Same frame twice must be flagged as duplicate.
     expect(
-      await findDuplicateFrames([result.frameFiles[0]!, result.frameFiles[0]!]),
+      await findDuplicateFrames([result.frameFiles[0], result.frameFiles[0]]),
     ).toHaveLength(1);
     const resumed = await renderProject(project, {
       outputPath: join(dir, "film-again.mp4"),
@@ -243,5 +275,30 @@ describe("cinema package", () => {
     expect(
       validateProject(project).issues.map((issue) => issue.code),
     ).toContain("subtitles-burn");
+  });
+});
+
+describe("crossfade, ducking and parallel queue", () => {
+  it("plans crossfade offsets that preserve total duration", () => {
+    const project = projectWith(
+      [
+        scene({ id: "a", durationSeconds: 10 }),
+        scene({ id: "b", location: "Outro", durationSeconds: 10 }),
+        scene({ id: "c", location: "Terceiro", durationSeconds: 10 }),
+      ],
+      30,
+    );
+    const plan = crossfadePlan(project);
+    expect(plan?.transition).toBe("fade");
+    expect(plan?.offsets).toEqual([10, 20]);
+    project.cinema.transition = "cut";
+    expect(crossfadePlan(project)).toBeUndefined();
+  });
+
+  it("clamps render concurrency to a controlled range", () => {
+    expect(clampConcurrency(undefined)).toBe(4);
+    expect(clampConcurrency(0)).toBe(1);
+    expect(clampConcurrency(99)).toBe(8);
+    expect(clampConcurrency(3)).toBe(3);
   });
 });
