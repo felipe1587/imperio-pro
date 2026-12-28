@@ -8,7 +8,15 @@ import { execFile } from "node:child_process";
 import { access, mkdir, readdir, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { detectGpus, loadModelRegistry } from "./models.js";
+import { detectGpus, loadModelRegistry, verifyModel } from "./models.js";
+import {
+  detectHardwareProfile,
+  HARDWARE_PROFILES,
+  profileReadiness,
+  type HardwareProfileId,
+  type ProfileReadiness,
+} from "./profiles.js";
+import { voiceConfigFromEnv } from "./voice.js";
 import { loadProject, saveProject } from "./project.js";
 import { createProject, FORMAT_PRESETS, type FormatPreset } from "./types.js";
 import { validateProject } from "./validate.js";
@@ -105,6 +113,14 @@ export interface DoctorReport {
   ffprobe: { present: boolean; version?: string };
   gpu: Awaited<ReturnType<typeof detectGpus>>;
   modelsRegistered: number;
+  /** Hardware profile this machine can honestly run (Wan decision). */
+  hardwareProfile: HardwareProfileId;
+  /** Per-profile readiness: what is missing to run each profile. */
+  profiles: ProfileReadiness[];
+  /** Official voice readiness from the local environment config. */
+  voice: { piperConfigured: boolean; kokoroConfigured: boolean };
+  /** Official score is synthesized locally; no file needed. */
+  score: { procedural: true; moods: string[] };
   problems: string[];
 }
 
@@ -132,15 +148,40 @@ export async function doctor(
   if (!ffprobeVersion) problems.push("ffprobe not found on this machine.");
   const gpu = await detectGpus();
   let modelsRegistered = 0;
+  let registry: Awaited<ReturnType<typeof loadModelRegistry>> | undefined;
   if (options.registryPath) {
     try {
       await stat(options.registryPath);
-      modelsRegistered = (await loadModelRegistry(options.registryPath)).models
-        .length;
+      registry = await loadModelRegistry(options.registryPath);
+      modelsRegistered = registry.models.length;
     } catch {
       modelsRegistered = 0;
     }
   }
+  const profiles = HARDWARE_PROFILES.map((profile) =>
+    profileReadiness(profile.id, gpu, registry),
+  );
+  // A registered preset only counts as ready when its weights verify.
+  for (const readiness of profiles) {
+    const profile = HARDWARE_PROFILES.find(
+      (candidate) => candidate.id === readiness.profile,
+    );
+    const model = registry?.models.find(
+      (candidate) => candidate.id === profile?.model?.id,
+    );
+    if (model) {
+      const verification = await verifyModel(model);
+      if (!verification.ok) {
+        readiness.ready = false;
+        readiness.missing.push(
+          ...verification.problems.map(
+            (problem) => `Modelo ${model.id}: ${problem}`,
+          ),
+        );
+      }
+    }
+  }
+  const voiceConfig = voiceConfigFromEnv();
   return {
     ok: problems.length === 0,
     node: process.version,
@@ -148,6 +189,16 @@ export async function doctor(
     ffprobe: { present: Boolean(ffprobeVersion), version: ffprobeVersion },
     gpu,
     modelsRegistered,
+    hardwareProfile: detectHardwareProfile(gpu).id,
+    profiles,
+    voice: {
+      piperConfigured: Boolean(voiceConfig.piperCommand),
+      kokoroConfigured: Boolean(voiceConfig.kokoroCommand),
+    },
+    score: {
+      procedural: true,
+      moods: ["cinematico", "tensao", "vitoria", "melancolia", "acao"],
+    },
     problems,
   };
 }
