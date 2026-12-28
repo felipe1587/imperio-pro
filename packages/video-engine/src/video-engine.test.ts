@@ -162,6 +162,11 @@ describe("mcp tools", () => {
       "video_validate_project",
       "video_plan_storyboard",
       "video_character_brief",
+      "video_doctor",
+      "video_list_projects",
+      "video_project_status",
+      "video_verify_model",
+      "video_unapproved_scenes",
       "video_render_project",
     ]);
   });

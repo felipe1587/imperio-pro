@@ -11,6 +11,9 @@ import { renderProject } from "./ffmpeg.js";
 import { planStoryboard, type StoryBeat } from "./plan.js";
 import { loadProject } from "./project.js";
 import { validateProject } from "./validate.js";
+import { loadLibrary, unapprovedScenes } from "./library.js";
+import { loadModelRegistry, verifyModel } from "./models.js";
+import { doctor, listProjects, projectStatus } from "./workspace.js";
 
 /** Name the built-in server registers under in the Core MCP registry. */
 export const VIDEO_MCP_SERVER_NAME = "imperio-video";
@@ -80,6 +83,58 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: "video_doctor",
+    description:
+      "Local install health: ffmpeg/ffprobe presence, GPU detection, registered models.",
+    inputSchema: {
+      type: "object",
+      properties: { registryPath: { type: "string" } },
+    },
+  },
+  {
+    name: "video_list_projects",
+    description: "List film projects in a directory with validation status.",
+    inputSchema: {
+      type: "object",
+      properties: { directory: { type: "string" } },
+      required: ["directory"],
+    },
+  },
+  {
+    name: "video_project_status",
+    description: "Status of one film project JSON.",
+    inputSchema: {
+      type: "object",
+      properties: { projectPath: { type: "string" } },
+      required: ["projectPath"],
+    },
+  },
+  {
+    name: "video_verify_model",
+    description:
+      "Verify a registered local AI model: weights present with matching hash, GPU/VRAM. Fail-closed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        registryPath: { type: "string" },
+        modelId: { type: "string" },
+      },
+      required: ["registryPath", "modelId"],
+    },
+  },
+  {
+    name: "video_unapproved_scenes",
+    description: "Scenes not yet approved in the production library.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        libraryPath: { type: "string" },
+        projectPath: { type: "string" },
+      },
+      required: ["libraryPath", "projectPath"],
+    },
+  },
+  {
     name: "video_render_project",
     description:
       "Render and assemble the film locally to MP4 and extract one check frame per scene.",
@@ -122,6 +177,29 @@ export async function callMcpTool(
       }
       return characterBrief(character);
     }
+    case "video_doctor":
+      return doctor({
+        registryPath: args["registryPath"]
+          ? String(args["registryPath"])
+          : undefined,
+      });
+    case "video_list_projects":
+      return listProjects(String(args["directory"]));
+    case "video_project_status":
+      return projectStatus(String(args["projectPath"]));
+    case "video_verify_model": {
+      const registry = await loadModelRegistry(String(args["registryPath"]));
+      const model = registry.models.find(
+        (candidate) => candidate.id === String(args["modelId"]),
+      );
+      if (!model) throw new Error(`Unknown model: ${String(args["modelId"])}`);
+      return verifyModel(model);
+    }
+    case "video_unapproved_scenes":
+      return unapprovedScenes(
+        await loadLibrary(String(args["libraryPath"])),
+        await loadProject(String(args["projectPath"])),
+      );
     case "video_render_project":
       return renderProject(await loadProject(String(args["projectPath"])), {
         outputPath: String(args["outputPath"]),

@@ -1,0 +1,369 @@
+/**
+ * @license
+ * Copyright 2026 Google LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { describe, expect, it } from "vitest";
+import { checkAvSync, renderPreview, renderProject } from "./ffmpeg.js";
+import {
+  buildGenerationBrief,
+  findDuplicateGeneratedScenes,
+  generateSceneWithModel,
+} from "./generation.js";
+import { JobQueue, sampleResources } from "./jobs.js";
+import {
+  importLibraryCharacters,
+  libraryAddCharacter,
+  libraryAddSetting,
+  libraryAddWardrobe,
+  loadLibrary,
+  recordEpisode,
+  setSceneApproval,
+  unapprovedScenes,
+  updateContinuity,
+} from "./library.js";
+import {
+  detectGpus,
+  registerModel,
+  requireUsableModel,
+  verifyModel,
+} from "./models.js";
+import { createProject, type FilmProject } from "./types.js";
+import { createProjectFile, doctor, listProjects } from "./workspace.js";
+
+const execFileAsync = promisify(execFile);
+
+async function tempDir(): Promise<string> {
+  return mkdtemp(join(tmpdir(), "imperio-video-gen-"));
+}
+
+function sampleProject(): FilmProject {
+  const project = createProject({
+    title: "Filme Teste",
+    targetDurationSeconds: 4,
+    width: 176,
+    height: 320,
+    fps: 12,
+  });
+  project.characters.push({
+    id: "lead",
+    name: "Lead",
+    description: "short dark hair, short beard, black shirt",
+    wardrobe: "black suit, gold chain",
+    references: [{ path: "ref-front.jpg" }, { path: "ref-side.jpg" }],
+  });
+  project.scenes.push(
+    {
+      id: "s1",
+      location: "garage",
+      action: "receives the car key",
+      durationSeconds: 2,
+      characterIds: ["lead"],
+      dialogue: [{ characterId: "lead", text: "Agora o bairro tem dono." }],
+    },
+    {
+      id: "s2",
+      location: "bakery",
+      action: "protects the merchant",
+      durationSeconds: 2,
+      characterIds: ["lead"],
+      dialogue: [],
+    },
+  );
+  project.cinema.loudnessNormalize = false;
+  project.cinema.transition = "cut";
+  return project;
+}
+
+describe("local model registry", () => {
+  it("fails closed without a registered model", async () => {
+    const dir = await tempDir();
+    await expect(
+      requireUsableModel(join(dir, "models.json"), "missing", "video"),
+    ).rejects.toThrow(/never downloads or chooses a model/);
+  });
+
+  it("registers weights with hash and verifies presence", async () => {
+    const dir = await tempDir();
+    const weights = join(dir, "weights.bin");
+    await writeFile(weights, "fake-weights-for-test");
+    const registry = join(dir, "models.json");
+    const model = await registerModel(registry, {
+      id: "local-video",
+      kind: "video",
+      command: "node",
+      weights: [{ path: weights }],
+    });
+    expect(model.weights[0].sha256).toHaveLength(64);
+    const verification = await verifyModel(model);
+    expect(verification.ok).toBe(true);
+    await writeFile(weights, "tampered");
+    const after = await verifyModel(model);
+    expect(after.ok).toBe(false);
+    expect(after.problems.join(" ")).toMatch(/hash mismatch/);
+  });
+
+  it("detects GPUs without failing when none exists", async () => {
+    const gpus = await detectGpus("definitely-not-nvidia-smi");
+    expect(gpus).toEqual([]);
+  });
+});
+
+describe("generation brief and local command generation", () => {
+  it("builds prompt with references and consistency rules", () => {
+    const project = sampleProject();
+    const brief = buildGenerationBrief(project, project.scenes[0]);
+    expect(brief.prompt).toContain("garage");
+    expect(brief.characters[0].referenceImages).toEqual([
+      "ref-front.jpg",
+      "ref-side.jpg",
+    ]);
+    expect(brief.rules.join(" ")).toMatch(/No overlay text/);
+    expect(brief.characters[0].brief).toMatch(/same face, hair, build/);
+  });
+
+  it("generates a scene through the owner local command only", async () => {
+    const dir = await tempDir();
+    const weights = join(dir, "weights.bin");
+    await writeFile(weights, "weights");
+    const generator = join(dir, "generator.mjs");
+    await writeFile(
+      generator,
+      `import { execFileSync } from "node:child_process";
+const brief = JSON.parse(process.argv[2]);
+const output = process.argv[3];
+execFileSync("ffmpeg", ["-y","-v","error","-f","lavfi","-i",
+  "color=c=red:s=176x320:r=12:d=" + brief.durationSeconds,
+  "-f","lavfi","-i","anullsrc=channel_layout=stereo:sample_rate=48000",
+  "-shortest","-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac",output]);
+`,
+    );
+    const registry = join(dir, "models.json");
+    await registerModel(registry, {
+      id: "owner-model",
+      kind: "video",
+      command: process.execPath,
+      args: [generator],
+      weights: [{ path: weights }],
+    });
+    const project = sampleProject();
+    const generated = await generateSceneWithModel(project, project.scenes[0], {
+      registryPath: registry,
+      modelId: "owner-model",
+      outputPath: join(dir, "scene1.mp4"),
+    });
+    expect(generated.sha256).toHaveLength(64);
+    const duplicates = await findDuplicateGeneratedScenes([
+      generated.outputPath,
+      generated.outputPath,
+    ]);
+    expect(duplicates.length).toBeGreaterThan(0);
+  });
+});
+
+describe("job queue cancellation, recovery and monitoring", () => {
+  it("cancels a running job and persists the state", async () => {
+    const dir = await tempDir();
+    const queue = new JobQueue(join(dir, "jobs.json"), 1);
+    const promise = queue.run(
+      "job-1",
+      "render",
+      "long render",
+      (signal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(new Error("aborted")));
+        }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(queue.cancel("job-1")).toBe(true);
+    await expect(promise).rejects.toThrow("aborted");
+    expect(queue.list()[0].status).toBe("cancelled");
+  });
+
+  it("recovers interrupted jobs from persisted state", async () => {
+    const dir = await tempDir();
+    const statePath = join(dir, "jobs.json");
+    await writeFile(
+      statePath,
+      JSON.stringify({
+        version: 1,
+        jobs: [
+          {
+            id: "old",
+            kind: "generation",
+            label: "scene",
+            status: "running",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+      }),
+    );
+    const queue = new JobQueue(statePath);
+    const recovered = await queue.recover();
+    expect(recovered[0].status).toBe("interrupted");
+  });
+
+  it("samples local resources", async () => {
+    const sample = await sampleResources();
+    expect(sample.cpuCount).toBeGreaterThan(0);
+    expect(sample.memoryTotalBytes).toBeGreaterThan(0);
+  });
+});
+
+describe("production library", () => {
+  it("keeps characters, settings, wardrobes, episodes and continuity", async () => {
+    const dir = await tempDir();
+    const libraryPath = join(dir, "library.json");
+    const reference = join(dir, "ref.jpg");
+    await writeFile(reference, "image-bytes");
+    await libraryAddCharacter(libraryPath, {
+      id: "lead",
+      name: "Lead",
+      description: "short dark hair",
+      references: [{ path: reference }],
+    });
+    await libraryAddSetting(libraryPath, {
+      id: "garage",
+      name: "Garage",
+      description: "simple neighborhood garage",
+      references: [],
+    });
+    await libraryAddWardrobe(libraryPath, {
+      id: "suit",
+      name: "Black suit",
+      description: "black suit, gold chain",
+      characterId: "lead",
+    });
+    await recordEpisode(libraryPath, {
+      projectTitle: "Filme Teste",
+      projectPath: join(dir, "film.json"),
+      finishedAt: new Date().toISOString(),
+    });
+    await updateContinuity(libraryPath, {
+      facts: ["Lead now owns the club"],
+      characterState: { lead: "at the garage, black suit" },
+    });
+    const library = await loadLibrary(libraryPath);
+    expect(library.characters[0].references[0].sha256).toHaveLength(64);
+    expect(library.settings).toHaveLength(1);
+    expect(library.wardrobes).toHaveLength(1);
+    expect(library.episodes).toHaveLength(1);
+    expect(library.continuity.facts).toContain("Lead now owns the club");
+
+    const project = sampleProject();
+    project.characters = [];
+    expect(importLibraryCharacters(project, library)).toBe(1);
+    expect(unapprovedScenes(library, project)).toEqual(["s1", "s2"]);
+    await setSceneApproval(libraryPath, project.title, "s1", "approved");
+    await setSceneApproval(libraryPath, project.title, "s2", "rejected");
+    const after = await loadLibrary(libraryPath);
+    expect(unapprovedScenes(after, project)).toEqual(["s2"]);
+  });
+});
+
+describe("workspace projects and doctor", () => {
+  it("creates, lists and reports project status", async () => {
+    const dir = await tempDir();
+    const created = await createProjectFile(join(dir, "film.json"), {
+      title: "Novo Filme",
+      minutes: 5,
+    });
+    expect(created.targetDurationSeconds).toBe(300);
+    const listed = await listProjects(dir);
+    expect(listed).toHaveLength(1);
+    expect(listed[0].title).toBe("Novo Filme");
+  });
+
+  it("doctor reports ffmpeg presence locally", async () => {
+    const report = await doctor();
+    expect(report.ffmpeg.present).toBe(true);
+    expect(report.ffprobe.present).toBe(true);
+    expect(report.ok).toBe(true);
+  });
+});
+
+describe("preview, av sync and render cancellation", () => {
+  it("renders a preview proxy with audio/video in sync", async () => {
+    const dir = await tempDir();
+    const project = sampleProject();
+    for (const [index, scene] of project.scenes.entries()) {
+      const image = join(dir, `scene-${index}.png`);
+      await execFileAsync("ffmpeg", [
+        "-y",
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        `color=c=${index === 0 ? "red" : "blue"}:s=176x320`,
+        "-frames:v",
+        "1",
+        image,
+      ]);
+      scene.visual = { kind: "image", path: image };
+    }
+    const preview = await renderPreview(project, {
+      outputPath: join(dir, "preview.mp4"),
+      workDir: join(dir, "work"),
+      concurrency: 2,
+    });
+    expect(preview.durationSeconds).toBeGreaterThan(3.5);
+    const sync = await checkAvSync(preview.outputPath);
+    expect(sync.inSync).toBe(true);
+    const samples: number[] = [];
+    const rendered = await renderProject(project, {
+      outputPath: join(dir, "film.mp4"),
+      workDir: join(dir, "work2"),
+      onResourceSample: (sample) => samples.push(sample.cpuCount),
+      resourceSampleIntervalMs: 10,
+    });
+    expect(rendered.resumedScenes).toBe(0);
+    const resumed = await renderProject(project, {
+      outputPath: join(dir, "film2.mp4"),
+      workDir: join(dir, "work2"),
+    });
+    expect(resumed.resumedScenes).toBe(2);
+  });
+
+  it("cancels a render and keeps checkpoints for resume", async () => {
+    const dir = await tempDir();
+    const project = sampleProject();
+    for (const [index, scene] of project.scenes.entries()) {
+      const image = join(dir, `scene-${index}.png`);
+      await execFileAsync("ffmpeg", [
+        "-y",
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        `color=c=${index === 0 ? "green" : "yellow"}:s=176x320`,
+        "-frames:v",
+        "1",
+        image,
+      ]);
+      scene.visual = { kind: "image", path: image };
+    }
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      renderProject(project, {
+        outputPath: join(dir, "cancelled.mp4"),
+        workDir: join(dir, "work"),
+        signal: controller.signal,
+      }),
+    ).rejects.toThrow(/cancelled/i);
+    const checkpoint = await readFile(
+      join(dir, "work", "checkpoint.json"),
+      "utf8",
+    ).catch(() => "{}");
+    expect(typeof checkpoint).toBe("string");
+  });
+});

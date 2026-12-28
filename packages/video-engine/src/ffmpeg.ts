@@ -27,6 +27,11 @@ export interface RenderOptions {
   ffprobePath?: string;
   /** Scenes rendered at once, clamped to 1..8. Default 4. */
   concurrency?: number;
+  /** Cancels scene renders and assembly; checkpoints stay for resume. */
+  signal?: AbortSignal;
+  /** Receives resource samples while rendering. */
+  onResourceSample?: (sample: import("./jobs.js").ResourceSample) => void;
+  resourceSampleIntervalMs?: number;
 }
 
 export function clampConcurrency(value: number | undefined): number {
@@ -43,10 +48,16 @@ export interface RenderResult {
   subtitlePath?: string;
 }
 
+let activeSignal: AbortSignal | undefined;
+
 async function run(command: string, args: string[]): Promise<string> {
+  if (activeSignal?.aborted) {
+    throw new Error("Render cancelled; checkpoints kept for resume.");
+  }
   try {
     const { stdout } = await execFileAsync(command, args, {
       maxBuffer: 16 * 1024 * 1024,
+      signal: activeSignal,
     });
     return stdout;
   } catch (error) {
@@ -156,6 +167,27 @@ async function renderScene(
  * duration, and one check frame extracted from every scene.
  */
 export async function renderProject(
+  project: FilmProject,
+  options: RenderOptions,
+): Promise<RenderResult> {
+  activeSignal = options.signal;
+  let stopMonitor: (() => void) | undefined;
+  if (options.onResourceSample) {
+    const { startResourceMonitor } = await import("./jobs.js");
+    stopMonitor = startResourceMonitor(
+      options.resourceSampleIntervalMs ?? 5000,
+      options.onResourceSample,
+    );
+  }
+  try {
+    return await renderProjectInner(project, options);
+  } finally {
+    stopMonitor?.();
+    activeSignal = undefined;
+  }
+}
+
+async function renderProjectInner(
   project: FilmProject,
   options: RenderOptions,
 ): Promise<RenderResult> {
@@ -550,4 +582,64 @@ export async function findDuplicateFrames(
     }
   }
   return duplicates;
+}
+
+export interface AvSyncReport {
+  videoDurationSeconds: number;
+  audioDurationSeconds: number;
+  driftSeconds: number;
+  inSync: boolean;
+}
+
+/** Checks audio/video stream duration drift of a rendered MP4. */
+export async function checkAvSync(
+  path: string,
+  ffprobePath = "ffprobe",
+  toleranceSeconds = 0.25,
+): Promise<AvSyncReport> {
+  const stdout = await run(ffprobePath, [
+    "-v",
+    "error",
+    "-show_entries",
+    "stream=codec_type,duration",
+    "-of",
+    "csv=p=0",
+    path,
+  ]);
+  let video = 0;
+  let audio = 0;
+  for (const line of stdout.split("\n")) {
+    const [type, duration] = line.split(",");
+    const value = Number.parseFloat(duration ?? "");
+    if (!Number.isFinite(value)) continue;
+    if (type === "video") video = Math.max(video, value);
+    if (type === "audio") audio = Math.max(audio, value);
+  }
+  const drift = Math.abs(video - audio);
+  return {
+    videoDurationSeconds: video,
+    audioDurationSeconds: audio,
+    driftSeconds: drift,
+    inSync: video > 0 && audio > 0 && drift <= toleranceSeconds,
+  };
+}
+
+/**
+ * Lightweight preview proxy before export: renders the project at draft
+ * quality and reduced resolution so the owner approves scenes cheaply.
+ * The full export settings of the project are untouched.
+ */
+export async function renderPreview(
+  project: FilmProject,
+  options: RenderOptions & { maxWidth?: number },
+): Promise<RenderResult> {
+  const maxWidth = options.maxWidth ?? 360;
+  const scale = Math.min(1, maxWidth / project.width);
+  const previewProject: FilmProject = {
+    ...project,
+    width: Math.max(2, Math.round((project.width * scale) / 2) * 2),
+    height: Math.max(2, Math.round((project.height * scale) / 2) * 2),
+    cinema: { ...project.cinema, quality: "draft" },
+  };
+  return renderProject(previewProject, options);
 }

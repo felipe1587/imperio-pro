@@ -79,3 +79,37 @@ claro, em vez de gerar material falso ou repetido.
   checkpoint por cena (`checkpoint.json`, escrita serializada): se o render
   de até 1 hora parar, rodar de novo reaproveita as cenas já renderizadas
   e continua de onde parou.
+
+## Gerador local operacional (modelos, biblioteca, projetos)
+
+Tudo pelo terminal principal, sem outro repositório e sem duplicar o Core:
+
+- Projetos: `imperio video projects list <dir>`, `projects create`,
+  `projects status`. Saúde da instalação local: `imperio video doctor`
+  (ffmpeg/ffprobe, GPU, modelos registrados; não instala nem publica nada).
+- Modelos de IA locais: `imperio video models register/list/verify/gpu`.
+  O motor **nunca baixa pesos nem escolhe modelo**: o dono registra o
+  comando local e os arquivos de peso já presentes na máquina, com hash
+  SHA-256 verificado antes de qualquer geração. Sem modelo verificado,
+  a geração falha fechado. Detecção de GPU/VRAM via `nvidia-smi` quando
+  disponível.
+- Geração de cena: `imperio video generate <projeto> <cena> --registry
+  <models.json> --model <id> --output <cena.mp4>` envia prompt, múltiplas
+  imagens de referência e o brief de consistência (rosto/cabelo/corpo/
+  figurino) ao comando local do dono, com as regras do filme e
+  anti-duplicação de imagem/movimento entre cenas geradas.
+- Biblioteca permanente (`imperio video library ...`): personagens,
+  cenários e figurinos com referências e hash, histórico de episódios,
+  continuidade entre temporadas (fatos e estado dos personagens que
+  atravessam projetos) e aprovação/rejeição por cena antes da exportação.
+- Fila de tarefas com cancelamento e recuperação após interrupção,
+  monitoramento local de CPU/memória/GPU durante o render, pré-visualização
+  leve (`imperio video preview`) e conferência de sincronia áudio/vídeo
+  no render e no preview.
+- MCP embutido também expõe `video_doctor`, `video_list_projects`,
+  `video_project_status`, `video_verify_model` e
+  `video_unapproved_scenes`, além das ferramentas de validação, plano,
+  brief e render.
+
+Modelo, pesos, GPU/hardware, voz e trilha continuam sendo decisão do dono;
+sem eles configurados, nada é fingido.
