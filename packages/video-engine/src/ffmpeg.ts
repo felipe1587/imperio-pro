@@ -7,7 +7,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import {
   buildSrt,
@@ -15,6 +15,7 @@ import {
   sceneCheckpointKey,
   sceneVideoFilter,
 } from "./cinema.js";
+import { ensureProjectScore } from "./score.js";
 import { QUALITY_PROFILES, type FilmProject, type Scene } from "./types.js";
 import { validateProject } from "./validate.js";
 
@@ -170,6 +171,14 @@ export async function renderProject(
   project: FilmProject,
   options: RenderOptions,
 ): Promise<RenderResult> {
+  // Absolutize first: the concat list resolves scene files relative to
+  // its own directory, so a relative workDir/output (e.g. CLI
+  // --output filme.mp4) would look for work/work/scene-001.mp4.
+  options = {
+    ...options,
+    outputPath: resolve(options.outputPath),
+    workDir: resolve(options.workDir),
+  };
   activeSignal = options.signal;
   let stopMonitor: (() => void) | undefined;
   if (options.onResourceSample) {
@@ -204,6 +213,13 @@ async function renderProjectInner(
   const ffprobePath = options.ffprobePath ?? "ffprobe";
   await mkdir(options.workDir, { recursive: true });
   await mkdir(dirname(options.outputPath), { recursive: true });
+  if (activeSignal?.aborted) {
+    throw new Error("Render cancelled; checkpoints kept for resume.");
+  }
+  // Official score: owner track when set (missing = fail-closed),
+  // otherwise the locally synthesized procedural score for the mood,
+  // mixed below with the existing sidechain ducking.
+  await ensureProjectScore(project, options.workDir, ffmpegPath);
 
   const checkpointPath = join(options.workDir, "checkpoint.json");
   let checkpoint: Record<string, string> = {};

@@ -7,7 +7,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { sha256File } from "./characters.js";
-import type { Character, FilmProject, Scene } from "./types.js";
+import type {
+  Character,
+  CharacterVoiceProfile,
+  FilmProject,
+  Scene,
+} from "./types.js";
 
 /**
  * Permanent production library: characters, settings and wardrobes that
@@ -119,6 +124,29 @@ export async function libraryAddCharacter(
   library.characters.push(stored);
   await saveLibrary(path, library);
   return stored;
+}
+
+/**
+ * Registers/replaces the official local voice profile of a library
+ * character, so the same voice follows the character across episodes
+ * and seasons. Only the profile is stored; voice files stay on the
+ * owner's disk and are verified fail-closed at synthesis time.
+ */
+export async function librarySetCharacterVoice(
+  path: string,
+  characterId: string,
+  voice: CharacterVoiceProfile,
+): Promise<Character> {
+  const library = await loadLibrary(path);
+  const character = library.characters.find(
+    (candidate) => candidate.id === characterId,
+  );
+  if (!character) {
+    throw new Error(`Library character not found: ${characterId}`);
+  }
+  character.voice = voice;
+  await saveLibrary(path, library);
+  return character;
 }
 
 export async function libraryAddSetting(

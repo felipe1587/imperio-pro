@@ -18,6 +18,7 @@ import {
   libraryAddCharacter,
   libraryAddSetting,
   libraryAddWardrobe,
+  librarySetCharacterVoice,
   loadLibrary,
   recordEpisode,
   setSceneApproval,
@@ -25,6 +26,18 @@ import {
   updateContinuity,
   type SceneApproval,
 } from "./library.js";
+import {
+  HARDWARE_PROFILES,
+  registerPresetModel,
+  type HardwareProfileId,
+} from "./profiles.js";
+import { generateProceduralScore } from "./score.js";
+import {
+  synthesizeDialogueLine,
+  voiceConfigFromEnv,
+  voiceProblems,
+  type VoiceEngineConfig,
+} from "./voice.js";
 import {
   detectGpus,
   loadModelRegistry,
@@ -39,12 +52,29 @@ import {
 } from "./workspace.js";
 import { runMcpServer } from "./mcp.js";
 import { loadProject, saveProject } from "./project.js";
-import { createProject, FORMAT_PRESETS, type FormatPreset } from "./types.js";
+import {
+  createProject,
+  FORMAT_PRESETS,
+  type CharacterVoiceProfile,
+  type FormatPreset,
+  type ScoreMood,
+} from "./types.js";
 import { validateProject } from "./validate.js";
 
 function flag(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
   return index >= 0 ? args[index + 1] : undefined;
+}
+
+function voiceConfigFromArgs(args: string[]): VoiceEngineConfig {
+  const env = voiceConfigFromEnv();
+  return {
+    piperCommand: flag(args, "--piper-command") ?? env.piperCommand,
+    piperMode:
+      flag(args, "--piper-mode") === "python" ? "python" : env.piperMode,
+    kokoroCommand: flag(args, "--kokoro-command") ?? env.kokoroCommand,
+    command: env.command,
+  };
 }
 
 const USAGE = `imperio-video — Império Video Engine (local, no external provider)
@@ -64,11 +94,17 @@ Commands:
   models register <models.json> --id <id> --kind video|image|voice --command <local-command> --weights <file> [--min-vram <MiB>]
   models verify <models.json> <model-id>
   models gpu
+  models profiles
+  models preset <models.json> --profile cpu|gpu-intermediaria|gpu-forte --repo <wan-checkout> --ckpt-dir <checkpoint-dir> --weights <file[,file]> [--python <python>]
+  voice check <project.json> <character-id> [--library <library.json>] [--piper-command <cmd>] [--kokoro-command <cmd>]
+  voice synth <project.json> <scene-id> <line-index> --output <line.wav> [--library <library.json>] [--piper-command <cmd>] [--piper-mode binary|python] [--kokoro-command <cmd>]
+  score generate --output <score.wav> --seconds <n> [--mood cinematico|tensao|vitoria|melancolia|acao]
   generate <project.json> <scene-id> --registry <models.json> --model <id> --output <scene.mp4> [--library <library.json>]
   library show <library.json>
   library add-character <library.json> --id <id> --name <name> --description <text> [--wardrobe <text>] [--reference <image>]
   library add-setting <library.json> --id <id> --name <name> --description <text> [--reference <image>]
   library add-wardrobe <library.json> --id <id> --name <name> --description <text> [--character <id>]
+  library set-voice <library.json> <character-id> --engine piper|kokoro|command [--model <voice.onnx>] [--voice-id <id>] [--language <code>] [--speaker <n>]
   library approve|reject|pending <library.json> <project.json> <scene-id>
   library continuity <library.json> [--fact <text>] [--character-state <id=state>]
   preview <project.json> --output <preview.mp4> [--work-dir <dir>]
@@ -218,6 +254,10 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         );
         return 0;
       }
+      if (subcommand === "profiles") {
+        process.stdout.write(JSON.stringify(HARDWARE_PROFILES, null, 2) + "\n");
+        return 0;
+      }
       if (!registryPath) throw new Error(USAGE);
       if (subcommand === "list") {
         process.stdout.write(
@@ -243,6 +283,34 @@ export async function runVideoCli(argv: string[]): Promise<number> {
             ? Number(flag(args, "--min-vram"))
             : undefined,
         });
+        process.stdout.write(JSON.stringify(model, null, 2) + "\n");
+        return 0;
+      }
+      if (subcommand === "preset") {
+        const profile = flag(args, "--profile");
+        const repoDir = flag(args, "--repo");
+        const checkpointDir = flag(args, "--ckpt-dir");
+        const weights = flag(args, "--weights");
+        if (!profile || !repoDir || !checkpointDir || !weights) {
+          throw new Error(USAGE);
+        }
+        if (
+          profile !== "cpu" &&
+          profile !== "gpu-intermediaria" &&
+          profile !== "gpu-forte"
+        ) {
+          throw new Error(USAGE);
+        }
+        const model = await registerPresetModel(
+          registryPath,
+          profile as HardwareProfileId,
+          {
+            repoDir,
+            checkpointDir,
+            weights: weights.split(",").filter(Boolean),
+            pythonCommand: flag(args, "--python"),
+          },
+        );
         process.stdout.write(JSON.stringify(model, null, 2) + "\n");
         return 0;
       }
@@ -342,6 +410,30 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         process.stdout.write(JSON.stringify(wardrobe, null, 2) + "\n");
         return 0;
       }
+      if (subcommand === "set-voice") {
+        const characterId = projectPath;
+        const engine = flag(args, "--engine");
+        if (!characterId || !engine) throw new Error(USAGE);
+        if (engine !== "piper" && engine !== "kokoro" && engine !== "command") {
+          throw new Error(USAGE);
+        }
+        const voice: CharacterVoiceProfile = {
+          engine,
+          modelPath: flag(args, "--model"),
+          voiceId: flag(args, "--voice-id"),
+          language: flag(args, "--language"),
+          speaker: flag(args, "--speaker")
+            ? Number(flag(args, "--speaker"))
+            : undefined,
+        };
+        const character = await librarySetCharacterVoice(
+          libraryPath,
+          characterId,
+          voice,
+        );
+        process.stdout.write(JSON.stringify(character, null, 2) + "\n");
+        return 0;
+      }
       if (
         subcommand === "approve" ||
         subcommand === "reject" ||
@@ -386,6 +478,83 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         return 0;
       }
       throw new Error(USAGE);
+    }
+    case "voice": {
+      const [subcommand, path, target, lineIndex] = args;
+      if (!path || !target) throw new Error(USAGE);
+      const project = await loadProject(path);
+      const libraryPath = flag(args, "--library");
+      const libraryCharacters = libraryPath
+        ? (await loadLibrary(libraryPath)).characters
+        : [];
+      if (subcommand === "check") {
+        const character =
+          project.characters.find((candidate) => candidate.id === target) ??
+          libraryCharacters.find((candidate) => candidate.id === target);
+        if (!character) throw new Error(`Unknown character: ${target}`);
+        const problems = await voiceProblems(
+          character.voice,
+          voiceConfigFromArgs(args),
+        );
+        process.stdout.write(
+          JSON.stringify(
+            { characterId: target, voice: character.voice, problems },
+            null,
+            2,
+          ) + "\n",
+        );
+        return problems.length === 0 ? 0 : 1;
+      }
+      if (subcommand === "synth") {
+        const output = flag(args, "--output");
+        const scene = project.scenes.find(
+          (candidate) => candidate.id === target,
+        );
+        if (!output || !scene || lineIndex === undefined) {
+          throw new Error(USAGE);
+        }
+        const line = scene.dialogue[Number(lineIndex)];
+        if (!line) throw new Error(`Unknown dialogue line: ${lineIndex}`);
+        const audioPath = await synthesizeDialogueLine(
+          project,
+          line,
+          output,
+          voiceConfigFromArgs(args),
+          libraryCharacters,
+        );
+        await saveProject(path, project);
+        process.stdout.write(
+          JSON.stringify({ sceneId: target, audioPath }, null, 2) + "\n",
+        );
+        return 0;
+      }
+      throw new Error(USAGE);
+    }
+    case "score": {
+      const [subcommand] = args;
+      if (subcommand !== "generate") throw new Error(USAGE);
+      const output = flag(args, "--output");
+      const seconds = Number(flag(args, "--seconds") ?? "0");
+      const mood = flag(args, "--mood") ?? "cinematico";
+      if (!output || !(seconds > 0)) throw new Error(USAGE);
+      if (
+        mood !== "cinematico" &&
+        mood !== "tensao" &&
+        mood !== "vitoria" &&
+        mood !== "melancolia" &&
+        mood !== "acao"
+      ) {
+        throw new Error(USAGE);
+      }
+      const musicPath = await generateProceduralScore({
+        outputPath: output,
+        durationSeconds: seconds,
+        mood: mood as ScoreMood,
+      });
+      process.stdout.write(
+        JSON.stringify({ musicPath, mood, seconds }, null, 2) + "\n",
+      );
+      return 0;
     }
     case "preview": {
       const path = args[0];

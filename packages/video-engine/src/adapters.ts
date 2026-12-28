@@ -7,7 +7,12 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { characterBrief } from "./characters.js";
-import type { Character, DialogueLine, Scene } from "./types.js";
+import type {
+  Character,
+  CharacterVoiceProfile,
+  DialogueLine,
+  Scene,
+} from "./types.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -17,7 +22,11 @@ const execFileAsync = promisify(execFile);
  * carry recorded/local audio files instead.
  */
 export interface DialogueSynthesizer {
-  synthesize(line: DialogueLine, outputPath: string): Promise<string>;
+  synthesize(
+    line: DialogueLine,
+    outputPath: string,
+    voice?: CharacterVoiceProfile,
+  ): Promise<string>;
 }
 
 export class UnconfiguredDialogueSynthesizer implements DialogueSynthesizer {

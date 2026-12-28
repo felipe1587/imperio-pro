@@ -13,6 +13,9 @@ import { loadProject } from "./project.js";
 import { validateProject } from "./validate.js";
 import { loadLibrary, unapprovedScenes } from "./library.js";
 import { loadModelRegistry, verifyModel } from "./models.js";
+import { HARDWARE_PROFILES } from "./profiles.js";
+import { generateProceduralScore } from "./score.js";
+import type { ScoreMood } from "./types.js";
 import { doctor, listProjects, projectStatus } from "./workspace.js";
 
 /** Name the built-in server registers under in the Core MCP registry. */
@@ -135,6 +138,26 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: "video_hardware_profiles",
+    description:
+      "Decided local hardware profiles: CPU/storyboard, mid GPU Wan2.1 T2V-1.3B (>=8.19GB VRAM), strong GPU Wan2.2 TI2V-5B (>=24GB VRAM), with suggested resolution/fps/clip and voice guidance.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "video_generate_score",
+    description:
+      "Synthesize the official procedural score locally (ffmpeg, no third-party audio) for a mood and duration.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        outputPath: { type: "string" },
+        durationSeconds: { type: "number" },
+        mood: { type: "string" },
+      },
+      required: ["outputPath", "durationSeconds"],
+    },
+  },
+  {
     name: "video_render_project",
     description:
       "Render and assemble the film locally to MP4 and extract one check frame per scene.",
@@ -200,6 +223,15 @@ export async function callMcpTool(
         await loadLibrary(String(args["libraryPath"])),
         await loadProject(String(args["projectPath"])),
       );
+    case "video_hardware_profiles":
+      return HARDWARE_PROFILES;
+    case "video_generate_score":
+      return generateProceduralScore({
+        outputPath: String(args["outputPath"]),
+        durationSeconds: Number(args["durationSeconds"]),
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+        mood: args["mood"] ? (String(args["mood"]) as ScoreMood) : undefined,
+      });
     case "video_render_project":
       return renderProject(await loadProject(String(args["projectPath"])), {
         outputPath: String(args["outputPath"]),

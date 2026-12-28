@@ -167,6 +167,8 @@ describe("mcp tools", () => {
       "video_project_status",
       "video_verify_model",
       "video_unapproved_scenes",
+      "video_hardware_profiles",
+      "video_generate_score",
       "video_render_project",
     ]);
   });

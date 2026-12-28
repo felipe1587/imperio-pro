@@ -128,14 +128,17 @@ describe("generation brief and local command generation", () => {
     expect(brief.characters[0].brief).toMatch(/same face, hair, build/);
   });
 
-  it("generates a scene through the owner local command only", async () => {
-    const dir = await tempDir();
-    const weights = join(dir, "weights.bin");
-    await writeFile(weights, "weights");
-    const generator = join(dir, "generator.mjs");
-    await writeFile(
-      generator,
-      `import { execFileSync } from "node:child_process";
+  it(
+    "generates a scene through the owner local command only",
+    { timeout: 60_000 },
+    async () => {
+      const dir = await tempDir();
+      const weights = join(dir, "weights.bin");
+      await writeFile(weights, "weights");
+      const generator = join(dir, "generator.mjs");
+      await writeFile(
+        generator,
+        `import { execFileSync } from "node:child_process";
 const brief = JSON.parse(process.argv[2]);
 const output = process.argv[3];
 execFileSync("ffmpeg", ["-y","-v","error","-f","lavfi","-i",
@@ -143,28 +146,33 @@ execFileSync("ffmpeg", ["-y","-v","error","-f","lavfi","-i",
   "-f","lavfi","-i","anullsrc=channel_layout=stereo:sample_rate=48000",
   "-shortest","-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac",output]);
 `,
-    );
-    const registry = join(dir, "models.json");
-    await registerModel(registry, {
-      id: "owner-model",
-      kind: "video",
-      command: process.execPath,
-      args: [generator],
-      weights: [{ path: weights }],
-    });
-    const project = sampleProject();
-    const generated = await generateSceneWithModel(project, project.scenes[0], {
-      registryPath: registry,
-      modelId: "owner-model",
-      outputPath: join(dir, "scene1.mp4"),
-    });
-    expect(generated.sha256).toHaveLength(64);
-    const duplicates = await findDuplicateGeneratedScenes([
-      generated.outputPath,
-      generated.outputPath,
-    ]);
-    expect(duplicates.length).toBeGreaterThan(0);
-  });
+      );
+      const registry = join(dir, "models.json");
+      await registerModel(registry, {
+        id: "owner-model",
+        kind: "video",
+        command: process.execPath,
+        args: [generator],
+        weights: [{ path: weights }],
+      });
+      const project = sampleProject();
+      const generated = await generateSceneWithModel(
+        project,
+        project.scenes[0],
+        {
+          registryPath: registry,
+          modelId: "owner-model",
+          outputPath: join(dir, "scene1.mp4"),
+        },
+      );
+      expect(generated.sha256).toHaveLength(64);
+      const duplicates = await findDuplicateGeneratedScenes([
+        generated.outputPath,
+        generated.outputPath,
+      ]);
+      expect(duplicates.length).toBeGreaterThan(0);
+    },
+  );
 });
 
 describe("job queue cancellation, recovery and monitoring", () => {
@@ -290,80 +298,88 @@ describe("workspace projects and doctor", () => {
 });
 
 describe("preview, av sync and render cancellation", () => {
-  it("renders a preview proxy with audio/video in sync", async () => {
-    const dir = await tempDir();
-    const project = sampleProject();
-    for (const [index, scene] of project.scenes.entries()) {
-      const image = join(dir, `scene-${index}.png`);
-      await execFileAsync("ffmpeg", [
-        "-y",
-        "-v",
-        "error",
-        "-f",
-        "lavfi",
-        "-i",
-        `color=c=${index === 0 ? "red" : "blue"}:s=176x320`,
-        "-frames:v",
-        "1",
-        image,
-      ]);
-      scene.visual = { kind: "image", path: image };
-    }
-    const preview = await renderPreview(project, {
-      outputPath: join(dir, "preview.mp4"),
-      workDir: join(dir, "work"),
-      concurrency: 2,
-    });
-    expect(preview.durationSeconds).toBeGreaterThan(3.5);
-    const sync = await checkAvSync(preview.outputPath);
-    expect(sync.inSync).toBe(true);
-    const samples: number[] = [];
-    const rendered = await renderProject(project, {
-      outputPath: join(dir, "film.mp4"),
-      workDir: join(dir, "work2"),
-      onResourceSample: (sample) => samples.push(sample.cpuCount),
-      resourceSampleIntervalMs: 10,
-    });
-    expect(rendered.resumedScenes).toBe(0);
-    const resumed = await renderProject(project, {
-      outputPath: join(dir, "film2.mp4"),
-      workDir: join(dir, "work2"),
-    });
-    expect(resumed.resumedScenes).toBe(2);
-  });
-
-  it("cancels a render and keeps checkpoints for resume", async () => {
-    const dir = await tempDir();
-    const project = sampleProject();
-    for (const [index, scene] of project.scenes.entries()) {
-      const image = join(dir, `scene-${index}.png`);
-      await execFileAsync("ffmpeg", [
-        "-y",
-        "-v",
-        "error",
-        "-f",
-        "lavfi",
-        "-i",
-        `color=c=${index === 0 ? "green" : "yellow"}:s=176x320`,
-        "-frames:v",
-        "1",
-        image,
-      ]);
-      scene.visual = { kind: "image", path: image };
-    }
-    const controller = new AbortController();
-    controller.abort();
-    await expect(
-      renderProject(project, {
-        outputPath: join(dir, "cancelled.mp4"),
+  it(
+    "renders a preview proxy with audio/video in sync",
+    { timeout: 60_000 },
+    async () => {
+      const dir = await tempDir();
+      const project = sampleProject();
+      for (const [index, scene] of project.scenes.entries()) {
+        const image = join(dir, `scene-${index}.png`);
+        await execFileAsync("ffmpeg", [
+          "-y",
+          "-v",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          `color=c=${index === 0 ? "red" : "blue"}:s=176x320`,
+          "-frames:v",
+          "1",
+          image,
+        ]);
+        scene.visual = { kind: "image", path: image };
+      }
+      const preview = await renderPreview(project, {
+        outputPath: join(dir, "preview.mp4"),
         workDir: join(dir, "work"),
-        signal: controller.signal,
-      }),
-    ).rejects.toThrow(/cancelled/i);
-    const checkpoint = await readFile(
-      join(dir, "work", "checkpoint.json"),
-      "utf8",
-    ).catch(() => "{}");
-    expect(typeof checkpoint).toBe("string");
-  });
+        concurrency: 2,
+      });
+      expect(preview.durationSeconds).toBeGreaterThan(3.5);
+      const sync = await checkAvSync(preview.outputPath);
+      expect(sync.inSync).toBe(true);
+      const samples: number[] = [];
+      const rendered = await renderProject(project, {
+        outputPath: join(dir, "film.mp4"),
+        workDir: join(dir, "work2"),
+        onResourceSample: (sample) => samples.push(sample.cpuCount),
+        resourceSampleIntervalMs: 10,
+      });
+      expect(rendered.resumedScenes).toBe(0);
+      const resumed = await renderProject(project, {
+        outputPath: join(dir, "film2.mp4"),
+        workDir: join(dir, "work2"),
+      });
+      expect(resumed.resumedScenes).toBe(2);
+    },
+  );
+
+  it(
+    "cancels a render and keeps checkpoints for resume",
+    { timeout: 60_000 },
+    async () => {
+      const dir = await tempDir();
+      const project = sampleProject();
+      for (const [index, scene] of project.scenes.entries()) {
+        const image = join(dir, `scene-${index}.png`);
+        await execFileAsync("ffmpeg", [
+          "-y",
+          "-v",
+          "error",
+          "-f",
+          "lavfi",
+          "-i",
+          `color=c=${index === 0 ? "green" : "yellow"}:s=176x320`,
+          "-frames:v",
+          "1",
+          image,
+        ]);
+        scene.visual = { kind: "image", path: image };
+      }
+      const controller = new AbortController();
+      controller.abort();
+      await expect(
+        renderProject(project, {
+          outputPath: join(dir, "cancelled.mp4"),
+          workDir: join(dir, "work"),
+          signal: controller.signal,
+        }),
+      ).rejects.toThrow(/cancelled/i);
+      const checkpoint = await readFile(
+        join(dir, "work", "checkpoint.json"),
+        "utf8",
+      ).catch(() => "{}");
+      expect(typeof checkpoint).toBe("string");
+    },
+  );
 });

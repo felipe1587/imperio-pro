@@ -10,12 +10,38 @@ export interface CharacterReference {
   note?: string;
 }
 
+/**
+ * Official voice profile of a character, stored in the production
+ * library so the same voice follows the character across episodes.
+ * The engine ships no voice and downloads none: `modelPath`/`voiceId`
+ * point at files/models the owner already has on the machine.
+ */
+export interface CharacterVoiceProfile {
+  /** Local engine that synthesizes this character. */
+  engine: "piper" | "kokoro" | "command";
+  /** Piper voice model (.onnx) on the owner's disk. */
+  modelPath?: string;
+  /** Piper voice config (.onnx.json); defaults to modelPath + ".json". */
+  configPath?: string;
+  /** Kokoro voice id (e.g. a Brazilian Portuguese voice) or speaker id. */
+  voiceId?: string;
+  /** Language code for the engine (Kokoro uses "p" for pt-BR). */
+  language?: string;
+  /** Multi-speaker index for Piper voices that have one. */
+  speaker?: number;
+  /** Speaking rate multiplier; 1 is the engine default. */
+  speed?: number;
+  note?: string;
+}
+
 export interface Character {
   id: string;
   name: string;
   description: string;
   wardrobe?: string;
   references: CharacterReference[];
+  /** Official local voice of this character, when registered. */
+  voice?: CharacterVoiceProfile;
 }
 
 export interface DialogueLine {
@@ -108,6 +134,14 @@ export type CameraMove =
 
 export type TransitionKind = "cut" | "fade" | "fadeblack" | "dissolve";
 
+/** Moods of the locally synthesized official score. */
+export type ScoreMood =
+  | "cinematico"
+  | "tensao"
+  | "vitoria"
+  | "melancolia"
+  | "acao";
+
 export type ColorGradePreset =
   | "none"
   | "cinematic"
@@ -129,6 +163,12 @@ export interface CinemaSettings {
   vignette: boolean;
   filmGrain: boolean;
   musicPath?: string;
+  /**
+   * Mood of the official score. When no owner music file is set, the
+   * engine synthesizes this score locally (procedural, no third-party
+   * audio) and mixes it with the same ducking as an owner track.
+   */
+  musicMood?: ScoreMood;
   musicVolume: number;
   /** Duck the music under dialogue with a sidechain compressor. */
   musicDucking: boolean;
