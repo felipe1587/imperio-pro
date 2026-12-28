@@ -14,7 +14,7 @@
   "scripts": {
     "build": "npm run build:client && tsc -p tsconfig.build.json",
     "build:client": "node esbuild.client.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "npm run build:client && tsc --noEmit"
   },
   "files": [
     "dist",

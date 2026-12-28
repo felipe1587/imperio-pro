@@ -46,7 +46,12 @@ function normalizeRepository(repository, depName) {
   if (scpLike) {
     url = `https://${scpLike[1]}/${scpLike[2]}`;
   } else if (url.startsWith('ssh://')) {
-    url = `https://${url.slice('ssh://'.length).replace(/^[\w.-]+@/, '')}`;
+    // ssh://git@host/owner/repo and ssh://git@host:owner/repo
+    // (scp-like path separator after the host).
+    url = `https://${url
+      .slice('ssh://'.length)
+      .replace(/^[\w.-]+@/, '')
+      .replace(/^([\w.-]+):/, '$1/')}`;
   } else if (url.startsWith('git://')) {
     url = `https://${url.slice('git://'.length)}`;
   }
@@ -242,6 +247,22 @@ function collectDependencies(
     );
   }
   const packageInfo = packageLock.packages[lockPath];
+  if (packageInfo.link) {
+    // Internal workspace package (e.g. @imperio-pro/imperio-pro-core):
+    // not third-party software, so it gets no notice of its own. Its
+    // lockfile subtree is not collected either: only the modules the
+    // bundler actually reaches are shipped, and collecting every
+    // dependency of the workspace would notice packages that are not
+    // in the extension (and abort on their license layout).
+    if (!packageLock.packages[packageInfo.resolved]) {
+      throw new Error(
+        `Workspace package ${packageName} at ${lockPath} resolves to ` +
+          `${packageInfo.resolved}, which is missing from ` +
+          'package-lock.json; refusing to generate NOTICES.txt',
+      );
+    }
+    return;
+  }
   if (!packageInfo.version) {
     throw new Error(
       `Package ${packageName} at ${lockPath} has no version in ` +

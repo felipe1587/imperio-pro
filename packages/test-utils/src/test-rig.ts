@@ -1100,7 +1100,7 @@ export class TestRig {
         return logs.some(
           (logData) =>
             logData.attributes &&
-            matchesTelemetryName(logData.attributes['event.name'], eventName),
+            matchesTelemetryName(logData.attributes['event.name'] ?? '', eventName),
         );
       },
       timeout,
@@ -1414,7 +1414,7 @@ export class TestRig {
       // Look for tool call logs
       if (
         logData.attributes &&
-        matchesTelemetryName(logData.attributes['event.name'], 'tool_call')
+        matchesTelemetryName(logData.attributes['event.name'] ?? '', 'tool_call')
       ) {
         const toolName = logData.attributes.function_name!;
         logs.push({
@@ -1439,7 +1439,7 @@ export class TestRig {
     const apiRequests = logs.filter(
       (logData) =>
         logData.attributes &&
-        matchesTelemetryName(logData.attributes['event.name'], 'api_request'),
+        matchesTelemetryName(logData.attributes['event.name'] ?? '', 'api_request'),
     );
     return apiRequests;
   }
@@ -1449,7 +1449,7 @@ export class TestRig {
     const apiRequests = logs.filter(
       (logData) =>
         logData.attributes &&
-        matchesTelemetryName(logData.attributes['event.name'], 'api_request'),
+        matchesTelemetryName(logData.attributes['event.name'] ?? '', 'api_request'),
     );
     return apiRequests.pop() || null;
   }
@@ -1698,7 +1698,7 @@ export class TestRig {
       // Look for tool call logs
       if (
         logData.attributes &&
-        matchesTelemetryName(logData.attributes['event.name'], 'hook_call')
+        matchesTelemetryName(logData.attributes['event.name'] ?? '', 'hook_call')
       ) {
         logs.push({
           hookCall: {
