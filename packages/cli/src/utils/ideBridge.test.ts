@@ -106,7 +106,16 @@ async function startCompanion() {
         { name: 'imperio-pro-companion-mcp-server', version: '1.0.0' },
         { capabilities: { logging: {} } },
       );
-      mcp.registerTool(
+      // The MCP SDK and this package resolve different zod copies; cast
+      // only at the SDK boundary (runtime registration is unchanged).
+      const registerTool = mcp.registerTool.bind(mcp) as unknown as (
+        name: string,
+        config: { description: string; inputSchema: unknown },
+        handler: (
+          args: Record<string, unknown>,
+        ) => Promise<{ content: unknown[] }>,
+      ) => void;
+      registerTool(
         'openDiff',
         {
           description: '(IDE Tool) Open a diff view',
@@ -117,7 +126,7 @@ async function startCompanion() {
           return { content: [] };
         },
       );
-      mcp.registerTool(
+      registerTool(
         'closeDiff',
         {
           description: '(IDE Tool) Close a diff view',
@@ -442,7 +451,7 @@ ${EXEC_SHIM_SOURCE}`,
         isSandboxAlive: () => true,
       });
       expect(fs.existsSync(marker)).toBe(true);
-      expect(IDE_BRIDGE_READY_MARKER).toBe('gemini-ide-bridge: listening');
+      expect(IDE_BRIDGE_READY_MARKER).toBe('imperio-pro-ide-bridge: listening');
 
       ideClient = await freshIdeClient();
       await ideClient.connect({ logToConsole: false });

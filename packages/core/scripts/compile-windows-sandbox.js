@@ -121,8 +121,7 @@ function compileWindowsSandbox() {
       (fs.statSync(helperPath).size === 0 ||
         fs.statSync(sourcePath).mtimeMs > fs.statSync(helperPath).mtimeMs ||
         !fs.readFileSync(helperPath).includes(protocolMarker));
-    const stale =
-      isStaleHelper(srcHelperPath) || isStaleHelper(distHelperPath);
+    const stale = isStaleHelper(srcHelperPath) || isStaleHelper(distHelperPath);
     if (stale) {
       console.error(
         'Windows C# compiler (csc.exe) not found and the existing ' +

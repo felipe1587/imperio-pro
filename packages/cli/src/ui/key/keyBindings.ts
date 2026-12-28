@@ -648,8 +648,10 @@ export const commandDescriptions: Readonly<Record<Command, string>> = {
     'Expand and collapse blocks of content when not in alternate buffer mode.',
   [Command.EXPAND_PASTE]:
     'Expand or collapse a paste placeholder when cursor is over placeholder.',
-  [Command.FOCUS_SHELL_INPUT]: 'Move focus from Imperio Pro to the active shell.',
-  [Command.UNFOCUS_SHELL_INPUT]: 'Move focus from the shell back to Imperio Pro.',
+  [Command.FOCUS_SHELL_INPUT]:
+    'Move focus from Imperio Pro to the active shell.',
+  [Command.UNFOCUS_SHELL_INPUT]:
+    'Move focus from the shell back to Imperio Pro.',
   [Command.CLEAR_SCREEN]: 'Clear the terminal screen and redraw the UI.',
   [Command.RESTART_APP]: 'Restart the application.',
   [Command.SUSPEND_APP]: 'Suspend the CLI and move it to the background.',

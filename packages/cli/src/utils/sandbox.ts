@@ -222,7 +222,11 @@ export async function start_sandbox(
 
         const userHome = homedir();
         if (userHome) {
-          const seatbeltCacheDir = path.join(userHome, '.cache', IMPERIO_PRO_DIR);
+          const seatbeltCacheDir = path.join(
+            userHome,
+            '.cache',
+            IMPERIO_PRO_DIR,
+          );
           try {
             fs.mkdirSync(seatbeltCacheDir, { recursive: true });
           } catch {
@@ -844,7 +848,8 @@ export async function start_sandbox(
       args.push('--env', `TERM_PROGRAM=${process.env['TERM_PROGRAM']}`);
     }
     const ideWorkspacePath =
-      getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH') ?? ideBridgeUpstream?.workspacePaths.join(path.delimiter);
+      getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH') ??
+      ideBridgeUpstream?.workspacePaths.join(path.delimiter);
     if (ideWorkspacePath) {
       args.push('--env', `IMPERIO_PRO_IDE_WORKSPACE_PATH=${ideWorkspacePath}`);
     }
@@ -930,9 +935,7 @@ export async function start_sandbox(
     let userFlag = '';
     const finalEntrypoint = entrypoint(workdir, cliArgs);
 
-    if (
-      getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST') === 'true'
-    ) {
+    if (getImperioProEnv('IMPERIO_PRO_INTEGRATION_TEST') === 'true') {
       args.push('--user', 'root');
       userFlag = '--user root';
     } else if (await shouldUseCurrentUserInSandbox()) {
@@ -1290,7 +1293,9 @@ async function start_lxc_sandbox(
       TERM: process.env['TERM'],
       COLORTERM: process.env['COLORTERM'],
       IMPERIO_PRO_IDE_SERVER_PORT: process.env['IMPERIO_PRO_IDE_SERVER_PORT'],
-      IMPERIO_PRO_IDE_WORKSPACE_PATH: getImperioProEnv('IMPERIO_PRO_IDE_WORKSPACE_PATH'),
+      IMPERIO_PRO_IDE_WORKSPACE_PATH: getImperioProEnv(
+        'IMPERIO_PRO_IDE_WORKSPACE_PATH',
+      ),
       TERM_PROGRAM: process.env['TERM_PROGRAM'],
     };
     for (const [key, value] of Object.entries(envVarsToForward)) {

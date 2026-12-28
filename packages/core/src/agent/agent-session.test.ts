@@ -552,7 +552,10 @@ describe('AgentSession regressions (frente B)', () => {
       session.stream({ streamId: '' })[Symbol.asyncIterator]().next(),
     ).rejects.toThrow(/fail-closed/);
     await expect(
-      session.stream(null as never)[Symbol.asyncIterator]().next(),
+      session
+        .stream(null as never)
+        [Symbol.asyncIterator]()
+        .next(),
     ).rejects.toThrow(/fail-closed/);
   });
 

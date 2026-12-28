@@ -182,7 +182,10 @@ describe('useSessionResume', () => {
       expect(mockHistoryManager.clearItems).toHaveBeenCalled();
       expect(mockHistoryManager.addItem).not.toHaveBeenCalled();
       expect(mockRefreshStatic).toHaveBeenCalledTimes(1);
-      expect(mockImperioClient.resumeChat).toHaveBeenCalledWith([], resumedData);
+      expect(mockImperioClient.resumeChat).toHaveBeenCalledWith(
+        [],
+        resumedData,
+      );
     });
 
     it('should restore directories from resumed session data', async () => {

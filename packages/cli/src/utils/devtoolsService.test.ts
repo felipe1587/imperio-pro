@@ -82,6 +82,11 @@ vi.mock('@imperio-pro/imperio-pro-core', () => ({
     error: vi.fn(),
     warn: vi.fn(),
   },
+  getImperioProEnv: (name: string) =>
+    process.env[name] ??
+    (name === 'IMPERIO_PRO_ACTIVITY_LOG_TARGET'
+      ? process.env['GEMINI_CLI_ACTIVITY_LOG_TARGET']
+      : undefined),
   shouldLaunchBrowser: mockShouldLaunchBrowser,
   openBrowserSecurely: mockOpenBrowserSecurely,
 }));

@@ -13,6 +13,8 @@ import { OAuthUtils } from '../../mcp/oauth-utils.js';
 // Mock the external dependencies
 vi.mock('google-auth-library', () => ({
   GoogleAuth: vi.fn(),
+  OAuth2Client: vi.fn(),
+  Compute: vi.fn(),
 }));
 
 describe('ImperioCredentialsAuthProvider', () => {

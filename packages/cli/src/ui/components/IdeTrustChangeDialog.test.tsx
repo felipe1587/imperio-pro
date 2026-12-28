@@ -21,7 +21,11 @@ describe('IdeTrustChangeDialog', () => {
       <IdeTrustChangeDialog reason="CONNECTION_CHANGE" />,
     );
 
-    const frameText = lastFrame();
+    // Normalize borders/wrapping: the longer product name wraps mid-phrase
+    // at the test terminal width.
+    const frameText = lastFrame()
+      .replace(/[│╭╮╰╯─]/g, ' ')
+      .replace(/\s+/g, ' ');
     expect(frameText).toContain(
       'Workspace trust has changed due to a change in the IDE connection.',
     );
@@ -34,7 +38,11 @@ describe('IdeTrustChangeDialog', () => {
       <IdeTrustChangeDialog reason="TRUST_CHANGE" />,
     );
 
-    const frameText = lastFrame();
+    // Normalize borders/wrapping: the longer product name wraps mid-phrase
+    // at the test terminal width.
+    const frameText = lastFrame()
+      .replace(/[│╭╮╰╯─]/g, ' ')
+      .replace(/\s+/g, ' ');
     expect(frameText).toContain(
       'Workspace trust has changed due to a change in the IDE trust.',
     );
@@ -50,7 +58,11 @@ describe('IdeTrustChangeDialog', () => {
       <IdeTrustChangeDialog reason="NONE" />,
     );
 
-    const frameText = lastFrame();
+    // Normalize borders/wrapping: the longer product name wraps mid-phrase
+    // at the test terminal width.
+    const frameText = lastFrame()
+      .replace(/[│╭╮╰╯─]/g, ' ')
+      .replace(/\s+/g, ' ');
     expect(frameText).toContain('Workspace trust has changed.');
     expect(debugLoggerWarnSpy).toHaveBeenCalledWith(
       'IdeTrustChangeDialog rendered with unexpected reason "NONE"',

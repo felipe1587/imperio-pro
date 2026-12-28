@@ -44,7 +44,8 @@ export const IdeTrustChangeDialog = ({ reason }: IdeTrustChangeDialogProps) => {
   return (
     <Box borderStyle="round" borderColor={theme.status.warning} paddingX={1}>
       <Text color={theme.status.warning}>
-        {message} Press &apos;r&apos; to restart Imperio Pro to apply the changes.
+        {message} Press &apos;r&apos; to restart Imperio Pro to apply the
+        changes.
       </Text>
     </Box>
   );

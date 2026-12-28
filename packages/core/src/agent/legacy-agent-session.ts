@@ -10,7 +10,10 @@
  */
 
 import { ImperioEventType } from '../core/turn.js';
-import type { ImperioPart as Part, ImperioLegacyFinishReason as FinishReason } from '../providers/contracts/conversation.js';
+import type {
+  ImperioPart as Part,
+  ImperioLegacyFinishReason as FinishReason,
+} from '../providers/contracts/conversation.js';
 import type { ImperioClient } from '../core/client.js';
 import type { Config } from '../config/config.js';
 import type { ToolCallRequestInfo } from '../scheduler/types.js';

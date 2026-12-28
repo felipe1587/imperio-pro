@@ -44,7 +44,12 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
       return '/test/home/.imperio/settings.json';
     }
     getProjectTempDir(): string {
-      return path.join('/test/home/', actual.IMPERIO_PRO_DIR, 'tmp', 'mocked_hash');
+      return path.join(
+        '/test/home/',
+        actual.IMPERIO_PRO_DIR,
+        'tmp',
+        'mocked_hash',
+      );
     }
     getHistoryFilePath(): string {
       return path.join(
