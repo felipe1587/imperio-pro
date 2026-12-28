@@ -152,7 +152,10 @@ describe('useAuth', () => {
 
     it('should initialize with Unauthenticated state', async () => {
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
+        useAuthCommand(
+          createSettings(AuthType.LEGACY_OAUTH_PERSONAL),
+          mockConfig,
+        ),
       );
       // Because we defer refreshAuth, the initial state is safely caught here
       expect(result.current.authState).toBe(AuthState.Unauthenticated);
@@ -241,7 +244,9 @@ describe('useAuth', () => {
         deferredRefreshAuth.resolve();
       });
 
-      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.LEGACY_API_KEY);
+      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(
+        AuthType.LEGACY_API_KEY,
+      );
       expect(result.current.authState).toBe(AuthState.Authenticated);
       expect(result.current.apiKeyDefaultValue).toBe('stored-key');
     });
@@ -257,7 +262,9 @@ describe('useAuth', () => {
         deferredRefreshAuth.resolve();
       });
 
-      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.LEGACY_API_KEY);
+      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(
+        AuthType.LEGACY_API_KEY,
+      );
       expect(result.current.authState).toBe(AuthState.Authenticated);
       expect(result.current.apiKeyDefaultValue).toBe('env-key');
     });
@@ -273,7 +280,9 @@ describe('useAuth', () => {
         deferredRefreshAuth.resolve();
       });
 
-      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(AuthType.LEGACY_API_KEY);
+      expect(mockConfig.refreshAuth).toHaveBeenCalledWith(
+        AuthType.LEGACY_API_KEY,
+      );
       expect(result.current.authState).toBe(AuthState.Authenticated);
       expect(result.current.apiKeyDefaultValue).toBe('env-key');
     });
@@ -281,7 +290,10 @@ describe('useAuth', () => {
     it('should set error if validation fails', async () => {
       mockValidateAuthMethod.mockResolvedValue('Validation Failed');
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
+        useAuthCommand(
+          createSettings(AuthType.LEGACY_OAUTH_PERSONAL),
+          mockConfig,
+        ),
       );
 
       expect(result.current.authError).toBe('Validation Failed');
@@ -291,7 +303,10 @@ describe('useAuth', () => {
     it('should set error if IMPERIO_PRO_DEFAULT_AUTH_TYPE is invalid', async () => {
       process.env['IMPERIO_PRO_DEFAULT_AUTH_TYPE'] = 'INVALID_TYPE';
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
+        useAuthCommand(
+          createSettings(AuthType.LEGACY_OAUTH_PERSONAL),
+          mockConfig,
+        ),
       );
 
       expect(result.current.authError).toContain(
@@ -302,7 +317,10 @@ describe('useAuth', () => {
 
     it('should authenticate successfully for valid auth type', async () => {
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
+        useAuthCommand(
+          createSettings(AuthType.LEGACY_OAUTH_PERSONAL),
+          mockConfig,
+        ),
       );
 
       await act(async () => {
@@ -318,7 +336,10 @@ describe('useAuth', () => {
 
     it('should handle refreshAuth failure', async () => {
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
+        useAuthCommand(
+          createSettings(AuthType.LEGACY_OAUTH_PERSONAL),
+          mockConfig,
+        ),
       );
 
       await act(async () => {
@@ -332,7 +353,10 @@ describe('useAuth', () => {
     it('should handle ProjectIdRequiredError without "Failed to login" prefix', async () => {
       const projectIdError = new ProjectIdRequiredError();
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
+        useAuthCommand(
+          createSettings(AuthType.LEGACY_OAUTH_PERSONAL),
+          mockConfig,
+        ),
       );
 
       await act(async () => {
@@ -351,7 +375,10 @@ describe('useAuth', () => {
         '@imperio-pro/imperio-pro-core'
       );
       const { result } = await renderHook(() =>
-        useAuthCommand(createSettings(AuthType.LEGACY_OAUTH_PERSONAL), mockConfig),
+        useAuthCommand(
+          createSettings(AuthType.LEGACY_OAUTH_PERSONAL),
+          mockConfig,
+        ),
       );
 
       await act(async () => {

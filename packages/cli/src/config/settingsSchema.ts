@@ -1494,7 +1494,8 @@ const SETTINGS_SCHEMA = {
             category: 'Context',
             requiresRestart: true,
             default: true,
-            description: 'Respect .imperioignore and legacy .geminiignore files when searching.',
+            description:
+              'Respect .imperioignore and legacy .geminiignore files when searching.',
             showInDialog: true,
           },
           respectGeminiIgnore: {

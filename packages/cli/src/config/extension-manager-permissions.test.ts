@@ -53,8 +53,12 @@ describe('copyExtension permissions', () => {
     fs.chmodSync(filePath, 0o444);
     fs.chmodSync(sourceDir, 0o555);
 
-    // Verify source is read-only
-    expect(() => fs.writeFileSync(filePath, 'fail')).toThrow();
+    // Verify source is read-only (root bypasses permission bits, so
+    // check the mode instead of expecting the write to throw).
+    expect(fs.statSync(filePath).mode & 0o200).toBe(0);
+    if (typeof process.getuid !== 'function' || process.getuid() !== 0) {
+      expect(() => fs.writeFileSync(filePath, 'fail')).toThrow();
+    }
 
     // Perform copy
     await copyExtension(sourceDir, destDir);

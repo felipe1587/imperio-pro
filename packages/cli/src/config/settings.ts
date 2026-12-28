@@ -105,7 +105,9 @@ export function sanitizeEnvVar(value: string): string {
 }
 
 export function getSystemSettingsPath(): string {
-  const systemSettingsPath = getImperioProEnv('IMPERIO_PRO_SYSTEM_SETTINGS_PATH');
+  const systemSettingsPath = getImperioProEnv(
+    'IMPERIO_PRO_SYSTEM_SETTINGS_PATH',
+  );
   if (systemSettingsPath) {
     return systemSettingsPath;
   }
@@ -129,7 +131,9 @@ export function getSystemSettingsPath(): string {
 }
 
 export function getSystemDefaultsPath(): string {
-  const systemDefaultsPath = getImperioProEnv('IMPERIO_PRO_SYSTEM_DEFAULTS_PATH');
+  const systemDefaultsPath = getImperioProEnv(
+    'IMPERIO_PRO_SYSTEM_DEFAULTS_PATH',
+  );
   if (systemDefaultsPath) {
     return systemDefaultsPath;
   }
@@ -273,6 +277,34 @@ export function getDefaultsFromSchema(
   return defaults as Settings;
 }
 
+/**
+ * Translates the deprecated `respectGeminiIgnore` alias to the canonical
+ * `respectImperioIgnore` key within a single settings layer, before schema
+ * defaults are merged in. Without this, the canonical default (`true`)
+ * would always shadow an explicit legacy `false`. A canonical value in
+ * the same layer wins over the alias.
+ */
+function normalizeLegacyFileFilteringAlias(settings: Settings): Settings {
+  const fileFiltering = settings.context?.fileFiltering;
+  if (
+    !fileFiltering ||
+    fileFiltering.respectImperioIgnore !== undefined ||
+    fileFiltering.respectGeminiIgnore === undefined
+  ) {
+    return settings;
+  }
+  return {
+    ...settings,
+    context: {
+      ...settings.context,
+      fileFiltering: {
+        ...fileFiltering,
+        respectImperioIgnore: fileFiltering.respectGeminiIgnore,
+      },
+    },
+  };
+}
+
 export function mergeSettings(
   system: Settings,
   systemDefaults: Settings,
@@ -294,10 +326,10 @@ export function mergeSettings(
   return customDeepMerge(
     getMergeStrategyForPath,
     schemaDefaults,
-    systemDefaults,
-    user,
-    safeWorkspace,
-    system,
+    normalizeLegacyFileFilteringAlias(systemDefaults),
+    normalizeLegacyFileFilteringAlias(user),
+    normalizeLegacyFileFilteringAlias(safeWorkspace),
+    normalizeLegacyFileFilteringAlias(system),
   ) as MergedSettings;
 }
 
@@ -315,7 +347,7 @@ export function createTestMergedSettings(
   return customDeepMerge(
     getMergeStrategyForPath,
     getDefaultsFromSchema(),
-    overrides,
+    normalizeLegacyFileFilteringAlias(overrides as Settings),
   ) as MergedSettings;
 }
 
@@ -641,7 +673,11 @@ function findEnvFile(
     if (parentDir === currentDir || !parentDir) {
       // check .env under home as fallback, again preferring imperio-specific .env
       if (isTrusted) {
-        const homeImperioEnvPath = path.join(homedir(), IMPERIO_PRO_DIR, '.env');
+        const homeImperioEnvPath = path.join(
+          homedir(),
+          IMPERIO_PRO_DIR,
+          '.env',
+        );
         if (fs.existsSync(homeImperioEnvPath)) {
           return homeImperioEnvPath;
         }

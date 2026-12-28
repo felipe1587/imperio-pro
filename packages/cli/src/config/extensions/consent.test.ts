@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import * as os from 'node:os';
+import chalk from 'chalk';
 import { render, cleanup } from '../../test-utils/render.js';
 import {
   requestConsentNonInteractive,
@@ -81,6 +82,9 @@ describe('consent', () => {
   let tempDir: string;
 
   beforeEach(async () => {
+    // Snapshots include ANSI styling; CI detection may have disabled
+    // chalk colors at import time before test-setup sets FORCE_COLOR.
+    chalk.level = 3;
     vi.clearAllMocks();
     if (originalReaddir.current) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

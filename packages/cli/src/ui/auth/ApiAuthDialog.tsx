@@ -110,8 +110,8 @@ export function ApiAuthDialog({
       </Text>
       <Box marginTop={1} flexDirection="column">
         <Text color={theme.text.primary}>
-          Please enter your legacy Gemini API key. It will be securely stored in your
-          system keychain.
+          Please enter your legacy Gemini API key. It will be securely stored in
+          your system keychain.
         </Text>
         <Text color={theme.text.secondary}>
           You can get an API key from{' '}

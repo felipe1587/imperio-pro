@@ -490,6 +490,8 @@ describe('gemini.tsx main function kitty protocol', () => {
     // Set no relaunch in tests since process spawning causing issues in tests
     originalEnvNoRelaunch = process.env['IMPERIO_PRO_NO_RELAUNCH'];
     process.env['IMPERIO_PRO_NO_RELAUNCH'] = 'true';
+    // CI=true makes main() headless; trust workspace like first describe.
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if (!(process.stdin as any).setRawMode) {
@@ -1235,6 +1237,8 @@ describe('gemini.tsx main function exit codes', () => {
   beforeEach(() => {
     originalEnvNoRelaunch = process.env['IMPERIO_PRO_NO_RELAUNCH'];
     process.env['IMPERIO_PRO_NO_RELAUNCH'] = 'true';
+    // CI=true makes main() headless; trust workspace like first describe.
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
     vi.spyOn(process, 'exit').mockImplementation((code) => {
       throw new MockProcessExitError(code);
     });
@@ -1518,6 +1522,7 @@ describe('project hooks loading based on trust', () => {
   let parseArguments: Mock;
 
   beforeEach(async () => {
+    vi.stubEnv('IMPERIO_PRO_TRUST_WORKSPACE', 'true');
     // Dynamically import and get the mocked functions
     const configModule = await import('./config/config.js');
     loadCliConfig = vi.mocked(configModule.loadCliConfig);
@@ -1570,13 +1575,16 @@ describe('project hooks loading based on trust', () => {
 
     await main();
 
-    expect(loadCliConfig).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.objectContaining({
-        projectHooks: hooks,
-      }),
-    );
+    // loadCliConfig may be called more than once and its session-id
+    // argument may be undefined, so inspect the options argument.
+    expect(
+      loadCliConfig.mock.calls.some(
+        (call: unknown[]) =>
+          JSON.stringify(
+            (call[3] as { projectHooks?: unknown } | undefined)?.projectHooks,
+          ) === JSON.stringify(hooks),
+      ),
+    ).toBe(true);
   });
 
   it('should NOT load project hooks when workspace is not trusted', async () => {
@@ -1594,13 +1602,14 @@ describe('project hooks loading based on trust', () => {
 
     await main();
 
-    expect(loadCliConfig).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.objectContaining({
-        projectHooks: undefined,
-      }),
-    );
+    expect(loadCliConfig).toHaveBeenCalled();
+    expect(
+      loadCliConfig.mock.calls.every(
+        (call: unknown[]) =>
+          (call[3] as { projectHooks?: unknown } | undefined)?.projectHooks ===
+          undefined,
+      ),
+    ).toBe(true);
   });
 });
 

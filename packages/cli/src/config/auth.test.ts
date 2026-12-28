@@ -55,13 +55,15 @@ describe('validateAuthMethod', () => {
       expected: null,
     },
     {
-      description: 'should return null for legacy API key if IMPERIO_API_KEY is set',
+      description:
+        'should return null for legacy API key if IMPERIO_API_KEY is set',
       authType: AuthType.LEGACY_API_KEY,
       envs: { IMPERIO_API_KEY: 'test-key' },
       expected: null,
     },
     {
-      description: 'should return null for legacy API key if GEMINI_API_KEY is set',
+      description:
+        'should return null for legacy API key if GEMINI_API_KEY is set',
       authType: AuthType.LEGACY_API_KEY,
       envs: { GEMINI_API_KEY: 'test-key' },
       expected: null,

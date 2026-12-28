@@ -16,7 +16,8 @@ import {
 
 describe('SettingsSchema', () => {
   it('exposes canonical ignore settings and retains the legacy alias', () => {
-    const fileFiltering = getSettingsSchema().context.properties.fileFiltering.properties;
+    const fileFiltering =
+      getSettingsSchema().context.properties.fileFiltering.properties;
     expect(fileFiltering?.respectImperioIgnore).toMatchObject({
       label: 'Respect .imperioignore',
       default: true,
@@ -527,7 +528,7 @@ describe('SettingsSchema', () => {
       expect(binaryPath.requiresRestart).toBe(true);
       expect(binaryPath.showInDialog).toBe(false);
       expect(binaryPath.description).toBe(
-        'Custom path to the LiteRT-LM binary. Leave empty to use the default location (~/.gemini/bin/litert/).',
+        'Custom path to the LiteRT-LM binary. Leave empty to use the default location (~/.imperio/bin/litert/).',
       );
 
       const classifier = gemmaModelRouter.properties.classifier;

@@ -7,16 +7,18 @@ exports[`AuthDialog > Snapshots > renders correctly with auth error 1`] = `
 │                                                                                                  │
 │   How would you like to connect a model provider for this project?                               │
 │                                                                                                  │
-│   (not selected) Use Império local model server(selected) Sign in with Google (legacy)           │
-│   (not selected) Use legacy Gemini API Key(not selected) Vertex AI (legacy)                      │
+│   (not selected) Use Império local model server                                                  │
+│   (selected) Sign in with Google (legacy)                                                        │
+│   (not selected) Use legacy Gemini API Key                                                       │
+│   (not selected) Vertex AI (legacy)                                                              │
 │                                                                                                  │
 │   Something went wrong                                                                           │
 │                                                                                                  │
 │   (Use Enter to select)                                                                          │
 │                                                                                                  │
-│   Terms of Services and Privacy Notice for Imperio Pro                                            │
+│   Terms of Services and Privacy Notice for Imperio Pro                                           │
 │                                                                                                  │
-│   https://imperio-pro.github.io/imperio-pro/docs/resources/tos-privacy/                                              │
+│   https://imperio-pro.github.io/imperio-pro/docs/resources/tos-privacy/                          │
 │                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 "
@@ -29,14 +31,16 @@ exports[`AuthDialog > Snapshots > renders correctly with default props 1`] = `
 │                                                                                                  │
 │   How would you like to connect a model provider for this project?                               │
 │                                                                                                  │
-│   (not selected) Use Império local model server(selected) Sign in with Google (legacy)           │
-│   (not selected) Use legacy Gemini API Key(not selected) Vertex AI (legacy)                      │
+│   (not selected) Use Império local model server                                                  │
+│   (selected) Sign in with Google (legacy)                                                        │
+│   (not selected) Use legacy Gemini API Key                                                       │
+│   (not selected) Vertex AI (legacy)                                                              │
 │                                                                                                  │
 │   (Use Enter to select)                                                                          │
 │                                                                                                  │
-│   Terms of Services and Privacy Notice for Imperio Pro                                            │
+│   Terms of Services and Privacy Notice for Imperio Pro                                           │
 │                                                                                                  │
-│   https://imperio-pro.github.io/imperio-pro/docs/resources/tos-privacy/                                              │
+│   https://imperio-pro.github.io/imperio-pro/docs/resources/tos-privacy/                          │
 │                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 "
@@ -53,9 +57,9 @@ exports[`AuthDialog > Snapshots > renders correctly with enforced auth type 1`] 
 │                                                                                                  │
 │   (Use Enter to select)                                                                          │
 │                                                                                                  │
-│   Terms of Services and Privacy Notice for Imperio Pro                                            │
+│   Terms of Services and Privacy Notice for Imperio Pro                                           │
 │                                                                                                  │
-│   https://imperio-pro.github.io/imperio-pro/docs/resources/tos-privacy/                                              │
+│   https://imperio-pro.github.io/imperio-pro/docs/resources/tos-privacy/                          │
 │                                                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 "

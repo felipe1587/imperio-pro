@@ -168,10 +168,7 @@ describe('extension manifest/metadata dual-read', () => {
         path.join(dir, '.gemini-extension-install.json'),
       );
       fs.writeFileSync(path.join(dir, 'imperio-extension.json'), '{}');
-      fs.writeFileSync(
-        path.join(dir, '.imperio-extension-install.json'),
-        '{}',
-      );
+      fs.writeFileSync(path.join(dir, '.imperio-extension-install.json'), '{}');
       expect(resolveExtensionConfigPath(dir)).toBe(
         path.join(dir, 'imperio-extension.json'),
       );

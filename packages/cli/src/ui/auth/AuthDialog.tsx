@@ -66,7 +66,8 @@ export function AuthDialog({
       : getImperioProEnv('IMPERIO_PRO_USE_COMPUTE_ADC') === 'true'
         ? [
             {
-              label: 'Use metadata server application default credentials (legacy)',
+              label:
+                'Use metadata server application default credentials (legacy)',
               value: AuthType.LEGACY_COMPUTE_ADC,
               key: AuthType.LEGACY_COMPUTE_ADC,
             },
@@ -91,8 +92,7 @@ export function AuthDialog({
   }
 
   let defaultAuthType: AuthType | null = null;
-  const defaultAuthTypeEnv =
-    getImperioProEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE');
+  const defaultAuthTypeEnv = getImperioProEnv('IMPERIO_PRO_DEFAULT_AUTH_TYPE');
   if (
     defaultAuthTypeEnv &&
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
@@ -103,7 +103,9 @@ export function AuthDialog({
   }
 
   let initialAuthIndex = items.findIndex((item) => {
-    if (process.env['IMPERIO_PROVIDER']?.trim().toLowerCase() === 'imperio-local') {
+    if (
+      process.env['IMPERIO_PROVIDER']?.trim().toLowerCase() === 'imperio-local'
+    ) {
       return item.value === AuthType.USE_IMPERIO_LOCAL;
     }
     if (settings.merged.security.auth.selectedType) {
@@ -256,7 +258,7 @@ export function AuthDialog({
       width="100%"
       alignItems="flex-start"
     >
-      <Text color={theme.text.accent}>? </Text>
+      <Text color={theme.text.accent}>{'? '}</Text>
       <Box flexDirection="column" flexGrow={1}>
         <Text bold color={theme.text.primary}>
           Get started

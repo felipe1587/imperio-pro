@@ -29,6 +29,8 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   return {
     ...actual,
     fetchWithTimeout: vi.fn(),
+    // Registry URL is mocked; do not do a real DNS/private-IP lookup.
+    isPrivateIp: vi.fn().mockResolvedValue(false),
   };
 });
 
