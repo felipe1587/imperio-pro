@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ImperioContent } from "../providers/imperio/imperioTypes.js";
+import type { ImperioContent } from '../providers/imperio/imperioTypes.js';
 
 /**
  * A durable wrapper for Império content that carries a stable ID.
@@ -27,32 +27,33 @@ export interface HistoryTurn {
 function validateTurn(turn: HistoryTurn): void {
   if (
     !turn ||
-    typeof turn !== "object" ||
-    typeof turn.id !== "string" ||
+    typeof turn !== 'object' ||
+    typeof turn.id !== 'string' ||
     // A padded ID (" turn-1 ") is a different anchor spelling than
     // the same ID unpadded; storing both makes identity ambiguous.
     // Control characters inside an ID (a newline from a bad import)
     // corrupt every log/graph line the anchor is written to.
     !turn.id ||
     turn.id !== turn.id.trim() ||
+    // eslint-disable-next-line no-control-regex -- intentional control-character matching
     /[\0-\x1f\x7f]/.test(turn.id) ||
     !turn.content ||
-    typeof turn.content !== "object" ||
+    typeof turn.content !== 'object' ||
     Array.isArray(turn.content) ||
     (turn.content.role !== undefined &&
-      (typeof turn.content.role !== "string" ||
+      (typeof turn.content.role !== 'string' ||
         // Same spelling rule as the ID: a padded or multi-word role
         // (" user ", "user model") is not a role any provider
         // recognizes, and storing it defers the failure to send time.
         // `\S` alone let control characters through ("user\0model"
         // is one "word" to it), which the ID rule already refuses.
+        // eslint-disable-next-line no-control-regex -- intentional control-character matching
         !/^[^\s\0-\x1f\x7f]+$/.test(turn.content.role))) ||
-    (turn.content.parts !== undefined &&
-      !isDensePartList(turn.content.parts))
+    (turn.content.parts !== undefined && !isDensePartList(turn.content.parts))
   ) {
     throw new Error(
-      "AgentChatHistory received a turn without a durable ID or " +
-        "content; refusing to store it (fail-closed).",
+      'AgentChatHistory received a turn without a durable ID or ' +
+        'content; refusing to store it (fail-closed).',
     );
   }
 }
@@ -68,7 +69,7 @@ function isDensePartList(parts: unknown): boolean {
     if (
       !(i in parts) ||
       !part ||
-      typeof part !== "object" ||
+      typeof part !== 'object' ||
       Array.isArray(part)
     ) {
       return false;
@@ -80,8 +81,8 @@ function isDensePartList(parts: unknown): boolean {
 function validateTurns(turns: readonly HistoryTurn[]): Set<string> {
   if (!Array.isArray(turns)) {
     throw new Error(
-      "AgentChatHistory received a non-array history; refusing to " +
-        "store it (fail-closed).",
+      'AgentChatHistory received a non-array history; refusing to ' +
+        'store it (fail-closed).',
     );
   }
   const seen = new Set<string>();
@@ -90,7 +91,7 @@ function validateTurns(turns: readonly HistoryTurn[]): Set<string> {
     if (seen.has(turn.id)) {
       throw new Error(
         `AgentChatHistory received duplicate turn ID "${turn.id}"; ` +
-          "refusing to store an ambiguous history anchor (fail-closed).",
+          'refusing to store an ambiguous history anchor (fail-closed).',
       );
     }
     seen.add(turn.id);
@@ -130,7 +131,7 @@ export class AgentChatHistory {
     if (this.ids.has(turn.id)) {
       throw new Error(
         `AgentChatHistory received duplicate turn ID "${turn.id}"; ` +
-          "refusing to store an ambiguous history anchor (fail-closed).",
+          'refusing to store an ambiguous history anchor (fail-closed).',
       );
     }
     this.ids.add(turn.id);
