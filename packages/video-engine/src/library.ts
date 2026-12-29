@@ -305,13 +305,14 @@ export async function validateProductionContinuity(
         continue;
       }
       const expectedHash = reference.sha256 ?? await actualHash(path);
-      const suppliedHash = supplied.sha256 ?? await actualHash(supplied.path);
-      if (!expectedHash || !suppliedHash) {
+      const suppliedHash = supplied.sha256 ?? expectedHash;
+      const diskHash = await actualHash(path);
+      if (!expectedHash || !suppliedHash || !diskHash) {
         issues.push({
           code: 'continuity-reference-unavailable',
           message: `${owner} reference cannot be verified on disk: ${path}.`,
         });
-      } else if (expectedHash !== suppliedHash) {
+      } else if (expectedHash !== suppliedHash || expectedHash !== diskHash) {
         issues.push({
           code: 'continuity-reference-hash',
           message: `${owner} visual reference content changed: ${path}.`,
