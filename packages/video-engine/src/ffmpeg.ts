@@ -251,7 +251,7 @@ async function renderScene(
   const spatialFrameDirectory = scene.spatialScene ? await mkdtemp(`${outputPath}.spatial-`) : undefined;
   try {
     if (scene.spatialScene && spatialFrameDirectory) {
-      const sequence = await renderSpatialSceneSequence(scene.spatialScene, scene.durationSeconds, project.fps, spatialFrameDirectory);
+      const sequence = await renderSpatialSceneSequence(scene.spatialScene, scene.durationSeconds, project.fps, spatialFrameDirectory, undefined, renderSignalContext.getStore());
       args.push('-framerate', String(project.fps), '-i', sequence.pattern);
     } else if (scene.visual?.kind === 'image') {
       args.push('-loop', '1', '-t', duration, '-i', scene.visual.path);
