@@ -37,7 +37,7 @@ import {
   verifyModel,
 } from './models.js';
 import { createProject, type FilmProject } from './types.js';
-import { compareSignatures, createSignature, validateVisualAnchors } from './visualContinuity.js';
+import { compareSignatures, createSignature, evaluateVisualContinuity, validateVisualAnchors } from './visualContinuity.js';
 import { createProjectFile, doctor, listProjects } from './workspace.js';
 
 const execFileAsync = promisify(execFile);
@@ -517,6 +517,34 @@ describe('native visual continuity signatures', () => {
     const metrics = compareSignatures(warm, cool);
     expect(metrics.color).toBeLessThan(1);
     expect(metrics.histogram).toBeLessThan(1);
+  });
+
+
+  it('evaluates rendered scene artifacts and compares shared anchors across adjacent shots', async () => {
+    const dir = await tempDir();
+    const reference = join(dir, 'canonical.png');
+    const first = join(dir, 'rendered-1.mp4');
+    const second = join(dir, 'rendered-2.mp4');
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=176x320:r=12', '-frames:v', '1', reference]);
+    for (const output of [first, second]) {
+      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+    }
+    const project = sampleProject();
+    const anchor = { id: 'lead-face', kind: 'face' as const, referencePath: reference, threshold: 0.7 };
+    project.scenes[0].visual = { kind: 'video', path: join(dir, 'source-does-not-exist-1.mp4') };
+    project.scenes[1].visual = { kind: 'video', path: join(dir, 'source-does-not-exist-2.mp4') };
+    project.scenes[0].visualAnchors = [anchor];
+    project.scenes[1].visualAnchors = [{ ...anchor }];
+    const report = await evaluateVisualContinuity(project, {
+      sceneMediaPaths: [first, second],
+    });
+    expect(report.mediaBasis).toBe('rendered-artifacts');
+    expect(report.evaluated).toBe(6);
+    expect(report.transitionsEvaluated).toBe(1);
+    expect(report.shotTransitions[0].fromSceneId).toBe('s1');
+    expect(report.shotTransitions[0].toSceneId).toBe('s2');
+    expect(report.shotTransitions[0].ok).toBe(true);
+    expect(report.ok).toBe(true);
   });
 
   it('rejects malformed raw frame sizes', () => {
