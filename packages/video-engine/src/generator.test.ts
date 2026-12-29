@@ -347,6 +347,34 @@ describe('production library', () => {
     expect(issues.some((issue) => issue.code === 'continuity-setting-missing' && issue.sceneId === 's2')).toBe(true);
   });
 
+  it('persists and filters series, season, episode, object and setting continuity history', async () => {
+    const dir = await tempDir();
+    const libraryPath = join(dir, 'series-library.json');
+    await recordEpisode(libraryPath, {
+      seriesId: 'imperio', seasonNumber: 2, episodeNumber: 4, episodeId: 's02e04',
+      projectTitle: 'O Império', projectPath: '/series/s02e04.json',
+      outputPath: '/series/s02e04.mp4', durationSeconds: 900,
+      finishedAt: '2026-12-29T00:00:00.000Z',
+    });
+    await recordEpisode(libraryPath, {
+      seriesId: 'imperio', seasonNumber: 1, episodeNumber: 8, episodeId: 's01e08',
+      projectTitle: 'O Império', projectPath: '/series/s01e08.json',
+      finishedAt: '2026-12-28T00:00:00.000Z',
+    });
+    await updateContinuity(libraryPath, {
+      facts: ['A chave permanece com o protagonista.'],
+      characterState: { lead: 'ferido no braço esquerdo' },
+      objectState: { 'watch-01': 'trincado, no pulso esquerdo' },
+      settingState: { garage: 'portão danificado' },
+    });
+    const library = await loadLibrary(libraryPath);
+    expect(library.episodes.filter((episode) => episode.seriesId === 'imperio' && episode.seasonNumber === 2)).toHaveLength(1);
+    expect(library.episodes[0].episodeId).toBe('s02e04');
+    expect(library.continuity.objectState?.['watch-01']).toBe('trincado, no pulso esquerdo');
+    expect(library.continuity.settingState?.garage).toBe('portão danificado');
+    expect(library.continuity.characterState.lead).toBe('ferido no braço esquerdo');
+  });
+
   it('rejects corrupt production library without overwriting its contents', async () => {
     const dir = await tempDir();
     const libraryPath = join(dir, 'library.json');
