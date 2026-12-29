@@ -80,6 +80,8 @@ informa zero avaliações — não declara reconhecimento semântico.
 reconhece identidade facial, não classifica objetos e não entende semanticamente
 o cenário. O cadastro das regiões de referência é explícito e local.
 
+Quando a âncora tem `region`, o motor também procura a mesma assinatura em uma grade espacial do quadro reduzido. Cada amostra registra a posição normalizada encontrada (`position`) e o deslocamento em relação à amostra anterior (`displacementFromPrevious`). É rastreamento local por correspondência de aparência, limitado à escala e à grade de busca; não é detector facial/semântico, não resolve oclusões complexas e pode perder o alvo se a aparência mudar muito.
+
 A continuidade temporal agora também compara amostras consecutivas de cada âncora dentro da mesma tomada. O relatório expõe `temporalTracks` e `temporalTracksEvaluated`, com score entre amostras consecutivas e bloqueio quando o desvio visual ultrapassa o limiar configurado. Isso acompanha a aparência da região normalizada cadastrada ao longo do tempo; não localiza automaticamente um rosto/objeto que se move para fora dessa região nem faz reconhecimento semântico.
 
 A etapa de continuidade também avalia os **arquivos MP4 de cada cena já renderizada**
