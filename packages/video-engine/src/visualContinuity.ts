@@ -709,6 +709,21 @@ export function validateVisualAnchors(project: FilmProject): string[] {
   const issues: string[] = [];
   for (const scene of project.scenes) {
     const ids = new Set<string>();
+    const declaredObjects = new Set<string>();
+    for (const objectId of scene.objectIds ?? []) {
+      if (!objectId.trim() || declaredObjects.has(objectId)) {
+        issues.push(`Scene ${scene.id} has an empty or duplicate objectId: ${objectId}.`);
+      }
+      declaredObjects.add(objectId);
+    }
+    const anchoredObjects = new Set((scene.visualAnchors ?? [])
+      .filter((anchor) => anchor.kind === 'object' && anchor.objectId)
+      .map((anchor) => anchor.objectId!));
+    for (const objectId of declaredObjects) {
+      if (!anchoredObjects.has(objectId)) {
+        issues.push(`Scene ${scene.id} declares object ${objectId} without a visual anchor.`);
+      }
+    }
     for (const anchor of scene.visualAnchors ?? []) {
       if (!anchor.id.trim() || ids.has(anchor.id)) {
         issues.push(`Scene ${scene.id} has an empty or duplicate visual anchor id: ${anchor.id}.`);
