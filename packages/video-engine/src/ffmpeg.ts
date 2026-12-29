@@ -157,7 +157,11 @@ export async function evaluateSceneQuality(
           '-f', 'null',
           '-',
         ],
-        { maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+        {
+          maxBuffer: 4 * 1024 * 1024,
+          windowsHide: true,
+          signal: renderSignalContext.getStore(),
+        },
       );
     } catch (error) {
       sceneIssues.push(error instanceof Error ? error.message : String(error));
@@ -339,7 +343,7 @@ async function renderProjectInner(
           .join('\n'),
     );
   }
-  if (options.requireSceneApproval) {
+  if (options.requireSceneApproval || options.library) {
     if (!options.library) {
       throw new Error('Scene approval is required but no production library was supplied.');
     }
