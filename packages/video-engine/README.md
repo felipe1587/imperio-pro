@@ -55,6 +55,30 @@ ferramentas `video_validate_project`, `video_plan_storyboard`,
 `video_character_brief` e `video_render_project`, para o cliente MCP que já
 existe no Core chamar o motor sem duplicar o agente.
 
+## Continuidade visual mensurável
+
+As cenas podem cadastrar âncoras visuais locais (`face`, `wardrobe`,
+`lighting`, `setting`, `object`) com imagem canônica e região normalizada.
+O motor compara amostras da mídia com as referências usando assinaturas RGB
+determinísticas: histogramas por canal, luminância, contraste, bordas,
+estrutura espacial e crominância. Vídeos são amostrados em três pontos da
+duração real da fonte; imagens são avaliadas uma vez.
+
+O relatório de renderização inclui cada âncora, amostra, métricas, score,
+limiar e motivo de falha. Uma âncora configurada que não possa ser lida ou que
+fique abaixo do limiar bloqueia a montagem. Sem âncoras cadastradas, o relatório
+informa zero avaliações — não declara reconhecimento semântico.
+
+**Limite:** a análise mede aparência de pixels em regiões cadastradas. Não
+reconhece identidade facial, não classifica objetos e não entende semanticamente
+o cenário. O cadastro das regiões de referência é explícito e local.
+
+O mapeamento das referências técnicas e cenários para a implementação nativa
+está em
+[`docs/native-visual-continuity-reference-map.md`](docs/native-visual-continuity-reference-map.md).
+A documentação Python permanece apenas referência conceitual; o runtime é
+TypeScript/Node.js e não adiciona Python, provedores, SDKs ou dependências.
+
 ## Limite honesto: geração por modelo
 
 Este pacote **não** contém um modelo próprio de geração de vídeo por IA e não
