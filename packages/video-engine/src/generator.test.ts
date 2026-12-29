@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { checkAvSync, evaluateSceneQuality, renderPreview, renderProject } from './ffmpeg.js';
+import { cameraFilter, sceneVideoFilter } from './cinema.js';
 import {
   buildGenerationBrief,
   findDuplicateGeneratedScenes,
@@ -306,8 +307,43 @@ describe('production library', () => {
     const library = await loadLibrary(libraryPath);
     const project = sampleProject();
     project.characters[0].wardrobe = 'red jacket';
-    const issues = validateProductionContinuity(project, library);
+    const issues = await validateProductionContinuity(project, library);
     expect(issues.some((issue) => issue.code === 'continuity-character-drift')).toBe(true);
+  });
+
+  it('detects a canonical reference file changed after registration', async () => {
+    const dir = await tempDir();
+    const libraryPath = join(dir, 'library.json');
+    const reference = join(dir, 'lead.jpg');
+    await writeFile(reference, 'original-reference-bytes');
+    await libraryAddCharacter(libraryPath, {
+      id: 'lead',
+      name: 'Lead',
+      description: 'short dark hair',
+      wardrobe: 'black suit',
+      references: [{ path: reference }],
+    });
+    const library = await loadLibrary(libraryPath);
+    const project = sampleProject();
+    project.characters[0] = structuredClone(library.characters[0]);
+    await writeFile(reference, 'changed-reference-bytes');
+    const issues = await validateProductionContinuity(project, library);
+    expect(issues.some((issue) => issue.code === 'continuity-reference-hash')).toBe(true);
+  });
+
+  it('requires every scene setting to exist in the canonical library', async () => {
+    const dir = await tempDir();
+    const libraryPath = join(dir, 'library.json');
+    await libraryAddSetting(libraryPath, {
+      id: 'garage',
+      name: 'Garage',
+      description: 'neighborhood garage',
+      references: [],
+    });
+    const library = await loadLibrary(libraryPath);
+    const project = sampleProject();
+    const issues = await validateProductionContinuity(project, library);
+    expect(issues.some((issue) => issue.code === 'continuity-setting-missing' && issue.sceneId === 's2')).toBe(true);
   });
 
   it('rejects corrupt production library without overwriting its contents', async () => {
@@ -387,6 +423,28 @@ describe('workspace projects and doctor', () => {
     expect(report.ffmpeg.present).toBe(true);
     expect(report.ffprobe.present).toBe(true);
     expect(report.ok).toBe(true);
+  });
+});
+
+describe('cinematic framing contract', () => {
+  it('applies shot size and camera movement to moving footage without still-image frame expansion', () => {
+    const project = sampleProject();
+    const scene = {
+      ...project.scenes[0],
+      visual: { kind: 'video' as const, path: 'source.mp4' },
+      shotSize: 'close-up' as const,
+      cameraMove: 'pan-left' as const,
+    };
+    const filter = sceneVideoFilter(project, scene);
+    expect(filter).toContain('zoompan=');
+    expect(filter).toContain('d=1');
+    expect(filter).toContain('s=176x320');
+  });
+
+  it('keeps static camera mode free from zoompan', () => {
+    const filter = cameraFilter('static', 176, 320, 12, 2, 'wide');
+    expect(filter).not.toContain('zoompan=');
+    expect(filter).toContain('crop=176:320');
   });
 });
 
