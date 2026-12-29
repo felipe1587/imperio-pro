@@ -355,7 +355,7 @@ async function renderProjectInner(
     }
   }
   if (options.library) {
-    const continuityIssues = validateProductionContinuity(project, options.library);
+    const continuityIssues = await validateProductionContinuity(project, options.library);
     if (continuityIssues.length > 0) {
       throw new Error(
         'Project continuity validation failed:\\n' +
