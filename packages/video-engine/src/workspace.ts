@@ -145,7 +145,7 @@ export async function doctor(
 ): Promise<DoctorReport> {
   const ffmpegVersion = await toolVersion('ffmpeg');
   const ffprobeVersion = await toolVersion('ffprobe');
-  const python = await inspectPythonRuntime({ command: options.pythonCommand });
+  const python = await inspectPythonRuntime({ command: options.pythonCommand ?? process.env.IMPERIO_VIDEO_PYTHON });
   const problems: string[] = [];
   if (!ffmpegVersion) problems.push('ffmpeg not found on this machine.');
   if (!ffprobeVersion) problems.push('ffprobe not found on this machine.');
