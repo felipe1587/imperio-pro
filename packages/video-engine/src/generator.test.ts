@@ -580,6 +580,28 @@ describe('native visual continuity signatures', () => {
     expect(report.ok).toBe(true);
   });
 
+  it('blocks a missing garment or accessory anchor when its character remains in the next shot', async () => {
+    const dir = await tempDir();
+    const reference = join(dir, 'canonical-accessory.png');
+    const first = join(dir, 'accessory-1.mp4');
+    const second = join(dir, 'accessory-2.mp4');
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gold:s=176x320', '-frames:v', '1', reference]);
+    for (const output of [first, second]) {
+      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gold:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+    }
+    const project = sampleProject();
+    project.scenes[0].visualAnchors = [{
+      id: 'lead-chain', kind: 'wardrobe', referencePath: reference,
+      characterId: 'lead', wardrobeElement: 'accessory', threshold: 0.7,
+    }];
+    project.scenes[1].visualAnchors = [];
+    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    expect(report.wardrobeTransitionsEvaluated).toBe(1);
+    expect(report.wardrobeTransitions[0].ok).toBe(false);
+    expect(report.wardrobeTransitions[0].issue).toMatch(/missing/i);
+    expect(report.ok).toBe(false);
+  });
+
   it('rejects wardrobe anchors without an owning character and element classification', () => {
     const project = sampleProject();
     project.scenes[0].visualAnchors = [{
