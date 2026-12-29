@@ -79,6 +79,10 @@ Quando a âncora tem `region`, o motor também procura a mesma assinatura em uma
 
 A continuidade temporal agora também compara amostras consecutivas de cada âncora dentro da mesma tomada. O relatório expõe `temporalTracks` e `temporalTracksEvaluated`, com score entre amostras consecutivas e bloqueio quando o desvio visual ultrapassa o limiar configurado. Quando existe `region`, a busca espacial reposiciona a mesma referência no quadro antes de comparar as amostras; o deslocamento encontrado é exposto no histórico temporal. Sem `region`, a análise permanece restrita à região padrão do quadro.
 
+### Composição e posição de câmera entre tomadas
+
+O relatório agora extrai de cada mídia renderizada um descritor de composição: centro visual estimado pela estrutura espacial, ocupação normalizada dos quatro quadrantes, tamanho de plano, movimento configurado e `cameraId` opcional. Entre cenas consecutivas, compara a estrutura/bordas/cromaticidade e verifica a identidade declarada da câmera e o enquadramento. Quando o mesmo personagem atravessa o corte, divergência forte ou troca explícita de câmera/enquadramento bloqueia a continuidade e aparece em `compositionTransitions`. A medição é um descritor visual de baixa resolução; não reconstrói pose 3D, lente física ou trajetória real da câmera.
+
 ### Continuidade de objetos entre cenas
 
 Cada cena pode declarar `objectIds` (identificadores estáveis do inventário) e cadastrar âncoras `kind: 'object'` com `objectId` e imagem canônica. A validação exige uma âncora para cada objeto declarado e rejeita IDs vazios/duplicados. Entre tomadas adjacentes, o motor procura a mesma identidade de objeto, compara a assinatura visual nas mídias renderizadas e registra `objectTransitions`. Se o objeto permanece declarado na cena seguinte mas sua âncora some, a montagem é bloqueada. A identidade é fornecida pelo projeto/biblioteca; o motor não infere sozinho que dois objetos diferentes são o mesmo item.
