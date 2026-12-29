@@ -64,12 +64,7 @@ determinísticas: histogramas por canal, luminância, contraste, bordas,
 estrutura espacial e crominância. Vídeos são amostrados em três pontos da
 duração real da fonte; imagens são avaliadas uma vez.
 
-A comparação também calcula histogramas de cromaticidade normalizada
-(proporção entre canais RGB), menos sensíveis a mudanças uniformes de exposição.
-A métrica `illuminationInvariant` aparece separadamente no relatório e participa
-da pontuação ponderada; as métricas originais de luminância e contraste continuam
-visíveis para diagnóstico. Isso reduz a dependência de brilho absoluto, mas não
-é compensação cinematográfica completa nem reconhecimento de identidade.
+A comparação calcula histogramas de cromaticidade normalizada (proporção entre canais RGB) e um histograma de luminância normalizada por média/desvio-padrão da própria região. A métrica `normalizedLuminance` acompanha a distribuição tonal relativa, enquanto `illuminationInvariant` combina cromaticidade (60%) e luminância normalizada (40%). As métricas de luminância e contraste absolutos continuam visíveis para diagnóstico, mas têm peso reduzido na pontuação final. Isso melhora a tolerância a mudanças globais de exposição e ganho de contraste; não corrige iluminação direcional, sombras novas, balanço de branco complexo ou mudanças locais de luz e não equivale a uma correção cinematográfica de cor.
 
 O relatório de renderização inclui cada âncora, amostra, métricas, score,
 limiar e motivo de falha. Uma âncora configurada que não possa ser lida ou que
