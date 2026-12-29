@@ -39,6 +39,8 @@ export interface VisualAnchorResult {
   sceneId: string;
   anchorId: string;
   kind: VisualAnchorKind;
+  characterId?: string;
+  wardrobeElement?: 'garment' | 'accessory';
   referencePath: string;
   score: number;
   threshold: number;
@@ -55,6 +57,19 @@ export interface VisualShotTransitionResult {
   toSceneId: string;
   anchorId: string;
   kind: VisualAnchorKind;
+  score: number;
+  threshold: number;
+  ok: boolean;
+  metrics: VisualSignatureMetrics;
+  issue?: string;
+}
+
+export interface VisualWardrobeTransitionResult {
+  fromSceneId: string;
+  toSceneId: string;
+  characterId: string;
+  anchorId: string;
+  element: 'garment' | 'accessory';
   score: number;
   threshold: number;
   ok: boolean;
@@ -86,6 +101,8 @@ export interface VisualContinuityReport {
   transitionsEvaluated: number;
   temporalTracksEvaluated: number;
   temporalTracks: VisualTemporalTrack[];
+  wardrobeTransitionsEvaluated: number;
+  wardrobeTransitions: VisualWardrobeTransitionResult[];
   analysisLevel: 'pixel-appearance';
   mediaBasis: 'source' | 'rendered-artifacts';
   results: VisualAnchorResult[];
@@ -426,6 +443,7 @@ export async function evaluateVisualContinuity(
   const results: VisualAnchorResult[] = [];
   const shotTransitions: VisualShotTransitionResult[] = [];
   const temporalTracks: VisualTemporalTrack[] = [];
+  const wardrobeTransitions: VisualWardrobeTransitionResult[] = [];
   const issues: string[] = [];
   const durationCache = new Map<string, Promise<number>>();
   const rendered = options.sceneMediaPaths !== undefined;
@@ -500,6 +518,8 @@ export async function evaluateVisualContinuity(
             sceneId: scene.id,
             anchorId: anchor.id,
             kind: anchor.kind,
+            ...(anchor.characterId ? { characterId: anchor.characterId } : {}),
+            ...(anchor.wardrobeElement ? { wardrobeElement: anchor.wardrobeElement } : {}),
             referencePath: anchor.referencePath,
             sampleSeconds: sample.seconds,
             sampleFraction: sample.fraction,
@@ -575,6 +595,12 @@ export async function evaluateVisualContinuity(
       for (const before of previousAnchors) {
         const after = currentAnchors.get(`${before.id}::${before.kind}`);
         if (!after) continue;
+        if (before.kind === 'wardrobe' && (before.characterId !== after.characterId || before.wardrobeElement !== after.wardrobeElement)) {
+          const issue = `Wardrobe anchor ${before.id} changes character or element classification between scenes ${previous.id} and ${current.id}.`;
+          issues.push(issue);
+          wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId ?? '', anchorId: before.id, element: before.wardrobeElement ?? 'garment', score: 0, threshold: Math.max(before.threshold ?? 0.78, after.threshold ?? 0.78), ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0 }, issue });
+          continue;
+        }
         const from = midpointSignatures.get(`${previous.id}::${before.id}::${before.kind}`);
         const to = midpointSignatures.get(`${current.id}::${after.id}::${after.kind}`);
         if (!from || !to) continue;
@@ -584,6 +610,9 @@ export async function evaluateVisualContinuity(
         const ok = score >= threshold;
         const issue = ok ? undefined : `Adjacent rendered shots differ for shared anchor ${before.id}: ${score.toFixed(3)} is below ${threshold.toFixed(3)}.`;
         shotTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, anchorId: before.id, kind: before.kind, score, threshold, ok, metrics, ...(issue ? { issue } : {}) });
+        if (before.kind === 'wardrobe' && before.characterId && before.wardrobeElement) {
+          wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId, anchorId: before.id, element: before.wardrobeElement, score, threshold, ok, metrics, ...(issue ? { issue } : {}) });
+        }
         if (issue) issues.push(issue);
       }
     }
@@ -595,6 +624,8 @@ export async function evaluateVisualContinuity(
     transitionsEvaluated: shotTransitions.length,
     temporalTracksEvaluated: temporalTracks.length,
     temporalTracks,
+    wardrobeTransitionsEvaluated: wardrobeTransitions.length,
+    wardrobeTransitions,
     analysisLevel: 'pixel-appearance',
     mediaBasis: rendered ? 'rendered-artifacts' : 'source',
     results,
@@ -615,6 +646,15 @@ export function validateVisualAnchors(project: FilmProject): string[] {
       ids.add(anchor.id);
       if (!anchor.referencePath.trim()) {
         issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} has no reference path.`);
+      }
+      if (anchor.kind !== 'wardrobe' && anchor.wardrobeElement !== undefined) {
+        issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} sets wardrobeElement on non-wardrobe anchor.`);
+      }
+      if (anchor.characterId !== undefined && !project.characters.some((character) => character.id === anchor.characterId)) {
+        issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} references unknown character ${anchor.characterId}.`);
+      }
+      if (anchor.wardrobeElement !== undefined && anchor.wardrobeElement !== 'garment' && anchor.wardrobeElement !== 'accessory') {
+        issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} has an invalid wardrobe element.`);
       }
       if (anchor.threshold !== undefined &&
           (!Number.isFinite(anchor.threshold) || anchor.threshold < 0 || anchor.threshold > 1)) {
