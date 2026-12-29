@@ -244,7 +244,7 @@ describe('job queue cancellation, recovery and monitoring', () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     await expect(
       queue.run('same-id', 'generation', 'duplicate', async () => undefined),
-    ).rejects.toThrow(/already active/);
+    ).rejects.toThrow(/already been used/);
     expect(queue.list().find((job) => job.id === 'same-id')?.label).toBe('first');
     release();
     await first;
