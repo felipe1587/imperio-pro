@@ -84,7 +84,7 @@ Commands:
   validate <project.json>
   characters list <project.json>
   characters add <project.json> --id <id> --name <name> --description <text> [--wardrobe <text>] [--reference <image>]
-  render <project.json> --output <film.mp4> [--work-dir <dir>] [--concurrency 1-8] [--library <library.json>] [--require-approval]
+  render <project.json> --output <film.mp4> [--work-dir <dir>] [--concurrency 1-8] [--library <library.json>] [--series <id> --season <n> --episode <n>] [--require-approval]
   check-frames <frame.jpg> [more frames...]
   projects list <directory>
   projects create <project.json> --title <title> [--minutes 3|5|10|15|30|60]
@@ -191,7 +191,21 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
       if (libraryPath) {
+        const seasonValue = flag(args, '--season');
+        const episodeValue = flag(args, '--episode');
+        const seasonNumber = seasonValue === undefined ? undefined : Number(seasonValue);
+        const episodeNumber = episodeValue === undefined ? undefined : Number(episodeValue);
+        if ((seasonNumber !== undefined && (!Number.isInteger(seasonNumber) || seasonNumber <= 0)) ||
+            (episodeNumber !== undefined && (!Number.isInteger(episodeNumber) || episodeNumber <= 0))) {
+          throw new Error('--season and --episode must be positive integers.');
+        }
         await recordEpisode(libraryPath, {
+          seriesId: flag(args, '--series'),
+          seasonNumber,
+          episodeNumber,
+          episodeId: seasonNumber !== undefined && episodeNumber !== undefined
+            ? `s${String(seasonNumber).padStart(2, '0')}e${String(episodeNumber).padStart(2, '0')}`
+            : undefined,
           projectTitle: project.title,
           projectPath: path,
           outputPath: result.outputPath,
