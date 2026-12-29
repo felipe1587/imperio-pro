@@ -551,6 +551,45 @@ describe('native visual continuity signatures', () => {
     expect(report.ok).toBe(true);
   });
 
+  it('reports wardrobe and accessory continuity per character across rendered shots', async () => {
+    const dir = await tempDir();
+    const reference = join(dir, 'canonical-wardrobe.png');
+    const first = join(dir, 'wardrobe-1.mp4');
+    const second = join(dir, 'wardrobe-2.mp4');
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=176x320', '-frames:v', '1', reference]);
+    for (const output of [first, second]) {
+      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+    }
+    const project = sampleProject();
+    const wardrobe = {
+      id: 'lead-black-suit',
+      kind: 'wardrobe' as const,
+      referencePath: reference,
+      characterId: 'lead',
+      wardrobeElement: 'garment' as const,
+      threshold: 0.7,
+    };
+    project.scenes[0].visualAnchors = [wardrobe];
+    project.scenes[1].visualAnchors = [{ ...wardrobe }];
+    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    expect(report.wardrobeTransitionsEvaluated).toBe(1);
+    expect(report.wardrobeTransitions[0]).toMatchObject({
+      fromSceneId: 's1', toSceneId: 's2', characterId: 'lead',
+      anchorId: 'lead-black-suit', element: 'garment', ok: true,
+    });
+    expect(report.ok).toBe(true);
+  });
+
+  it('rejects wardrobe anchors without an owning character and element classification', () => {
+    const project = sampleProject();
+    project.scenes[0].visualAnchors = [{
+      id: 'unbound-wardrobe', kind: 'wardrobe', referencePath: 'wardrobe.png',
+    }];
+    const issues = validateVisualAnchors(project);
+    expect(issues.some((issue) => issue.includes('must identify its characterId'))).toBe(true);
+    expect(issues.some((issue) => issue.includes('must classify garment or accessory'))).toBe(true);
+  });
+
   it('tracks a registered visual patch as it moves across video frames', async () => {
     const dir = await tempDir();
     const reference = join(dir, 'moving-patch-reference.png');
