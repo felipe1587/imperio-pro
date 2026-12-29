@@ -62,6 +62,7 @@ claro, em vez de gerar material falso ou repetido.
 
 ## Recursos cinematográficos locais
 
+- Brief cinematográfico determinístico por cena: enquadramento (establishing, wide, medium, close-up ou two-shot), composição, movimento de câmera, direção de luz, tratamento de cor, foco narrativo e regras de continuidade. O plano usa os campos de câmera/cor já existentes no projeto e é enviado ao gerador local junto do brief; não cria um segundo storyboard nem outro renderizador.
 - Câmera virtual no render: `static`, `dolly-in`, `dolly-out`, `pan-left`,
   `pan-right`, `tilt-up`, `tilt-down` por cena ou no projeto.
 - Cortes e transições `cut`, `fade`, `fadeblack`, `dissolve` com crossfade real
