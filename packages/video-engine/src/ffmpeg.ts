@@ -61,6 +61,30 @@ interface RenderCheckpoint {
   scenes: Record<string, SceneCheckpoint>;
 }
 
+function isRenderCheckpoint(value: unknown): value is RenderCheckpoint {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (
+    record.version !== 1 ||
+    typeof record.scenes !== 'object' ||
+    record.scenes === null ||
+    Array.isArray(record.scenes)
+  ) return false;
+  return Object.values(record.scenes).every((entry) => {
+    if (typeof entry !== 'object' || entry === null) return false;
+    const scene = entry as Record<string, unknown>;
+    return (
+      typeof scene.key === 'string' &&
+      /^[a-f0-9]{64}$/i.test(scene.key) &&
+      typeof scene.sha256 === 'string' &&
+      /^[a-f0-9]{64}$/i.test(scene.sha256) &&
+      typeof scene.sizeBytes === 'number' &&
+      Number.isSafeInteger(scene.sizeBytes) &&
+      scene.sizeBytes > 0
+    );
+  });
+}
+
 async function saveCheckpointAtomically(
   path: string,
   checkpoint: RenderCheckpoint,
@@ -351,17 +375,8 @@ async function renderProjectInner(
   let checkpoint: RenderCheckpoint = { version: 1, scenes: {} };
   try {
     const parsed: unknown = JSON.parse(await readFile(checkpointPath, 'utf8'));
-    if (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      'version' in parsed &&
-      parsed.version === 1 &&
-      'scenes' in parsed &&
-      typeof parsed.scenes === 'object' &&
-      parsed.scenes !== null
-    ) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-      checkpoint = parsed as RenderCheckpoint;
+    if (isRenderCheckpoint(parsed)) {
+      checkpoint = parsed;
     }
   } catch {
     // A malformed checkpoint is ignored; scene artifacts still require
