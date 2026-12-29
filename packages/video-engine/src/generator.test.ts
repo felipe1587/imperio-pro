@@ -551,6 +551,29 @@ describe('native visual continuity signatures', () => {
     expect(report.ok).toBe(true);
   });
 
+  it('tracks a registered visual patch as it moves across video frames', async () => {
+    const dir = await tempDir();
+    const reference = join(dir, 'moving-patch-reference.png');
+    const video = join(dir, 'moving-patch.mp4');
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=96x96', '-vf', 'drawbox=x=10:y=20:w=24:h=24:color=red:t=fill', '-frames:v', '1', reference]);
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=96x96:r=12:d=2', '-vf', "drawbox=x='10+20*t':y=20:w=24:h=24:color=red:t=fill", '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', video]);
+    const project = sampleProject();
+    project.scenes[0].visual = { kind: 'video', path: video };
+    project.scenes[0].visualAnchors = [{
+      id: 'moving-object',
+      kind: 'object',
+      referencePath: reference,
+      region: { x: 10 / 96, y: 20 / 96, width: 24 / 96, height: 24 / 96 },
+      threshold: 0.6,
+    }];
+    const report = await evaluateVisualContinuity(project, { sampleFractions: [0.15, 0.5, 0.85] });
+    const track = report.temporalTracks.find((item) => item.anchorId === 'moving-object');
+    expect(track).toBeDefined();
+    expect(track?.steps).toHaveLength(3);
+    expect(track?.steps[2].position.x).toBeGreaterThan(track?.steps[0].position.x ?? 0);
+    expect(track?.steps[2].displacementFromPrevious).toBeGreaterThan(0);
+  });
+
   it('preserves chromatic similarity across exposure changes', () => {
     const normallyExposed = createSignature(solidFrame(100, 40, 20));
     const brighter = createSignature(solidFrame(200, 80, 40));
