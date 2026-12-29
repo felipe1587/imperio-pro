@@ -101,6 +101,15 @@ function isCharacter(value: unknown): boolean {
     typeof value.name === 'string' && value.name.trim().length > 0 &&
     typeof value.description === 'string' &&
     (value.wardrobe === undefined || typeof value.wardrobe === 'string') &&
+    (value.voice === undefined || (
+      isRecord(value.voice) &&
+      (value.voice.engine === 'piper' || value.voice.engine === 'kokoro' || value.voice.engine === 'command') &&
+      ['modelPath', 'configPath', 'voiceId', 'language', 'note'].every((key) =>
+        value.voice?.[key] === undefined || typeof value.voice[key] === 'string'
+      ) &&
+      (value.voice.speaker === undefined || (typeof value.voice.speaker === 'number' && Number.isInteger(value.voice.speaker) && value.voice.speaker >= 0)) &&
+      (value.voice.speed === undefined || (typeof value.voice.speed === 'number' && Number.isFinite(value.voice.speed) && value.voice.speed > 0))
+    )) &&
     Array.isArray(value.references) && value.references.every(isReference)
   );
 }
@@ -108,21 +117,21 @@ function isCharacter(value: unknown): boolean {
 function isProductionLibrary(value: unknown): value is ProductionLibrary {
   if (!isRecord(value) || value.version !== 1) return false;
   if (!Array.isArray(value.characters) || !value.characters.every(isCharacter)) return false;
-  if (!Array.isArray(value.settings) || !value.settings.every((setting) =>
+  if (!Array.isArray(value.settings) || !value.settings.every((setting: unknown) =>
     isRecord(setting) &&
     typeof setting.id === 'string' && setting.id.trim().length > 0 &&
     typeof setting.name === 'string' && setting.name.trim().length > 0 &&
     typeof setting.description === 'string' &&
     Array.isArray(setting.references) && setting.references.every(isReference)
   )) return false;
-  if (!Array.isArray(value.wardrobes) || !value.wardrobes.every((wardrobe) =>
+  if (!Array.isArray(value.wardrobes) || !value.wardrobes.every((wardrobe: unknown) =>
     isRecord(wardrobe) &&
     typeof wardrobe.id === 'string' && wardrobe.id.trim().length > 0 &&
     typeof wardrobe.name === 'string' && wardrobe.name.trim().length > 0 &&
     typeof wardrobe.description === 'string' &&
     (wardrobe.characterId === undefined || typeof wardrobe.characterId === 'string')
   )) return false;
-  if (!Array.isArray(value.episodes) || !value.episodes.every((episode) =>
+  if (!Array.isArray(value.episodes) || !value.episodes.every((episode: unknown) =>
     isRecord(episode) &&
     typeof episode.projectTitle === 'string' &&
     typeof episode.projectPath === 'string' &&
@@ -138,6 +147,14 @@ function isProductionLibrary(value: unknown): value is ProductionLibrary {
       !Object.values(value.continuity.characterState).every((state) => typeof state === 'string') ||
       typeof value.continuity.updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(value.continuity.updatedAt))) return false;
+  const characterIds = value.characters.map((character) => (character as Character).id);
+  const settingIds = value.settings.map((setting) => (setting as LibrarySetting).id);
+  const wardrobeIds = value.wardrobes.map((wardrobe) => (wardrobe as LibraryWardrobe).id);
+  if (
+    new Set(characterIds).size !== characterIds.length ||
+    new Set(settingIds).size !== settingIds.length ||
+    new Set(wardrobeIds).size !== wardrobeIds.length
+  ) return false;
   if (!isRecord(value.approvals) ||
       !Object.values(value.approvals).every((approval) =>
         approval === 'pending' || approval === 'approved' || approval === 'rejected'
