@@ -509,6 +509,7 @@ describe('native visual continuity signatures', () => {
       structure: 1,
       color: 1,
       illuminationInvariant: 1,
+      normalizedLuminance: 1,
     });
   });
 
@@ -633,6 +634,21 @@ describe('native visual continuity signatures', () => {
     expect(track?.steps).toHaveLength(3);
     expect(track?.steps[2].position.x).toBeGreaterThan(track?.steps[0].position.x ?? 0);
     expect(track?.steps[2].displacementFromPrevious).toBeGreaterThan(0);
+  });
+
+  it('preserves normalized luminance structure across exposure and contrast shifts', () => {
+    const base = new Uint8Array(32 * 32 * 3);
+    const transformed = new Uint8Array(32 * 32 * 3);
+    for (let pixel = 0; pixel < 32 * 32; pixel++) {
+      const value = pixel % 32 < 16 ? 48 : 144;
+      for (let channel = 0; channel < 3; channel++) {
+        base[pixel * 3 + channel] = value;
+        transformed[pixel * 3 + channel] = Math.min(255, Math.round(value * 1.25 + 24));
+      }
+    }
+    const metrics = compareSignatures(createSignature(base), createSignature(transformed));
+    expect(metrics.normalizedLuminance).toBeGreaterThan(0.9);
+    expect(metrics.illuminationInvariant).toBeGreaterThan(0.9);
   });
 
   it('preserves chromatic similarity across exposure changes', () => {
