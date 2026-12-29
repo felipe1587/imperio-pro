@@ -45,14 +45,30 @@ export interface VisualAnchorResult {
   metrics: VisualSignatureMetrics;
   sampleSeconds: number;
   sampleFraction: number;
+  mediaSource: 'source' | 'rendered-artifact';
+  issue?: string;
+}
+
+export interface VisualShotTransitionResult {
+  fromSceneId: string;
+  toSceneId: string;
+  anchorId: string;
+  kind: VisualAnchorKind;
+  score: number;
+  threshold: number;
+  ok: boolean;
+  metrics: VisualSignatureMetrics;
   issue?: string;
 }
 
 export interface VisualContinuityReport {
   ok: boolean;
   evaluated: number;
+  transitionsEvaluated: number;
   analysisLevel: 'pixel-appearance';
+  mediaBasis: 'source' | 'rendered-artifacts';
   results: VisualAnchorResult[];
+  shotTransitions: VisualShotTransitionResult[];
   issues: string[];
 }
 
@@ -69,6 +85,8 @@ export interface VisualContinuityOptions {
   ffmpegPath?: string;
   ffprobePath?: string;
   sampleFractions?: readonly number[];
+  /** Ordered rendered scene artifacts; when supplied, analyze these instead of source media. */
+  sceneMediaPaths?: readonly string[];
 }
 
 function regionFilter(anchor: SceneVisualAnchor): string {
@@ -280,26 +298,39 @@ export async function evaluateVisualContinuity(
   validateSampleFractions(fractions);
 
   const results: VisualAnchorResult[] = [];
+  const shotTransitions: VisualShotTransitionResult[] = [];
   const issues: string[] = [];
   const durationCache = new Map<string, Promise<number>>();
+  const rendered = options.sceneMediaPaths !== undefined;
+  if (rendered && options.sceneMediaPaths!.length !== project.scenes.length) {
+    throw new Error('Rendered scene artifact count must match the project scene count.');
+  }
+  const midpointSignatures = new Map<string, Signature>();
+  const mediaByScene = new Map<string, { path: string; kind: 'image' | 'video' }>();
+  for (const [index, scene] of project.scenes.entries()) {
+    const renderedPath = options.sceneMediaPaths?.[index];
+    if (renderedPath) mediaByScene.set(scene.id, { path: renderedPath, kind: 'video' });
+    else if (scene.visual) mediaByScene.set(scene.id, { path: scene.visual.path, kind: scene.visual.kind });
+  }
 
   for (const scene of project.scenes) {
     const anchors = scene.visualAnchors ?? [];
     if (anchors.length === 0) continue;
-    if (!scene.visual) {
-      issues.push(`Scene ${scene.id} has visual anchors but no visual asset to inspect.`);
+    const media = mediaByScene.get(scene.id);
+    if (!media) {
+      issues.push(`Scene ${scene.id} has visual anchors but no ${rendered ? 'rendered artifact' : 'visual asset'} to inspect.`);
       continue;
     }
 
     let samplePoints: Array<{ fraction: number; seconds: number }>;
-    if (scene.visual.kind === 'image') {
+    if (media.kind === 'image') {
       samplePoints = [{ fraction: 0, seconds: 0 }];
     } else {
       try {
-        let duration = durationCache.get(scene.visual.path);
+        let duration = durationCache.get(media.path);
         if (!duration) {
-          duration = probeDuration(scene.visual.path, ffprobePath);
-          durationCache.set(scene.visual.path, duration);
+          duration = probeDuration(media.path, ffprobePath);
+          durationCache.set(media.path, duration);
         }
         const sourceDuration = await duration;
         samplePoints = fractions.map((fraction) => ({
@@ -323,8 +354,8 @@ export async function evaluateVisualContinuity(
           const [reference, frame] = await Promise.all([
             extractSignature(anchor.referencePath, 'image', anchor, ffmpegPath),
             extractSignature(
-              scene.visual.path,
-              scene.visual.kind,
+              media.path,
+              media.kind,
               anchor,
               ffmpegPath,
               sample.seconds,
@@ -332,6 +363,7 @@ export async function evaluateVisualContinuity(
           ]);
           const metrics = compareSignatures(reference, frame);
           const score = combinedScore(metrics);
+          if (sample.fraction === 0.5) midpointSignatures.set(`${scene.id}::${anchor.id}::${anchor.kind}`, frame);
           const ok = score >= threshold;
           const issue = ok
             ? undefined
@@ -343,6 +375,7 @@ export async function evaluateVisualContinuity(
             referencePath: anchor.referencePath,
             sampleSeconds: sample.seconds,
             sampleFraction: sample.fraction,
+            mediaSource: rendered ? 'rendered-artifact' : 'source',
             score,
             threshold,
             ok,
@@ -359,6 +392,7 @@ export async function evaluateVisualContinuity(
             referencePath: anchor.referencePath,
             sampleSeconds: sample.seconds,
             sampleFraction: sample.fraction,
+            mediaSource: rendered ? 'rendered-artifact' : 'source',
             score: 0,
             threshold,
             ok: false,
@@ -378,11 +412,41 @@ export async function evaluateVisualContinuity(
     }
   }
 
+  // Compare the same explicitly registered anchor across adjacent rendered shots.
+  // This measures appearance consistency; it does not identify people or objects.
+  if (rendered) {
+    for (let index = 1; index < project.scenes.length; index++) {
+      const previous = project.scenes[index - 1];
+      const current = project.scenes[index];
+      const previousAnchors = previous.visualAnchors ?? [];
+      const currentAnchors = new Map((current.visualAnchors ?? []).map((anchor) =>
+        [`${anchor.id}::${anchor.kind}`, anchor],
+      ));
+      for (const before of previousAnchors) {
+        const after = currentAnchors.get(`${before.id}::${before.kind}`);
+        if (!after) continue;
+        const from = midpointSignatures.get(`${previous.id}::${before.id}::${before.kind}`);
+        const to = midpointSignatures.get(`${current.id}::${after.id}::${after.kind}`);
+        if (!from || !to) continue;
+        const metrics = compareSignatures(from, to);
+        const score = combinedScore(metrics);
+        const threshold = Math.max(before.threshold ?? 0.78, after.threshold ?? 0.78);
+        const ok = score >= threshold;
+        const issue = ok ? undefined : `Adjacent rendered shots differ for shared anchor ${before.id}: ${score.toFixed(3)} is below ${threshold.toFixed(3)}.`;
+        shotTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, anchorId: before.id, kind: before.kind, score, threshold, ok, metrics, ...(issue ? { issue } : {}) });
+        if (issue) issues.push(issue);
+      }
+    }
+  }
+
   return {
     ok: issues.length === 0,
     evaluated: results.length,
+    transitionsEvaluated: shotTransitions.length,
     analysisLevel: 'pixel-appearance',
+    mediaBasis: rendered ? 'rendered-artifacts' : 'source',
     results,
+    shotTransitions,
     issues,
   };
 }
