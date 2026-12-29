@@ -79,6 +79,10 @@ Quando a âncora tem `region`, o motor também procura a mesma assinatura em uma
 
 A continuidade temporal agora também compara amostras consecutivas de cada âncora dentro da mesma tomada. O relatório expõe `temporalTracks` e `temporalTracksEvaluated`, com score entre amostras consecutivas e bloqueio quando o desvio visual ultrapassa o limiar configurado. Quando existe `region`, a busca espacial reposiciona a mesma referência no quadro antes de comparar as amostras; o deslocamento encontrado é exposto no histórico temporal. Sem `region`, a análise permanece restrita à região padrão do quadro.
 
+### Histórico persistente entre episódios e temporadas
+
+A biblioteca local registra `seriesId`, `seasonNumber`, `episodeNumber` e `episodeId` em cada render. A gravação exige os três campos de série/temporada/episódio em conjunto e rejeita duplicidade da mesma série, temporada e episódio. `imperio video library episodes <library.json> [--series <id>] [--season <n>] consulta o histórico. O estado de continuidade persiste fatos, estado de personagens, objetos (`objectState`) e cenários (`settingState`) em JSON local; essas informações são injetadas no brief de geração seguinte para preservar consequências e itens entre capítulos. Bibliotecas antigas continuam carregáveis: os novos campos de estado são preenchidos com valores vazios quando ausentes.
+
 ### Composição e posição de câmera entre tomadas
 
 O relatório agora extrai de cada mídia renderizada um descritor de composição: centro visual estimado pela estrutura espacial, ocupação normalizada dos quatro quadrantes, tamanho de plano, movimento configurado e `cameraId` opcional. Entre cenas consecutivas, compara a estrutura/bordas/cromaticidade e verifica a identidade declarada da câmera e o enquadramento. Quando o mesmo personagem atravessa o corte, divergência forte ou troca explícita de câmera/enquadramento bloqueia a continuidade e aparece em `compositionTransitions`. A medição é um descritor visual de baixa resolução; não reconstrói pose 3D, lente física ou trajetória real da câmera.
