@@ -82,7 +82,7 @@ o cenário. O cadastro das regiões de referência é explícito e local.
 
 Quando a âncora tem `region`, o motor também procura a mesma assinatura em uma grade espacial do quadro reduzido. Cada amostra registra a posição normalizada encontrada (`position`) e o deslocamento em relação à amostra anterior (`displacementFromPrevious`). É rastreamento local por correspondência de aparência, limitado à escala e à grade de busca; não é detector facial/semântico, não resolve oclusões complexas e pode perder o alvo se a aparência mudar muito.
 
-A continuidade temporal agora também compara amostras consecutivas de cada âncora dentro da mesma tomada. O relatório expõe `temporalTracks` e `temporalTracksEvaluated`, com score entre amostras consecutivas e bloqueio quando o desvio visual ultrapassa o limiar configurado. Isso acompanha a aparência da região normalizada cadastrada ao longo do tempo; não localiza automaticamente um rosto/objeto que se move para fora dessa região nem faz reconhecimento semântico.
+A continuidade temporal agora também compara amostras consecutivas de cada âncora dentro da mesma tomada. O relatório expõe `temporalTracks` e `temporalTracksEvaluated`, com score entre amostras consecutivas e bloqueio quando o desvio visual ultrapassa o limiar configurado. Quando existe `region`, a busca espacial reposiciona a mesma referência no quadro antes de comparar as amostras; o deslocamento encontrado é exposto no histórico temporal. Sem `region`, a análise permanece restrita à região padrão do quadro.
 
 A etapa de continuidade também avalia os **arquivos MP4 de cada cena já renderizada**
 antes da montagem final, em vez de depender apenas das mídias de origem. O
