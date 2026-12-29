@@ -255,8 +255,8 @@ export class JobQueue {
     task: (signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
     if (!id.trim()) throw new Error('Job id must not be empty.');
-    if (this.controllers.has(id)) {
-      throw new Error(`Job "${id}" is already active.`);
+    if (this.records.some((record) => record.id === id)) {
+      throw new Error(`Job id "${id}" has already been used; create a new id for a new execution.`);
     }
     const now = new Date().toISOString();
     const record: JobRecord = {
@@ -267,7 +267,6 @@ export class JobQueue {
       createdAt: now,
       updatedAt: now,
     };
-    this.records = this.records.filter((existing) => existing.id !== id);
     this.records.push(record);
     const controller = new AbortController();
     this.controllers.set(id, controller);
