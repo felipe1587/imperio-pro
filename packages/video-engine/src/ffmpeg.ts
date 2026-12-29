@@ -513,7 +513,7 @@ async function renderProjectInner(
     }
   }
 
-  const visualContinuity = await evaluateVisualContinuity(project, { ffmpegPath });
+  const visualContinuity = await evaluateVisualContinuity(project, { ffmpegPath, ffprobePath, sceneMediaPaths: sceneFiles });
   if (!visualContinuity.ok) {
     throw new Error(
       'Visual continuity gate failed; final montage was blocked:\\n' +
