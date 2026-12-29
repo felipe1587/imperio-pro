@@ -80,6 +80,8 @@ informa zero avaliações — não declara reconhecimento semântico.
 reconhece identidade facial, não classifica objetos e não entende semanticamente
 o cenário. O cadastro das regiões de referência é explícito e local.
 
+A continuidade temporal agora também compara amostras consecutivas de cada âncora dentro da mesma tomada. O relatório expõe `temporalTracks` e `temporalTracksEvaluated`, com score entre amostras consecutivas e bloqueio quando o desvio visual ultrapassa o limiar configurado. Isso acompanha a aparência da região normalizada cadastrada ao longo do tempo; não localiza automaticamente um rosto/objeto que se move para fora dessa região nem faz reconhecimento semântico.
+
 A etapa de continuidade também avalia os **arquivos MP4 de cada cena já renderizada**
 antes da montagem final, em vez de depender apenas das mídias de origem. O
 relatório identifica `mediaBasis: rendered-artifacts`. Quando cenas adjacentes
