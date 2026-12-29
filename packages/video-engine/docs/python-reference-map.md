@@ -77,3 +77,47 @@ dono dos seus contratos, dados, processamento, fila, renderização e validaçã
 Este mapa é documentação de arquitetura, não declaração de que todas as
 capacidades já estão implementadas. Cada item precisa ser comparado ao código
 real antes de ser marcado como concluído.
+
+
+## Auditoria do código atual (referência `main`)
+
+Esta seção registra evidências da implementação consultada. É um mapa de
+responsabilidades e lacunas, não uma autorização para introduzir dependências.
+
+| Área | Implementação encontrada | Oportunidade identificada |
+|---|---|---|
+| Contrato de filme/cena | `src/types.ts`: `FilmProject`, `Scene`, `Character`, `CinemaSettings`, presets de formato e qualidade. | Consolidar critérios de validação sem criar um segundo formato de projeto. |
+| Validação do storyboard | `src/validate.ts`: duração, IDs, referências de personagens, diálogo, texto proibido, duplicação e duração total. | Verificar limites numéricos finitos, strings vazias após normalização, referências de mídia e consistência de transições. |
+| Fila e recuperação | `src/jobs.ts`: estados queued/running/done/failed/cancelled/interrupted, AbortController, persistência JSON e amostragem de recursos. | Tornar persistência resistente a gravação interrompida, validar versão/schema do arquivo recuperado, garantir IDs únicos e evitar corrida na espera/cancelamento de jobs enfileirados. |
+| Checkpoint de render | `src/ffmpeg.ts`: chave por cena, gravação serializada do checkpoint e reaproveitamento após interrupção. | Ao retomar, verificar também a existência e integridade do artefato, não apenas a chave e a presença do caminho. |
+| Integridade e duplicação | `src/models.ts`, `src/ffmpeg.ts`: SHA-256 de pesos e mídia, hash médio e assinatura de quadros. | Definir política única para algoritmo, conteúdo coberto, versão do cálculo e invalidação do checkpoint quando o conteúdo muda. |
+| Qualidade de áudio/vídeo | `src/ffmpeg.ts`: extração de quadros, duração, sincronismo A/V e comparação de quadros. | Formalizar relatório único de qualidade por cena e projeto, com limites explícitos e motivos de reprovação. |
+| Ambiente local | `src/workspace.ts`: diagnóstico de ferramentas locais, GPU, perfis de hardware, modelos, voz e trilha. | Separar claramente disponibilidade do ambiente, capacidade de geração e capacidade de render; um status agregado não deve esconder qual etapa está indisponível. |
+
+### Lacunas prioritárias para estudo (não implementadas nesta entrega)
+
+1. **Persistência resiliente da fila:** gravação atômica do estado, validação de
+   versão e recuperação segura de JSON inválido sem apagar silenciosamente o
+   histórico.
+2. **Idempotência de jobs:** impedir duas execuções simultâneas com o mesmo ID;
+   definir transições válidas entre estados e comportamento de cancelamento
+   enquanto o job ainda está aguardando vaga.
+3. **Checkpoint verificável:** associar chave da cena, parâmetros de render e
+   integridade do arquivo; descartar checkpoint cujo artefato não corresponda
+   mais ao projeto.
+4. **Validação completa de entrada:** rejeitar NaN/infinito, referências
+   inexistentes, durações impossíveis, configurações fora dos limites e
+   caminhos que escapem do diretório de trabalho quando houver essa restrição.
+5. **Relatório de qualidade:** produzir uma estrutura única de avisos/erros para
+   duração, resolução, fps, áudio, sincronismo, quadros e continuidade, sem
+   misturar validação do storyboard com diagnóstico da máquina.
+6. **Observabilidade interna:** associar cada evento ao projeto, cena e job,
+   com tempos de etapa e códigos de erro estáveis; evitar registrar prompts
+   privados, tokens ou caminhos sensíveis desnecessariamente.
+
+### Critério para avançar
+
+Antes de qualquer alteração de código, conferir se a lacuna ainda existe na
+branch-alvo, localizar o módulo responsável e seus testes, propor a menor
+mudança nativa possível e validar regressões. Esta auditoria não modifica
+código e não marca as oportunidades acima como concluídas.
