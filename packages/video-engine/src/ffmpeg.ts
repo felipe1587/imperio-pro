@@ -6,7 +6,7 @@
 
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { access, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import {
@@ -17,7 +17,11 @@ import {
 } from './cinema.js';
 import { ensureProjectScore } from './score.js';
 import { sha256File } from './characters.js';
-import { unapprovedScenes, type ProductionLibrary } from './library.js';
+import {
+  unapprovedScenes,
+  validateProductionContinuity,
+  type ProductionLibrary,
+} from './library.js';
 import { QUALITY_PROFILES, type FilmProject, type Scene } from './types.js';
 import { validateProject } from './validate.js';
 
@@ -249,6 +253,15 @@ async function renderProjectInner(
       );
     }
   }
+  if (options.library) {
+    const continuityIssues = validateProductionContinuity(project, options.library);
+    if (continuityIssues.length > 0) {
+      throw new Error(
+        'Project continuity validation failed:\\n' +
+          continuityIssues.map((issue) => `- [${issue.code}] ${issue.message}`).join('\\n'),
+      );
+    }
+  }
   const ffmpegPath = options.ffmpegPath ?? 'ffmpeg';
   const ffprobePath = options.ffprobePath ?? 'ffprobe';
   await mkdir(options.workDir, { recursive: true });
@@ -348,6 +361,21 @@ async function renderProjectInner(
     Math.max(1, project.scenes.length),
   );
   await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+  // Integrity gate: every rendered scene must still match the exact
+  // checkpoint fingerprint before it can enter the final montage.
+  for (const [index, file] of sceneFiles.entries()) {
+    const scene = project.scenes[index];
+    const saved = checkpoint.scenes[scene.id];
+    const info = await stat(file).catch(() => undefined);
+    if (!saved || !info?.isFile() || info.size === 0 ||
+        info.size !== saved.sizeBytes ||
+        (await sha256File(file)) !== saved.sha256) {
+      throw new Error(
+        `Scene ${scene.id} failed the pre-montage integrity gate; final montage was blocked.`,
+      );
+    }
+  }
 
   const listPath = join(options.workDir, 'concat.txt');
   await writeFile(
