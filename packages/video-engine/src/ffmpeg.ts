@@ -9,6 +9,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   buildSrt,
   crossfadePlan,
@@ -83,7 +84,7 @@ export interface RenderResult {
   subtitlePath?: string;
 }
 
-let activeSignal: AbortSignal | undefined;
+const renderSignalContext = new AsyncLocalStorage<AbortSignal | undefined>();
 export interface SceneQualityReport {
   sceneId: string;
   ok: boolean;
@@ -156,6 +157,7 @@ export async function evaluateSceneQuality(
 
 
 async function run(command: string, args: string[]): Promise<string> {
+  const activeSignal = renderSignalContext.getStore();
   if (activeSignal?.aborted) {
     throw new Error('Render cancelled; checkpoints kept for resume.');
   }
@@ -283,7 +285,6 @@ export async function renderProject(
     outputPath: resolve(options.outputPath),
     workDir: resolve(options.workDir),
   };
-  activeSignal = options.signal;
   let stopMonitor: (() => void) | undefined;
   if (options.onResourceSample) {
     const { startResourceMonitor } = await import('./jobs.js');
@@ -293,10 +294,11 @@ export async function renderProject(
     );
   }
   try {
-    return await renderProjectInner(project, options);
+    return await renderSignalContext.run(options.signal, () =>
+      renderProjectInner(project, options),
+    );
   } finally {
     stopMonitor?.();
-    activeSignal = undefined;
   }
 }
 
