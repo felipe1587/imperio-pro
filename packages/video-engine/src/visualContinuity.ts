@@ -1,17 +1,38 @@
 /**
- * Local, deterministic visual-continuity checks built on the engine's existing
- * FFmpeg executable. This is image-signature comparison, not face recognition.
+ * Local visual-continuity analysis for the Império Pro Video Engine.
+ *
+ * The feature extraction, comparison and scoring are implemented here in
+ * TypeScript. The engine's already-required local media decoder is used only
+ * to decode compressed image/video frames; no remote service, provider,
+ * Python runtime, model download or new package is introduced.
+ *
+ * Important: these are visual-appearance measurements, not semantic identity
+ * recognition. A "face" anchor compares a manually registered face region;
+ * it does not identify a person.
  */
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import type { FilmProject, Scene, SceneVisualAnchor, VisualAnchorKind } from './types.js';
+import type { FilmProject, SceneVisualAnchor, VisualAnchorKind } from './types.js';
 
 const execFileAsync = promisify(execFile);
 const SIDE = 32;
+const CHANNELS = 3;
 const PIXELS = SIDE * SIDE;
+const BYTE_COUNT = PIXELS * CHANNELS;
+const HISTOGRAM_BINS = 16;
+const DEFAULT_SAMPLE_FRACTIONS = [0.15, 0.5, 0.85] as const;
+
+export interface VisualSignatureMetrics {
+  histogram: number;
+  luminance: number;
+  contrast: number;
+  edges: number;
+  structure: number;
+  color: number;
+}
 
 export interface VisualAnchorResult {
   sceneId: string;
@@ -21,42 +42,61 @@ export interface VisualAnchorResult {
   score: number;
   threshold: number;
   ok: boolean;
-  metrics: {
-    histogram: number;
-    luminance: number;
-    contrast: number;
-    edges: number;
-    structure: number;
-  };
+  metrics: VisualSignatureMetrics;
   sampleSeconds: number;
+  sampleFraction: number;
   issue?: string;
 }
 
 export interface VisualContinuityReport {
   ok: boolean;
   evaluated: number;
+  analysisLevel: 'pixel-appearance';
   results: VisualAnchorResult[];
   issues: string[];
 }
 
 interface Signature {
-  histogram: number[];
+  histograms: [number[], number[], number[]];
   luminance: number;
   contrast: number;
+  chroma: [number, number];
   edges: number;
   bits: boolean[];
 }
 
+export interface VisualContinuityOptions {
+  ffmpegPath?: string;
+  ffprobePath?: string;
+  sampleFractions?: readonly number[];
+}
+
 function regionFilter(anchor: SceneVisualAnchor): string {
   const region = anchor.region;
-  if (!region) return `scale=${SIDE}:${SIDE}:flags=area,format=gray`;
+  if (!region) return `scale=${SIDE}:${SIDE}:flags=area,format=rgb24`;
   const values = [region.x, region.y, region.width, region.height];
   if (!values.every(Number.isFinite) || region.x < 0 || region.y < 0 ||
       region.width <= 0 || region.height <= 0 ||
       region.x + region.width > 1 || region.y + region.height > 1) {
     throw new Error(`Visual anchor ${anchor.id} has an invalid normalized region.`);
   }
-  return `crop=iw*${region.width}:ih*${region.height}:iw*${region.x}:ih*${region.y},scale=${SIDE}:${SIDE}:flags=area,format=gray`;
+  return `crop=iw*${region.width}:ih*${region.height}:iw*${region.x}:ih*${region.y},scale=${SIDE}:${SIDE}:flags=area,format=rgb24`;
+}
+
+async function probeDuration(
+  inputPath: string,
+  ffprobePath: string,
+): Promise<number> {
+  const { stdout } = await execFileAsync(
+    ffprobePath,
+    ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', inputPath],
+    { maxBuffer: 1024 * 1024, windowsHide: true },
+  );
+  const duration = Number.parseFloat(stdout.trim());
+  if (!Number.isFinite(duration) || duration <= 0) {
+    throw new Error(`Could not determine a valid media duration for ${inputPath}.`);
+  }
+  return duration;
 }
 
 async function extractSignature(
@@ -67,108 +107,215 @@ async function extractSignature(
   sampleSeconds = 0,
 ): Promise<Signature> {
   const dir = await mkdtemp(join(tmpdir(), 'imperio-visual-'));
-  const output = join(dir, 'sample.gray');
+  const output = join(dir, 'sample.rgb');
   try {
     const args = ['-y', '-v', 'error'];
     if (kind === 'video' && sampleSeconds > 0) {
       args.push('-ss', String(sampleSeconds));
     }
-    args.push('-i', inputPath, '-frames:v', '1', '-vf', regionFilter(anchor), '-f', 'rawvideo', output);
-    await execFileAsync(ffmpegPath, args, { maxBuffer: 2 * 1024 * 1024, windowsHide: true });
+    args.push(
+      '-i', inputPath,
+      '-frames:v', '1',
+      '-vf', regionFilter(anchor),
+      '-f', 'rawvideo',
+      '-pix_fmt', 'rgb24',
+      output,
+    );
+    await execFileAsync(ffmpegPath, args, {
+      maxBuffer: 2 * 1024 * 1024,
+      windowsHide: true,
+    });
     const bytes = await readFile(output);
-    if (bytes.length !== PIXELS) {
-      throw new Error(`Expected ${PIXELS} grayscale pixels, received ${bytes.length}.`);
+    if (bytes.length !== BYTE_COUNT) {
+      throw new Error(`Expected ${BYTE_COUNT} RGB bytes, received ${bytes.length}.`);
     }
-    return signature(bytes);
+    return createSignature(bytes);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 }
 
-function signature(bytes: Buffer): Signature {
-  const histogram = Array.from({ length: 16 }, () => 0);
-  let sum = 0;
-  for (const value of bytes) {
-    histogram[Math.min(15, value >> 4)] += 1;
-    sum += value;
+/** Pure deterministic feature extraction; exported for fixture-based tests. */
+export function createSignature(bytes: Uint8Array): Signature {
+  if (bytes.length !== BYTE_COUNT) {
+    throw new Error(`A visual signature requires exactly ${BYTE_COUNT} RGB bytes.`);
   }
-  const luminance = sum / bytes.length;
+  const histograms: [number[], number[], number[]] = [
+    Array.from({ length: HISTOGRAM_BINS }, () => 0),
+    Array.from({ length: HISTOGRAM_BINS }, () => 0),
+    Array.from({ length: HISTOGRAM_BINS }, () => 0),
+  ];
+  let luminanceSum = 0;
+  let redGreen = 0;
+  let blueGreen = 0;
+  const luminances = new Float64Array(PIXELS);
+
+  for (let pixel = 0; pixel < PIXELS; pixel++) {
+    const offset = pixel * CHANNELS;
+    const red = bytes[offset];
+    const green = bytes[offset + 1];
+    const blue = bytes[offset + 2];
+    histograms[0][red >> 4]++;
+    histograms[1][green >> 4]++;
+    histograms[2][blue >> 4]++;
+    const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
+    luminances[pixel] = luminance;
+    luminanceSum += luminance;
+    redGreen += red - green;
+    blueGreen += blue - green;
+  }
+
+  const luminance = luminanceSum / PIXELS;
   let variance = 0;
-  for (const value of bytes) variance += (value - luminance) ** 2;
-  const contrast = Math.sqrt(variance / bytes.length);
+  for (const value of luminances) variance += (value - luminance) ** 2;
+  const contrast = Math.sqrt(variance / PIXELS);
+
   const bits: boolean[] = [];
-  for (let y = 0; y < 8; y++) {
-    for (let x = 0; x < 8; x++) {
-      const block: number[] = [];
-      for (let dy = 0; dy < 4; dy++) {
-        for (let dx = 0; dx < 4; dx++) block.push(bytes[(y * 4 + dy) * SIDE + x * 4 + dx]);
+  for (let blockY = 0; blockY < 8; blockY++) {
+    for (let blockX = 0; blockX < 8; blockX++) {
+      let blockSum = 0;
+      for (let y = 0; y < 4; y++) {
+        for (let x = 0; x < 4; x++) {
+          blockSum += luminances[(blockY * 4 + y) * SIDE + blockX * 4 + x];
+        }
       }
-      bits.push(block.reduce((a, b) => a + b, 0) / block.length >= luminance);
+      bits.push(blockSum / 16 >= luminance);
     }
   }
+
+  let edgeStrength = 0;
   let edgeCount = 0;
   for (let y = 1; y < SIDE - 1; y++) {
     for (let x = 1; x < SIDE - 1; x++) {
-      const center = bytes[y * SIDE + x];
-      const gradient = Math.abs(center - bytes[y * SIDE + x + 1]) +
-        Math.abs(center - bytes[(y + 1) * SIDE + x]);
+      const index = y * SIDE + x;
+      const horizontal = Math.abs(luminances[index] - luminances[index + 1]);
+      const vertical = Math.abs(luminances[index] - luminances[index + SIDE]);
+      const gradient = horizontal + vertical;
+      edgeStrength += Math.min(1, gradient / 255);
       if (gradient >= 48) edgeCount++;
     }
   }
+  const edgeArea = (SIDE - 2) * (SIDE - 2);
+
   return {
-    histogram: histogram.map((count) => count / bytes.length),
+    histograms: histograms.map((histogram) =>
+      histogram.map((count) => count / PIXELS),
+    ) as [number[], number[], number[]],
     luminance,
     contrast,
-    edges: edgeCount / ((SIDE - 2) * (SIDE - 2)),
+    chroma: [redGreen / PIXELS, blueGreen / PIXELS],
+    edges: (edgeCount / edgeArea + edgeStrength / edgeArea) / 2,
     bits,
   };
 }
 
-function similarity(reference: Signature, frame: Signature): VisualAnchorResult['metrics'] {
-  const histogram = reference.histogram.reduce(
-    (score, value, index) => score + Math.min(value, frame.histogram[index]),
-    0,
-  );
-  const luminance = 1 - Math.abs(reference.luminance - frame.luminance) / 255;
+function histogramSimilarity(reference: Signature, frame: Signature): number {
+  let total = 0;
+  for (let channel = 0; channel < CHANNELS; channel++) {
+    total += reference.histograms[channel].reduce(
+      (score, value, index) => score + Math.min(value, frame.histograms[channel][index]),
+      0,
+    );
+  }
+  return total / CHANNELS;
+}
+
+/** Pure weighted comparison; independent of media decoding and filesystem. */
+export function compareSignatures(
+  reference: Signature,
+  frame: Signature,
+): VisualSignatureMetrics {
+  const histogram = histogramSimilarity(reference, frame);
+  const luminance = 1 - Math.min(1, Math.abs(reference.luminance - frame.luminance) / 255);
   const contrast = 1 - Math.min(1, Math.abs(reference.contrast - frame.contrast) / 128);
   const edges = 1 - Math.min(1, Math.abs(reference.edges - frame.edges) / 0.5);
+  const colorDistance = Math.hypot(
+    reference.chroma[0] - frame.chroma[0],
+    reference.chroma[1] - frame.chroma[1],
+  );
+  const color = 1 - Math.min(1, colorDistance / (255 * Math.SQRT2));
   let equal = 0;
   for (let index = 0; index < reference.bits.length; index++) {
     if (reference.bits[index] === frame.bits[index]) equal++;
   }
-  return { histogram, luminance, contrast, edges, structure: equal / reference.bits.length };
+  return {
+    histogram,
+    luminance,
+    contrast,
+    edges,
+    structure: equal / reference.bits.length,
+    color,
+  };
 }
 
-function combinedScore(metrics: VisualAnchorResult['metrics']): number {
-  return metrics.histogram * 0.35 + metrics.luminance * 0.15 +
-    metrics.contrast * 0.15 + metrics.edges * 0.10 + metrics.structure * 0.25;
+function combinedScore(metrics: VisualSignatureMetrics): number {
+  return metrics.histogram * 0.25 +
+    metrics.luminance * 0.10 +
+    metrics.contrast * 0.10 +
+    metrics.edges * 0.10 +
+    metrics.structure * 0.20 +
+    metrics.color * 0.25;
+}
+
+function validateSampleFractions(fractions: readonly number[]): void {
+  if (fractions.length === 0 || fractions.some((value) =>
+    !Number.isFinite(value) || value < 0 || value > 1
+  )) {
+    throw new Error('Visual sample fractions must be a non-empty list between 0 and 1.');
+  }
 }
 
 /**
- * Compares explicit face/wardrobe/lighting/setting/object regions in each
- * scene against owner-supplied canonical reference images. A low score blocks
- * the render; no network, model download, or extra package is used.
+ * Compares manually registered regions against local canonical references.
+ * Video samples are positioned relative to the source asset's actual duration,
+ * not the target scene duration (which may loop a shorter source clip).
  */
 export async function evaluateVisualContinuity(
   project: FilmProject,
-  options: { ffmpegPath?: string } = {},
+  options: VisualContinuityOptions = {},
 ): Promise<VisualContinuityReport> {
   const ffmpegPath = options.ffmpegPath ?? 'ffmpeg';
+  const ffprobePath = options.ffprobePath ?? 'ffprobe';
+  const fractions = options.sampleFractions ?? DEFAULT_SAMPLE_FRACTIONS;
+  validateSampleFractions(fractions);
+
   const results: VisualAnchorResult[] = [];
   const issues: string[] = [];
+  const durationCache = new Map<string, Promise<number>>();
+
   for (const scene of project.scenes) {
+    const anchors = scene.visualAnchors ?? [];
+    if (anchors.length === 0) continue;
     if (!scene.visual) {
-      if ((scene.visualAnchors ?? []).length > 0) {
-        issues.push(`Scene ${scene.id} has visual anchors but no visual asset to inspect.`);
-      }
+      issues.push(`Scene ${scene.id} has visual anchors but no visual asset to inspect.`);
       continue;
     }
-    const sampleTimes = scene.visual.kind === 'video'
-      ? [scene.durationSeconds * 0.2, scene.durationSeconds * 0.5, scene.durationSeconds * 0.8]
-      : [0];
-    for (const anchor of scene.visualAnchors ?? []) {
+
+    let samplePoints: Array<{ fraction: number; seconds: number }>;
+    if (scene.visual.kind === 'image') {
+      samplePoints = [{ fraction: 0, seconds: 0 }];
+    } else {
+      try {
+        let duration = durationCache.get(scene.visual.path);
+        if (!duration) {
+          duration = probeDuration(scene.visual.path, ffprobePath);
+          durationCache.set(scene.visual.path, duration);
+        }
+        const sourceDuration = await duration;
+        samplePoints = fractions.map((fraction) => ({
+          fraction,
+          seconds: Math.min(sourceDuration - 0.001, sourceDuration * fraction),
+        }));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        issues.push(`Scene ${scene.id}: could not determine source video sampling points: ${message}`);
+        continue;
+      }
+    }
+
+    for (const anchor of anchors) {
       const threshold = anchor.threshold ?? 0.78;
-      for (const sampleSeconds of sampleTimes) {
+      for (const sample of samplePoints) {
         try {
           if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
             throw new Error(`Visual anchor ${anchor.id} threshold must be between 0 and 1.`);
@@ -180,26 +327,29 @@ export async function evaluateVisualContinuity(
               scene.visual.kind,
               anchor,
               ffmpegPath,
-              sampleSeconds,
+              sample.seconds,
             ),
           ]);
-          const metrics = similarity(reference, frame);
+          const metrics = compareSignatures(reference, frame);
           const score = combinedScore(metrics);
           const ok = score >= threshold;
-          const result: VisualAnchorResult = {
+          const issue = ok
+            ? undefined
+            : `Visual appearance score ${score.toFixed(3)} is below threshold ${threshold.toFixed(3)} at ${sample.seconds.toFixed(2)}s.`;
+          results.push({
             sceneId: scene.id,
             anchorId: anchor.id,
             kind: anchor.kind,
             referencePath: anchor.referencePath,
-            sampleSeconds,
+            sampleSeconds: sample.seconds,
+            sampleFraction: sample.fraction,
             score,
             threshold,
             ok,
             metrics,
-            ...(!ok ? { issue: `Visual continuity ${anchor.kind} score ${score.toFixed(3)} is below threshold ${threshold.toFixed(3)} at ${sampleSeconds.toFixed(2)}s.` } : {}),
-          };
-          results.push(result);
-          if (!ok) issues.push(`Scene ${scene.id}, ${anchor.kind} ${anchor.id}: ${result.issue}`);
+            ...(issue ? { issue } : {}),
+          });
+          if (issue) issues.push(`Scene ${scene.id}, ${anchor.kind} ${anchor.id}: ${issue}`);
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           results.push({
@@ -207,19 +357,34 @@ export async function evaluateVisualContinuity(
             anchorId: anchor.id,
             kind: anchor.kind,
             referencePath: anchor.referencePath,
-            sampleSeconds,
+            sampleSeconds: sample.seconds,
+            sampleFraction: sample.fraction,
             score: 0,
             threshold,
             ok: false,
-            metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0 },
+            metrics: {
+              histogram: 0,
+              luminance: 0,
+              contrast: 0,
+              edges: 0,
+              structure: 0,
+              color: 0,
+            },
             issue: message,
           });
-          issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} at ${sampleSeconds.toFixed(2)}s: ${message}`);
+          issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} at ${sample.seconds.toFixed(2)}s: ${message}`);
         }
       }
     }
   }
-  return { ok: issues.length === 0, evaluated: results.length, results, issues };
+
+  return {
+    ok: issues.length === 0,
+    evaluated: results.length,
+    analysisLevel: 'pixel-appearance',
+    results,
+    issues,
+  };
 }
 
 /** Validates anchor metadata before any rendering work starts. */
