@@ -388,12 +388,18 @@ export async function validateProductionContinuity(
       setting.references,
       setting.references,
     );
-    if (scene.visual?.sha256) {
+    if (scene.visual) {
       const currentHash = await actualHash(scene.visual.path);
-      if (!currentHash || currentHash !== scene.visual.sha256) {
+      if (!currentHash) {
+        issues.push({
+          code: 'continuity-scene-visual-unavailable',
+          message: `Scene "${scene.id}" visual asset is missing or unreadable: ${scene.visual.path}.`,
+          sceneId: scene.id,
+        });
+      } else if (scene.visual.sha256 && currentHash !== scene.visual.sha256) {
         issues.push({
           code: 'continuity-scene-visual-hash',
-          message: `Scene "${scene.id}" visual asset is missing or has changed since registration.`,
+          message: `Scene "${scene.id}" visual asset has changed since its hash was recorded.`,
           sceneId: scene.id,
         });
       }
