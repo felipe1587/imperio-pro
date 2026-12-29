@@ -560,12 +560,12 @@ export async function evaluateVisualContinuity(
     if (!a || !b) continue;
     const metrics = compareSignatures(a, b);
     const compositionSimilarity = metrics.structure * 0.5 + metrics.edges * 0.25 + metrics.illuminationInvariant * 0.25;
-    const sameCamera = !previous.cameraId || !current.cameraId || previous.cameraId === current.cameraId;
-    const sameFraming = !previous.shotSize || !current.shotSize || previous.shotSize === current.shotSize;
+    const cameraIdentityMatches = !previous.cameraId || !current.cameraId || previous.cameraId === current.cameraId;
+    const framingMatches = !previous.shotSize || !current.shotSize || previous.shotSize === current.shotSize;
     const sameCast = current.characterIds.some((id) => previous.characterIds.includes(id));
-    const ok = !sameCast || ((sameCamera && sameFraming) || compositionSimilarity >= 0.55);
+    const ok = !sameCast || (cameraIdentityMatches && framingMatches && compositionSimilarity >= 0.55);
     const issue = ok ? undefined : `Composition/camera continuity changed across scenes ${previous.id} and ${current.id} while a character continues.`;
-    compositionTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, compositionSimilarity, cameraIdentityMatches: sameCamera, framingMatches: sameFraming, ok, ...(issue ? { issue } : {}) });
+    compositionTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, compositionSimilarity, cameraIdentityMatches, framingMatches, ok, ...(issue ? { issue } : {}) });
     if (issue) issues.push(issue);
   }
 
