@@ -44,7 +44,15 @@ export interface GenerationBrief {
     id: string;
     brief: string;
     referenceImages: string[];
+    referenceHashes: Array<string | null>;
   }>;
+  setting: {
+    id: string;
+    name: string;
+    description: string;
+    references: string[];
+    referenceHashes: Array<string | null>;
+  } | null;
   continuity: string;
   rules: string[];
   width: number;
