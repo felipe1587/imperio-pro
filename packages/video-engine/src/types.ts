@@ -102,6 +102,8 @@ export interface Scene {
   /** Framing intent carried consistently into scene generation and rendering. */
   shotSize?: ShotSize;
   cameraMove?: CameraMove;
+  /** Optional camera/framing identity for continuity reporting across cuts. */
+  cameraId?: string;
   transition?: TransitionKind;
   colorGrade?: ColorGradePreset;
   /** Forbidden by default rules; present only so validation can reject it. */
