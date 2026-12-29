@@ -16,7 +16,11 @@ import {
   hammingDistance,
   signatureDistance,
 } from './ffmpeg.js';
-import { continuityBrief, type ProductionLibrary } from './library.js';
+import {
+  continuityBrief,
+  validateProductionContinuity,
+  type ProductionLibrary,
+} from './library.js';
 import { requireUsableModel, type LocalModel } from './models.js';
 import type { Character, FilmProject, Scene, ShotSize } from './types.js';
 
@@ -144,6 +148,15 @@ export async function generateSceneWithModel(
     signal?: AbortSignal;
   },
 ): Promise<GeneratedScene> {
+  if (options.library) {
+    const continuityIssues = validateProductionContinuity(project, options.library);
+    if (continuityIssues.length > 0) {
+      throw new Error(
+        'Scene generation blocked by production continuity rules: ' +
+          continuityIssues.map((issue) => issue.message).join('; '),
+      );
+    }
+  }
   const model: LocalModel = await requireUsableModel(
     options.registryPath,
     options.modelId,
