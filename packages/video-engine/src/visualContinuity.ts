@@ -32,6 +32,7 @@ export interface VisualSignatureMetrics {
   edges: number;
   structure: number;
   color: number;
+  illuminationInvariant: number;
 }
 
 export interface VisualAnchorResult {
@@ -74,6 +75,7 @@ export interface VisualContinuityReport {
 
 interface Signature {
   histograms: [number[], number[], number[]];
+  chromaticHistograms: [number[], number[], number[]];
   luminance: number;
   contrast: number;
   chroma: [number, number];
@@ -163,6 +165,11 @@ export function createSignature(bytes: Uint8Array): Signature {
     Array.from({ length: HISTOGRAM_BINS }, () => 0),
     Array.from({ length: HISTOGRAM_BINS }, () => 0),
   ];
+  const chromaticHistograms: [number[], number[], number[]] = [
+    Array.from({ length: HISTOGRAM_BINS }, () => 0),
+    Array.from({ length: HISTOGRAM_BINS }, () => 0),
+    Array.from({ length: HISTOGRAM_BINS }, () => 0),
+  ];
   let luminanceSum = 0;
   let redGreen = 0;
   let blueGreen = 0;
@@ -176,6 +183,17 @@ export function createSignature(bytes: Uint8Array): Signature {
     histograms[0][red >> 4]++;
     histograms[1][green >> 4]++;
     histograms[2][blue >> 4]++;
+    // Chromaticity ratios are less sensitive to exposure than raw RGB values.
+    const channelTotal = red + green + blue;
+    if (channelTotal > 0) {
+      chromaticHistograms[0][Math.min(15, Math.floor((red / channelTotal) * 16))]++;
+      chromaticHistograms[1][Math.min(15, Math.floor((green / channelTotal) * 16))]++;
+      chromaticHistograms[2][Math.min(15, Math.floor((blue / channelTotal) * 16))]++;
+    } else {
+      chromaticHistograms[0][0]++;
+      chromaticHistograms[1][0]++;
+      chromaticHistograms[2][0]++;
+    }
     const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
     luminances[pixel] = luminance;
     luminanceSum += luminance;
@@ -219,6 +237,9 @@ export function createSignature(bytes: Uint8Array): Signature {
     histograms: histograms.map((histogram) =>
       histogram.map((count) => count / PIXELS),
     ) as [number[], number[], number[]],
+    chromaticHistograms: chromaticHistograms.map((histogram) =>
+      histogram.map((count) => count / PIXELS),
+    ) as [number[], number[], number[]],
     luminance,
     contrast,
     chroma: [redGreen / PIXELS, blueGreen / PIXELS],
@@ -238,12 +259,24 @@ function histogramSimilarity(reference: Signature, frame: Signature): number {
   return total / CHANNELS;
 }
 
+function chromaticHistogramSimilarity(reference: Signature, frame: Signature): number {
+  let total = 0;
+  for (let channel = 0; channel < CHANNELS; channel++) {
+    total += reference.chromaticHistograms[channel].reduce(
+      (score, value, index) => score + Math.min(value, frame.chromaticHistograms[channel][index]),
+      0,
+    );
+  }
+  return total / CHANNELS;
+}
+
 /** Pure weighted comparison; independent of media decoding and filesystem. */
 export function compareSignatures(
   reference: Signature,
   frame: Signature,
 ): VisualSignatureMetrics {
   const histogram = histogramSimilarity(reference, frame);
+  const illuminationInvariant = chromaticHistogramSimilarity(reference, frame);
   const luminance = 1 - Math.min(1, Math.abs(reference.luminance - frame.luminance) / 255);
   const contrast = 1 - Math.min(1, Math.abs(reference.contrast - frame.contrast) / 128);
   const edges = 1 - Math.min(1, Math.abs(reference.edges - frame.edges) / 0.5);
@@ -263,16 +296,18 @@ export function compareSignatures(
     edges,
     structure: equal / reference.bits.length,
     color,
+    illuminationInvariant,
   };
 }
 
 function combinedScore(metrics: VisualSignatureMetrics): number {
-  return metrics.histogram * 0.25 +
-    metrics.luminance * 0.10 +
-    metrics.contrast * 0.10 +
+  return metrics.histogram * 0.15 +
+    metrics.luminance * 0.05 +
+    metrics.contrast * 0.05 +
     metrics.edges * 0.10 +
-    metrics.structure * 0.20 +
-    metrics.color * 0.25;
+    metrics.structure * 0.15 +
+    metrics.color * 0.15 +
+    metrics.illuminationInvariant * 0.35;
 }
 
 function validateSampleFractions(fractions: readonly number[]): void {
@@ -403,6 +438,7 @@ export async function evaluateVisualContinuity(
               edges: 0,
               structure: 0,
               color: 0,
+              illuminationInvariant: 0,
             },
             issue: message,
           });
