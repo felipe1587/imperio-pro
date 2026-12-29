@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectPoint, validateSpatialScene, V3, type SpatialSceneDefinition } from './spatial3d.js';
+import { interpolateCamera, projectPoint, validateSpatialScene, V3, type SpatialSceneDefinition } from './spatial3d.js';
 import { renderSpatialScene } from './renderer3d.js';
 import { compareLightingRigs } from './lightingContinuity.js';
 
@@ -16,6 +16,7 @@ function fixture():SpatialSceneDefinition {
 describe('native spatial engine',()=>{
  it('validates authored metre-space scenes',()=>expect(validateSpatialScene(fixture())).toEqual([]));
  it('projects world coordinates through a perspective camera',()=>expect(projectPoint(V3(0,0,0),fixture().camera,64,64).visible).toBe(true));
+ it('interpolates authored camera keyframes across a shot',()=>{const camera=fixture().camera;camera.keyframes=[{timeSeconds:0,position:V3(0,0,4),target:V3(0,0,0),focalLengthMm:35},{timeSeconds:2,position:V3(2,0,4),target:V3(0,0,0),focalLengthMm:70}];const middle=interpolateCamera(camera,1);expect(middle.position.x).toBe(1);expect(middle.focalLengthMm).toBe(52.5);});
  it('rasterizes a local 3D scene into a PPM frame',()=>{const r=renderSpatialScene(fixture());expect(r.ppm.subarray(0,2).toString()).toBe('P6');expect(r.report.triangles).toBe(1);});
  it('detects lighting rig drift between shots',()=>{const a=fixture(),b=fixture();b.lighting.exposure=2;expect(compareLightingRigs('a','b',a,b).ok).toBe(false);});
 });

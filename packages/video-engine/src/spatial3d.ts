@@ -7,10 +7,20 @@ export interface Vec2 { x:number; y:number }
 export interface Vec3 { x:number; y:number; z:number }
 export interface Color3 { r:number; g:number; b:number }
 export interface Transform3 { position:Vec3; rotation:Vec3; scale:Vec3 }
+export interface CameraKeyframe3D {
+  /** Time from the beginning of the scene, in seconds. */
+  timeSeconds:number;
+  position:Vec3;
+  target:Vec3;
+  focalLengthMm?:number;
+  focusDistance?:number;
+}
 export interface Camera3D {
   position:Vec3; target:Vec3; up?:Vec3;
   focalLengthMm:number; sensorWidthMm:number; near:number; far:number;
   focusDistance?:number; fStop?:number;
+  /** Optional authored camera path. Keyframes are interpolated deterministically. */
+  keyframes?:CameraKeyframe3D[];
 }
 export interface SpatialMaterial {
   id:string; albedo:Color3; metallic?:number; roughness?:number;
@@ -71,6 +81,15 @@ export function lookAtBasis(camera:Camera3D):{right:Vec3;up:Vec3;forward:Vec3} {
   const up=normalize3(cross3(right,forward));
   return {right,up,forward};
 }
+export function interpolateCamera(camera:Camera3D,timeSeconds:number):Camera3D {
+  const keys=camera.keyframes??[];if(keys.length===0)return camera;
+  if(timeSeconds<=keys[0].timeSeconds)return{...camera,...keys[0]};
+  const last=keys[keys.length-1];if(timeSeconds>=last.timeSeconds)return{...camera,...last};
+  let index=0;while(index<keys.length-1&&keys[index+1].timeSeconds<timeSeconds)index++;
+  const a=keys[index],b=keys[index+1],span=b.timeSeconds-a.timeSeconds,t=span>0?(timeSeconds-a.timeSeconds)/span:1;
+  const lerp=(x:number,y:number)=>x+(y-x)*t,vec=(x:Vec3,y:Vec3)=>V3(lerp(x.x,y.x),lerp(x.y,y.y),lerp(x.z,y.z));
+  return{...camera,position:vec(a.position,b.position),target:vec(a.target,b.target),focalLengthMm:a.focalLengthMm!==undefined&&b.focalLengthMm!==undefined?lerp(a.focalLengthMm,b.focalLengthMm):a.focalLengthMm??b.focalLengthMm??camera.focalLengthMm,focusDistance:a.focusDistance!==undefined&&b.focusDistance!==undefined?lerp(a.focusDistance,b.focusDistance):a.focusDistance??b.focusDistance??camera.focusDistance};
+}
 export function projectPoint(point:Vec3,camera:Camera3D,width:number,height:number):Projection3 {
   const b=lookAtBasis(camera),rel=sub3(point,camera.position),z=dot3(rel,b.forward);
   const focal=camera.focalLengthMm/camera.sensorWidthMm*width;
@@ -85,6 +104,7 @@ export function validateSpatialScene(scene:SpatialSceneDefinition):string[] {
   const c=scene.camera;
   const vector=(v:Vec3)=>[v.x,v.y,v.z].every(finite);
   if(![c.focalLengthMm,c.sensorWidthMm,c.near,c.far].every(finite)||c.focalLengthMm<=0||c.sensorWidthMm<=0||c.near<=0||c.far<=c.near||!vector(c.position)||!vector(c.target)||length3(sub3(c.target,c.position))<1e-6)errors.push('Camera lens, pose, sensor and clipping planes are invalid.');
+  if(c.keyframes){let previous=-Infinity;for(const key of c.keyframes){if(!finite(key.timeSeconds)||key.timeSeconds<0||key.timeSeconds<=previous||!vector(key.position)||!vector(key.target)||length3(sub3(key.target,key.position))<1e-6||(key.focalLengthMm!==undefined&&(!finite(key.focalLengthMm)||key.focalLengthMm<=0))||(key.focusDistance!==undefined&&(!finite(key.focusDistance)||key.focusDistance<=0)))errors.push('Camera keyframes must have increasing non-negative times and valid poses/lens values.');previous=key.timeSeconds;}}
   if(![scene.background.r,scene.background.g,scene.background.b].every(finite))errors.push('Background colour must be finite.');
   const ids=new Set<string>();
   for(const m of scene.materials){if(!m.id||ids.has(m.id))errors.push('Material IDs must be non-empty and unique.');ids.add(m.id);if(![m.albedo.r,m.albedo.g,m.albedo.b,m.roughness??.5,m.metallic??0].every(finite))errors.push('Material contains non-finite values.');if((m.roughness??.5)<0||(m.roughness??.5)>1||(m.metallic??0)<0||(m.metallic??0)>1)errors.push('Material roughness and metallic must be in 0..1.');}

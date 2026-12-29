@@ -6,7 +6,7 @@
 
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -25,7 +25,7 @@ import {
 } from './library.js';
 import { QUALITY_PROFILES, type FilmProject, type Scene } from './types.js';
 import { validateProject } from './validate.js';
-import { renderSpatialSceneToFile } from './renderer3d.js';
+import { renderSpatialSceneSequence } from './renderer3d.js';
 import { evaluateLightingContinuity, type LightingContinuityReport } from './lightingContinuity.js';
 import { evaluateVisualContinuity, validateVisualAnchors, type VisualContinuityReport } from './visualContinuity.js';
 
@@ -248,11 +248,11 @@ async function renderScene(
   }
   const duration = String(scene.durationSeconds);
   const args: string[] = ['-y', '-v', 'error'];
-  const spatialFramePath = scene.spatialScene ? `${outputPath}.spatial.ppm` : undefined;
+  const spatialFrameDirectory = scene.spatialScene ? await mkdtemp(`${outputPath}.spatial-`) : undefined;
   try {
-    if (scene.spatialScene && spatialFramePath) {
-      await renderSpatialSceneToFile(scene.spatialScene, spatialFramePath);
-      args.push('-loop', '1', '-t', duration, '-i', spatialFramePath);
+    if (scene.spatialScene && spatialFrameDirectory) {
+      const sequence = await renderSpatialSceneSequence(scene.spatialScene, scene.durationSeconds, project.fps, spatialFrameDirectory);
+      args.push('-framerate', String(project.fps), '-i', sequence.pattern);
     } else if (scene.visual?.kind === 'image') {
       args.push('-loop', '1', '-t', duration, '-i', scene.visual.path);
     } else if (scene.visual) {
@@ -285,7 +285,7 @@ async function renderScene(
     );
     await run(ffmpegPath, args);
   } finally {
-    if (spatialFramePath) await rm(spatialFramePath, { force: true }).catch(() => undefined);
+    if (spatialFrameDirectory) await rm(spatialFrameDirectory, { recursive: true, force: true }).catch(() => undefined);
   }
 }
 
