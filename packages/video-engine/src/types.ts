@@ -46,11 +46,18 @@ export interface Character {
   voice?: CharacterVoiceProfile;
 }
 
+export type VisemeName = 'sil'|'aa'|'ee'|'ih'|'oh'|'ou'|'fv'|'th'|'l'|'mbp'|'rest';
+export interface VisemeCue { timeSeconds:number; viseme:VisemeName; weight?:number }
 export interface DialogueLine {
   characterId: string;
   text: string;
   /** Local audio file with this line already recorded/synthesized. */
   audioPath?: string;
+  /** Scene-relative timing for deterministic dialogue synchronization. */
+  startSeconds?:number;
+  endSeconds?:number;
+  /** Authored or locally analyzed mouth cues for a compatible face rig. */
+  visemes?:VisemeCue[];
 }
 
 export interface SceneVisual {

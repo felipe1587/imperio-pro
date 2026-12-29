@@ -27,6 +27,8 @@ import { QUALITY_PROFILES, type FilmProject, type Scene } from './types.js';
 import { validateProject } from './validate.js';
 import { renderSpatialSceneSequence } from './renderer3d.js';
 import { evaluateLightingContinuity, type LightingContinuityReport } from './lightingContinuity.js';
+import { evaluateSpatialContinuity, type SpatialContinuityReport } from './spatialContinuity.js';
+import { compileProjectLipSync, type ProjectLipSyncTimeline } from './lipSync.js';
 import { evaluateVisualContinuity, validateVisualAnchors, type VisualContinuityReport } from './visualContinuity.js';
 
 const execFileAsync = promisify(execFile);
@@ -110,6 +112,8 @@ export interface RenderResult {
   quality: ProjectQualityReport;
   visualContinuity: VisualContinuityReport;
   lightingContinuity: LightingContinuityReport;
+  spatialContinuity: SpatialContinuityReport;
+  lipSync: ProjectLipSyncTimeline;
   subtitlePath?: string;
 }
 
@@ -522,6 +526,8 @@ async function renderProjectInner(
     );
   }
 
+  const spatialContinuity = evaluateSpatialContinuity(project.scenes);
+  const lipSync = compileProjectLipSync(project);
   const listPath = join(options.workDir, 'concat.txt');
   await writeFile(
     listPath,
@@ -685,6 +691,8 @@ async function renderProjectInner(
     quality,
     visualContinuity,
     lightingContinuity,
+    spatialContinuity,
+    lipSync,
     ...(subtitlePath ? { subtitlePath } : {}),
   };
 }

@@ -28,3 +28,5 @@ export * from './spatial3d.js';
 export * from './lighting3d.js';
 export * from './renderer3d.js';
 export * from './lightingContinuity.js';
+export * from './spatialContinuity.js';
+export * from './lipSync.js';

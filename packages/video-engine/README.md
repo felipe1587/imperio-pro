@@ -232,3 +232,6 @@ A iluminação suporta fontes ambiente, direcional, pontual, spot e área; mater
 Uma cena pode usar `spatialScene` no lugar de `visual`. Não pode declarar os dois simultaneamente. O relatório de render inclui `lightingContinuity`; alterações de inventário de luzes, direção, exposição ou balanço de branco entre tomadas consecutivas podem bloquear a montagem.
 
 Limites atuais: rasterização CPU e iluminação direta amostrada, sem GI/path tracing, texturas, rigging/esqueleto, importação de malhas, blur óptico de profundidade de campo ou reconstrução automática de imagens comuns em geometria 3D. A continuidade de iluminação compara rigs 3D declarados; não afirma inferir luzes físicas de vídeos arbitrários. Veja `docs/native-3d-engine.md`.
+
+
+Cross-shot spatial continuity reports compare camera pose and persistent object IDs. Dialogue timing and viseme cues compile into a global lip-sync timeline for compatible local character rigs; no external provider or automatic speech inference is used.

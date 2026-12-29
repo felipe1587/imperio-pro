@@ -170,6 +170,9 @@ export function validateProject(project: FilmProject): ValidationReport {
       }
     }
     for (const line of scene.dialogue) {
+      if ((line.startSeconds !== undefined || line.endSeconds !== undefined) && (line.startSeconds === undefined || line.endSeconds === undefined || !Number.isFinite(line.startSeconds) || !Number.isFinite(line.endSeconds) || line.startSeconds < 0 || line.endSeconds <= line.startSeconds || line.endSeconds > scene.durationSeconds)) add('dialogue-timing', 'Dialogue timing must be a valid scene-relative interval.', scene.id);
+      let previousVisemeTime = -Infinity;
+      for (const cue of line.visemes ?? []) { if (!Number.isFinite(cue.timeSeconds) || cue.timeSeconds < 0 || cue.timeSeconds > scene.durationSeconds || cue.timeSeconds <= previousVisemeTime || (line.startSeconds !== undefined && cue.timeSeconds < line.startSeconds) || (line.endSeconds !== undefined && cue.timeSeconds > line.endSeconds) || (cue.weight !== undefined && (!Number.isFinite(cue.weight) || cue.weight < 0 || cue.weight > 1))) { add('dialogue-viseme', 'Viseme cues must be ordered, inside the dialogue interval and have weights in 0..1.', scene.id); break; } previousVisemeTime = cue.timeSeconds; }
       if (!characterIds.has(line.characterId)) {
         add(
           'dialogue-character',

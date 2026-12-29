@@ -37,3 +37,10 @@ A Scene may include spatialScene instead of visual. Spatial scene dimensions mus
 - glTF 2.0 specification: https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
 
 These references do not create runtime dependencies and their source code is not copied into this implementation.
+
+
+## Cross-shot spatial continuity and lip-sync timeline
+
+The engine compares consecutive authored spatial scenes using stable object IDs, world positions and camera pose. The report includes shared and missing objects, camera drift, per-object drift and a continuity score. Strict thresholds are opt-in because a cut may intentionally change camera position; missing object identities are surfaced for editorial review. This is based on authored 3D data and does not infer geometry from arbitrary 2D footage.
+
+Dialogue lines can carry scene-relative start/end times and ordered viseme cues. The project compiler converts them into a global timeline with character and dialogue identities, ready for a compatible local face rig. This is deterministic authored cue synchronization, not automatic phoneme recognition, voice-to-viseme inference, facial animation or audio synthesis.
