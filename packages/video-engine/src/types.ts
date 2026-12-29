@@ -74,6 +74,10 @@ export interface SceneVisualAnchor {
   referencePath: string;
   /** Optional normalized crop shared by the scene frame and reference image. */
   region?: VisualAnchorRegion;
+  /** Character owning this anchor; required to bind wardrobe continuity to one character. */
+  characterId?: string;
+  /** Distinguishes clothing from accessories for wardrobe continuity reports. */
+  wardrobeElement?: 'garment' | 'accessory';
   /** Minimum pixel-signature similarity in the range 0..1. */
   threshold?: number;
 }
