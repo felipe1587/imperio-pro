@@ -302,20 +302,31 @@ export function validateProductionContinuity(
     const canonicalReferences = new Map(
       canonical.references.map((reference) => [reference.path, reference.sha256 ?? '']),
     );
-    for (const reference of character.references) {
-      if (!canonicalReferences.has(reference.path)) {
+    const projectReferences = new Map(
+      character.references.map((reference) => [reference.path, reference.sha256 ?? '']),
+    );
+    for (const [path, expectedHash] of canonicalReferences) {
+      if (!projectReferences.has(path)) {
         issues.push({
-          code: 'continuity-reference-drift',
-          message: `Character "${character.id}" uses an unregistered visual reference: ${reference.path}.`,
+          code: 'continuity-reference-missing',
+          message: `Character "${character.id}" is missing canonical visual reference: ${path}.`,
         });
       } else {
-        const expectedHash = canonicalReferences.get(reference.path);
-        if (expectedHash && reference.sha256 && reference.sha256 !== expectedHash) {
+        const actualHash = projectReferences.get(path);
+        if (expectedHash && actualHash && actualHash !== expectedHash) {
           issues.push({
             code: 'continuity-reference-hash',
-            message: `Character "${character.id}" visual reference hash changed: ${reference.path}.`,
+            message: `Character "${character.id}" visual reference hash changed: ${path}.`,
           });
         }
+      }
+    }
+    for (const path of projectReferences.keys()) {
+      if (!canonicalReferences.has(path)) {
+        issues.push({
+          code: 'continuity-reference-drift',
+          message: `Character "${character.id}" uses an unregistered visual reference: ${path}.`,
+        });
       }
     }
   }
