@@ -42,6 +42,7 @@ export interface VisualAnchorResult {
   kind: VisualAnchorKind;
   characterId?: string;
   wardrobeElement?: 'garment' | 'accessory';
+  objectId?: string;
   referencePath: string;
   score: number;
   threshold: number;
@@ -78,6 +79,18 @@ export interface VisualWardrobeTransitionResult {
   issue?: string;
 }
 
+export interface VisualObjectTransitionResult {
+  fromSceneId: string;
+  toSceneId: string;
+  objectId: string;
+  anchorId: string;
+  score: number;
+  threshold: number;
+  ok: boolean;
+  metrics: VisualSignatureMetrics;
+  issue?: string;
+}
+
 export interface VisualTemporalTrackStep {
   sampleSeconds: number;
   sampleFraction: number;
@@ -104,6 +117,8 @@ export interface VisualContinuityReport {
   temporalTracks: VisualTemporalTrack[];
   wardrobeTransitionsEvaluated: number;
   wardrobeTransitions: VisualWardrobeTransitionResult[];
+  objectTransitionsEvaluated: number;
+  objectTransitions: VisualObjectTransitionResult[];
   analysisLevel: 'pixel-appearance';
   mediaBasis: 'source' | 'rendered-artifacts';
   results: VisualAnchorResult[];
@@ -469,6 +484,7 @@ export async function evaluateVisualContinuity(
   const shotTransitions: VisualShotTransitionResult[] = [];
   const temporalTracks: VisualTemporalTrack[] = [];
   const wardrobeTransitions: VisualWardrobeTransitionResult[] = [];
+  const objectTransitions: VisualObjectTransitionResult[] = [];
   const issues: string[] = [];
   const durationCache = new Map<string, Promise<number>>();
   const rendered = options.sceneMediaPaths !== undefined;
@@ -621,16 +637,26 @@ export async function evaluateVisualContinuity(
       const currentWardrobe = new Map((current.visualAnchors ?? [])
         .filter((anchor) => anchor.kind === 'wardrobe' && anchor.characterId && anchor.wardrobeElement)
         .map((anchor) => [`${anchor.characterId}::${anchor.wardrobeElement}`, anchor]));
+      const currentObjects = new Map((current.visualAnchors ?? [])
+        .filter((anchor) => anchor.kind === 'object' && anchor.objectId)
+        .map((anchor) => [anchor.objectId!, anchor]));
       for (const before of previousAnchors) {
         const after = currentAnchors.get(`${before.id}::${before.kind}`) ??
           (before.kind === 'wardrobe' && before.characterId && before.wardrobeElement
             ? currentWardrobe.get(`${before.characterId}::${before.wardrobeElement}`)
-            : undefined);
+            : before.kind === 'object' && before.objectId
+              ? currentObjects.get(before.objectId)
+              : undefined);
         if (!after) {
           if (before.kind === 'wardrobe' && before.characterId && before.wardrobeElement && current.characterIds.includes(before.characterId)) {
             const issue = `Wardrobe continuity missing: character ${before.characterId} has no ${before.wardrobeElement} anchor in scene ${current.id}.`;
             issues.push(issue);
             wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId, anchorId: before.id, element: before.wardrobeElement, score: 0, threshold: before.threshold ?? 0.78, ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0, normalizedLuminance: 0 }, issue });
+          }
+          if (before.kind === 'object' && before.objectId && current.objectIds?.includes(before.objectId)) {
+            const issue = `Object continuity missing: object ${before.objectId} is declared in scene ${current.id} but has no visual anchor.`;
+            issues.push(issue);
+            objectTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, objectId: before.objectId, anchorId: before.id, score: 0, threshold: before.threshold ?? 0.78, ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0, normalizedLuminance: 0 }, issue });
           }
           continue;
         }
@@ -652,6 +678,9 @@ export async function evaluateVisualContinuity(
         if (before.kind === 'wardrobe' && before.characterId && before.wardrobeElement) {
           wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId, anchorId: before.id, element: before.wardrobeElement, score, threshold, ok, metrics, ...(issue ? { issue } : {}) });
         }
+        if (before.kind === 'object' && before.objectId) {
+          objectTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, objectId: before.objectId, anchorId: before.id, score, threshold, ok, metrics, ...(issue ? { issue } : {}) });
+        }
         if (issue) issues.push(issue);
       }
     }
@@ -665,6 +694,8 @@ export async function evaluateVisualContinuity(
     temporalTracks,
     wardrobeTransitionsEvaluated: wardrobeTransitions.length,
     wardrobeTransitions,
+    objectTransitionsEvaluated: objectTransitions.length,
+    objectTransitions,
     analysisLevel: 'pixel-appearance',
     mediaBasis: rendered ? 'rendered-artifacts' : 'source',
     results,
@@ -685,6 +716,15 @@ export function validateVisualAnchors(project: FilmProject): string[] {
       ids.add(anchor.id);
       if (!anchor.referencePath.trim()) {
         issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} has no reference path.`);
+      }
+      if (anchor.kind === 'object' && !anchor.objectId) {
+        issues.push(`Scene ${scene.id}, object anchor ${anchor.id} must identify its stable objectId.`);
+      }
+      if (anchor.kind !== 'object' && anchor.objectId !== undefined) {
+        issues.push(`Scene ${scene.id}, non-object anchor ${anchor.id} cannot set objectId.`);
+      }
+      if (anchor.objectId !== undefined && !anchor.objectId.trim()) {
+        issues.push(`Scene ${scene.id}, object anchor ${anchor.id} has an empty objectId.`);
       }
       if (anchor.kind === 'wardrobe' && !anchor.characterId) {
         issues.push(`Scene ${scene.id}, wardrobe anchor ${anchor.id} must identify its characterId.`);
