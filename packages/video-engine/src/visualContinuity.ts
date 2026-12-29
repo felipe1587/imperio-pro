@@ -28,6 +28,7 @@ export interface VisualAnchorResult {
     edges: number;
     structure: number;
   };
+  sampleSeconds: number;
   issue?: string;
 }
 
@@ -63,14 +64,14 @@ async function extractSignature(
   kind: 'image' | 'video',
   anchor: SceneVisualAnchor,
   ffmpegPath: string,
-  durationSeconds?: number,
+  sampleSeconds = 0,
 ): Promise<Signature> {
   const dir = await mkdtemp(join(tmpdir(), 'imperio-visual-'));
   const output = join(dir, 'sample.gray');
   try {
     const args = ['-y', '-v', 'error'];
-    if (kind === 'video' && durationSeconds && durationSeconds > 0) {
-      args.push('-ss', String(Math.min(durationSeconds / 2, Math.max(0, durationSeconds * 0.5))));
+    if (kind === 'video' && sampleSeconds > 0) {
+      args.push('-ss', String(sampleSeconds));
     }
     args.push('-i', inputPath, '-frames:v', '1', '-vf', regionFilter(anchor), '-f', 'rawvideo', output);
     await execFileAsync(ffmpegPath, args, { maxBuffer: 2 * 1024 * 1024, windowsHide: true });
@@ -162,46 +163,59 @@ export async function evaluateVisualContinuity(
       }
       continue;
     }
+    const sampleTimes = scene.visual.kind === 'video'
+      ? [scene.durationSeconds * 0.2, scene.durationSeconds * 0.5, scene.durationSeconds * 0.8]
+      : [0];
     for (const anchor of scene.visualAnchors ?? []) {
       const threshold = anchor.threshold ?? 0.78;
-      try {
-        if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
-          throw new Error(`Visual anchor ${anchor.id} threshold must be between 0 and 1.`);
+      for (const sampleSeconds of sampleTimes) {
+        try {
+          if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
+            throw new Error(`Visual anchor ${anchor.id} threshold must be between 0 and 1.`);
+          }
+          const [reference, frame] = await Promise.all([
+            extractSignature(anchor.referencePath, 'image', anchor, ffmpegPath),
+            extractSignature(
+              scene.visual.path,
+              scene.visual.kind,
+              anchor,
+              ffmpegPath,
+              sampleSeconds,
+            ),
+          ]);
+          const metrics = similarity(reference, frame);
+          const score = combinedScore(metrics);
+          const ok = score >= threshold;
+          const result: VisualAnchorResult = {
+            sceneId: scene.id,
+            anchorId: anchor.id,
+            kind: anchor.kind,
+            referencePath: anchor.referencePath,
+            sampleSeconds,
+            score,
+            threshold,
+            ok,
+            metrics,
+            ...(!ok ? { issue: `Visual continuity ${anchor.kind} score ${score.toFixed(3)} is below threshold ${threshold.toFixed(3)} at ${sampleSeconds.toFixed(2)}s.` } : {}),
+          };
+          results.push(result);
+          if (!ok) issues.push(`Scene ${scene.id}, ${anchor.kind} ${anchor.id}: ${result.issue}`);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          results.push({
+            sceneId: scene.id,
+            anchorId: anchor.id,
+            kind: anchor.kind,
+            referencePath: anchor.referencePath,
+            sampleSeconds,
+            score: 0,
+            threshold,
+            ok: false,
+            metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0 },
+            issue: message,
+          });
+          issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} at ${sampleSeconds.toFixed(2)}s: ${message}`);
         }
-        const [reference, frame] = await Promise.all([
-          extractSignature(anchor.referencePath, 'image', anchor, ffmpegPath),
-          extractSignature(scene.visual.path, scene.visual.kind, anchor, ffmpegPath, scene.durationSeconds),
-        ]);
-        const metrics = similarity(reference, frame);
-        const score = combinedScore(metrics);
-        const ok = score >= threshold;
-        const result: VisualAnchorResult = {
-          sceneId: scene.id,
-          anchorId: anchor.id,
-          kind: anchor.kind,
-          referencePath: anchor.referencePath,
-          score,
-          threshold,
-          ok,
-          metrics,
-          ...(!ok ? { issue: `Visual continuity ${anchor.kind} score ${score.toFixed(3)} is below threshold ${threshold.toFixed(3)}.` } : {}),
-        };
-        results.push(result);
-        if (!ok) issues.push(`Scene ${scene.id}, ${anchor.kind} ${anchor.id}: ${result.issue}`);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        results.push({
-          sceneId: scene.id,
-          anchorId: anchor.id,
-          kind: anchor.kind,
-          referencePath: anchor.referencePath,
-          score: 0,
-          threshold,
-          ok: false,
-          metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0 },
-          issue: message,
-        });
-        issues.push(`Scene ${scene.id}, visual anchor ${anchor.id}: ${message}`);
       }
     }
   }
