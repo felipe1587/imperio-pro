@@ -266,10 +266,10 @@ export interface ContinuityIssue {
  * records. A supplied library is authoritative for matching IDs/settings;
  * missing canonical entries are reported only when that category is in use.
  */
-export function validateProductionContinuity(
+export async function validateProductionContinuity(
   project: FilmProject,
   library: ProductionLibrary,
-): ContinuityIssue[] {
+): Promise<ContinuityIssue[]> {
   const issues: ContinuityIssue[] = [];
   const canonicalCharacters = new Map(
     library.characters.map((character) => [character.id, character]),
@@ -279,6 +279,54 @@ export function validateProductionContinuity(
     canonicalSettings.set(setting.id.toLowerCase(), setting);
     canonicalSettings.set(setting.name.toLowerCase(), setting);
   }
+
+  const actualHash = async (path: string): Promise<string | undefined> => {
+    try {
+      return await sha256File(path);
+    } catch {
+      return undefined;
+    }
+  };
+
+  const compareReferences = async (
+    owner: string,
+    expected: Array<{ path: string; sha256?: string }>,
+    actual: Array<{ path: string; sha256?: string }>,
+  ): Promise<void> => {
+    const expectedByPath = new Map(expected.map((reference) => [reference.path, reference]));
+    const actualByPath = new Map(actual.map((reference) => [reference.path, reference]));
+    for (const [path, reference] of expectedByPath) {
+      const supplied = actualByPath.get(path);
+      if (!supplied) {
+        issues.push({
+          code: 'continuity-reference-missing',
+          message: `${owner} is missing canonical visual reference: ${path}.`,
+        });
+        continue;
+      }
+      const expectedHash = reference.sha256 ?? await actualHash(path);
+      const suppliedHash = supplied.sha256 ?? await actualHash(supplied.path);
+      if (!expectedHash || !suppliedHash) {
+        issues.push({
+          code: 'continuity-reference-unavailable',
+          message: `${owner} reference cannot be verified on disk: ${path}.`,
+        });
+      } else if (expectedHash !== suppliedHash) {
+        issues.push({
+          code: 'continuity-reference-hash',
+          message: `${owner} visual reference content changed: ${path}.`,
+        });
+      }
+    }
+    for (const path of actualByPath.keys()) {
+      if (!expectedByPath.has(path)) {
+        issues.push({
+          code: 'continuity-reference-drift',
+          message: `${owner} uses an unregistered visual reference: ${path}.`,
+        });
+      }
+    }
+  };
 
   for (const character of project.characters) {
     const canonical = canonicalCharacters.get(character.id);
@@ -300,36 +348,28 @@ export function validateProductionContinuity(
         message: `Character "${character.id}" differs from its canonical description or wardrobe.`,
       });
     }
-    const canonicalReferences = new Map(
-      canonical.references.map((reference) => [reference.path, reference.sha256 ?? '']),
+    const registeredWardrobes = library.wardrobes.filter(
+      (wardrobe) => wardrobe.characterId === character.id,
     );
-    const projectReferences = new Map(
-      character.references.map((reference) => [reference.path, reference.sha256 ?? '']),
-    );
-    for (const [path, expectedHash] of canonicalReferences) {
-      if (!projectReferences.has(path)) {
+    if (registeredWardrobes.length > 0) {
+      const selected = (character.wardrobe ?? '').trim().toLowerCase();
+      const matches = registeredWardrobes.some((wardrobe) =>
+        [wardrobe.name, wardrobe.description].some(
+          (value) => value.trim().toLowerCase() === selected,
+        ),
+      );
+      if (!matches) {
         issues.push({
-          code: 'continuity-reference-missing',
-          message: `Character "${character.id}" is missing canonical visual reference: ${path}.`,
-        });
-      } else {
-        const actualHash = projectReferences.get(path);
-        if (expectedHash && actualHash && actualHash !== expectedHash) {
-          issues.push({
-            code: 'continuity-reference-hash',
-            message: `Character "${character.id}" visual reference hash changed: ${path}.`,
-          });
-        }
-      }
-    }
-    for (const path of projectReferences.keys()) {
-      if (!canonicalReferences.has(path)) {
-        issues.push({
-          code: 'continuity-reference-drift',
-          message: `Character "${character.id}" uses an unregistered visual reference: ${path}.`,
+          code: 'continuity-wardrobe-unregistered',
+          message: `Character "${character.id}" is not using a registered wardrobe.`,
         });
       }
     }
+    await compareReferences(
+      `Character "${character.id}"`,
+      canonical.references,
+      character.references,
+    );
   }
 
   for (const scene of project.scenes) {
@@ -341,6 +381,22 @@ export function validateProductionContinuity(
         message: `Scene location "${scene.location}" is not registered in the production library.`,
         sceneId: scene.id,
       });
+      continue;
+    }
+    await compareReferences(
+      `Scene "${scene.id}" setting "${setting.name}"`,
+      setting.references,
+      setting.references,
+    );
+    if (scene.visual?.sha256) {
+      const currentHash = await actualHash(scene.visual.path);
+      if (!currentHash || currentHash !== scene.visual.sha256) {
+        issues.push({
+          code: 'continuity-scene-visual-hash',
+          message: `Scene "${scene.id}" visual asset is missing or has changed since registration.`,
+          sceneId: scene.id,
+        });
+      }
     }
   }
   return issues;
