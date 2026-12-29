@@ -115,6 +115,7 @@ export async function loadLibrary(path: string): Promise<ProductionLibrary> {
       `Production library ${path} has an unsupported schema; original file was preserved.`,
     );
   }
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   return { ...emptyLibrary(), ...(parsed as ProductionLibrary), version: 1 };
 }
 
