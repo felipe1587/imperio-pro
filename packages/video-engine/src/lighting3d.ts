@@ -2,7 +2,7 @@
 import {add3,clamp,color,cross3,dot3,length3,mul3,normalize3,sub3,V3,type Color3,type Light3D,type LightingRig3D,type Ray3,type Vec3} from './spatial3d.js';
 function addColor(a:Color3,b:Color3):Color3{return color(a.r+b.r,a.g+b.g,a.b+b.b);}
 function scaleColor(a:Color3,s:number):Color3{return color(a.r*s,a.g*s,a.b*s);}
-export interface Triangle3 {a:Vec3;b:Vec3;c:Vec3;normal:Vec3;objectId:string;materialId:string}
+export interface Triangle3 {a:Vec3;b:Vec3;c:Vec3;normal:Vec3;normalA?:Vec3;normalB?:Vec3;normalC?:Vec3;objectId:string;materialId:string}
 export interface SurfaceSample3 {position:Vec3;normal:Vec3;viewDirection:Vec3;albedo:Color3;metallic:number;roughness:number;emissive?:Color3}
 export interface LightingResult3 {radiance:Color3;direct:Color3;ambient:Color3;shadowVisibility:number;ambientOcclusion:number}
 export function rayTriangle(ray:Ray3,t:Triangle3,maxDistance=Infinity):number|null {

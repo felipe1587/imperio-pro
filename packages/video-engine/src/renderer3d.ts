@@ -11,7 +11,7 @@ function mergeTransform(parent:Partial<Transform3>|undefined,child:Partial<Trans
 function worldTriangles(scene:SpatialSceneDefinition):Triangle3[] {
  const byMesh=new Map(scene.meshes.map(m=>[m.id,m])),out:Triangle3[]=[];
  for(const object of scene.objects){if(object.visible===false)continue;const mesh=byMesh.get(object.meshId);if(!mesh)continue;const transform=mergeTransform(mesh.transform,object.transform);
-  for(let i=0;i<mesh.indices.length;i+=3){const a=mesh.vertices[mesh.indices[i]],b=mesh.vertices[mesh.indices[i+1]],c=mesh.vertices[mesh.indices[i+2]],wa=transformPointLocal(a,transform),wb=transformPointLocal(b,transform),wc=transformPointLocal(c,transform);out.push({a:wa,b:wb,c:wc,normal:normalize3(cross3(sub3(wb,wa),sub3(wc,wa))),objectId:object.id,materialId:mesh.materialId});}
+  for(let i=0;i<mesh.indices.length;i+=3){const ia=mesh.indices[i],ib=mesh.indices[i+1],ic=mesh.indices[i+2],a=mesh.vertices[ia],b=mesh.vertices[ib],c=mesh.vertices[ic],wa=transformPointLocal(a,transform),wb=transformPointLocal(b,transform),wc=transformPointLocal(c,transform),face=normalize3(cross3(sub3(wb,wa),sub3(wc,wa)));out.push({a:wa,b:wb,c:wc,normal:face,normalA:mesh.normals?.[ia]?transformNormal(mesh.normals[ia],transform):face,normalB:mesh.normals?.[ib]?transformNormal(mesh.normals[ib],transform):face,normalC:mesh.normals?.[ic]?transformNormal(mesh.normals[ic],transform):face,objectId:object.id,materialId:mesh.materialId});}
  }
  return out;
 }
@@ -28,7 +28,7 @@ export function renderSpatialScene(scene:SpatialSceneDefinition):{ppm:Buffer;rep
   const object=scene.objects.find(o=>o.id===tri.objectId);const mesh=object?meshes.get(object.meshId):undefined;if(!mesh)continue;
   const material=materials.get(tri.materialId);if(!material)continue;
   const transform=mergeTransform(mesh.transform,object?.transform);
-  const verts=[tri.a,tri.b,tri.c].map((world,i)=>{const n=mesh.normals?.[mesh.indices[triangles.indexOf(tri)*3+i]]??tri.normal;return{world,normal:transformNormal(n,transform),screen:projectPoint(world,scene.camera,width,height)};});
+  const verts=[{world:tri.a,normal:tri.normalA??tri.normal},{world:tri.b,normal:tri.normalB??tri.normal},{world:tri.c,normal:tri.normalC??tri.normal}].map(v=>({...v,screen:projectPoint(v.world,scene.camera,width,height)}));
   if(verts.some(v=>!v.screen.visible))continue;
   const [a,b,c]=verts as [Vertex,Vertex,Vertex],area=(b.screen.x-a.screen.x)*(c.screen.y-a.screen.y)-(b.screen.y-a.screen.y)*(c.screen.x-a.screen.x);if(Math.abs(area)<1e-8)continue;
   const minX=Math.max(0,Math.floor(Math.min(a.screen.x,b.screen.x,c.screen.x))),maxX=Math.min(width-1,Math.ceil(Math.max(a.screen.x,b.screen.x,c.screen.x)));
