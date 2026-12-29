@@ -6,8 +6,9 @@
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { access, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import {
   buildSrt,
@@ -46,10 +47,83 @@ export interface RenderResult {
   sceneFiles: string[];
   frameFiles: string[];
   resumedScenes: number;
+  quality: ProjectQualityReport;
   subtitlePath?: string;
 }
 
 let activeSignal: AbortSignal | undefined;
+
+export interface SceneQualityReport {
+  sceneId: string;
+  ok: boolean;
+  issues: string[];
+  durationSeconds: number;
+  videoPresent: boolean;
+  audioPresent: boolean;
+}
+
+export interface ProjectQualityReport {
+  ok: boolean;
+  scenes: SceneQualityReport[];
+  issues: string[];
+}
+
+/** Validates project scene artifacts before the final assembly is allowed. */
+export async function evaluateSceneQuality(
+  project: FilmProject,
+  sceneFiles: string[],
+  ffprobePath = 'ffprobe',
+): Promise<ProjectQualityReport> {
+  const scenes: SceneQualityReport[] = [];
+  const issues: string[] = [];
+  for (const [index, scene] of project.scenes.entries()) {
+    const file = sceneFiles[index];
+    const sceneIssues: string[] = [];
+    let durationSeconds = 0;
+    let videoPresent = false;
+    let audioPresent = false;
+    try {
+      const fileInfo = await stat(file);
+      if (!fileInfo.isFile() || fileInfo.size === 0) {
+        sceneIssues.push('Scene artifact is empty or is not a regular file.');
+      } else {
+        const stdout = await run(ffprobePath, [
+          '-v', 'error',
+          '-show_entries', 'stream=codec_type:format=duration',
+          '-of', 'json',
+          file,
+        ]);
+        const parsed = JSON.parse(stdout) as {
+          streams?: Array<{ codec_type?: string }>;
+          format?: { duration?: string };
+        };
+        videoPresent = Boolean(parsed.streams?.some((stream) => stream.codec_type === 'video'));
+        audioPresent = Boolean(parsed.streams?.some((stream) => stream.codec_type === 'audio'));
+        durationSeconds = Number(parsed.format?.duration);
+        if (!videoPresent) sceneIssues.push('Video stream is missing.');
+        if (!audioPresent) sceneIssues.push('Audio stream is missing.');
+        if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+          sceneIssues.push('Duration is missing or invalid.');
+        } else if (Math.abs(durationSeconds - scene.durationSeconds) > 0.5) {
+          sceneIssues.push(`Duration ${durationSeconds}s differs from planned ${scene.durationSeconds}s.`);
+        }
+      }
+    } catch (error) {
+      sceneIssues.push(error instanceof Error ? error.message : String(error));
+    }
+    scenes.push({
+      sceneId: scene.id,
+      ok: sceneIssues.length === 0,
+      issues: sceneIssues,
+      durationSeconds,
+      videoPresent,
+      audioPresent,
+    });
+    for (const issue of sceneIssues) issues.push(`Scene ${scene.id}: ${issue}`);
+  }
+  return { ok: issues.length === 0, scenes, issues };
+}
+
 
 async function run(command: string, args: string[]): Promise<string> {
   if (activeSignal?.aborted) {
@@ -257,6 +331,12 @@ async function renderProjectInner(
       if (reusable) {
         try {
           await access(file);
+          const quality = await evaluateSceneQuality(
+            { ...project, scenes: [scene] },
+            [file],
+            ffprobePath,
+          );
+          reusable = quality.ok;
         } catch {
           reusable = false;
         }
@@ -264,9 +344,27 @@ async function renderProjectInner(
       if (reusable) {
         resumedScenes++;
       } else {
-        await renderScene(project, scene, file, ffmpegPath);
-        checkpoint[scene.id] = key;
-        await saveCheckpoint();
+        const extension = extname(file) || '.mp4';
+        const stagedFile = join(
+          dirname(file),
+          `.${basename(file, extension)}.${randomUUID()}.partial${extension}`,
+        );
+        try {
+          await renderScene(project, scene, stagedFile, ffmpegPath);
+          const quality = await evaluateSceneQuality(
+            { ...project, scenes: [scene] },
+            [stagedFile],
+            ffprobePath,
+          );
+          if (!quality.ok) {
+            throw new Error(`Scene ${scene.id} failed quality gate: ${quality.issues.join('; ')}`);
+          }
+          await rename(stagedFile, file);
+          checkpoint[scene.id] = key;
+          await saveCheckpoint();
+        } finally {
+          await rm(stagedFile, { force: true }).catch(() => undefined);
+        }
       }
     }
   };
@@ -275,6 +373,15 @@ async function renderProjectInner(
     Math.max(1, project.scenes.length),
   );
   await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+  // Final assembly is fail-closed: every scene must pass its own gate.
+  const quality = await evaluateSceneQuality(project, sceneFiles, ffprobePath);
+  if (!quality.ok) {
+    throw new Error(
+      'Scene quality gate failed; final assembly was blocked:\\n' +
+        quality.issues.map((issue) => `- ${issue}`).join('\\n'),
+    );
+  }
 
   const listPath = join(options.workDir, 'concat.txt');
   await writeFile(
@@ -436,6 +543,7 @@ async function renderProjectInner(
     sceneFiles,
     frameFiles,
     resumedScenes,
+    quality,
     ...(subtitlePath ? { subtitlePath } : {}),
   };
 }
