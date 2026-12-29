@@ -98,7 +98,7 @@ export function sceneVideoFilter(
   if (scene.spatialScene || scene.visual?.kind === 'image') {
     filters.push(
       cameraFilter(
-        scene.cameraMove ?? cinema.cameraMove,
+        scene.spatialScene ? 'static' : scene.cameraMove ?? cinema.cameraMove,
         project.width,
         project.height,
         project.fps,

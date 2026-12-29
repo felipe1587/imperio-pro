@@ -21,7 +21,7 @@ The design studies public concepts documented by Blender's Python API (camera, s
 
 ## Honest boundaries
 
-This is a deterministic CPU rasterizer and direct-lighting implementation, not a production path tracer or GPU renderer. Area-light softness is sampled; ambient occlusion is sampled; there is no global illumination, physically simulated volumetrics, texture mapping, skeletal animation, mesh import pipeline, depth-of-field blur, motion blur, physically calibrated camera response or automatic reconstruction from ordinary footage. Focus distance and f-stop are preserved as camera metadata but do not yet generate optical depth-of-field blur.
+This is a deterministic CPU rasterizer and direct-lighting implementation, not a production path tracer or GPU renderer. Area-light softness is sampled; ambient occlusion is sampled; there is no global illumination, physically simulated volumetrics, texture mapping, skeletal animation, mesh import pipeline, depth-of-field blur, motion blur, physically calibrated camera response or automatic reconstruction from ordinary footage. The camera pose is static for each rendered spatial frame; keyframed 3D camera trajectories are not yet interpolated. Focus distance and f-stop are preserved as camera metadata but do not yet generate optical depth-of-field blur.
 
 Lighting continuity compares authored light-rig data. It does not infer physical lights or shadow direction from an arbitrary input video. The existing pixel continuity system continues to measure rendered image appearance separately. A project mixing native 3D scenes and non-3D scenes across a cut cannot claim authored-rig continuity; the gate reports that missing comparison.
 
