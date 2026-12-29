@@ -84,6 +84,10 @@ Quando a âncora tem `region`, o motor também procura a mesma assinatura em uma
 
 A continuidade temporal agora também compara amostras consecutivas de cada âncora dentro da mesma tomada. O relatório expõe `temporalTracks` e `temporalTracksEvaluated`, com score entre amostras consecutivas e bloqueio quando o desvio visual ultrapassa o limiar configurado. Quando existe `region`, a busca espacial reposiciona a mesma referência no quadro antes de comparar as amostras; o deslocamento encontrado é exposto no histórico temporal. Sem `region`, a análise permanece restrita à região padrão do quadro.
 
+### Continuidade de figurino e acessórios por personagem
+
+Âncoras `wardrobe` agora precisam identificar o `characterId` dono e classificar `wardrobeElement` como `garment` (peça de roupa) ou `accessory` (acessório). O validador rejeita âncoras sem vínculo com personagem existente ou sem classificação. Entre cenas renderizadas adjacentes, o motor exige a mesma âncora, personagem e classe de elemento; compara as assinaturas visuais e registra `wardrobeTransitions` com score, limiar e motivo de bloqueio. A regra impede trocar silenciosamente o figurino/acessório de um personagem por outra referência. A medição continua sendo correspondência de aparência em pixels e não reconhecimento semântico automático de marcas, tecidos ou objetos.
+
 A etapa de continuidade também avalia os **arquivos MP4 de cada cena já renderizada**
 antes da montagem final, em vez de depender apenas das mídias de origem. O
 relatório identifica `mediaBasis: rendered-artifacts`. Quando cenas adjacentes
