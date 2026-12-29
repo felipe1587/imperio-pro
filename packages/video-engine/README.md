@@ -73,6 +73,14 @@ informa zero avaliações — não declara reconhecimento semântico.
 reconhece identidade facial, não classifica objetos e não entende semanticamente
 o cenário. O cadastro das regiões de referência é explícito e local.
 
+A etapa de continuidade também avalia os **arquivos MP4 de cada cena já renderizada**
+antes da montagem final, em vez de depender apenas das mídias de origem. O
+relatório identifica `mediaBasis: rendered-artifacts`. Quando cenas adjacentes
+cadastram a mesma âncora (mesmo ID e categoria), o motor compara suas amostras
+centrais e registra `shotTransitions`, com score, métricas e limiar. Divergências
+bloqueiam a montagem. Essa verificação mede aparência nas regiões cadastradas;
+não equivale a rastreamento semântico de identidade.
+
 O mapeamento das referências técnicas e cenários para a implementação nativa
 está em
 [`docs/native-visual-continuity-reference-map.md`](docs/native-visual-continuity-reference-map.md).
