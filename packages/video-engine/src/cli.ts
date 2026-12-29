@@ -398,17 +398,6 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         process.stdout.write(JSON.stringify(episodes, null, 2) + '\\n');
         return 0;
       }
-      if (subcommand === 'episodes') {
-        const library = await loadLibrary(libraryPath);
-        const seriesId = flag(args, '--series');
-        const season = flag(args, '--season') === undefined ? undefined : Number(flag(args, '--season'));
-        const episodes = library.episodes.filter((episode) =>
-          (!seriesId || episode.seriesId === seriesId) &&
-          (season === undefined || episode.seasonNumber === season)
-        );
-        process.stdout.write(JSON.stringify(episodes, null, 2) + '\\n');
-        return 0;
-      }
       if (subcommand === 'add-character') {
         const id = flag(args, '--id');
         const name = flag(args, '--name');
