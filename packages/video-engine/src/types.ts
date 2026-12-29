@@ -68,6 +68,8 @@ export interface Scene {
   /** Whole-scene local audio track; takes precedence over line audio. */
   audioPath?: string;
   camera?: string;
+  /** Framing intent carried consistently into scene generation and rendering. */
+  shotSize?: ShotSize;
   cameraMove?: CameraMove;
   transition?: TransitionKind;
   colorGrade?: ColorGradePreset;
@@ -122,6 +124,8 @@ export function createProject(
     cinema: { ...DEFAULT_CINEMA, ...(partial.cinema ?? {}) },
   };
 }
+
+export type ShotSize = 'establishing' | 'wide' | 'medium' | 'close-up' | 'two-shot';
 
 export type CameraMove =
   | 'static'
