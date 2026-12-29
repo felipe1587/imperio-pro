@@ -660,6 +660,12 @@ export async function evaluateVisualContinuity(
           }
           continue;
         }
+        if (before.kind === 'object' && before.objectId !== after.objectId) {
+          const issue = `Object anchor ${before.id} changes stable object identity between scenes ${previous.id} and ${current.id}.`;
+          issues.push(issue);
+          objectTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, objectId: before.objectId ?? '', anchorId: before.id, score: 0, threshold: Math.max(before.threshold ?? 0.78, after.threshold ?? 0.78), ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0, normalizedLuminance: 0 }, issue });
+          continue;
+        }
         if (before.kind === 'wardrobe' && (before.characterId !== after.characterId || before.wardrobeElement !== after.wardrobeElement)) {
           const issue = `Wardrobe anchor ${before.id} changes character or element classification between scenes ${previous.id} and ${current.id}.`;
           issues.push(issue);
