@@ -5,9 +5,10 @@
  */
 
 import { execFile } from 'node:child_process';
-import { access, mkdir } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { access, mkdir, rename, rm, stat } from 'node:fs/promises';
+import { basename, dirname, extname, join } from 'node:path';
 import { promisify } from 'node:util';
+import { randomUUID } from 'node:crypto';
 import { characterBrief, sha256File } from './characters.js';
 import {
   averageHash,
@@ -21,6 +22,49 @@ import { requireUsableModel, type LocalModel } from './models.js';
 import type { Character, FilmProject, Scene } from './types.js';
 
 const execFileAsync = promisify(execFile);
+
+/** Maximum time allowed for a local model to generate one scene. */
+export const DEFAULT_GENERATION_TIMEOUT_MS = 30 * 60 * 1000;
+
+interface MediaProbe {
+  streams?: Array<{ codec_type?: string }>;
+  format?: { duration?: string };
+}
+
+/** Rejects empty, corrupt or non-video output before it enters a project. */
+export async function verifyGeneratedVideo(
+  path: string,
+  ffprobePath = 'ffprobe',
+): Promise<{ durationSeconds: number }> {
+  const info = await stat(path).catch(() => undefined);
+  if (!info?.isFile() || info.size === 0) {
+    throw new Error(`Generator produced no usable file at ${path}.`);
+  }
+  const { stdout } = await execFileAsync(
+    ffprobePath,
+    [
+      '-v', 'error',
+      '-show_entries', 'stream=codec_type:format=duration',
+      '-of', 'json',
+      path,
+    ],
+    { maxBuffer: 1024 * 1024, windowsHide: true },
+  );
+  let probe: MediaProbe;
+  try {
+    probe = JSON.parse(stdout) as MediaProbe;
+  } catch {
+    throw new Error(`ffprobe returned invalid metadata for ${path}.`);
+  }
+  if (!probe.streams?.some((stream) => stream.codec_type === 'video')) {
+    throw new Error(`Generated artifact has no video stream: ${path}.`);
+  }
+  const durationSeconds = Number(probe.format?.duration);
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+    throw new Error(`Generated video has an invalid duration: ${path}.`);
+  }
+  return { durationSeconds };
+}
 
 /**
  * Local AI scene generation: prompt + multiple character reference images
@@ -98,6 +142,9 @@ export async function generateSceneWithModel(
     outputPath: string;
     library?: ProductionLibrary;
     signal?: AbortSignal;
+    /** Per-scene process deadline; defaults to 30 minutes. */
+    timeoutMs?: number;
+    ffprobePath?: string;
   },
 ): Promise<GeneratedScene> {
   const model: LocalModel = await requireUsableModel(
@@ -105,14 +152,56 @@ export async function generateSceneWithModel(
     options.modelId,
     'video',
   );
+  const timeoutMs = options.timeoutMs ?? DEFAULT_GENERATION_TIMEOUT_MS;
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new Error('Generation timeout must be a positive finite number.');
+  }
+  if (options.signal?.aborted) {
+    throw new Error('Scene generation cancelled before the model was started.');
+  }
   const brief = buildGenerationBrief(project, scene, options.library);
   await mkdir(dirname(options.outputPath), { recursive: true });
-  await execFileAsync(
-    model.command,
-    [...(model.args ?? []), JSON.stringify(brief), options.outputPath],
-    { signal: options.signal, maxBuffer: 16 * 1024 * 1024 },
+  // Keep partial model output out of the project. Only publish the final
+  // path after ffprobe proves that the staged artifact is a valid video.
+  const extension = extname(options.outputPath) || '.mp4';
+  const stagingPath = join(
+    dirname(options.outputPath),
+    `.${basename(options.outputPath, extension)}.${randomUUID()}.partial${extension}`,
   );
-  await access(options.outputPath);
+  try {
+    await execFileAsync(
+      model.command,
+      [...(model.args ?? []), JSON.stringify(brief), stagingPath],
+      {
+        signal: options.signal,
+        timeout: timeoutMs,
+        maxBuffer: 16 * 1024 * 1024,
+        windowsHide: true,
+      },
+    );
+    if (options.signal?.aborted) {
+      throw new Error('Scene generation cancelled after the model finished.');
+    }
+    await verifyGeneratedVideo(stagingPath, options.ffprobePath);
+    await rename(stagingPath, options.outputPath);
+  } catch (error) {
+    if (options.signal?.aborted) {
+      throw new Error('Scene generation cancelled; partial output discarded.');
+    }
+    if (
+      error instanceof Error &&
+      'killed' in error &&
+      (error as NodeJS.ErrnoException & { killed?: boolean }).killed
+    ) {
+      throw new Error(
+        `Scene generation exceeded its ${timeoutMs}ms deadline; partial output discarded.`,
+        { cause: error },
+      );
+    }
+    throw error;
+  } finally {
+    await rm(stagingPath, { force: true }).catch(() => undefined);
+  }
   return {
     sceneId: scene.id,
     outputPath: options.outputPath,
