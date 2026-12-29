@@ -160,7 +160,7 @@ async function extractSearchFrame(
     const args = ['-y', '-v', 'error'];
     if (kind === 'video' && sampleSeconds > 0) args.push('-ss', String(sampleSeconds));
     args.push('-i', inputPath, '-frames:v', '1', '-vf',
-      `scale=${SEARCH_SIDE}:${SEARCH_SIDE}:force_original_aspect_ratio=increase,crop=${SEARCH_SIDE}:${SEARCH_SIDE},format=rgb24`,
+      `scale=${SEARCH_SIDE}:${SEARCH_SIDE},format=rgb24`,
       '-f', 'rawvideo', '-pix_fmt', 'rgb24', output);
     await execFileAsync(ffmpegPath, args, { maxBuffer: 4 * 1024 * 1024, windowsHide: true });
     const bytes = await readFile(output);
