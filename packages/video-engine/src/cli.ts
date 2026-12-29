@@ -189,7 +189,6 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       });
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
-      const libraryPath = flag(args, '--library');
       if (libraryPath) {
         await recordEpisode(libraryPath, {
           projectTitle: project.title,
