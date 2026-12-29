@@ -64,6 +64,13 @@ determinísticas: histogramas por canal, luminância, contraste, bordas,
 estrutura espacial e crominância. Vídeos são amostrados em três pontos da
 duração real da fonte; imagens são avaliadas uma vez.
 
+A comparação também calcula histogramas de cromaticidade normalizada
+(proporção entre canais RGB), menos sensíveis a mudanças uniformes de exposição.
+A métrica `illuminationInvariant` aparece separadamente no relatório e participa
+da pontuação ponderada; as métricas originais de luminância e contraste continuam
+visíveis para diagnóstico. Isso reduz a dependência de brilho absoluto, mas não
+é compensação cinematográfica completa nem reconhecimento de identidade.
+
 O relatório de renderização inclui cada âncora, amostra, métricas, score,
 limiar e motivo de falha. Uma âncora configurada que não possa ser lida ou que
 fique abaixo do limiar bloqueia a montagem. Sem âncoras cadastradas, o relatório
