@@ -80,6 +80,71 @@ export function emptyLibrary(): ProductionLibrary {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isReference(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.path === 'string' &&
+    value.path.trim().length > 0 &&
+    (value.sha256 === undefined || (typeof value.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(value.sha256))) &&
+    (value.note === undefined || typeof value.note === 'string')
+  );
+}
+
+function isCharacter(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' && value.id.trim().length > 0 &&
+    typeof value.name === 'string' && value.name.trim().length > 0 &&
+    typeof value.description === 'string' &&
+    (value.wardrobe === undefined || typeof value.wardrobe === 'string') &&
+    Array.isArray(value.references) && value.references.every(isReference)
+  );
+}
+
+function isProductionLibrary(value: unknown): value is ProductionLibrary {
+  if (!isRecord(value) || value.version !== 1) return false;
+  if (!Array.isArray(value.characters) || !value.characters.every(isCharacter)) return false;
+  if (!Array.isArray(value.settings) || !value.settings.every((setting) =>
+    isRecord(setting) &&
+    typeof setting.id === 'string' && setting.id.trim().length > 0 &&
+    typeof setting.name === 'string' && setting.name.trim().length > 0 &&
+    typeof setting.description === 'string' &&
+    Array.isArray(setting.references) && setting.references.every(isReference)
+  )) return false;
+  if (!Array.isArray(value.wardrobes) || !value.wardrobes.every((wardrobe) =>
+    isRecord(wardrobe) &&
+    typeof wardrobe.id === 'string' && wardrobe.id.trim().length > 0 &&
+    typeof wardrobe.name === 'string' && wardrobe.name.trim().length > 0 &&
+    typeof wardrobe.description === 'string' &&
+    (wardrobe.characterId === undefined || typeof wardrobe.characterId === 'string')
+  )) return false;
+  if (!Array.isArray(value.episodes) || !value.episodes.every((episode) =>
+    isRecord(episode) &&
+    typeof episode.projectTitle === 'string' &&
+    typeof episode.projectPath === 'string' &&
+    typeof episode.finishedAt === 'string' && Number.isFinite(Date.parse(episode.finishedAt)) &&
+    (episode.outputPath === undefined || typeof episode.outputPath === 'string') &&
+    (episode.durationSeconds === undefined || (typeof episode.durationSeconds === 'number' && Number.isFinite(episode.durationSeconds) && episode.durationSeconds > 0)) &&
+    (episode.note === undefined || typeof episode.note === 'string')
+  )) return false;
+  if (!isRecord(value.continuity) ||
+      !Array.isArray(value.continuity.facts) ||
+      !value.continuity.facts.every((fact) => typeof fact === 'string') ||
+      !isRecord(value.continuity.characterState) ||
+      !Object.values(value.continuity.characterState).every((state) => typeof state === 'string') ||
+      typeof value.continuity.updatedAt !== 'string' ||
+      !Number.isFinite(Date.parse(value.continuity.updatedAt))) return false;
+  if (!isRecord(value.approvals) ||
+      !Object.values(value.approvals).every((approval) =>
+        approval === 'pending' || approval === 'approved' || approval === 'rejected'
+      )) return false;
+  return true;
+}
+
 export async function loadLibrary(path: string): Promise<ProductionLibrary> {
   let content: string;
   try {
@@ -99,24 +164,12 @@ export async function loadLibrary(path: string): Promise<ProductionLibrary> {
       { cause: error },
     );
   }
-  if (
-    typeof parsed !== 'object' ||
-    parsed === null ||
-    !('version' in parsed) ||
-    parsed.version !== 1 ||
-    !('characters' in parsed) || !Array.isArray(parsed.characters) ||
-    !('settings' in parsed) || !Array.isArray(parsed.settings) ||
-    !('wardrobes' in parsed) || !Array.isArray(parsed.wardrobes) ||
-    !('episodes' in parsed) || !Array.isArray(parsed.episodes) ||
-    !('continuity' in parsed) || typeof parsed.continuity !== 'object' || parsed.continuity === null ||
-    !('approvals' in parsed) || typeof parsed.approvals !== 'object' || parsed.approvals === null
-  ) {
+  if (!isProductionLibrary(parsed)) {
     throw new Error(
-      `Production library ${path} has an unsupported schema; original file was preserved.`,
+      `Production library ${path} has an unsupported or invalid schema; original file was preserved.`,
     );
   }
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  return { ...emptyLibrary(), ...(parsed as ProductionLibrary), version: 1 };
+  return { ...emptyLibrary(), ...parsed, version: 1 };
 }
 
 export async function saveLibrary(
