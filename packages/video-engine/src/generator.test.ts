@@ -508,6 +508,7 @@ describe('native visual continuity signatures', () => {
       edges: 1,
       structure: 1,
       color: 1,
+      illuminationInvariant: 1,
     });
   });
 
@@ -545,6 +546,14 @@ describe('native visual continuity signatures', () => {
     expect(report.shotTransitions[0].toSceneId).toBe('s2');
     expect(report.shotTransitions[0].ok).toBe(true);
     expect(report.ok).toBe(true);
+  });
+
+  it('preserves chromatic similarity across exposure changes', () => {
+    const normallyExposed = createSignature(solidFrame(100, 40, 20));
+    const brighter = createSignature(solidFrame(200, 80, 40));
+    const metrics = compareSignatures(normallyExposed, brighter);
+    expect(metrics.illuminationInvariant).toBe(1);
+    expect(metrics.illuminationInvariant).toBeGreaterThan(metrics.histogram);
   });
 
   it('rejects malformed raw frame sizes', () => {
