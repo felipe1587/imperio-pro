@@ -406,6 +406,7 @@ export function compareSignatures(
   const histogram = histogramSimilarity(reference, frame);
   const normalizedLuminance = normalizedLuminanceSimilarity(reference, frame);
   const chromaticity = chromaticHistogramSimilarity(reference, frame);
+  // Exposure-invariant descriptors contribute independently to the final score.
   const illuminationInvariant = chromaticity * 0.6 + normalizedLuminance * 0.4;
   const luminance = 1 - Math.min(1, Math.abs(reference.luminance - frame.luminance) / 255);
   const contrast = 1 - Math.min(1, Math.abs(reference.contrast - frame.contrast) / 128);
