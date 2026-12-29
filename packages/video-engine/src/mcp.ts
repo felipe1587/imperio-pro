@@ -168,6 +168,8 @@ export const MCP_TOOLS = [
         outputPath: { type: 'string' },
         workDir: { type: 'string' },
         concurrency: { type: 'number' },
+        libraryPath: { type: 'string' },
+        requireSceneApproval: { type: 'boolean' },
       },
       required: ['projectPath', 'outputPath', 'workDir'],
     },
@@ -239,6 +241,11 @@ export async function callMcpTool(
         concurrency: args['concurrency']
           ? Number(args['concurrency'])
           : undefined,
+        library: args['libraryPath']
+          ? await loadLibrary(String(args['libraryPath']))
+          : undefined,
+        requireSceneApproval:
+          Boolean(args['requireSceneApproval']) || Boolean(args['libraryPath']),
       });
     default:
       throw new Error(`Unknown tool: ${name}`);
