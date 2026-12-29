@@ -25,6 +25,7 @@ import {
 } from './library.js';
 import { QUALITY_PROFILES, type FilmProject, type Scene } from './types.js';
 import { validateProject } from './validate.js';
+import { evaluateVisualContinuity, validateVisualAnchors, type VisualContinuityReport } from './visualContinuity.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -105,6 +106,7 @@ export interface RenderResult {
   frameFiles: string[];
   resumedScenes: number;
   quality: ProjectQualityReport;
+  visualContinuity: VisualContinuityReport;
   subtitlePath?: string;
 }
 
@@ -335,6 +337,10 @@ async function renderProjectInner(
   options: RenderOptions,
 ): Promise<RenderResult> {
   const report = validateProject(project);
+  const anchorIssues = validateVisualAnchors(project);
+  if (anchorIssues.length > 0) {
+    throw new Error('Visual anchor validation failed:\\n' + anchorIssues.map((issue) => '- ' + issue).join('\\n'));
+  }
   if (!report.ok) {
     throw new Error(
       'Project failed validation:\n' +
@@ -507,6 +513,14 @@ async function renderProjectInner(
     }
   }
 
+  const visualContinuity = await evaluateVisualContinuity(project, { ffmpegPath });
+  if (!visualContinuity.ok) {
+    throw new Error(
+      'Visual continuity gate failed; final montage was blocked:\\n' +
+        visualContinuity.issues.map((issue) => `- ${issue}`).join('\\n'),
+    );
+  }
+
   const listPath = join(options.workDir, 'concat.txt');
   await writeFile(
     listPath,
@@ -668,6 +682,7 @@ async function renderProjectInner(
     frameFiles,
     resumedScenes,
     quality,
+    visualContinuity,
     ...(subtitlePath ? { subtitlePath } : {}),
   };
 }
