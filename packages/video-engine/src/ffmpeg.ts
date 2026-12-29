@@ -367,7 +367,7 @@ async function renderProjectInner(
   const ffprobePath = options.ffprobePath ?? 'ffprobe';
   await mkdir(options.workDir, { recursive: true });
   await mkdir(dirname(options.outputPath), { recursive: true });
-  if (activeSignal?.aborted) {
+  if (renderSignalContext.getStore()?.aborted) {
     throw new Error('Render cancelled; checkpoints kept for resume.');
   }
   // Official score: owner track when set (missing = fail-closed),
