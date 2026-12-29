@@ -33,6 +33,7 @@ export interface VisualSignatureMetrics {
   structure: number;
   color: number;
   illuminationInvariant: number;
+  normalizedLuminance: number;
 }
 
 export interface VisualAnchorResult {
@@ -113,6 +114,7 @@ export interface VisualContinuityReport {
 interface Signature {
   histograms: [number[], number[], number[]];
   chromaticHistograms: [number[], number[], number[]];
+  normalizedLuminanceHistogram: number[];
   luminance: number;
   contrast: number;
   chroma: [number, number];
@@ -313,6 +315,16 @@ export function createSignature(bytes: Uint8Array): Signature {
   let variance = 0;
   for (const value of luminances) variance += (value - luminance) ** 2;
   const contrast = Math.sqrt(variance / PIXELS);
+  // Z-score normalization removes global exposure offset and positive contrast gain
+  // while preserving the relative tonal distribution of the registered region.
+  const normalizedLuminanceHistogram = Array.from({ length: HISTOGRAM_BINS }, () => 0);
+  const safeContrast = Math.max(contrast, 1);
+  for (const value of luminances) {
+    const normalized = (value - luminance) / safeContrast;
+    const bin = Math.max(0, Math.min(HISTOGRAM_BINS - 1,
+      Math.floor(((normalized + 3) / 6) * HISTOGRAM_BINS)));
+    normalizedLuminanceHistogram[bin]++;
+  }
 
   const bits: boolean[] = [];
   for (let blockY = 0; blockY < 8; blockY++) {
@@ -348,6 +360,7 @@ export function createSignature(bytes: Uint8Array): Signature {
     chromaticHistograms: chromaticHistograms.map((histogram) =>
       histogram.map((count) => count / PIXELS),
     ) as [number[], number[], number[]],
+    normalizedLuminanceHistogram: normalizedLuminanceHistogram.map((count) => count / PIXELS),
     luminance,
     contrast,
     chroma: [redGreen / PIXELS, blueGreen / PIXELS],
@@ -378,13 +391,22 @@ function chromaticHistogramSimilarity(reference: Signature, frame: Signature): n
   return total / CHANNELS;
 }
 
+function normalizedLuminanceSimilarity(reference: Signature, frame: Signature): number {
+  return reference.normalizedLuminanceHistogram.reduce(
+    (score, value, index) => score + Math.min(value, frame.normalizedLuminanceHistogram[index]),
+    0,
+  );
+}
+
 /** Pure weighted comparison; independent of media decoding and filesystem. */
 export function compareSignatures(
   reference: Signature,
   frame: Signature,
 ): VisualSignatureMetrics {
   const histogram = histogramSimilarity(reference, frame);
-  const illuminationInvariant = chromaticHistogramSimilarity(reference, frame);
+  const normalizedLuminance = normalizedLuminanceSimilarity(reference, frame);
+  const chromaticity = chromaticHistogramSimilarity(reference, frame);
+  const illuminationInvariant = chromaticity * 0.6 + normalizedLuminance * 0.4;
   const luminance = 1 - Math.min(1, Math.abs(reference.luminance - frame.luminance) / 255);
   const contrast = 1 - Math.min(1, Math.abs(reference.contrast - frame.contrast) / 128);
   const edges = 1 - Math.min(1, Math.abs(reference.edges - frame.edges) / 0.5);
@@ -405,6 +427,7 @@ export function compareSignatures(
     structure: equal / reference.bits.length,
     color,
     illuminationInvariant,
+    normalizedLuminance,
   };
 }
 
@@ -415,7 +438,8 @@ function combinedScore(metrics: VisualSignatureMetrics): number {
     metrics.edges * 0.10 +
     metrics.structure * 0.15 +
     metrics.color * 0.15 +
-    metrics.illuminationInvariant * 0.35;
+    metrics.illuminationInvariant * 0.30 +
+    metrics.normalizedLuminance * 0.05;
 }
 
 function validateSampleFractions(fractions: readonly number[]): void {
@@ -604,7 +628,7 @@ export async function evaluateVisualContinuity(
           if (before.kind === 'wardrobe' && before.characterId && before.wardrobeElement && current.characterIds.includes(before.characterId)) {
             const issue = `Wardrobe continuity missing: character ${before.characterId} has no ${before.wardrobeElement} anchor in scene ${current.id}.`;
             issues.push(issue);
-            wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId, anchorId: before.id, element: before.wardrobeElement, score: 0, threshold: before.threshold ?? 0.78, ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0 }, issue });
+            wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId, anchorId: before.id, element: before.wardrobeElement, score: 0, threshold: before.threshold ?? 0.78, ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0, normalizedLuminance: 0 }, issue });
           }
           continue;
         }
