@@ -37,14 +37,20 @@ export function cameraFilter(
   height: number,
   fps: number,
   durationSeconds: number,
+  shotSize?: ShotSize,
+  stillImage = true,
 ): string {
   const frames = Math.max(1, Math.round(durationSeconds * fps));
-  const base = `scale=${width * 2}:${height * 2}:force_original_aspect_ratio=increase,crop=${width * 2}:${height * 2}`;
+  const framing = shotSize === 'close-up' ? 1.25 : shotSize === 'medium' ? 1.1 : shotSize === 'two-shot' ? 1.04 : 1;
+  const sourceWidth = Math.ceil((width * 2 * framing) / 2) * 2;
+  const sourceHeight = Math.ceil((height * 2 * framing) / 2) * 2;
+  const base = `scale=${sourceWidth}:${sourceHeight}:force_original_aspect_ratio=increase,crop=${sourceWidth}:${sourceHeight}`;
+  const outputFrames = stillImage ? frames : 1;
   const zoompan = (z: string, x: string, y: string) =>
-    `${base},zoompan=z='${z}':x='${x}':y='${y}':d=${frames}:s=${width}x${height}:fps=${fps}`;
+    `${base},zoompan=z='${z}':x='${x}':y='${y}':d=${outputFrames}:s=${width}x${height}:fps=${fps}`;
   switch (move) {
     case 'static':
-      return `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},fps=${fps}`;
+      return `${base},crop=${width}:${height},fps=${fps}`;
     case 'dolly-in':
       return zoompan(
         'min(zoom+0.0012,1.18)',
@@ -92,12 +98,22 @@ export function sceneVideoFilter(
         project.height,
         project.fps,
         scene.durationSeconds,
+        scene.shotSize,
       ),
     );
   } else {
+    // Apply the same camera and framing vocabulary to moving footage.
+    // d=1 in cameraFilter preserves one output frame per input frame.
     filters.push(
-      `scale=${project.width}:${project.height}:force_original_aspect_ratio=increase,` +
-        `crop=${project.width}:${project.height},fps=${project.fps}`,
+      cameraFilter(
+        scene.cameraMove ?? cinema.cameraMove,
+        project.width,
+        project.height,
+        project.fps,
+        scene.durationSeconds,
+        scene.shotSize,
+        false,
+      ),
     );
   }
   filters.push(gradeFilter(scene.colorGrade ?? cinema.colorGrade));
