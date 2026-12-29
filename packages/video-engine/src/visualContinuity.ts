@@ -178,8 +178,8 @@ function trackPatch(
   reference: Signature,
   region: NonNullable<SceneVisualAnchor['region']>,
 ): TrackedPatch {
-  const patchWidth = Math.max(SIDE, Math.round(SEARCH_SIDE * region.width));
-  const patchHeight = Math.max(SIDE, Math.round(SEARCH_SIDE * region.height));
+  const patchWidth = Math.max(4, Math.round(SEARCH_SIDE * region.width));
+  const patchHeight = Math.max(4, Math.round(SEARCH_SIDE * region.height));
   const maxX = SEARCH_SIDE - patchWidth;
   const maxY = SEARCH_SIDE - patchHeight;
   let best: TrackedPatch | undefined;
