@@ -14,6 +14,7 @@ export * from './jobs.js';
 export * from './library.js';
 export * from './models.js';
 export * from './workspace.js';
+export * from './pythonRuntime.js';
 export * from './mcp.js';
 export * from './plan.js';
 export * from './profiles.js';
