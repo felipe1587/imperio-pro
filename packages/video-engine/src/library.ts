@@ -36,6 +36,10 @@ export interface LibraryWardrobe {
 }
 
 export interface EpisodeRecord {
+  seriesId?: string;
+  seasonNumber?: number;
+  episodeNumber?: number;
+  episodeId?: string;
   projectTitle: string;
   projectPath: string;
   outputPath?: string;
@@ -49,6 +53,10 @@ export interface ContinuityState {
   facts: string[];
   /** Last known state per character id (location, wardrobe, condition). */
   characterState: Record<string, string>;
+  /** Last known state for tracked props/objects by stable objectId. */
+  objectState?: Record<string, string>;
+  /** Last known state for canonical settings/locations by settingId. */
+  settingState?: Record<string, string>;
   updatedAt: string;
 }
 
@@ -74,6 +82,8 @@ export function emptyLibrary(): ProductionLibrary {
     continuity: {
       facts: [],
       characterState: {},
+      objectState: {},
+      settingState: {},
       updatedAt: new Date().toISOString(),
     },
     approvals: {},
@@ -136,6 +146,10 @@ function isProductionLibrary(value: unknown): value is ProductionLibrary {
     typeof episode.projectTitle === 'string' &&
     typeof episode.projectPath === 'string' &&
     typeof episode.finishedAt === 'string' && Number.isFinite(Date.parse(episode.finishedAt)) &&
+    (episode.seriesId === undefined || (typeof episode.seriesId === 'string' && episode.seriesId.trim().length > 0)) &&
+    (episode.seasonNumber === undefined || (Number.isInteger(episode.seasonNumber) && episode.seasonNumber > 0)) &&
+    (episode.episodeNumber === undefined || (Number.isInteger(episode.episodeNumber) && episode.episodeNumber > 0)) &&
+    (episode.episodeId === undefined || (typeof episode.episodeId === 'string' && episode.episodeId.trim().length > 0)) &&
     (episode.outputPath === undefined || typeof episode.outputPath === 'string') &&
     (episode.durationSeconds === undefined || (typeof episode.durationSeconds === 'number' && Number.isFinite(episode.durationSeconds) && episode.durationSeconds > 0)) &&
     (episode.note === undefined || typeof episode.note === 'string')
@@ -145,6 +159,8 @@ function isProductionLibrary(value: unknown): value is ProductionLibrary {
       !value.continuity.facts.every((fact) => typeof fact === 'string') ||
       !isRecord(value.continuity.characterState) ||
       !Object.values(value.continuity.characterState).every((state) => typeof state === 'string') ||
+      (value.continuity.objectState !== undefined && (!isRecord(value.continuity.objectState) || !Object.values(value.continuity.objectState).every((state) => typeof state === 'string'))) ||
+      (value.continuity.settingState !== undefined && (!isRecord(value.continuity.settingState) || !Object.values(value.continuity.settingState).every((state) => typeof state === 'string'))) ||
       typeof value.continuity.updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(value.continuity.updatedAt))) return false;
   const characterIds = value.characters.map((character) => character.id);
@@ -186,7 +202,7 @@ export async function loadLibrary(path: string): Promise<ProductionLibrary> {
       `Production library ${path} has an unsupported or invalid schema; original file was preserved.`,
     );
   }
-  return { ...emptyLibrary(), ...parsed, version: 1 };
+  return { ...emptyLibrary(), ...parsed, continuity: { ...emptyLibrary().continuity, ...parsed.continuity }, version: 1 };
 }
 
 export async function saveLibrary(
@@ -309,7 +325,7 @@ export async function recordEpisode(
 
 export async function updateContinuity(
   path: string,
-  update: { facts?: string[]; characterState?: Record<string, string> },
+  update: { facts?: string[]; characterState?: Record<string, string>; objectState?: Record<string, string>; settingState?: Record<string, string> },
 ): Promise<ContinuityState> {
   const library = await loadLibrary(path);
   if (update.facts) {
@@ -320,6 +336,8 @@ export async function updateContinuity(
     }
   }
   Object.assign(library.continuity.characterState, update.characterState);
+  Object.assign(library.continuity.objectState ??= {}, update.objectState);
+  Object.assign(library.continuity.settingState ??= {}, update.settingState);
   library.continuity.updatedAt = new Date().toISOString();
   await saveLibrary(path, library);
   return library.continuity;
