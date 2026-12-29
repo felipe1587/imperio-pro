@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { FilmProject } from './types.js';
+import type { FilmProject, ShotSize, CameraMove } from './types.js';
 
 export interface ValidationIssue {
   code: string;
@@ -27,6 +27,14 @@ export function normalizeText(value: string): string {
     .trim();
 }
 
+
+const SHOT_SIZES = new Set<ShotSize>([
+  'establishing', 'wide', 'medium', 'close-up', 'two-shot',
+]);
+const CAMERA_MOVES = new Set<CameraMove>([
+  'static', 'dolly-in', 'dolly-out', 'pan-left', 'pan-right', 'tilt-up', 'tilt-down',
+]);
+
 const LABEL_PATTERNS = [
   /\btemporada\s*\d+\b/,
   /\bepisodio\s*\d+\b/,
@@ -41,10 +49,10 @@ export function validateProject(project: FilmProject): ValidationReport {
     issues.push({ code, message, ...(sceneId ? { sceneId } : {}) });
 
   if (!project.title.trim()) add('title', 'Project title is empty.');
-  if (project.targetDurationSeconds <= 0) {
+  if (!Number.isFinite(project.targetDurationSeconds) || project.targetDurationSeconds <= 0) {
     add('target', 'Target duration must be positive.');
   }
-  if (project.width <= 0 || project.height <= 0 || project.fps <= 0) {
+  if (![project.width, project.height, project.fps].every(Number.isFinite) || project.width <= 0 || project.height <= 0 || project.fps <= 0) {
     add('format', 'Width, height and fps must be positive.');
   }
 
@@ -54,6 +62,15 @@ export function validateProject(project: FilmProject): ValidationReport {
       add('character-duplicate', `Duplicate character id: ${character.id}`);
     }
     characterIds.add(character.id);
+    if (!character.id.trim() || !character.name.trim()) {
+      add('character-identity', `Character identity is incomplete: ${character.id || '(empty id)'}`);
+    }
+    for (const reference of character.references) {
+      if (!reference.path.trim()) add('character-reference', `Character ${character.id} has an empty reference path.`);
+      if (reference.sha256 && !/^[a-f0-9]{64}$/i.test(reference.sha256)) {
+        add('character-reference-hash', `Character ${character.id} has an invalid reference hash.`);
+      }
+    }
     if (!character.description.trim()) {
       add(
         'character-description',
@@ -75,6 +92,11 @@ export function validateProject(project: FilmProject): ValidationReport {
   let total = 0;
   for (const scene of project.scenes) {
     total += scene.durationSeconds;
+    if (!scene.id.trim()) add('scene-id', 'Scene id is empty.', scene.id);
+    if (!Number.isFinite(scene.durationSeconds)) add('scene-duration-finite', 'Scene duration must be finite.', scene.id);
+    if (scene.shotSize && !SHOT_SIZES.has(scene.shotSize)) add('shot-size', `Scene ${scene.id} has an unsupported shot size.`, scene.id);
+    if (scene.cameraMove && !CAMERA_MOVES.has(scene.cameraMove)) add('camera-move', `Scene ${scene.id} has an unsupported camera move.`, scene.id);
+    if (scene.camera !== undefined && !scene.camera.trim()) add('camera-empty', `Scene ${scene.id} has an empty camera direction.`, scene.id);
     if (sceneIds.has(scene.id)) {
       add('scene-duplicate-id', `Duplicate scene id: ${scene.id}`, scene.id);
     }
