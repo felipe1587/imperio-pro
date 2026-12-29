@@ -72,8 +72,81 @@ export async function verifyGeneratedVideo(
  * registered local model command. Fail-closed: no registered model, no
  * weights, no generation — and the engine never downloads or picks one.
  */
+export interface CinematicShotPlan {
+  shotSize: 'establishing' | 'wide' | 'medium' | 'close-up' | 'two-shot';
+  composition: string;
+  cameraMovement: string;
+  lighting: string;
+  colorTreatment: string;
+  focus: string;
+  continuity: string[];
+}
+
+/**
+ * Converts the project's existing scene and cinema controls into a
+ * repeatable visual direction. This is a planning contract, not a second
+ * renderer: the registered local generator receives it as part of the brief.
+ */
+export function buildCinematicShotPlan(
+  project: FilmProject,
+  scene: Scene,
+): CinematicShotPlan {
+  const characterCount = scene.characterIds.length;
+  const shotSize = characterCount > 1
+    ? 'two-shot'
+    : characterCount === 1
+      ? (scene.dialogue.length > 0 ? 'medium' : 'wide')
+      : 'establishing';
+  const cameraMovement =
+    scene.camera?.trim() ||
+    scene.cameraMove ||
+    project.cinema.cameraMove;
+  const grade = scene.colorGrade ?? project.cinema.colorGrade;
+  const lightingByGrade: Record<string, string> = {
+    none: 'Natural motivated lighting; preserve realistic exposure.',
+    cinematic: 'Shape the subject with motivated key light and controlled shadows.',
+    noir: 'High-contrast low-key lighting with deliberate shadow separation.',
+    warm: 'Warm practical sources and soft amber highlights.',
+    cold: 'Cool ambient fill with restrained highlights.',
+    vintage: 'Soft contrast, gentle highlights and period-inspired warmth.',
+  };
+  const colorByGrade: Record<string, string> = {
+    none: 'Neutral color; preserve source white balance.',
+    cinematic: 'Cinematic contrast with restrained saturation.',
+    noir: 'Monochrome noir tonal treatment.',
+    warm: 'Warm highlights and natural skin tones.',
+    cold: 'Cool shadows while preserving believable skin tones.',
+    vintage: 'Subtle vintage palette without crushing detail.',
+  };
+  const composition =
+    characterCount > 1
+      ? 'Keep all speaking characters readable; preserve eyelines and screen direction.'
+      : characterCount === 1
+        ? 'Keep the protagonist visually dominant with clean headroom and readable eyeline.'
+        : 'Establish geography, depth and the important environmental detail before action.';
+  const focus =
+    characterCount > 0
+      ? 'Prioritize the active character and keep face, wardrobe and reference identity stable.'
+      : 'Prioritize the story-relevant environmental subject and spatial depth.';
+  return {
+    shotSize,
+    composition,
+    cameraMovement,
+    lighting: lightingByGrade[grade] ?? lightingByGrade.cinematic,
+    colorTreatment: colorByGrade[grade] ?? colorByGrade.cinematic,
+    focus,
+    continuity: [
+      'Maintain the same screen direction and spatial geography across adjacent shots.',
+      'Do not change character identity, age, hair, body proportions or wardrobe from references.',
+      'Keep props and environmental state consistent with the established scene continuity.',
+      'Use motion motivated by the action; avoid unrelated camera movement.',
+    ],
+  };
+}
+
 export interface GenerationBrief {
   prompt: string;
+  shotPlan: CinematicShotPlan;
   scene: Scene;
   characters: Array<{
     id: string;
@@ -96,10 +169,14 @@ export function buildGenerationBrief(
   const characters: Character[] = project.characters.filter((character) =>
     scene.characterIds.includes(character.id),
   );
+  const shotPlan = buildCinematicShotPlan(project, scene);
   return {
     prompt:
       `${scene.location}. ${scene.action}. ` +
-      `Camera: ${scene.camera ?? scene.cameraMove ?? project.cinema.cameraMove}.`,
+      `Shot: ${shotPlan.shotSize}. Composition: ${shotPlan.composition}. ` +
+      `Camera: ${shotPlan.cameraMovement}. Lighting: ${shotPlan.lighting}. ` +
+      `Color: ${shotPlan.colorTreatment}. Focus: ${shotPlan.focus}`,
+    shotPlan,
     scene,
     characters: characters.map((character) => ({
       id: character.id,
@@ -112,6 +189,7 @@ export function buildGenerationBrief(
       'Dialogue must not speak the project title, season or episode.',
       'Keep the same face, hair, build and wardrobe as the references.',
       'This scene must be visually distinct from every other scene.',
+      ...shotPlan.continuity,
     ],
     width: project.width,
     height: project.height,
