@@ -466,7 +466,13 @@ async function renderProjectInner(
     clampConcurrency(options.concurrency),
     Math.max(1, project.scenes.length),
   );
-  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  const workerResults = await Promise.allSettled(
+    Array.from({ length: concurrency }, () => worker()),
+  );
+  const workerFailure = workerResults.find(
+    (result): result is PromiseRejectedResult => result.status === 'rejected',
+  );
+  if (workerFailure) throw workerFailure.reason;
 
   // Integrity gate: every rendered scene must still match the exact
   // checkpoint fingerprint before it can enter the final montage.
