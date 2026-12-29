@@ -149,7 +149,7 @@ export async function generateSceneWithModel(
   },
 ): Promise<GeneratedScene> {
   if (options.library) {
-    const continuityIssues = validateProductionContinuity(project, options.library);
+    const continuityIssues = await validateProductionContinuity(project, options.library);
     if (continuityIssues.length > 0) {
       throw new Error(
         'Scene generation blocked by production continuity rules: ' +
