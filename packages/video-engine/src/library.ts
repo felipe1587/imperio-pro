@@ -221,6 +221,86 @@ export async function updateContinuity(
   return library.continuity;
 }
 
+export interface ContinuityIssue {
+  code: string;
+  message: string;
+  sceneId?: string;
+}
+
+/**
+ * Compares project identities with the production library's canonical
+ * records. A supplied library is authoritative for matching IDs/settings;
+ * missing canonical entries are reported only when that category is in use.
+ */
+export function validateProductionContinuity(
+  project: FilmProject,
+  library: ProductionLibrary,
+): ContinuityIssue[] {
+  const issues: ContinuityIssue[] = [];
+  const canonicalCharacters = new Map(
+    library.characters.map((character) => [character.id, character]),
+  );
+  const canonicalSettings = new Map<string, LibrarySetting>();
+  for (const setting of library.settings) {
+    canonicalSettings.set(setting.id.toLowerCase(), setting);
+    canonicalSettings.set(setting.name.toLowerCase(), setting);
+  }
+
+  for (const character of project.characters) {
+    const canonical = canonicalCharacters.get(character.id);
+    if (!canonical) {
+      if (library.characters.length > 0) {
+        issues.push({
+          code: 'continuity-character-missing',
+          message: `Character "${character.id}" is not registered in the production library.`,
+        });
+      }
+      continue;
+    }
+    if (
+      character.description !== canonical.description ||
+      (character.wardrobe ?? '') !== (canonical.wardrobe ?? '')
+    ) {
+      issues.push({
+        code: 'continuity-character-drift',
+        message: `Character "${character.id}" differs from its canonical description or wardrobe.`,
+      });
+    }
+    const canonicalReferences = new Map(
+      canonical.references.map((reference) => [reference.path, reference.sha256 ?? '']),
+    );
+    for (const reference of character.references) {
+      if (!canonicalReferences.has(reference.path)) {
+        issues.push({
+          code: 'continuity-reference-drift',
+          message: `Character "${character.id}" uses an unregistered visual reference: ${reference.path}.`,
+        });
+      } else {
+        const expectedHash = canonicalReferences.get(reference.path);
+        if (expectedHash && reference.sha256 && reference.sha256 !== expectedHash) {
+          issues.push({
+            code: 'continuity-reference-hash',
+            message: `Character "${character.id}" visual reference hash changed: ${reference.path}.`,
+          });
+        }
+      }
+    }
+  }
+
+  for (const scene of project.scenes) {
+    if (library.settings.length === 0) continue;
+    const setting = canonicalSettings.get(scene.location.trim().toLowerCase());
+    if (!setting) {
+      issues.push({
+        code: 'continuity-setting-missing',
+        message: `Scene location "${scene.location}" is not registered in the production library.`,
+        sceneId: scene.id,
+      });
+    }
+  }
+  return issues;
+}
+
 /** Continuity brief injected into generation so seasons stay consistent. */
 export function continuityBrief(library: ProductionLibrary): string {
   const lines = [
