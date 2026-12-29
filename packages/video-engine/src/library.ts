@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { sha256File } from './characters.js';
 import type {
@@ -80,15 +81,41 @@ export function emptyLibrary(): ProductionLibrary {
 }
 
 export async function loadLibrary(path: string): Promise<ProductionLibrary> {
+  let content: string;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const raw = JSON.parse(
-      await readFile(path, 'utf8'),
-    ) as Partial<ProductionLibrary>;
-    return { ...emptyLibrary(), ...raw, version: 1 };
-  } catch {
-    return emptyLibrary();
+    content = await readFile(path, 'utf8');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return emptyLibrary();
+    }
+    throw error;
   }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch (error) {
+    throw new Error(
+      `Production library ${path} contains invalid JSON; original file was preserved.`,
+      { cause: error },
+    );
+  }
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    !('version' in parsed) ||
+    parsed.version !== 1 ||
+    !('characters' in parsed) || !Array.isArray(parsed.characters) ||
+    !('settings' in parsed) || !Array.isArray(parsed.settings) ||
+    !('wardrobes' in parsed) || !Array.isArray(parsed.wardrobes) ||
+    !('episodes' in parsed) || !Array.isArray(parsed.episodes) ||
+    !('continuity' in parsed) || typeof parsed.continuity !== 'object' || parsed.continuity === null ||
+    !('approvals' in parsed) || typeof parsed.approvals !== 'object' || parsed.approvals === null
+  ) {
+    throw new Error(
+      `Production library ${path} has an unsupported schema; original file was preserved.`,
+    );
+  }
+  return { ...emptyLibrary(), ...(parsed as ProductionLibrary), version: 1 };
 }
 
 export async function saveLibrary(
@@ -96,7 +123,13 @@ export async function saveLibrary(
   library: ProductionLibrary,
 ): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, JSON.stringify(library, null, 2) + '\n');
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, JSON.stringify(library, null, 2) + '\n', { flag: 'wx' });
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true }).catch(() => undefined);
+  }
 }
 
 async function fingerprintReferences<
