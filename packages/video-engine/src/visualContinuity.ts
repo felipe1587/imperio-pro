@@ -62,10 +62,28 @@ export interface VisualShotTransitionResult {
   issue?: string;
 }
 
+export interface VisualTemporalTrackStep {
+  sampleSeconds: number;
+  sampleFraction: number;
+  scoreFromPrevious: number | null;
+  ok: boolean;
+}
+
+export interface VisualTemporalTrack {
+  sceneId: string;
+  anchorId: string;
+  kind: VisualAnchorKind;
+  threshold: number;
+  steps: VisualTemporalTrackStep[];
+  ok: boolean;
+}
+
 export interface VisualContinuityReport {
   ok: boolean;
   evaluated: number;
   transitionsEvaluated: number;
+  temporalTracksEvaluated: number;
+  temporalTracks: VisualTemporalTrack[];
   analysisLevel: 'pixel-appearance';
   mediaBasis: 'source' | 'rendered-artifacts';
   results: VisualAnchorResult[];
@@ -334,6 +352,7 @@ export async function evaluateVisualContinuity(
 
   const results: VisualAnchorResult[] = [];
   const shotTransitions: VisualShotTransitionResult[] = [];
+  const temporalTracks: VisualTemporalTrack[] = [];
   const issues: string[] = [];
   const durationCache = new Map<string, Promise<number>>();
   const rendered = options.sceneMediaPaths !== undefined;
@@ -341,6 +360,7 @@ export async function evaluateVisualContinuity(
     throw new Error('Rendered scene artifact count must match the project scene count.');
   }
   const midpointSignatures = new Map<string, Signature>();
+  const temporalSignatures = new Map<string, Array<{ fraction: number; seconds: number; signature: Signature }>>();
   const mediaByScene = new Map<string, { path: string; kind: 'image' | 'video' }>();
   for (const [index, scene] of project.scenes.entries()) {
     const renderedPath = options.sceneMediaPaths?.[index];
@@ -398,7 +418,11 @@ export async function evaluateVisualContinuity(
           ]);
           const metrics = compareSignatures(reference, frame);
           const score = combinedScore(metrics);
-          if (sample.fraction === 0.5) midpointSignatures.set(`${scene.id}::${anchor.id}::${anchor.kind}`, frame);
+          const anchorKey = `${scene.id}::${anchor.id}::${anchor.kind}`;
+          if (sample.fraction === 0.5) midpointSignatures.set(anchorKey, frame);
+          const trackSamples = temporalSignatures.get(anchorKey) ?? [];
+          trackSamples.push({ fraction: sample.fraction, seconds: sample.seconds, signature: frame });
+          temporalSignatures.set(anchorKey, trackSamples);
           const ok = score >= threshold;
           const issue = ok
             ? undefined
@@ -448,6 +472,26 @@ export async function evaluateVisualContinuity(
     }
   }
 
+  // Track each fixed, manually registered region through ordered samples within a shot.
+  // This is temporal appearance tracking at a fixed normalized ROI, not object detection.
+  for (const scene of project.scenes) {
+    for (const anchor of scene.visualAnchors ?? []) {
+      const key = `${scene.id}::${anchor.id}::${anchor.kind}`;
+      const samples = temporalSignatures.get(key) ?? [];
+      if (samples.length < 2) continue;
+      const threshold = anchor.threshold ?? 0.78;
+      const steps = samples.map((sample, index) => {
+        if (index === 0) return { sampleSeconds: sample.seconds, sampleFraction: sample.fraction, scoreFromPrevious: null, ok: true };
+        const metrics = compareSignatures(samples[index - 1].signature, sample.signature);
+        const score = combinedScore(metrics);
+        const ok = score >= threshold;
+        if (!ok) issues.push(`Scene ${scene.id}, ${anchor.kind} ${anchor.id}: temporal appearance drift ${score.toFixed(3)} is below ${threshold.toFixed(3)} between ${samples[index - 1].seconds.toFixed(2)}s and ${sample.seconds.toFixed(2)}s.`);
+        return { sampleSeconds: sample.seconds, sampleFraction: sample.fraction, scoreFromPrevious: score, ok };
+      });
+      temporalTracks.push({ sceneId: scene.id, anchorId: anchor.id, kind: anchor.kind, threshold, steps, ok: steps.every((step) => step.ok) });
+    }
+  }
+
   // Compare the same explicitly registered anchor across adjacent rendered shots.
   // This measures appearance consistency; it does not identify people or objects.
   if (rendered) {
@@ -479,6 +523,8 @@ export async function evaluateVisualContinuity(
     ok: issues.length === 0,
     evaluated: results.length,
     transitionsEvaluated: shotTransitions.length,
+    temporalTracksEvaluated: temporalTracks.length,
+    temporalTracks,
     analysisLevel: 'pixel-appearance',
     mediaBasis: rendered ? 'rendered-artifacts' : 'source',
     results,
