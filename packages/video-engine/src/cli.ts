@@ -185,7 +185,7 @@ export async function runVideoCli(argv: string[]): Promise<number> {
           flag(args, '--work-dir') ?? join(dirname(output), '.video-work'),
         concurrency: Number(flag(args, '--concurrency') ?? '4'),
         library: libraryPath ? await loadLibrary(libraryPath) : undefined,
-        requireSceneApproval: args.includes('--require-approval'),
+        requireSceneApproval: args.includes('--require-approval') || Boolean(libraryPath),
       });
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
