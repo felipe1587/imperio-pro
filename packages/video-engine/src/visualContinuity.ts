@@ -635,7 +635,7 @@ export async function evaluateVisualContinuity(
         if (before.kind === 'wardrobe' && (before.characterId !== after.characterId || before.wardrobeElement !== after.wardrobeElement)) {
           const issue = `Wardrobe anchor ${before.id} changes character or element classification between scenes ${previous.id} and ${current.id}.`;
           issues.push(issue);
-          wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId ?? '', anchorId: before.id, element: before.wardrobeElement ?? 'garment', score: 0, threshold: Math.max(before.threshold ?? 0.78, after.threshold ?? 0.78), ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0 }, issue });
+          wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId ?? '', anchorId: before.id, element: before.wardrobeElement ?? 'garment', score: 0, threshold: Math.max(before.threshold ?? 0.78, after.threshold ?? 0.78), ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0, normalizedLuminance: 0 }, issue });
           continue;
         }
         const from = midpointSignatures.get(`${previous.id}::${before.id}::${before.kind}`);
