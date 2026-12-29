@@ -647,6 +647,12 @@ export function validateVisualAnchors(project: FilmProject): string[] {
       if (!anchor.referencePath.trim()) {
         issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} has no reference path.`);
       }
+      if (anchor.kind === 'wardrobe' && !anchor.characterId) {
+        issues.push(`Scene ${scene.id}, wardrobe anchor ${anchor.id} must identify its characterId.`);
+      }
+      if (anchor.kind === 'wardrobe' && !anchor.wardrobeElement) {
+        issues.push(`Scene ${scene.id}, wardrobe anchor ${anchor.id} must classify garment or accessory.`);
+      }
       if (anchor.kind !== 'wardrobe' && anchor.wardrobeElement !== undefined) {
         issues.push(`Scene ${scene.id}, visual anchor ${anchor.id} sets wardrobeElement on non-wardrobe anchor.`);
       }
