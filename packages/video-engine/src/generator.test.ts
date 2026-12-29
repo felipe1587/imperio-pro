@@ -663,6 +663,25 @@ describe('native visual continuity signatures', () => {
     expect(track?.steps[2].displacementFromPrevious).toBeGreaterThan(0);
   });
 
+  it('reports shot composition and camera identity continuity for consecutive scenes', async () => {
+    const dir = await tempDir();
+    const first = join(dir, 'composition-1.mp4');
+    const second = join(dir, 'composition-2.mp4');
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=176x320:r=12:d=1', '-vf', 'drawbox=x=20:y=30:w=60:h=90:color=white:t=fill', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', first]);
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=176x320:r=12:d=1', '-vf', 'drawbox=x=20:y=30:w=60:h=90:color=white:t=fill', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', second]);
+    const project = sampleProject();
+    project.scenes[0].shotSize = 'medium';
+    project.scenes[1].shotSize = 'medium';
+    project.scenes[0].cameraId = 'camera-a';
+    project.scenes[1].cameraId = 'camera-a';
+    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    expect(report.compositionsEvaluated).toBe(2);
+    expect(report.compositions[0].shotSize).toBe('medium');
+    expect(report.compositions[0].visualCenter.x).toBeGreaterThan(0);
+    expect(report.compositionTransitions).toHaveLength(1);
+    expect(report.compositionTransitions[0]).toMatchObject({ cameraIdentityMatches: true, framingMatches: true, ok: true });
+  });
+
   it('preserves normalized luminance structure across exposure and contrast shifts', () => {
     const base = new Uint8Array(32 * 32 * 3);
     const transformed = new Uint8Array(32 * 32 * 3);
