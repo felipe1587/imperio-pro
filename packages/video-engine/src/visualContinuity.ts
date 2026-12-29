@@ -592,9 +592,22 @@ export async function evaluateVisualContinuity(
       const currentAnchors = new Map((current.visualAnchors ?? []).map((anchor) =>
         [`${anchor.id}::${anchor.kind}`, anchor],
       ));
+      const currentWardrobe = new Map((current.visualAnchors ?? [])
+        .filter((anchor) => anchor.kind === 'wardrobe' && anchor.characterId && anchor.wardrobeElement)
+        .map((anchor) => [`${anchor.characterId}::${anchor.wardrobeElement}`, anchor]));
       for (const before of previousAnchors) {
-        const after = currentAnchors.get(`${before.id}::${before.kind}`);
-        if (!after) continue;
+        const after = currentAnchors.get(`${before.id}::${before.kind}`) ??
+          (before.kind === 'wardrobe' && before.characterId && before.wardrobeElement
+            ? currentWardrobe.get(`${before.characterId}::${before.wardrobeElement}`)
+            : undefined);
+        if (!after) {
+          if (before.kind === 'wardrobe' && before.characterId && before.wardrobeElement && current.characterIds.includes(before.characterId)) {
+            const issue = `Wardrobe continuity missing: character ${before.characterId} has no ${before.wardrobeElement} anchor in scene ${current.id}.`;
+            issues.push(issue);
+            wardrobeTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, characterId: before.characterId, anchorId: before.id, element: before.wardrobeElement, score: 0, threshold: before.threshold ?? 0.78, ok: false, metrics: { histogram: 0, luminance: 0, contrast: 0, edges: 0, structure: 0, color: 0, illuminationInvariant: 0 }, issue });
+          }
+          continue;
+        }
         if (before.kind === 'wardrobe' && (before.characterId !== after.characterId || before.wardrobeElement !== after.wardrobeElement)) {
           const issue = `Wardrobe anchor ${before.id} changes character or element classification between scenes ${previous.id} and ${current.id}.`;
           issues.push(issue);
