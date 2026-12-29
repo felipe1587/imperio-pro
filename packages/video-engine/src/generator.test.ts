@@ -37,6 +37,7 @@ import {
   verifyModel,
 } from './models.js';
 import { createProject, type FilmProject } from './types.js';
+import { compareSignatures, createSignature, validateVisualAnchors } from './visualContinuity.js';
 import { createProjectFile, doctor, listProjects } from './workspace.js';
 
 const execFileAsync = promisify(execFile);
@@ -480,6 +481,57 @@ describe('scene quality and final montage gates', () => {
         requireSceneApproval: true,
       }),
     ).rejects.toThrow(/Final montage blocked/);
+  });
+});
+
+
+describe('native visual continuity signatures', () => {
+  function solidFrame(red: number, green: number, blue: number): Uint8Array {
+    const bytes = new Uint8Array(32 * 32 * 3);
+    for (let index = 0; index < bytes.length; index += 3) {
+      bytes[index] = red;
+      bytes[index + 1] = green;
+      bytes[index + 2] = blue;
+    }
+    return bytes;
+  }
+
+  it('produces deterministic signatures and a perfect self-match', () => {
+    const frame = solidFrame(180, 40, 20);
+    const first = createSignature(frame);
+    const second = createSignature(frame);
+    expect(first).toEqual(second);
+    expect(compareSignatures(first, second)).toEqual({
+      histogram: 1,
+      luminance: 1,
+      contrast: 1,
+      edges: 1,
+      structure: 1,
+      color: 1,
+    });
+  });
+
+  it('distinguishes strong color changes even when luminance is similar', () => {
+    const warm = createSignature(solidFrame(200, 80, 40));
+    const cool = createSignature(solidFrame(40, 80, 200));
+    const metrics = compareSignatures(warm, cool);
+    expect(metrics.color).toBeLessThan(1);
+    expect(metrics.histogram).toBeLessThan(1);
+  });
+
+  it('rejects malformed raw frame sizes', () => {
+    expect(() => createSignature(new Uint8Array(12))).toThrow(/requires exactly/);
+  });
+
+  it('validates unique anchor ids and normalized regions', () => {
+    const project = sampleProject();
+    project.scenes[0].visualAnchors = [
+      { id: 'face', kind: 'face', referencePath: 'face.png', region: { x: 0.8, y: 0, width: 0.4, height: 0.5 } },
+      { id: 'face', kind: 'wardrobe', referencePath: 'wardrobe.png' },
+    ];
+    const issues = validateVisualAnchors(project);
+    expect(issues.some((issue) => issue.includes('duplicate visual anchor id'))).toBe(true);
+    expect(issues.some((issue) => issue.includes('invalid normalized region'))).toBe(true);
   });
 });
 
