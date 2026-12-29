@@ -509,7 +509,7 @@ export async function evaluateVisualContinuity(
   const objectTransitions: VisualObjectTransitionResult[] = [];
   const compositions: VisualCompositionResult[] = [];
   const compositionTransitions: VisualCompositionTransitionResult[] = [];
-  const issues: string[] = [];
+  const issues: string[] = [...validateVisualAnchors(project)];
   const durationCache = new Map<string, Promise<number>>();
   const rendered = options.sceneMediaPaths !== undefined;
   if (rendered && options.sceneMediaPaths!.length !== project.scenes.length) {
