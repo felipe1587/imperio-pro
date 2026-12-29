@@ -66,6 +66,8 @@ export interface VisualTemporalTrackStep {
   sampleSeconds: number;
   sampleFraction: number;
   scoreFromPrevious: number | null;
+  position: { x: number; y: number };
+  displacementFromPrevious: number | null;
   ok: boolean;
 }
 
@@ -135,6 +137,77 @@ async function probeDuration(
     throw new Error(`Could not determine a valid media duration for ${inputPath}.`);
   }
   return duration;
+}
+
+const SEARCH_SIDE = 96;
+
+interface TrackedPatch {
+  signature: Signature;
+  x: number;
+  y: number;
+  score: number;
+}
+
+async function extractSearchFrame(
+  inputPath: string,
+  kind: 'image' | 'video',
+  ffmpegPath: string,
+  sampleSeconds: number,
+): Promise<Uint8Array> {
+  const dir = await mkdtemp(join(tmpdir(), 'imperio-track-'));
+  const output = join(dir, 'frame.rgb');
+  try {
+    const args = ['-y', '-v', 'error'];
+    if (kind === 'video' && sampleSeconds > 0) args.push('-ss', String(sampleSeconds));
+    args.push('-i', inputPath, '-frames:v', '1', '-vf',
+      `scale=${SEARCH_SIDE}:${SEARCH_SIDE}:force_original_aspect_ratio=increase,crop=${SEARCH_SIDE}:${SEARCH_SIDE},format=rgb24`,
+      '-f', 'rawvideo', '-pix_fmt', 'rgb24', output);
+    await execFileAsync(ffmpegPath, args, { maxBuffer: 4 * 1024 * 1024, windowsHide: true });
+    const bytes = await readFile(output);
+    if (bytes.length !== SEARCH_SIDE * SEARCH_SIDE * CHANNELS) {
+      throw new Error(`Expected ${SEARCH_SIDE * SEARCH_SIDE * CHANNELS} tracking-frame bytes, received ${bytes.length}.`);
+    }
+    return bytes;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+function trackPatch(
+  frame: Uint8Array,
+  reference: Signature,
+  region: NonNullable<SceneVisualAnchor['region']>,
+): TrackedPatch {
+  const patchWidth = Math.max(SIDE, Math.round(SEARCH_SIDE * region.width));
+  const patchHeight = Math.max(SIDE, Math.round(SEARCH_SIDE * region.height));
+  const maxX = SEARCH_SIDE - patchWidth;
+  const maxY = SEARCH_SIDE - patchHeight;
+  let best: TrackedPatch | undefined;
+  const stepX = Math.max(2, Math.floor(Math.max(1, maxX) / 12));
+  const stepY = Math.max(2, Math.floor(Math.max(1, maxY) / 12));
+  for (let y = 0; y <= maxY; y += stepY) {
+    for (let x = 0; x <= maxX; x += stepX) {
+      const patch = new Uint8Array(BYTE_COUNT);
+      for (let py = 0; py < SIDE; py++) {
+        const sourceY = y + Math.min(patchHeight - 1, Math.floor((py + 0.5) * patchHeight / SIDE));
+        for (let px = 0; px < SIDE; px++) {
+          const sourceX = x + Math.min(patchWidth - 1, Math.floor((px + 0.5) * patchWidth / SIDE));
+          const sourceOffset = (sourceY * SEARCH_SIDE + sourceX) * CHANNELS;
+          const targetOffset = (py * SIDE + px) * CHANNELS;
+          patch[targetOffset] = frame[sourceOffset];
+          patch[targetOffset + 1] = frame[sourceOffset + 1];
+          patch[targetOffset + 2] = frame[sourceOffset + 2];
+        }
+      }
+      const signature = createSignature(patch);
+      const score = combinedScore(compareSignatures(reference, signature));
+      if (!best || score > best.score) {
+        best = { signature, x: x / SEARCH_SIDE, y: y / SEARCH_SIDE, score };
+      }
+    }
+  }
+  if (!best) throw new Error('Visual anchor tracking could not find a candidate region.');
+  return best;
 }
 
 async function extractSignature(
@@ -360,7 +433,7 @@ export async function evaluateVisualContinuity(
     throw new Error('Rendered scene artifact count must match the project scene count.');
   }
   const midpointSignatures = new Map<string, Signature>();
-  const temporalSignatures = new Map<string, Array<{ fraction: number; seconds: number; signature: Signature }>>();
+  const temporalSignatures = new Map<string, Array<{ fraction: number; seconds: number; signature: Signature; x: number; y: number }>>();
   const mediaByScene = new Map<string, { path: string; kind: 'image' | 'video' }>();
   for (const [index, scene] of project.scenes.entries()) {
     const renderedPath = options.sceneMediaPaths?.[index];
@@ -406,22 +479,18 @@ export async function evaluateVisualContinuity(
           if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
             throw new Error(`Visual anchor ${anchor.id} threshold must be between 0 and 1.`);
           }
-          const [reference, frame] = await Promise.all([
-            extractSignature(anchor.referencePath, 'image', anchor, ffmpegPath),
-            extractSignature(
-              media.path,
-              media.kind,
-              anchor,
-              ffmpegPath,
-              sample.seconds,
-            ),
-          ]);
+          const reference = await extractSignature(anchor.referencePath, 'image', anchor, ffmpegPath);
+          const tracked = anchor.region
+            ? trackPatch(await extractSearchFrame(media.path, media.kind, ffmpegPath, sample.seconds), reference, anchor.region)
+            : undefined;
+          const frame = tracked?.signature ?? await extractSignature(media.path, media.kind, anchor, ffmpegPath, sample.seconds);
           const metrics = compareSignatures(reference, frame);
-          const score = combinedScore(metrics);
+          const score = tracked?.score ?? combinedScore(metrics);
           const anchorKey = `${scene.id}::${anchor.id}::${anchor.kind}`;
+          const position = tracked ? { x: tracked.x, y: tracked.y } : { x: anchor.region?.x ?? 0, y: anchor.region?.y ?? 0 };
           if (sample.fraction === 0.5) midpointSignatures.set(anchorKey, frame);
           const trackSamples = temporalSignatures.get(anchorKey) ?? [];
-          trackSamples.push({ fraction: sample.fraction, seconds: sample.seconds, signature: frame });
+          trackSamples.push({ fraction: sample.fraction, seconds: sample.seconds, signature: frame, ...position });
           temporalSignatures.set(anchorKey, trackSamples);
           const ok = score >= threshold;
           const issue = ok
@@ -481,12 +550,13 @@ export async function evaluateVisualContinuity(
       if (samples.length < 2) continue;
       const threshold = anchor.threshold ?? 0.78;
       const steps = samples.map((sample, index) => {
-        if (index === 0) return { sampleSeconds: sample.seconds, sampleFraction: sample.fraction, scoreFromPrevious: null, ok: true };
+        if (index === 0) return { sampleSeconds: sample.seconds, sampleFraction: sample.fraction, scoreFromPrevious: null, position: { x: sample.x, y: sample.y }, displacementFromPrevious: null, ok: true };
         const metrics = compareSignatures(samples[index - 1].signature, sample.signature);
         const score = combinedScore(metrics);
+        const displacement = Math.hypot(sample.x - samples[index - 1].x, sample.y - samples[index - 1].y);
         const ok = score >= threshold;
         if (!ok) issues.push(`Scene ${scene.id}, ${anchor.kind} ${anchor.id}: temporal appearance drift ${score.toFixed(3)} is below ${threshold.toFixed(3)} between ${samples[index - 1].seconds.toFixed(2)}s and ${sample.seconds.toFixed(2)}s.`);
-        return { sampleSeconds: sample.seconds, sampleFraction: sample.fraction, scoreFromPrevious: score, ok };
+        return { sampleSeconds: sample.seconds, sampleFraction: sample.fraction, scoreFromPrevious: score, position: { x: sample.x, y: sample.y }, displacementFromPrevious: displacement, ok };
       });
       temporalTracks.push({ sceneId: scene.id, anchorId: anchor.id, kind: anchor.kind, threshold, steps, ok: steps.every((step) => step.ok) });
     }
