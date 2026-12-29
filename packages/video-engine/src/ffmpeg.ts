@@ -79,10 +79,81 @@ export interface RenderResult {
   sceneFiles: string[];
   frameFiles: string[];
   resumedScenes: number;
+  quality: ProjectQualityReport;
   subtitlePath?: string;
 }
 
 let activeSignal: AbortSignal | undefined;
+export interface SceneQualityReport {
+  sceneId: string;
+  ok: boolean;
+  issues: string[];
+  sizeBytes: number;
+  sha256: string;
+}
+
+export interface ProjectQualityReport {
+  ok: boolean;
+  scenes: SceneQualityReport[];
+  issues: string[];
+}
+
+/**
+ * Decodes every scene's video and audio streams using the engine's existing
+ * local media executable. It adds no media dependency or remote service.
+ */
+export async function evaluateSceneQuality(
+  project: FilmProject,
+  sceneFiles: string[],
+  ffmpegPath = 'ffmpeg',
+): Promise<ProjectQualityReport> {
+  const scenes: SceneQualityReport[] = [];
+  const issues: string[] = [];
+  for (const [index, scene] of project.scenes.entries()) {
+    const file = sceneFiles[index];
+    const sceneIssues: string[] = [];
+    let sizeBytes = 0;
+    let sha256 = '';
+    try {
+      if (!file) throw new Error('Scene artifact path is missing.');
+      const info = await stat(file);
+      if (!info.isFile() || info.size === 0) {
+        throw new Error('Scene artifact is empty or is not a regular file.');
+      }
+      sizeBytes = info.size;
+      sha256 = await sha256File(file);
+      await execFileAsync(
+        ffmpegPath,
+        [
+          '-v', 'error',
+          '-i', file,
+          '-map', '0:v:0',
+          '-map', '0:a:0',
+          '-f', 'null',
+          '-',
+        ],
+        { maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+      );
+    } catch (error) {
+      sceneIssues.push(error instanceof Error ? error.message : String(error));
+    }
+    scenes.push({
+      sceneId: scene.id,
+      ok: sceneIssues.length === 0,
+      issues: sceneIssues,
+      sizeBytes,
+      sha256,
+    });
+    for (const issue of sceneIssues) {
+      issues.push(`Scene ${scene.id}: ${issue}`);
+    }
+  }
+  if (sceneFiles.length !== project.scenes.length) {
+    issues.push('Scene artifact count does not match the project scene count.');
+  }
+  return { ok: issues.length === 0, scenes, issues };
+}
+
 
 async function run(command: string, args: string[]): Promise<string> {
   if (activeSignal?.aborted) {
@@ -329,6 +400,14 @@ async function renderProjectInner(
         }
       }
       if (reusable) {
+        const quality = await evaluateSceneQuality(
+          { ...project, scenes: [scene] },
+          [file],
+          ffmpegPath,
+        );
+        reusable = quality.ok;
+      }
+      if (reusable) {
         resumedScenes++;
       } else {
         const extension = extname(file) || '.mp4';
@@ -338,16 +417,21 @@ async function renderProjectInner(
         );
         try {
           await renderScene(project, scene, stagedFile, ffmpegPath);
-          const info = await stat(stagedFile);
-          if (!info.isFile() || info.size === 0) {
-            throw new Error(`Scene ${scene.id} produced an empty artifact.`);
+          const quality = await evaluateSceneQuality(
+            { ...project, scenes: [scene] },
+            [stagedFile],
+            ffmpegPath,
+          );
+          if (!quality.ok) {
+            throw new Error(
+              `Scene ${scene.id} failed its quality gate: ${quality.issues.join('; ')}`,
+            );
           }
-          const sha256 = await sha256File(stagedFile);
           await rename(stagedFile, file);
           checkpoint.scenes[scene.id] = {
             key,
-            sha256,
-            sizeBytes: info.size,
+            sha256: quality.scenes[0].sha256,
+            sizeBytes: quality.scenes[0].sizeBytes,
           };
           await saveCheckpoint();
         } finally {
@@ -373,6 +457,24 @@ async function renderProjectInner(
         (await sha256File(file)) !== saved.sha256) {
       throw new Error(
         `Scene ${scene.id} failed the pre-montage integrity gate; final montage was blocked.`,
+      );
+    }
+  }
+
+  // Fail closed: every scene must decode with both video and audio
+  // streams before the final montage starts.
+  const quality = await evaluateSceneQuality(project, sceneFiles, ffmpegPath);
+  if (!quality.ok) {
+    throw new Error(
+      'Scene quality gate failed; final montage was blocked:\\n' +
+        quality.issues.map((issue) => `- ${issue}`).join('\\n'),
+    );
+  }
+  for (const scene of quality.scenes) {
+    const saved = checkpoint.scenes[scene.sceneId];
+    if (!saved || saved.sha256 !== scene.sha256 || saved.sizeBytes !== scene.sizeBytes) {
+      throw new Error(
+        `Scene ${scene.sceneId} changed after checkpoint verification; final montage was blocked.`,
       );
     }
   }
@@ -537,6 +639,7 @@ async function renderProjectInner(
     sceneFiles,
     frameFiles,
     resumedScenes,
+    quality,
     ...(subtitlePath ? { subtitlePath } : {}),
   };
 }
