@@ -95,16 +95,9 @@ export function sceneVideoFilter(
       ),
     );
   } else {
-    // Apply the same camera grammar to moving footage and still images so
-    // a sequence does not abruptly lose its camera language at a cut.
     filters.push(
-      cameraFilter(
-        scene.cameraMove ?? cinema.cameraMove,
-        project.width,
-        project.height,
-        project.fps,
-        scene.durationSeconds,
-      ),
+      `scale=${project.width}:${project.height}:force_original_aspect_ratio=increase,` +
+        `crop=${project.width}:${project.height},fps=${project.fps}`,
     );
   }
   filters.push(gradeFilter(scene.colorGrade ?? cinema.colorGrade));
