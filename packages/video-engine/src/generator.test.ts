@@ -12,6 +12,7 @@ import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { checkAvSync, renderPreview, renderProject } from './ffmpeg.js';
 import {
+  buildCinematicShotPlan,
   buildGenerationBrief,
   findDuplicateGeneratedScenes,
   generateSceneWithModel,
@@ -127,6 +128,33 @@ describe('generation brief and local command generation', () => {
     ]);
     expect(brief.rules.join(' ')).toMatch(/No overlay text/);
     expect(brief.characters[0].brief).toMatch(/same face, hair, build/);
+    expect(brief.shotPlan.shotSize).toBe('medium');
+    expect(brief.shotPlan.cameraMovement).toBe('dolly-in');
+    expect(brief.shotPlan.lighting).toMatch(/motivated key light/);
+    expect(brief.rules).toContain(
+      'Maintain the same screen direction and spatial geography across adjacent shots.',
+    );
+  });
+
+  it('builds shot direction from existing scene and project cinema settings', () => {
+    const project = sampleProject();
+    const scene = project.scenes[0];
+    scene.cameraMove = 'pan-left';
+    scene.colorGrade = 'noir';
+    const plan = buildCinematicShotPlan(project, scene);
+    expect(plan.shotSize).toBe('medium');
+    expect(plan.cameraMovement).toBe('pan-left');
+    expect(plan.lighting).toMatch(/low-key/);
+    expect(plan.colorTreatment).toMatch(/Monochrome/);
+    expect(plan.continuity.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('uses an establishing shot when the scene has no characters', () => {
+    const project = sampleProject();
+    const scene = project.scenes[0];
+    scene.characterIds = [];
+    scene.dialogue = [];
+    expect(buildCinematicShotPlan(project, scene).shotSize).toBe('establishing');
   });
 
 
