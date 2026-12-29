@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { checkAvSync, renderPreview, renderProject } from './ffmpeg.js';
+import { checkAvSync, evaluateSceneQuality, renderPreview, renderProject } from './ffmpeg.js';
 import {
   buildGenerationBrief,
   findDuplicateGeneratedScenes,
@@ -27,6 +27,7 @@ import {
   setSceneApproval,
   unapprovedScenes,
   updateContinuity,
+  validateProductionContinuity,
 } from './library.js';
 import {
   detectGpus,
@@ -126,6 +127,7 @@ describe('generation brief and local command generation', () => {
     ]);
     expect(brief.rules.join(' ')).toMatch(/No overlay text/);
     expect(brief.characters[0].brief).toMatch(/same face, hair, build/);
+    expect(brief.scene.shotSize).toBe('medium');
   });
 
   it(
@@ -272,6 +274,16 @@ describe('job queue cancellation, recovery and monitoring', () => {
     expect(queue.list().find((job) => job.id === 'waiting')?.status).toBe('cancelled');
   });
 
+  it('rejects unsupported queue schema without replacing the source file', async () => {
+    const dir = await tempDir();
+    const statePath = join(dir, 'jobs.json');
+    const original = JSON.stringify({ version: 99, jobs: [] });
+    await writeFile(statePath, original);
+    const queue = new JobQueue(statePath);
+    await expect(queue.recover()).rejects.toThrow(/unsupported schema/);
+    expect(await readFile(statePath, 'utf8')).toBe(original);
+  });
+
   it('samples local resources', async () => {
     const sample = await sampleResources();
     expect(sample.cpuCount).toBeGreaterThan(0);
@@ -280,6 +292,33 @@ describe('job queue cancellation, recovery and monitoring', () => {
 });
 
 describe('production library', () => {
+  it('detects canonical character and wardrobe drift', async () => {
+    const dir = await tempDir();
+    const libraryPath = join(dir, 'library.json');
+    const canonical = {
+      id: 'lead',
+      name: 'Lead',
+      description: 'short dark hair',
+      wardrobe: 'black suit',
+      references: [],
+    };
+    await libraryAddCharacter(libraryPath, canonical);
+    const library = await loadLibrary(libraryPath);
+    const project = sampleProject();
+    project.characters[0].wardrobe = 'red jacket';
+    const issues = validateProductionContinuity(project, library);
+    expect(issues.some((issue) => issue.code === 'continuity-character-drift')).toBe(true);
+  });
+
+  it('rejects corrupt production library without overwriting its contents', async () => {
+    const dir = await tempDir();
+    const libraryPath = join(dir, 'library.json');
+    const original = '{bad library';
+    await writeFile(libraryPath, original);
+    await expect(loadLibrary(libraryPath)).rejects.toThrow(/original file was preserved/);
+    expect(await readFile(libraryPath, 'utf8')).toBe(original);
+  });
+
   it('keeps characters, settings, wardrobes, episodes and continuity', async () => {
     const dir = await tempDir();
     const libraryPath = join(dir, 'library.json');
@@ -348,6 +387,41 @@ describe('workspace projects and doctor', () => {
     expect(report.ffmpeg.present).toBe(true);
     expect(report.ffprobe.present).toBe(true);
     expect(report.ok).toBe(true);
+  });
+});
+
+describe('scene quality and final montage gates', () => {
+  it('rejects an artifact that cannot be decoded as audio and video', async () => {
+    const dir = await tempDir();
+    const artifact = join(dir, 'invalid.mp4');
+    await writeFile(artifact, 'not media');
+    const report = await evaluateSceneQuality(
+      { ...sampleProject(), scenes: [sampleProject().scenes[0]] },
+      [artifact],
+    );
+    expect(report.ok).toBe(false);
+    expect(report.scenes[0].issues.length).toBeGreaterThan(0);
+  });
+
+  it('blocks final montage while scenes are not explicitly approved', async () => {
+    const dir = await tempDir();
+    const project = sampleProject();
+    await expect(
+      renderProject(project, {
+        outputPath: join(dir, 'blocked.mp4'),
+        workDir: join(dir, 'work'),
+        library: {
+          version: 1,
+          characters: [],
+          settings: [],
+          wardrobes: [],
+          episodes: [],
+          continuity: { facts: [], characterState: {}, updatedAt: new Date().toISOString() },
+          approvals: {},
+        },
+        requireSceneApproval: true,
+      }),
+    ).rejects.toThrow(/Final montage blocked/);
   });
 });
 
