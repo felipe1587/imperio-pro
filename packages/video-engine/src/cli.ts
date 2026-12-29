@@ -84,7 +84,7 @@ Commands:
   validate <project.json>
   characters list <project.json>
   characters add <project.json> --id <id> --name <name> --description <text> [--wardrobe <text>] [--reference <image>]
-  render <project.json> --output <film.mp4> [--work-dir <dir>] [--concurrency 1-8]
+  render <project.json> --output <film.mp4> [--work-dir <dir>] [--concurrency 1-8] [--library <library.json>] [--require-approval]
   check-frames <frame.jpg> [more frames...]
   projects list <directory>
   projects create <project.json> --title <title> [--minutes 3|5|10|15|30|60]
@@ -178,11 +178,14 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       const output = flag(args, '--output');
       if (!path || !output) throw new Error(USAGE);
       const project = await loadProject(path);
+      const libraryPath = flag(args, '--library');
       const result = await renderProject(project, {
         outputPath: output,
         workDir:
           flag(args, '--work-dir') ?? join(dirname(output), '.video-work'),
         concurrency: Number(flag(args, '--concurrency') ?? '4'),
+        library: libraryPath ? await loadLibrary(libraryPath) : undefined,
+        requireSceneApproval: args.includes('--require-approval'),
       });
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
