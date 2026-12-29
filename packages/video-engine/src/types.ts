@@ -78,6 +78,8 @@ export interface SceneVisualAnchor {
   characterId?: string;
   /** Distinguishes clothing from accessories for wardrobe continuity reports. */
   wardrobeElement?: 'garment' | 'accessory';
+  /** Stable production-library identity for a tracked prop/object. */
+  objectId?: string;
   /** Minimum pixel-signature similarity in the range 0..1. */
   threshold?: number;
 }
@@ -88,6 +90,8 @@ export interface Scene {
   action: string;
   durationSeconds: number;
   characterIds: string[];
+  /** Stable IDs of props/objects visibly present in this scene. */
+  objectIds?: string[];
   dialogue: DialogueLine[];
   visual?: SceneVisual;
   /** Explicit visual regions to compare against canonical local reference images. */
