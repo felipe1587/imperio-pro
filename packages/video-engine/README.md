@@ -86,7 +86,13 @@ Tudo pelo terminal principal, sem outro repositório e sem duplicar o Core:
 
 - Projetos: `imperio video projects list <dir>`, `projects create`,
   `projects status`. Saúde da instalação local: `imperio video doctor`
-  (ffmpeg/ffprobe, GPU, modelos registrados; não instala nem publica nada).
+  (Node, ffmpeg/ffprobe, GPU, Python, PyTorch/CUDA e modelos registrados;
+  não instala nem publica nada). O diagnóstico usa `python3`/`python` (ou
+  `IMPERIO_VIDEO_PYTHON` para selecionar o interpretador), informa versão,
+  executável, PyTorch, CUDA e VRAM por dispositivo. A inspeção é somente leitura:
+  não instala dependências, não baixa pesos e não altera o ambiente Python.
+  Ausência de Python/PyTorch/CUDA aparece como diagnóstico de geração por IA,
+  sem impedir o fluxo de composição local por FFmpeg.
 - Modelos de IA locais: `imperio video models register/list/verify/gpu`. O motor
   **nunca baixa pesos nem escolhe modelo**: o dono registra o comando local e os
   arquivos de peso já presentes na máquina, com hash SHA-256 verificado antes de
