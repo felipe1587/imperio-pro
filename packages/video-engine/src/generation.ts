@@ -87,7 +87,7 @@ export function buildGenerationBrief(
     );
     return {
       id: character.id,
-      brief: [characterBrief(canonical), ...wardrobeBrief].join('\\n'),
+      brief: [characterBrief(canonical), ...wardrobeBrief].join('\n'),
       referenceImages: canonical.references.map((reference) => reference.path),
       referenceHashes: canonical.references.map((reference) => reference.sha256 ?? null),
     };
