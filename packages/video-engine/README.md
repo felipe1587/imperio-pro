@@ -18,12 +18,13 @@ dono.
 - Personagem consistente: descrição, figurino e referências visuais com SHA-256
   geram o brief de consistência usado em toda cena; quando uma biblioteca é
   fornecida, divergências de identidade, figurino e referências canônicas são
-  rejeitadas antes da geração/renderização.
+  rejeitadas antes da geração/renderização. Os arquivos de referência são
+  conferidos no disco por SHA-256; referências ausentes ou alteradas bloqueiam
+  a produção. Figurinos e cenários precisam corresponder aos registros.
 - Direção de cena: `shotSize` (`establishing`, `wide`, `medium`, `close-up`,
   `two-shot`) e `cameraMove` são transportados no brief de geração e validados
-  no contrato da cena. O movimento de câmera do render continua aplicado às
-  imagens estáticas; não é imposto ao vídeo de origem para não alterar sua
-  cadência.
+  no contrato da cena. Enquadramento e movimento também são aplicados às cenas
+  com vídeo de origem, mantendo a saída na taxa de quadros configurada.
 
 ## Fluxo
 
