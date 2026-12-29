@@ -319,6 +319,18 @@ export async function recordEpisode(
   episode: EpisodeRecord,
 ): Promise<void> {
   const library = await loadLibrary(path);
+  const hasSeason = episode.seasonNumber !== undefined;
+  const hasEpisode = episode.episodeNumber !== undefined;
+  if (hasSeason !== hasEpisode || ((hasSeason || hasEpisode) && !episode.seriesId?.trim())) {
+    throw new Error('Series episode metadata requires seriesId, seasonNumber and episodeNumber together.');
+  }
+  if (episode.seriesId && hasSeason && hasEpisode && library.episodes.some((existing) =>
+    existing.seriesId === episode.seriesId &&
+    existing.seasonNumber === episode.seasonNumber &&
+    existing.episodeNumber === episode.episodeNumber
+  )) {
+    throw new Error(`Episode already recorded: ${episode.seriesId} S${episode.seasonNumber}E${episode.episodeNumber}.`);
+  }
   library.episodes.push(episode);
   await saveLibrary(path, library);
 }
