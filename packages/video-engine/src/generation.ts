@@ -7,8 +7,8 @@
 import { execFile } from 'node:child_process';
 import { mkdir, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
-import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
+import { promisify } from 'node:util';
 import { characterBrief, sha256File } from './characters.js';
 import {
   averageHash,
