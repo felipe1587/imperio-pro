@@ -95,7 +95,7 @@ export function sceneVideoFilter(
 ): string {
   const cinema: CinemaSettings = project.cinema;
   const filters: string[] = [];
-  if (scene.visual?.kind === 'image') {
+  if (scene.spatialScene || scene.visual?.kind === 'image') {
     filters.push(
       cameraFilter(
         scene.cameraMove ?? cinema.cameraMove,
@@ -185,7 +185,7 @@ export function sceneCheckpointKey(project: FilmProject, scene: Scene): string {
   return createHash('sha256')
     .update(
       JSON.stringify({
-        engineVersion: 2,
+        engineVersion: 3,
         width: project.width,
         height: project.height,
         fps: project.fps,

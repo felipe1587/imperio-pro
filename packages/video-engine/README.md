@@ -221,3 +221,14 @@ Tudo pelo terminal principal, sem outro repositório e sem duplicar o Core:
 
 Sem GPU/pesos/voz na máquina, nada disso é fingido: o `doctor` declara o perfil
 detectado e a falta exata, e geração/voz falham fechado.
+
+
+## Motor espacial 3D nativo e iluminação
+
+O Império Pro agora possui uma fundação espacial 3D própria em TypeScript. A cena usa coordenadas em metros, sistema destro Y-up, malhas trianguladas, transformações de objeto, materiais, câmera em perspectiva, clipping e buffer de profundidade. O renderizador CPU produz quadros PPM localmente e o pipeline existente codifica o quadro em vídeo, mantendo áudio, checkpoints, integridade e montagem.
+
+A iluminação suporta fontes ambiente, direcional, pontual, spot e área; materiais com albedo, metalicidade, rugosidade e emissão; exposição EV, balanço de branco Kelvin e tone mapping ACES/Reinhard/linear. Sombras duras usam interseção raio/triângulo; sombras suaves usam amostragem de luzes de área; oclusão de ambiente usa amostras determinísticas de hemisfério.
+
+Uma cena pode usar `spatialScene` no lugar de `visual`. Não pode declarar os dois simultaneamente. O relatório de render inclui `lightingContinuity`; alterações de inventário de luzes, direção, exposição ou balanço de branco entre tomadas consecutivas podem bloquear a montagem.
+
+Limites atuais: rasterização CPU e iluminação direta amostrada, sem GI/path tracing, texturas, rigging/esqueleto, importação de malhas, blur óptico de profundidade de campo ou reconstrução automática de imagens comuns em geometria 3D. A continuidade de iluminação compara rigs 3D declarados; não afirma inferir luzes físicas de vídeos arbitrários. Veja `docs/native-3d-engine.md`.

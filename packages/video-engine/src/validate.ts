@@ -6,6 +6,7 @@
 
 import type { FilmProject, ShotSize, CameraMove } from './types.js';
 import { validateVisualAnchors } from './visualContinuity.js';
+import { validateSpatialScene } from './spatial3d.js';
 
 export interface ValidationIssue {
   code: string;
@@ -111,6 +112,9 @@ export function validateProject(project: FilmProject): ValidationReport {
         scene.id,
       );
     }
+    if (!scene.visual && !scene.spatialScene) add('scene-visual', `Scene ${scene.id} needs a local visual or a native spatial scene.`, scene.id);
+    if (scene.visual && scene.spatialScene) add('scene-visual-exclusive', `Scene ${scene.id} cannot define both visual media and a native spatial scene.`, scene.id);
+    if (scene.spatialScene) for (const issue of validateSpatialScene(scene.spatialScene)) add('spatial-scene', issue, scene.id);
     if (!scene.location.trim() || !scene.action.trim()) {
       add(
         'scene-beat',

@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { SpatialSceneDefinition } from './spatial3d.js';
+
 export interface CharacterReference {
   path: string;
   sha256?: string;
@@ -94,6 +96,8 @@ export interface Scene {
   objectIds?: string[];
   dialogue: DialogueLine[];
   visual?: SceneVisual;
+  /** Fully authored native 3D scene; rendered locally by the Império spatial engine. */
+  spatialScene?: SpatialSceneDefinition;
   /** Explicit visual regions to compare against canonical local reference images. */
   visualAnchors?: SceneVisualAnchor[];
   /** Whole-scene local audio track; takes precedence over line audio. */

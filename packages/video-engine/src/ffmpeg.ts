@@ -25,6 +25,8 @@ import {
 } from './library.js';
 import { QUALITY_PROFILES, type FilmProject, type Scene } from './types.js';
 import { validateProject } from './validate.js';
+import { renderSpatialSceneToFile } from './renderer3d.js';
+import { evaluateLightingContinuity, type LightingContinuityReport } from './lightingContinuity.js';
 import { evaluateVisualContinuity, validateVisualAnchors, type VisualContinuityReport } from './visualContinuity.js';
 
 const execFileAsync = promisify(execFile);
@@ -107,6 +109,7 @@ export interface RenderResult {
   resumedScenes: number;
   quality: ProjectQualityReport;
   visualContinuity: VisualContinuityReport;
+  lightingContinuity: LightingContinuityReport;
   subtitlePath?: string;
 }
 
@@ -240,62 +243,50 @@ async function renderScene(
   outputPath: string,
   ffmpegPath: string,
 ): Promise<void> {
-  if (!scene.visual) {
-    throw new Error(
-      `Scene ${scene.id} has no visual. Supply a local image/video or ` +
-        'configure a generation adapter; the engine never fakes a scene.',
-    );
+  if (!scene.visual && !scene.spatialScene) {
+    throw new Error(`Scene ${scene.id} has no local visual or native spatial scene.`);
   }
   const duration = String(scene.durationSeconds);
   const args: string[] = ['-y', '-v', 'error'];
-  if (scene.visual.kind === 'image') {
-    args.push('-loop', '1', '-t', duration, '-i', scene.visual.path);
-  } else {
-    args.push('-stream_loop', '-1', '-t', duration, '-i', scene.visual.path);
-  }
-  const audioPath = sceneAudioPath(scene);
-  if (audioPath) {
-    args.push('-i', audioPath);
-  } else {
+  const spatialFramePath = scene.spatialScene ? `${outputPath}.spatial.ppm` : undefined;
+  try {
+    if (scene.spatialScene && spatialFramePath) {
+      await renderSpatialSceneToFile(scene.spatialScene, spatialFramePath);
+      args.push('-loop', '1', '-t', duration, '-i', spatialFramePath);
+    } else if (scene.visual?.kind === 'image') {
+      args.push('-loop', '1', '-t', duration, '-i', scene.visual.path);
+    } else if (scene.visual) {
+      args.push('-stream_loop', '-1', '-t', duration, '-i', scene.visual.path);
+    }
+    const audioPath = sceneAudioPath(scene);
+    if (audioPath) {
+      args.push('-i', audioPath);
+    } else {
+      args.push(
+        '-f',
+        'lavfi',
+        '-t',
+        duration,
+        '-i',
+        'anullsrc=channel_layout=stereo:sample_rate=48000',
+      );
+    }
+    const videoFilter = sceneVideoFilter(project, scene, {
+      applyTransitionFade: !crossfadePlan(project),
+    });
+    const quality = QUALITY_PROFILES[project.cinema.quality];
     args.push(
-      '-f',
-      'lavfi',
-      '-t',
-      duration,
-      '-i',
-      'anullsrc=channel_layout=stereo:sample_rate=48000',
+      '-filter_complex',
+      `[0:v]${videoFilter}[v];[1:a]aresample=48000,volume=${project.cinema.dialogueVolume},apad,atrim=0:${duration}[a]`,
+      '-map', '[v]', '-map', '[a]', '-t', duration,
+      '-c:v', 'libx264', '-preset', quality.preset, '-crf', String(quality.crf),
+      '-c:a', 'aac', '-b:a', quality.audioBitrate, '-movflags', '+faststart',
+      outputPath,
     );
+    await run(ffmpegPath, args);
+  } finally {
+    if (spatialFramePath) await rm(spatialFramePath, { force: true }).catch(() => undefined);
   }
-  const videoFilter = sceneVideoFilter(project, scene, {
-    // The assembly crossfade owns the transition between scenes; a
-    // per-scene fade would double it. Single-scene films keep the fade.
-    applyTransitionFade: !crossfadePlan(project),
-  });
-  const quality = QUALITY_PROFILES[project.cinema.quality];
-  args.push(
-    '-filter_complex',
-    `[0:v]${videoFilter}[v];[1:a]aresample=48000,volume=${project.cinema.dialogueVolume},apad,atrim=0:${duration}[a]`,
-    '-map',
-    '[v]',
-    '-map',
-    '[a]',
-    '-t',
-    duration,
-    '-c:v',
-    'libx264',
-    '-preset',
-    quality.preset,
-    '-crf',
-    String(quality.crf),
-    '-c:a',
-    'aac',
-    '-b:a',
-    quality.audioBitrate,
-    '-movflags',
-    '+faststart',
-    outputPath,
-  );
-  await run(ffmpegPath, args);
 }
 
 /**
@@ -521,6 +512,16 @@ async function renderProjectInner(
     );
   }
 
+  const lightingContinuity = evaluateLightingContinuity(
+    project.scenes.map((scene) => ({ id: scene.id, spatialScene: scene.spatialScene })),
+  );
+  if (!lightingContinuity.ok) {
+    throw new Error(
+      'Lighting continuity gate failed; final montage was blocked:\\n' +
+        lightingContinuity.issues.map((issue) => `- ${issue}`).join('\\n'),
+    );
+  }
+
   const listPath = join(options.workDir, 'concat.txt');
   await writeFile(
     listPath,
@@ -683,6 +684,7 @@ async function renderProjectInner(
     resumedScenes,
     quality,
     visualContinuity,
+    lightingContinuity,
     ...(subtitlePath ? { subtitlePath } : {}),
   };
 }

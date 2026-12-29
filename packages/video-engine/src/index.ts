@@ -24,3 +24,7 @@ export * from './project.js';
 export * from './types.js';
 export * from './validate.js';
 export * from './visualContinuity.js';
+export * from './spatial3d.js';
+export * from './lighting3d.js';
+export * from './renderer3d.js';
+export * from './lightingContinuity.js';
