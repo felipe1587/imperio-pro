@@ -5,6 +5,7 @@
  */
 
 import type { FilmProject, ShotSize, CameraMove } from './types.js';
+import { validateVisualAnchors } from './visualContinuity.js';
 
 export interface ValidationIssue {
   code: string;
@@ -55,6 +56,8 @@ export function validateProject(project: FilmProject): ValidationReport {
   if (![project.width, project.height, project.fps].every(Number.isFinite) || project.width <= 0 || project.height <= 0 || project.fps <= 0) {
     add('format', 'Width, height and fps must be positive.');
   }
+
+  for (const issue of validateVisualAnchors(project)) add('visual-anchor', issue);
 
   const characterIds = new Set<string>();
   for (const character of project.characters) {
