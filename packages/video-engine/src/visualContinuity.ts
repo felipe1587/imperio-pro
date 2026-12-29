@@ -577,6 +577,7 @@ export async function evaluateVisualContinuity(
               structure: 0,
               color: 0,
               illuminationInvariant: 0,
+              normalizedLuminance: 0,
             },
             issue: message,
           });
