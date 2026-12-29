@@ -375,6 +375,22 @@ describe('production library', () => {
     expect(library.continuity.characterState.lead).toBe('ferido no braço esquerdo');
   });
 
+  it('rejects incomplete and duplicate series episode metadata without overwriting history', async () => {
+    const dir = await tempDir();
+    const libraryPath = join(dir, 'episode-uniqueness.json');
+    const episode = {
+      seriesId: 'imperio', seasonNumber: 1, episodeNumber: 1, episodeId: 's01e01',
+      projectTitle: 'O Império', projectPath: '/series/s01e01.json',
+      finishedAt: '2026-12-29T00:00:00.000Z',
+    };
+    await expect(recordEpisode(libraryPath, { ...episode, episodeNumber: undefined })).rejects.toThrow(/requires seriesId/);
+    await recordEpisode(libraryPath, episode);
+    await expect(recordEpisode(libraryPath, episode)).rejects.toThrow(/Episode already recorded/);
+    const library = await loadLibrary(libraryPath);
+    expect(library.episodes).toHaveLength(1);
+    expect(library.episodes[0].episodeId).toBe('s01e01');
+  });
+
   it('rejects corrupt production library without overwriting its contents', async () => {
     const dir = await tempDir();
     const libraryPath = join(dir, 'library.json');
@@ -679,6 +695,7 @@ describe('native visual continuity signatures', () => {
     project.scenes[0].visualAnchors = [{
       id: 'moving-object',
       kind: 'object',
+      objectId: 'moving-object-01',
       referencePath: reference,
       region: { x: 10 / 96, y: 20 / 96, width: 24 / 96, height: 24 / 96 },
       threshold: 0.6,
