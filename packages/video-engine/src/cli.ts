@@ -102,6 +102,7 @@ Commands:
   generate <project.json> <scene-id> --registry <models.json> --model <id> --output <scene.mp4> [--library <library.json>]
   library show <library.json>
   library episodes <library.json> [--series <id>] [--season <n>]
+  library episodes <library.json> [--series <id>] [--season <n>]
   library add-character <library.json> --id <id> --name <name> --description <text> [--wardrobe <text>] [--reference <image>]
   library add-setting <library.json> --id <id> --name <name> --description <text> [--reference <image>]
   library add-wardrobe <library.json> --id <id> --name <name> --description <text> [--character <id>]
@@ -380,6 +381,21 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         process.stdout.write(
           JSON.stringify(await loadLibrary(libraryPath), null, 2) + '\n',
         );
+        return 0;
+      }
+      if (subcommand === 'episodes') {
+        const library = await loadLibrary(libraryPath);
+        const seriesId = flag(args, '--series');
+        const seasonValue = flag(args, '--season');
+        const season = seasonValue === undefined ? undefined : Number(seasonValue);
+        if (season !== undefined && (!Number.isInteger(season) || season <= 0)) {
+          throw new Error('--season must be a positive integer.');
+        }
+        const episodes = library.episodes.filter((episode) =>
+          (!seriesId || episode.seriesId === seriesId) &&
+          (season === undefined || episode.seasonNumber === season)
+        );
+        process.stdout.write(JSON.stringify(episodes, null, 2) + '\\n');
         return 0;
       }
       if (subcommand === 'episodes') {
