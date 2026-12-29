@@ -65,6 +65,7 @@ const JOB_STATUSES = new Set<JobStatus>([
 
 function isJobRecord(value: unknown): value is JobRecord {
   if (typeof value !== 'object' || value === null) return false;
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   const record = value as Record<string, unknown>;
   return (
     typeof record.id === 'string' &&
@@ -175,6 +176,7 @@ export class JobQueue {
         `Cannot recover job state: ${this.statePath} has an unsupported schema; original file was preserved.`,
       );
     }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     const jobs = parsed.jobs as JobRecord[];
     const ids = new Set<string>();
     for (const job of jobs) {
