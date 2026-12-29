@@ -331,7 +331,7 @@ export async function validateProductionContinuity(
   for (const character of project.characters) {
     const canonical = canonicalCharacters.get(character.id);
     if (!canonical) {
-      if (library.characters.length > 0) {
+      {
         issues.push({
           code: 'continuity-character-missing',
           message: `Character "${character.id}" is not registered in the production library.`,
@@ -373,7 +373,6 @@ export async function validateProductionContinuity(
   }
 
   for (const scene of project.scenes) {
-    if (library.settings.length === 0) continue;
     const setting = canonicalSettings.get(scene.location.trim().toLowerCase());
     if (!setting) {
       issues.push({
