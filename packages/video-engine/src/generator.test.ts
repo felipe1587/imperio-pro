@@ -15,6 +15,7 @@ import {
   buildGenerationBrief,
   findDuplicateGeneratedScenes,
   generateSceneWithModel,
+  verifyGeneratedVideo,
 } from './generation.js';
 import { JobQueue, sampleResources } from './jobs.js';
 import {
@@ -126,6 +127,44 @@ describe('generation brief and local command generation', () => {
     ]);
     expect(brief.rules.join(' ')).toMatch(/No overlay text/);
     expect(brief.characters[0].brief).toMatch(/same face, hair, build/);
+  });
+
+
+  it('rejects empty and non-video generation artifacts', async () => {
+    const dir = await tempDir();
+    const empty = join(dir, 'empty.mp4');
+    await writeFile(empty, '');
+    await expect(verifyGeneratedVideo(empty)).rejects.toThrow(/no usable file/);
+
+    const invalid = join(dir, 'invalid.mp4');
+    await writeFile(invalid, 'not a video');
+    await expect(verifyGeneratedVideo(invalid)).rejects.toThrow();
+  });
+
+  it('discards partial output when the local generator exceeds its deadline', async () => {
+    const dir = await tempDir();
+    const weights = join(dir, 'weights.bin');
+    await writeFile(weights, 'weights');
+    const generator = join(dir, 'slow-generator.mjs');
+    await writeFile(generator, 'setTimeout(() => process.exit(0), 5000);');
+    const registry = join(dir, 'models.json');
+    await registerModel(registry, {
+      id: 'slow-model',
+      kind: 'video',
+      command: process.execPath,
+      args: [generator],
+      weights: [{ path: weights }],
+    });
+    const output = join(dir, 'scene-timeout.mp4');
+    await expect(
+      generateSceneWithModel(sampleProject(), sampleProject().scenes[0], {
+        registryPath: registry,
+        modelId: 'slow-model',
+        outputPath: output,
+        timeoutMs: 50,
+      }),
+    ).rejects.toThrow(/deadline/);
+    await expect(readFile(output)).rejects.toThrow();
   });
 
   it(
