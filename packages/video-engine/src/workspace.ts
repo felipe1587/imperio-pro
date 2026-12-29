@@ -20,7 +20,6 @@ import { voiceConfigFromEnv } from './voice.js';
 import { loadProject, saveProject } from './project.js';
 import { createProject, FORMAT_PRESETS, type FormatPreset } from './types.js';
 import { validateProject } from './validate.js';
-import { inspectPythonRuntime, type PythonRuntimeReport } from './pythonRuntime.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -112,7 +111,6 @@ export interface DoctorReport {
   node: string;
   ffmpeg: { present: boolean; version?: string };
   ffprobe: { present: boolean; version?: string };
-  python: PythonRuntimeReport;
   gpu: Awaited<ReturnType<typeof detectGpus>>;
   modelsRegistered: number;
   /** Hardware profile this machine can honestly run (Wan decision). */
@@ -141,11 +139,10 @@ async function toolVersion(command: string): Promise<string | undefined> {
  * publishes nothing; it tells the owner exactly what is missing.
  */
 export async function doctor(
-  options: { registryPath?: string; pythonCommand?: string } = {},
+  options: { registryPath?: string } = {},
 ): Promise<DoctorReport> {
   const ffmpegVersion = await toolVersion('ffmpeg');
   const ffprobeVersion = await toolVersion('ffprobe');
-  const python = await inspectPythonRuntime({ command: options.pythonCommand ?? process.env.IMPERIO_VIDEO_PYTHON });
   const problems: string[] = [];
   if (!ffmpegVersion) problems.push('ffmpeg not found on this machine.');
   if (!ffprobeVersion) problems.push('ffprobe not found on this machine.');
@@ -190,7 +187,6 @@ export async function doctor(
     node: process.version,
     ffmpeg: { present: Boolean(ffmpegVersion), version: ffmpegVersion },
     ffprobe: { present: Boolean(ffprobeVersion), version: ffprobeVersion },
-    python,
     gpu,
     modelsRegistered,
     hardwareProfile: detectHardwareProfile(gpu).id,
