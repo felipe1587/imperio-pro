@@ -395,7 +395,7 @@ export async function runVideoCli(argv: string[]): Promise<number> {
           (!seriesId || episode.seriesId === seriesId) &&
           (season === undefined || episode.seasonNumber === season)
         );
-        process.stdout.write(JSON.stringify(episodes, null, 2) + '\\n');
+        process.stdout.write(JSON.stringify(episodes, null, 2) + '\n');
         return 0;
       }
       if (subcommand === 'add-character') {
