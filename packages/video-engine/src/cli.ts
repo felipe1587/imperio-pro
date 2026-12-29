@@ -181,6 +181,19 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       if (!path || !output) throw new Error(USAGE);
       const project = await loadProject(path);
       const libraryPath = flag(args, '--library');
+      const seriesId = flag(args, '--series');
+      const seasonValue = flag(args, '--season');
+      const episodeValue = flag(args, '--episode');
+      const seasonNumber = seasonValue === undefined ? undefined : Number(seasonValue);
+      const episodeNumber = episodeValue === undefined ? undefined : Number(episodeValue);
+      if ((seriesId || seasonValue !== undefined || episodeValue !== undefined) && !libraryPath) {
+        throw new Error('Series/season/episode metadata requires --library.');
+      }
+      if ((seasonNumber !== undefined && (!Number.isInteger(seasonNumber) || seasonNumber <= 0)) ||
+          (episodeNumber !== undefined && (!Number.isInteger(episodeNumber) || episodeNumber <= 0)) ||
+          ((seasonNumber !== undefined || episodeNumber !== undefined) && !seriesId)) {
+        throw new Error('--series, --season and --episode must be supplied together; season and episode must be positive integers.');
+      }
       const result = await renderProject(project, {
         outputPath: output,
         workDir:
@@ -192,16 +205,8 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
       if (libraryPath) {
-        const seasonValue = flag(args, '--season');
-        const episodeValue = flag(args, '--episode');
-        const seasonNumber = seasonValue === undefined ? undefined : Number(seasonValue);
-        const episodeNumber = episodeValue === undefined ? undefined : Number(episodeValue);
-        if ((seasonNumber !== undefined && (!Number.isInteger(seasonNumber) || seasonNumber <= 0)) ||
-            (episodeNumber !== undefined && (!Number.isInteger(episodeNumber) || episodeNumber <= 0))) {
-          throw new Error('--season and --episode must be positive integers.');
-        }
         await recordEpisode(libraryPath, {
-          seriesId: flag(args, '--series'),
+          seriesId,
           seasonNumber,
           episodeNumber,
           episodeId: seasonNumber !== undefined && episodeNumber !== undefined
