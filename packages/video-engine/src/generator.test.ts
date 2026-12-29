@@ -613,6 +613,33 @@ describe('native visual continuity signatures', () => {
     expect(issues.some((issue) => issue.includes('must classify garment or accessory'))).toBe(true);
   });
 
+  it('enforces stable object continuity across rendered shots and rejects missing anchors', async () => {
+    const dir = await tempDir();
+    const reference = join(dir, 'canonical-watch.png');
+    const first = join(dir, 'object-1.mp4');
+    const second = join(dir, 'object-2.mp4');
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=yellow:s=176x320', '-frames:v', '1', reference]);
+    for (const output of [first, second]) {
+      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=yellow:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+    }
+    const project = sampleProject();
+    const watch = { id: 'hero-watch', kind: 'object' as const, objectId: 'watch-01', referencePath: reference, threshold: 0.7 };
+    project.scenes[0].objectIds = ['watch-01'];
+    project.scenes[1].objectIds = ['watch-01'];
+    project.scenes[0].visualAnchors = [watch];
+    project.scenes[1].visualAnchors = [{ ...watch }];
+    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    expect(report.objectTransitionsEvaluated).toBe(1);
+    expect(report.objectTransitions[0]).toMatchObject({ objectId: 'watch-01', ok: true });
+    expect(report.ok).toBe(true);
+
+    project.scenes[1].visualAnchors = [];
+    const missing = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    expect(missing.objectTransitionsEvaluated).toBe(1);
+    expect(missing.objectTransitions[0].ok).toBe(false);
+    expect(missing.issues.some((issue) => issue.includes('declares object watch-01 without a visual anchor'))).toBe(true);
+  });
+
   it('tracks a registered visual patch as it moves across video frames', async () => {
     const dir = await tempDir();
     const reference = join(dir, 'moving-patch-reference.png');
