@@ -503,6 +503,12 @@ export function continuityBrief(library: ProductionLibrary): string {
     ...Object.entries(library.continuity.characterState).map(
       ([id, state]) => `Character ${id} current state: ${state}`,
     ),
+    ...Object.entries(library.continuity.objectState ?? {}).map(
+      ([id, state]) => `Object ${id} current state: ${state}`,
+    ),
+    ...Object.entries(library.continuity.settingState ?? {}).map(
+      ([id, state]) => `Setting ${id} current state: ${state}`,
+    ),
   ];
   return lines.join('\n');
 }
