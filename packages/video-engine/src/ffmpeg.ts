@@ -360,6 +360,7 @@ async function renderProjectInner(
       typeof parsed.scenes === 'object' &&
       parsed.scenes !== null
     ) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
       checkpoint = parsed as RenderCheckpoint;
     }
   } catch {
