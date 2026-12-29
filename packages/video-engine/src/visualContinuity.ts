@@ -109,6 +109,25 @@ export interface VisualTemporalTrack {
   ok: boolean;
 }
 
+export interface VisualCompositionResult {
+  sceneId: string;
+  shotSize?: FilmProject['scenes'][number]['shotSize'];
+  cameraMove: FilmProject['scenes'][number]['cameraMove'];
+  cameraId?: string;
+  visualCenter: { x: number; y: number };
+  quadrantOccupancy: [number, number, number, number];
+}
+
+export interface VisualCompositionTransitionResult {
+  fromSceneId: string;
+  toSceneId: string;
+  compositionSimilarity: number;
+  cameraIdentityMatches: boolean;
+  framingMatches: boolean;
+  ok: boolean;
+  issue?: string;
+}
+
 export interface VisualContinuityReport {
   ok: boolean;
   evaluated: number;
@@ -119,6 +138,9 @@ export interface VisualContinuityReport {
   wardrobeTransitions: VisualWardrobeTransitionResult[];
   objectTransitionsEvaluated: number;
   objectTransitions: VisualObjectTransitionResult[];
+  compositionsEvaluated: number;
+  compositions: VisualCompositionResult[];
+  compositionTransitions: VisualCompositionTransitionResult[];
   analysisLevel: 'pixel-appearance';
   mediaBasis: 'source' | 'rendered-artifacts';
   results: VisualAnchorResult[];
@@ -485,6 +507,8 @@ export async function evaluateVisualContinuity(
   const temporalTracks: VisualTemporalTrack[] = [];
   const wardrobeTransitions: VisualWardrobeTransitionResult[] = [];
   const objectTransitions: VisualObjectTransitionResult[] = [];
+  const compositions: VisualCompositionResult[] = [];
+  const compositionTransitions: VisualCompositionTransitionResult[] = [];
   const issues: string[] = [];
   const durationCache = new Map<string, Promise<number>>();
   const rendered = options.sceneMediaPaths !== undefined;
@@ -494,10 +518,55 @@ export async function evaluateVisualContinuity(
   const midpointSignatures = new Map<string, Signature>();
   const temporalSignatures = new Map<string, Array<{ fraction: number; seconds: number; signature: Signature; x: number; y: number }>>();
   const mediaByScene = new Map<string, { path: string; kind: 'image' | 'video' }>();
+  const compositionSignatures = new Map<string, Signature>();
   for (const [index, scene] of project.scenes.entries()) {
     const renderedPath = options.sceneMediaPaths?.[index];
     if (renderedPath) mediaByScene.set(scene.id, { path: renderedPath, kind: 'video' });
     else if (scene.visual) mediaByScene.set(scene.id, { path: scene.visual.path, kind: scene.visual.kind });
+  }
+
+  for (const scene of project.scenes) {
+    const media = mediaByScene.get(scene.id);
+    if (!media) continue;
+    try {
+      let sampleSeconds = 0;
+      if (media.kind === 'video') {
+        let duration = durationCache.get(media.path);
+        if (!duration) { duration = probeDuration(media.path, ffprobePath); durationCache.set(media.path, duration); }
+        sampleSeconds = Math.min((await duration) - 0.001, (await duration) * 0.5);
+      }
+      const signature = await extractSignature(media.path, media.kind,
+        { id: '__composition__', kind: 'setting', referencePath: '' }, ffmpegPath, sampleSeconds);
+      compositionSignatures.set(scene.id, signature);
+      const occupied = signature.bits.map((bit) => bit ? 1 : 0);
+      let total = 0, weightedX = 0, weightedY = 0;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const value = occupied[y * 8 + x]; total += value; weightedX += value * (x + 0.5) / 8; weightedY += value * (y + 0.5) / 8;
+      }
+      const quadrantOccupancy: [number, number, number, number] = [0, 0, 0, 0];
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (occupied[y * 8 + x]) quadrantOccupancy[(y >= 4 ? 2 : 0) + (x >= 4 ? 1 : 0)]++;
+      for (let q = 0; q < 4; q++) quadrantOccupancy[q] /= 16;
+      compositions.push({ sceneId: scene.id, shotSize: scene.shotSize, cameraMove: scene.cameraMove ?? project.cinema.cameraMove, cameraId: scene.cameraId, visualCenter: { x: total ? weightedX / total : 0.5, y: total ? weightedY / total : 0.5 }, quadrantOccupancy });
+    } catch (error) {
+      issues.push(`Scene ${scene.id}: composition analysis failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  for (let index = 1; index < project.scenes.length; index++) {
+    const previous = project.scenes[index - 1];
+    const current = project.scenes[index];
+    const a = compositionSignatures.get(previous.id);
+    const b = compositionSignatures.get(current.id);
+    if (!a || !b) continue;
+    const metrics = compareSignatures(a, b);
+    const compositionSimilarity = metrics.structure * 0.5 + metrics.edges * 0.25 + metrics.illuminationInvariant * 0.25;
+    const sameCamera = !previous.cameraId || !current.cameraId || previous.cameraId === current.cameraId;
+    const sameFraming = !previous.shotSize || !current.shotSize || previous.shotSize === current.shotSize;
+    const sameCast = current.characterIds.some((id) => previous.characterIds.includes(id));
+    const ok = !sameCast || ((sameCamera && sameFraming) || compositionSimilarity >= 0.55);
+    const issue = ok ? undefined : `Composition/camera continuity changed across scenes ${previous.id} and ${current.id} while a character continues.`;
+    compositionTransitions.push({ fromSceneId: previous.id, toSceneId: current.id, compositionSimilarity, cameraIdentityMatches: sameCamera, framingMatches: sameFraming, ok, ...(issue ? { issue } : {}) });
+    if (issue) issues.push(issue);
   }
 
   for (const scene of project.scenes) {
@@ -702,6 +771,9 @@ export async function evaluateVisualContinuity(
     wardrobeTransitions,
     objectTransitionsEvaluated: objectTransitions.length,
     objectTransitions,
+    compositionsEvaluated: compositions.length,
+    compositions,
+    compositionTransitions,
     analysisLevel: 'pixel-appearance',
     mediaBasis: rendered ? 'rendered-artifacts' : 'source',
     results,
