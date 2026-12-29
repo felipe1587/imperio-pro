@@ -5,9 +5,9 @@
  */
 
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { access, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import {
   buildSrt,
@@ -16,6 +16,8 @@ import {
   sceneVideoFilter,
 } from './cinema.js';
 import { ensureProjectScore } from './score.js';
+import { sha256File } from './characters.js';
+import { unapprovedScenes, type ProductionLibrary } from './library.js';
 import { QUALITY_PROFILES, type FilmProject, type Scene } from './types.js';
 import { validateProject } from './validate.js';
 
@@ -33,11 +35,38 @@ export interface RenderOptions {
   /** Receives resource samples while rendering. */
   onResourceSample?: (sample: import('./jobs.js').ResourceSample) => void;
   resourceSampleIntervalMs?: number;
+  /** When supplied, final montage requires every scene explicitly approved. */
+  library?: ProductionLibrary;
+  requireSceneApproval?: boolean;
 }
 
 export function clampConcurrency(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value)) return 4;
   return Math.min(8, Math.max(1, Math.floor(value)));
+}
+
+interface SceneCheckpoint {
+  key: string;
+  sha256: string;
+  sizeBytes: number;
+}
+
+interface RenderCheckpoint {
+  version: 1;
+  scenes: Record<string, SceneCheckpoint>;
+}
+
+async function saveCheckpointAtomically(
+  path: string,
+  checkpoint: RenderCheckpoint,
+): Promise<void> {
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, JSON.stringify(checkpoint, null, 2) + '\n', { flag: 'wx' });
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true }).catch(() => undefined);
+  }
 }
 
 export interface RenderResult {
@@ -209,6 +238,17 @@ async function renderProjectInner(
           .join('\n'),
     );
   }
+  if (options.requireSceneApproval) {
+    if (!options.library) {
+      throw new Error('Scene approval is required but no production library was supplied.');
+    }
+    const pending = unapprovedScenes(options.library, project);
+    if (pending.length > 0) {
+      throw new Error(
+        `Final montage blocked: scenes require approval: ${pending.join(', ')}.`,
+      );
+    }
+  }
   const ffmpegPath = options.ffmpegPath ?? 'ffmpeg';
   const ffprobePath = options.ffprobePath ?? 'ffprobe';
   await mkdir(options.workDir, { recursive: true });
@@ -222,15 +262,23 @@ async function renderProjectInner(
   await ensureProjectScore(project, options.workDir, ffmpegPath);
 
   const checkpointPath = join(options.workDir, 'checkpoint.json');
-  let checkpoint: Record<string, string> = {};
+  let checkpoint: RenderCheckpoint = { version: 1, scenes: {} };
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    checkpoint = JSON.parse(await readFile(checkpointPath, 'utf8')) as Record<
-      string,
-      string
-    >;
+    const parsed: unknown = JSON.parse(await readFile(checkpointPath, 'utf8'));
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'version' in parsed &&
+      parsed.version === 1 &&
+      'scenes' in parsed &&
+      typeof parsed.scenes === 'object' &&
+      parsed.scenes !== null
+    ) {
+      checkpoint = parsed as RenderCheckpoint;
+    }
   } catch {
-    checkpoint = {};
+    // A malformed checkpoint is ignored; scene artifacts still require
+    // their own fingerprint and size to be reused.
   }
   const sceneFiles: string[] = project.scenes.map((_, index) =>
     join(options.workDir, `scene-${String(index + 1).padStart(3, '0')}.mp4`),
@@ -241,7 +289,7 @@ async function renderProjectInner(
   let checkpointWrite: Promise<void> = Promise.resolve();
   const saveCheckpoint = (): Promise<void> => {
     checkpointWrite = checkpointWrite.then(() =>
-      writeFile(checkpointPath, JSON.stringify(checkpoint, null, 2)),
+      saveCheckpointAtomically(checkpointPath, checkpoint),
     );
     return checkpointWrite;
   };
@@ -253,10 +301,16 @@ async function renderProjectInner(
       const { scene, index } = job;
       const file = sceneFiles[index];
       const key = sceneCheckpointKey(project, scene);
-      let reusable = checkpoint[scene.id] === key;
+      const saved = checkpoint.scenes[scene.id];
+      let reusable = saved?.key === key;
       if (reusable) {
         try {
-          await access(file);
+          const info = await stat(file);
+          reusable =
+            info.isFile() &&
+            info.size > 0 &&
+            info.size === saved.sizeBytes &&
+            (await sha256File(file)) === saved.sha256;
         } catch {
           reusable = false;
         }
@@ -264,9 +318,28 @@ async function renderProjectInner(
       if (reusable) {
         resumedScenes++;
       } else {
-        await renderScene(project, scene, file, ffmpegPath);
-        checkpoint[scene.id] = key;
-        await saveCheckpoint();
+        const extension = extname(file) || '.mp4';
+        const stagedFile = join(
+          dirname(file),
+          `.${basename(file, extension)}.${randomUUID()}.partial${extension}`,
+        );
+        try {
+          await renderScene(project, scene, stagedFile, ffmpegPath);
+          const info = await stat(stagedFile);
+          if (!info.isFile() || info.size === 0) {
+            throw new Error(`Scene ${scene.id} produced an empty artifact.`);
+          }
+          const sha256 = await sha256File(stagedFile);
+          await rename(stagedFile, file);
+          checkpoint.scenes[scene.id] = {
+            key,
+            sha256,
+            sizeBytes: info.size,
+          };
+          await saveCheckpoint();
+        } finally {
+          await rm(stagedFile, { force: true }).catch(() => undefined);
+        }
       }
     }
   };
