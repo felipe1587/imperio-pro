@@ -57,6 +57,27 @@ export interface SceneVisual {
   sha256?: string;
 }
 
+export type VisualAnchorKind = 'face' | 'wardrobe' | 'lighting' | 'setting' | 'object';
+
+export interface VisualAnchorRegion {
+  /** Normalized horizontal position and size, each in the inclusive range 0..1. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SceneVisualAnchor {
+  id: string;
+  kind: VisualAnchorKind;
+  /** Canonical local reference image for this visual element. */
+  referencePath: string;
+  /** Optional normalized crop shared by the scene frame and reference image. */
+  region?: VisualAnchorRegion;
+  /** Minimum pixel-signature similarity in the range 0..1. */
+  threshold?: number;
+}
+
 export interface Scene {
   id: string;
   location: string;
@@ -65,6 +86,8 @@ export interface Scene {
   characterIds: string[];
   dialogue: DialogueLine[];
   visual?: SceneVisual;
+  /** Explicit visual regions to compare against canonical local reference images. */
+  visualAnchors?: SceneVisualAnchor[];
   /** Whole-scene local audio track; takes precedence over line audio. */
   audioPath?: string;
   camera?: string;
