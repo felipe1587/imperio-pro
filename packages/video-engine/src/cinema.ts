@@ -11,6 +11,7 @@ import type {
   ColorGradePreset,
   FilmProject,
   Scene,
+  ShotSize,
 } from './types.js';
 
 export function gradeFilter(grade: ColorGradePreset): string {
@@ -41,7 +42,11 @@ export function cameraFilter(
   stillImage = true,
 ): string {
   const frames = Math.max(1, Math.round(durationSeconds * fps));
-  const framing = shotSize === 'close-up' ? 1.25 : shotSize === 'medium' ? 1.1 : shotSize === 'two-shot' ? 1.04 : shotSize === 'wide' ? 1 : 0.96;
+  const framing =
+    shotSize === 'close-up' ? 1.25 :
+    shotSize === 'medium' ? 1.1 :
+    shotSize === 'two-shot' ? 1.04 :
+    1;
   const sourceWidth = Math.ceil((width * 2 * framing) / 2) * 2;
   const sourceHeight = Math.ceil((height * 2 * framing) / 2) * 2;
   const base = `scale=${sourceWidth}:${sourceHeight}:force_original_aspect_ratio=increase,crop=${sourceWidth}:${sourceHeight}`;
