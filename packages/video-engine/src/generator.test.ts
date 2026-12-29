@@ -218,6 +218,60 @@ describe('job queue cancellation, recovery and monitoring', () => {
     expect(recovered[0].status).toBe('interrupted');
   });
 
+  it('preserves corrupt queue state instead of silently resetting it', async () => {
+    const dir = await tempDir();
+    const statePath = join(dir, 'jobs.json');
+    const original = '{ invalid json';
+    await writeFile(statePath, original);
+    const queue = new JobQueue(statePath);
+    await expect(queue.recover()).rejects.toThrow(/original file was preserved/);
+    expect(await readFile(statePath, 'utf8')).toBe(original);
+    expect(queue.list()).toEqual([]);
+  });
+
+  it('rejects duplicate active job ids without replacing the running job', async () => {
+    const dir = await tempDir();
+    const queue = new JobQueue(join(dir, 'jobs.json'), 1);
+    let release!: () => void;
+    const first = queue.run(
+      'same-id',
+      'render',
+      'first',
+      () => new Promise<void>((resolve) => { release = resolve; }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await expect(
+      queue.run('same-id', 'generation', 'duplicate', async () => undefined),
+    ).rejects.toThrow(/already active/);
+    expect(queue.list().find((job) => job.id === 'same-id')?.label).toBe('first');
+    release();
+    await first;
+  });
+
+  it('cancels a queued job before its task starts', async () => {
+    const dir = await tempDir();
+    const queue = new JobQueue(join(dir, 'jobs.json'), 1);
+    let release!: () => void;
+    let queuedTaskStarted = false;
+    const first = queue.run(
+      'running',
+      'render',
+      'holds the only slot',
+      () => new Promise<void>((resolve) => { release = resolve; }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const second = queue.run('waiting', 'render', 'waiting job', async () => {
+      queuedTaskStarted = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(queue.cancel('waiting')).toBe(true);
+    await expect(second).rejects.toThrow(/cancelled while waiting/);
+    expect(queuedTaskStarted).toBe(false);
+    release();
+    await first;
+    expect(queue.list().find((job) => job.id === 'waiting')?.status).toBe('cancelled');
+  });
+
   it('samples local resources', async () => {
     const sample = await sampleResources();
     expect(sample.cpuCount).toBeGreaterThan(0);
