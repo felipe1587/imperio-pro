@@ -147,9 +147,9 @@ function isProductionLibrary(value: unknown): value is ProductionLibrary {
       !Object.values(value.continuity.characterState).every((state) => typeof state === 'string') ||
       typeof value.continuity.updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(value.continuity.updatedAt))) return false;
-  const characterIds = value.characters.map((character) => (character as Character).id);
-  const settingIds = value.settings.map((setting) => (setting as LibrarySetting).id);
-  const wardrobeIds = value.wardrobes.map((wardrobe) => (wardrobe as LibraryWardrobe).id);
+  const characterIds = value.characters.map((character) => character.id);
+  const settingIds = value.settings.map((setting) => setting.id);
+  const wardrobeIds = value.wardrobes.map((wardrobe) => wardrobe.id);
   if (
     new Set(characterIds).size !== characterIds.length ||
     new Set(settingIds).size !== settingIds.length ||
