@@ -542,6 +542,9 @@ describe('native visual continuity signatures', () => {
     expect(report.mediaBasis).toBe('rendered-artifacts');
     expect(report.evaluated).toBe(6);
     expect(report.transitionsEvaluated).toBe(1);
+    expect(report.temporalTracksEvaluated).toBe(2);
+    expect(report.temporalTracks[0].steps).toHaveLength(3);
+    expect(report.temporalTracks[0].steps.slice(1).every((step) => step.ok)).toBe(true);
     expect(report.shotTransitions[0].fromSceneId).toBe('s1');
     expect(report.shotTransitions[0].toSceneId).toBe('s2');
     expect(report.shotTransitions[0].ok).toBe(true);
