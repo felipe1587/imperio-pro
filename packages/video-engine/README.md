@@ -16,7 +16,14 @@ dono.
   em vez de repetir cena para encher o tempo.
 - Um frame de conferência é extraído de cada cena antes da entrega.
 - Personagem consistente: descrição, figurino e referências visuais com SHA-256
-  geram o brief de consistência usado em toda cena.
+  geram o brief de consistência usado em toda cena; quando uma biblioteca é
+  fornecida, divergências de identidade, figurino e referências canônicas são
+  rejeitadas antes da geração/renderização.
+- Direção de cena: `shotSize` (`establishing`, `wide`, `medium`, `close-up`,
+  `two-shot`) e `cameraMove` são transportados no brief de geração e validados
+  no contrato da cena. O movimento de câmera do render continua aplicado às
+  imagens estáticas; não é imposto ao vídeo de origem para não alterar sua
+  cadência.
 
 ## Fluxo
 
@@ -25,11 +32,16 @@ dono.
 3. Monte as cenas distintas (30 cenas de 10s para 5 minutos), cada uma com
    localização, ação, diálogo e visual local (`image` ou `video`).
 4. `imperio video validate filme.json`
-5. `imperio video render filme.json --output filme.mp4 [--concurrency 1-8]`
+5. `imperio video render filme.json --output filme.mp4 [--concurrency 1-8] [--library biblioteca.json] [--require-approval]`
    - renderiza cada cena localmente (imagem ganha movimento de câmera, vídeo é
      cortado/enquadrado), junta o áudio de diálogo da cena, monta tudo e exporta
      o MP4 na duração alvo;
-   - extrai `frames/frame-*.jpg` de cada cena e aponta frames duplicados.
+   - extrai `frames/frame-*.jpg` de cada cena e aponta frames duplicados;
+   - verifica decodificação de áudio/vídeo, tamanho e SHA-256 de cada cena
+     antes da montagem; falhas bloqueiam a montagem final;
+   - com `--library`, exige aprovação explícita de todas as cenas antes da
+     montagem e compara personagens, figurinos, referências e cenários com a
+     biblioteca canônica.
 
 Exemplo completo de projeto (30 cenas distintas, 5 minutos):
 `examples/felipe-pupo-o-imperio.json`. Ele é só exemplo; o motor não tem nenhum
@@ -75,10 +87,11 @@ claro, em vez de gerar material falso ou repetido.
 - Presets de formato `kwai-vertical` (1080x1920), `vertical-hd`,
   `horizontal-fullhd`, `cinema-wide` e `square`; perfis de qualidade `draft`,
   `standard`, `high` e `master`.
-- Fila de render paralela controlada (`--concurrency 1-8`, padrão 4) com
-  checkpoint por cena (`checkpoint.json`, escrita serializada): se o render de
-  até 1 hora parar, rodar de novo reaproveita as cenas já renderizadas e
-  continua de onde parou.
+- Fila de render paralela controlada (`--concurrency 1-8`, padrão 4), com
+  estado persistido por escrita atômica, recuperação fail-closed de estado
+  corrompido, IDs únicos por execução, cancelamento também durante a espera e
+  checkpoint por cena com chave, tamanho e SHA-256 do artefato. Na retomada, o
+  arquivo é verificado antes de ser reutilizado.
 
 ## Gerador local operacional (modelos, biblioteca, projetos)
 
