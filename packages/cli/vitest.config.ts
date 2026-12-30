@@ -27,6 +27,7 @@ export default defineConfig({
     // Keep NO_COLOR unset: ThemeManager treats any non-empty value as disabling colors.
     env: {
       FORCE_COLOR: '3',
+      COLORTERM: 'truecolor',
       TERM: 'xterm-256color',
     },
     globals: true,
