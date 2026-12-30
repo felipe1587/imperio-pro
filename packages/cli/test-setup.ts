@@ -56,10 +56,6 @@ let errorSpy: vi.SpyInstance;
 let debugSpy: vi.SpyInstance;
 
 beforeEach(() => {
-  // Keep the CLI theme enabled in every test worker. An empty value is
-  // false for ThemeManager, while FORCE_COLOR is configured by Vitest before
-  // imports so Ink and the SVG snapshots use the same terminal palette.
-  vi.stubEnv('NO_COLOR', '');
   // Unset TMUX environment variable to ensure consistent spinner and terminal behavior in tests unless explicitly stubbed
   vi.stubEnv('TMUX', '');
 
