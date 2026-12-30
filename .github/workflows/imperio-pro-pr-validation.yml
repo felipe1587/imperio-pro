@@ -40,5 +40,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Install FFmpeg and FFprobe
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+          ffmpeg -version
+          ffprobe -version
+
       - name: Run CI test suite
         run: npm run test:ci
