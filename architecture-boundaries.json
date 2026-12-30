@@ -4,8 +4,9 @@
   "allowedDependencies": {
     "cli": [
       "core",
-      "video-engine",
-      "test-utils"
+      "devtools",
+      "test-utils",
+      "video-engine"
     ],
     "core": [
       "test-utils"
