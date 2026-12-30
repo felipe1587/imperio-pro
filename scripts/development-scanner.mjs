@@ -52,13 +52,13 @@ const workspaceNames = new Map();
 for (const item of manifests) {
   const name = item.data.name;
   if (!name) add('error','PACKAGE_NAME_MISSING',item.file,null,'Pacote sem campo name.','Defina um nome único no package.json.');
-  else if (workspaceNames.has(name)) add('error','DUPLICATE_PACKAGE_NAME',item.file,null,'Nome de pacote duplicado: '+name,'Renomeie um dos pacotes.');
-  else workspaceNames.set(name,item.file);
+  else if (item.file !== packageFile && workspaceNames.has(name)) add('error','DUPLICATE_PACKAGE_NAME',item.file,null,'Nome de pacote duplicado entre workspaces: '+name,'Renomeie o pacote duplicado.',);
+  else if (item.file !== packageFile) workspaceNames.set(name,item.file);
   for (const [script, command] of Object.entries(item.data.scripts || {})) {
     if (typeof command !== 'string') continue;
     const pattern = /(?:^|[;&|]\s*)node\s+(?:\.\/)?(scripts\/[\w./-]+\.(?:js|mjs|cjs))/g;
     for (const match of command.matchAll(pattern)) {
-      const target = path.resolve(root, match[1]);
+      const target = path.resolve(path.dirname(item.file), match[1]);
       if (!fs.existsSync(target)) add('error','SCRIPT_TARGET_MISSING',item.file,null,'Script "'+script+'" aponta para arquivo inexistente: '+match[1],'Corrija o caminho ou restaure o arquivo referenciado.');
     }
   }
@@ -79,24 +79,17 @@ for (const file of sourceFiles) {
   const text = fs.readFileSync(file,'utf8');
   const ext = path.extname(file).toLowerCase();
   const kind = ext === '.tsx' || ext === '.jsx' ? ts.ScriptKind.TSX : ext === '.js' || ext === '.mjs' || ext === '.cjs' ? ts.ScriptKind.JS : ts.ScriptKind.TS;
-  const source = ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true,kind);
+  const sourceText = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+  const source = ts.createSourceFile(file,sourceText,ts.ScriptTarget.Latest,true,kind);
   for (const diagnostic of source.parseDiagnostics || []) {
     const pos = diagnostic.start ?? 0;
     const line = source.getLineAndCharacterOfPosition(pos).line + 1;
     const message = ts.flattenDiagnosticMessageText(diagnostic.messageText,' ');
     add('error','SYNTAX_ERROR',file,line,message,'Corrija o erro de parsing antes de executar testes ou build.');
   }
-  function visit(node) {
-    let specifier = null;
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) specifier = node.moduleSpecifier.text;
-    else if (ts.isCallExpression(node) && node.arguments.length === 1 && ts.isStringLiteral(node.arguments[0]) &&
-      (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) specifier = node.arguments[0].text;
-    if (specifier && (specifier.startsWith('./') || specifier.startsWith('../')) && !resolveRelative(file,specifier)) {
-      add('warning','RELATIVE_IMPORT_UNRESOLVED',file,lineOf(source,node),'Import relativo não resolvido pelo scanner: '+specifier,'Confirme se o arquivo existe ou se o caminho depende de alias/geração de código.');
-    }
-    ts.forEachChild(node,visit);
-  }
-  visit(source);
+  // Import resolution is intentionally delegated to TypeScript/build tooling: this scanner
+  // does not yet model tsconfig paths, package exports, generated files, or .js-to-.ts mappings.
+
 }
 const workflows = walk(path.join(root,'.github','workflows')).filter(file => /\.ya?ml$/i.test(file));
 for (const file of workflows) {
@@ -112,7 +105,7 @@ fs.writeFileSync(path.join(outputDir,'report.json'),JSON.stringify(report,null,2
 const md = ['# Development Scanner Report','', 'Generated: '+report.generatedAt,'','## Summary','',...Object.entries(report.summary).map(([key,value])=>'- '+key+': '+value),'','## Findings','',
   '| Severity | Code | File:line | Finding | Recommended fix |','|---|---|---|---|---|',
   ...findings.map(x=>'| '+x.severity.toUpperCase()+' | '+x.code+' | '+(x.file+(x.line?':'+x.line:'' )).replace(/\|/g,'\\|')+' | '+x.message.replace(/\|/g,'\\|')+' | '+x.recommendedFix.replace(/\|/g,'\\|')+' |'),'',
-  '## Scope and limitations','','- Read-only static analysis: it does not change source code, install dependencies, or execute application code.','- Relative imports that depend on TypeScript path aliases or generated files may need manual confirmation.','- This scanner complements, and does not replace, build, typecheck, tests, CodeQL, or platform-specific CI.',''].join('\n');
+  '## Scope and limitations','','- Read-only static analysis: it does not change source code, install dependencies, or execute application code.','- Import graph resolution is not yet included; use TypeScript build/typecheck for authoritative module resolution.','- This scanner complements, and does not replace, build, typecheck, tests, CodeQL, or platform-specific CI.',''].join('\n');
 fs.writeFileSync(path.join(outputDir,'report.md'),md);
 console.log(JSON.stringify(report.summary,null,2));
 console.log('Reports: '+rel(path.join(outputDir,'report.md'))+' and '+rel(path.join(outputDir,'report.json')));
