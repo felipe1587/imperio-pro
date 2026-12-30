@@ -23,7 +23,9 @@ function walk(dir, out = []) {
   return out;
 }
 function owner(file) {
-  const parts = path.relative(packagesRoot, file).split(path.sep);
+  const relative = path.relative(packagesRoot, file);
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) return null;
+  const parts = relative.split(path.sep);
   return parts.length > 1 ? parts[0] : null;
 }
 function addViolation(kind, file, specifier, detail, severity = 'error') {
@@ -60,6 +62,9 @@ function findCycles() {
     state.set(node, 1); stack.push(node);
     for (const next of edges.get(node)?.keys() || []) {
       if (!modules.has(next)) continue;
+      const targetName = modules.get(next).name;
+      const sourceInfo = modules.get(node);
+      if (sourceInfo.devDeclared.has(targetName) && !sourceInfo.runtimeDeclared.has(targetName)) continue;
       if (!state.has(next)) visit(next);
       else if (state.get(next) === 1) {
         const index = stack.indexOf(next);
@@ -77,7 +82,9 @@ for (const dir of fs.readdirSync(packagesRoot, { withFileTypes: true }).filter(x
   if (!fs.existsSync(manifestPath)) continue;
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const declared = new Set(['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'].flatMap(section => Object.keys(manifest[section] || {})));
-  const info = { key: dir.name, name: manifest.name, root: 'packages/' + dir.name, declared };
+  const devDeclared = new Set(Object.keys(manifest.devDependencies || {}));
+  const runtimeDeclared = new Set(['dependencies', 'peerDependencies', 'optionalDependencies'].flatMap(section => Object.keys(manifest[section] || {})));
+  const info = { key: dir.name, name: manifest.name, root: 'packages/' + dir.name, declared, devDeclared, runtimeDeclared };
   modules.set(dir.name, info);
   packageNames.set(manifest.name, info);
 }
