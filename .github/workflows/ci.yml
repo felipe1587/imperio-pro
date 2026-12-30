@@ -465,7 +465,7 @@ jobs:
   ci:
     name: 'CI'
     if: "github.repository == 'felipe1587/imperio-pro' && always()"
-    needs:
+
       - 'lint'
       - 'link_checker'
       - 'test_linux'
