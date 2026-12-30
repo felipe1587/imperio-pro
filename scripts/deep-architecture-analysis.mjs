@@ -258,6 +258,7 @@ const report = {
 };
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'deep-analysis.json'), JSON.stringify(report, null, 2) + '\n');
+const markdownCell = (value) => String(value ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
 const lines = ['# Deep architecture analysis', '', 'Generated: ' + report.generatedAt, '', '## Summary', '',
   ...Object.entries(report.summary).map(([key, value]) => '- ' + key + ': ' + value), '',
   '## 1. Static cross-module traces', '',
@@ -270,7 +271,7 @@ const lines = ['# Deep architecture analysis', '', 'Generated: ' + report.genera
   ...impact.map(x => '| ' + x.module + ' | ' + x.reason + ' | ' + (x.suggestedTests.length ? x.suggestedTests.join(', ') : 'No colocated tests detected') + ' |'),
   '', '## 4. Correction map', '',
   '| ID | Priority | Layer | File:line | Finding | Recommended correction |', '|---|---|---:|---|---|---|',
-  ...correctionMap.map(x => '| ' + x.id + ' | ' + x.priority + ' | ' + x.layer + ' | ' + x.file + (x.line ? ':' + x.line : '') + ' | ' + x.problem.replace(/\|/g, '\\|') + ' | ' + x.recommendedFix.replace(/\|/g, '\\|') + ' |'),
+  ...correctionMap.map(x => '| ' + x.id + ' | ' + x.priority + ' | ' + x.layer + ' | ' + markdownCell(x.file + (x.line ? ':' + x.line : '')) + ' | ' + markdownCell(x.problem) + ' | ' + markdownCell(x.recommendedFix) + ' |'),
   '', '## Limitations', '',
   '- Static traces do not prove runtime execution and cannot see reflection, generated code, or opaque external calls.',
   '- Contract checks use package manifests and statically detectable public-entry exports.',
