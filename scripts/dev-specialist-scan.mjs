@@ -62,7 +62,7 @@ for (const item of manifests) {
 }
 if (rootManifest && lock?.packages) {
   for (const item of manifests.filter((x) => x.file.startsWith('packages/'))) {
-    const lockEntry = lock.packages[item.file.replace(/\\/g, '/').replace(/\\/package.json$/, '')];
+    const lockEntry = lock.packages[item.file.replace(/\\/g, '/').replace(/\/package.json$/, '')];
     if (!lockEntry) add('warning', 'workspace-lock-entry', 'package-lock.json', `Entrada ausente para ${item.file}.`, 'Sincronize o lockfile com os workspaces.');
   }
 }
@@ -76,7 +76,7 @@ for (const item of manifests) {
     }
   }
 }
-const jsFiles = walk('scripts').filter((file) => /\\.(?:mjs|cjs|js)$/.test(file));
+const jsFiles = walk('scripts').filter((file) => /\.(?:mjs|cjs|js)$/.test(file));
 for (const file of jsFiles) {
   const result = spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
   if (result.status !== 0) {
@@ -84,7 +84,7 @@ for (const file of jsFiles) {
     add('error', 'javascript-syntax', file, 'Falha na verificação de sintaxe JavaScript.', 'Corrija o primeiro erro de parser indicado e rode o scanner novamente.', detail);
   }
 }
-const workflows = walk('.github/workflows').filter((file) => /\\.ya?ml$/.test(file));
+const workflows = walk('.github/workflows').filter((file) => /\.ya?ml$/.test(file));
 const setupNodePattern = /uses:\s*actions\\/setup-node@[^\\s]+[\\s\\S]{0,250}?node-version:\s*['"]?([^\\s'"#]+)/g;
 for (const file of workflows) {
   const source = read(file);
@@ -108,7 +108,7 @@ const summary = {
 };
 const report = { schemaVersion: 1, scanner: 'Imperio Pro Development Specialist', summary, findings };
 fs.mkdirSync(outputDir, { recursive: true });
-fs.writeFileSync(path.join(outputDir, 'report.json'), JSON.stringify(report, null, 2) + '\\n');
+fs.writeFileSync(path.join(outputDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
 const cell = (value) => String(value ?? '').replace(/\\\\/g, '\\\\\\\\').replace(/\\|/g, '\\\\|').replace(/\\r?\\n/g, '<br>');
 const markdown = [
   '# Imperio Pro — Development Specialist Scan', '',
@@ -127,7 +127,7 @@ const markdown = [
   '- Read-only: the scanner never edits source code, installs dependencies, or triggers workflows.',
   '- Static analysis only: it does not replace TypeScript compilation, tests, CodeQL, platform builds, or review of runtime behavior.',
   '- Warnings require human review; an unpinned action or mixed Node declaration is not automatically proof of a defect.', '',
-].join('\\n');
+].join('\n');
 fs.writeFileSync(path.join(outputDir, 'report.md'), markdown);
 console.log(JSON.stringify(summary, null, 2));
 console.log(`Reports: ${path.relative(root, outputDir)}/report.json and report.md`);
