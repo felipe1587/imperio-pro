@@ -16,7 +16,6 @@ const outputDir = path.join(root, 'artifacts', 'development-scan');
 const ignored = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.next', 'vendor', 'out']);
 const findings = [];
 const counts = { error: 0, warning: 0, info: 0 };
-const rel = (file) => path.relative(root, file).split(path.sep).join('/');
 const add = (severity, code, file, line, message, fix) => {
   findings.push({ severity, code, file: file ? rel(file) : '', line: line || null, message, recommendedFix: fix });
   counts[severity] += 1;
