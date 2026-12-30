@@ -56,6 +56,11 @@ let errorSpy: vi.SpyInstance;
 let debugSpy: vi.SpyInstance;
 
 beforeEach(() => {
+  // Vitest restores the runner's original environment after each test.
+  // Re-clear NO_COLOR here so CI's host setting cannot leak the no-color
+  // theme into snapshots. Tests that explicitly stub NO_COLOR still win
+  // because their file-level beforeEach runs after this setup hook.
+  vi.stubEnv('NO_COLOR', '');
   // Unset TMUX environment variable to ensure consistent spinner and terminal behavior in tests unless explicitly stubbed
   vi.stubEnv('TMUX', '');
 
