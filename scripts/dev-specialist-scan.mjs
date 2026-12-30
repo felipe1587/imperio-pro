@@ -69,7 +69,7 @@ if (rootManifest && lock?.packages) {
 for (const item of manifests) {
   for (const [script, command] of Object.entries(item.data.scripts || {})) {
     if (typeof command !== 'string') continue;
-    const references = [...command.matchAll(/(?:^|[;&|]\\s*)node\\s+(?:\\.\\/)?(scripts\\/[\\w./-]+\\.(?:mjs|cjs|js))/g)];
+    const references = [...command.matchAll(/(?:^|[;&|]\s*)node\s+(?:\.\/)?(scripts\/[\w./-]+\.(?:mjs|cjs|js))/g)];
     for (const match of references) {
       const target = match[1].replace(/[),]+$/, '');
       if (!exists(target)) add('error', 'broken-npm-script', item.file, `Script "${script}" aponta para arquivo inexistente: ${target}.`, 'Corrija o caminho do script ou restaure o arquivo.', command);
@@ -85,16 +85,16 @@ for (const file of jsFiles) {
   }
 }
 const workflows = walk('.github/workflows').filter((file) => /\.ya?ml$/.test(file));
-const setupNodePattern = /uses:\s*actions\\/setup-node@[^\\s]+[\\s\\S]{0,250}?node-version:\s*['"]?([^\\s'"#]+)/g;
+const setupNodePattern = /uses:\s*actions\/setup-node@[^\s]+[\s\S]{0,250}?node-version:\s*['"]?([^\s'"#]+)/g;
 for (const file of workflows) {
   const source = read(file);
   for (const match of source.matchAll(setupNodePattern)) {
     const version = match[1];
-    if (/^20(?:\\.|$)/.test(version) && /node-version-file:\s*['"]?\\.nvmrc/.test(source)) {
+    if (/^20(?:\.|$)/.test(version) && /node-version-file:\s*['"]?\.nvmrc/.test(source)) {
       add('warning', 'node-version-drift', file, 'Workflow mistura Node 20 explícito com configuração via .nvmrc.', 'Padronize a versão Node explicitamente entre os workflows e a versão de desenvolvimento.', `node-version: ${version}`);
     }
   }
-  const unpinned = [...source.matchAll(/^\\s*uses:\\s*([^\\s]+)@(v\\d+|main|master)\\s*$/gm)];
+  const unpinned = [...source.matchAll(/^\s*uses:\s*([^\s]+)@(v\d+|main|master)\s*$/gm)];
   for (const match of unpinned) add('warning', 'unpinned-action', file, `Action não fixada por SHA: ${match[1]}.`, 'Fixe a action em um SHA completo e mantenha o comentário da versão.', match[0].trim());
 }
 const severityRank = { error: 1, warning: 2, info: 3 };
@@ -109,7 +109,7 @@ const summary = {
 const report = { schemaVersion: 1, scanner: 'Imperio Pro Development Specialist', summary, findings };
 fs.mkdirSync(outputDir, { recursive: true });
 fs.writeFileSync(path.join(outputDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
-const cell = (value) => String(value ?? '').replace(/\\\\/g, '\\\\\\\\').replace(/\\|/g, '\\\\|').replace(/\\r?\\n/g, '<br>');
+const cell = (value) => String(value ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
 const markdown = [
   '# Imperio Pro — Development Specialist Scan', '',
   `Generated: ${summary.scannedAt}`, '',
