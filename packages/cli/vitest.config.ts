@@ -23,6 +23,15 @@ export default defineConfig({
     include: ['**/*.{test,spec}.{js,ts,jsx,tsx}', 'config.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/cypress/**'],
     environment: 'node',
+    // Apply terminal settings in each worker before Ink and theme modules load.
+    // NO_COLOR is intentionally empty: ThemeManager checks its truthiness,
+    // while FORCE_COLOR keeps ANSI-capable libraries deterministic in CI.
+    env: {
+      NO_COLOR: '',
+      FORCE_COLOR: '3',
+      TERM: 'xterm-256color',
+      COLORTERM: 'truecolor',
+    },
     globals: true,
     reporters: ['default', 'junit'],
 
