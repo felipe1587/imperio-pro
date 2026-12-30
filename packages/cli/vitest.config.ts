@@ -67,7 +67,7 @@ export default defineConfig({
     },
     server: {
       deps: {
-        inline: [/@imperio-pro\\/imperio-pro-core/],
+        inline: [/@imperio-pro\/imperio-pro-core/],
       },
     },
   },
