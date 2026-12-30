@@ -37,6 +37,17 @@ jobs:
 
       - name: Validate lockfile
         run: npm run check:lockfile
+      - name: Run development scanner
+        run: npm run scan:development -- --ci
+
+      - name: Upload development scan report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: imperio-pro-development-scan-${{ github.run_number }}
+          path: artifacts/development-scan/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Build
         run: npm run build
