@@ -79,7 +79,8 @@
     "clean": "node scripts/clean.js",
     "pre-commit": "node scripts/pre-commit.js",
     "imperio:ci": "node scripts/imperio-pro-ci.mjs",
-    "migration:approve": "node scripts/approve-migration-closeout.mjs"
+    "migration:approve": "node scripts/approve-migration-closeout.mjs",
+    "scan:development": "node scripts/development-scanner.mjs"
   },
   "overrides": {
     "ink": "npm:@jrichman/ink@6.6.9",
