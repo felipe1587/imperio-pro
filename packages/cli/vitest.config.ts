@@ -23,9 +23,11 @@ export default defineConfig({
     include: ['**/*.{test,spec}.{js,ts,jsx,tsx}', 'config.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/cypress/**'],
     environment: 'node',
-    // Apply terminal settings before Ink and theme modules load.
-    // Keep NO_COLOR unset: ThemeManager treats any non-empty value as disabling colors.
+    // Pin terminal capabilities inside Vitest workers. CI environments may set
+    // NO_COLOR globally; an empty value is intentionally falsy for ThemeManager
+    // while still overriding the inherited variable in forked test processes.
     env: {
+      NO_COLOR: '',
       FORCE_COLOR: '3',
       COLORTERM: 'truecolor',
       TERM: 'xterm-256color',
@@ -65,7 +67,7 @@ export default defineConfig({
     },
     server: {
       deps: {
-        inline: [/@imperio-pro\/imperio-pro-core/],
+        inline: [/@imperio-pro\\/imperio-pro-core/],
       },
     },
   },
