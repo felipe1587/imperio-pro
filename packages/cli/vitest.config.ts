@@ -11,6 +11,10 @@ import * as path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Remove host NO_COLOR before Vitest creates workers and imports Ink/theme modules.
+// Clearing it in test-setup.ts is too late because static imports are hoisted.
+delete process.env.NO_COLOR;
+
 export default defineConfig({
   resolve: {
     conditions: ['test'],
