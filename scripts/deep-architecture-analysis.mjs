@@ -11,7 +11,7 @@ const outDir = path.join(root, 'artifacts', 'architecture');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'architecture-boundaries.json'), 'utf8'));
 const extensions = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
 const ignored = new Set(['node_modules', 'dist', 'coverage', '.git', 'build', 'out', 'vendor']);
-const modules = new Map(), packageByName = new Map(), dependencyEdges = new Map(), findings = [];
+const modules = new Map(), packageByName = new Map(), dependencyEdges = new Map(), runtimeDependencyEdges = new Map(), findings = [];
 const callTraces = [];
 const rel = file => path.relative(root, file).split(path.sep).join('/');
 const addFinding = (layer, kind, severity, file, line, detail, recommendation, evidence = '') =>
@@ -27,7 +27,9 @@ function walk(dir, out = []) {
   return out;
 }
 function owner(file) {
-  const parts = path.relative(packagesRoot, file).split(path.sep);
+  const relative = path.relative(packagesRoot, file);
+  if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) return null;
+  const parts = relative.split(path.sep);
   return parts.length > 1 ? parts[0] : null;
 }
 function addEdge(from, to, file, specifier) {
@@ -35,6 +37,10 @@ function addEdge(from, to, file, specifier) {
   const targets = dependencyEdges.get(from);
   if (!targets.has(to)) targets.set(to, []);
   targets.get(to).push({ file: rel(file), specifier });
+}
+function addRuntimeEdge(from, to) {
+  if (!runtimeDependencyEdges.has(from)) runtimeDependencyEdges.set(from, new Set());
+  runtimeDependencyEdges.get(from).add(to);
 }
 function resolveFile(base) {
   const candidates = [base];
@@ -121,7 +127,9 @@ for (const entry of fs.readdirSync(packagesRoot, { withFileTypes: true }).filter
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const declared = new Set(['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
     .flatMap(section => Object.keys(manifest[section] || {})));
-  const info = { key: entry.name, name: manifest.name, root: 'packages/' + entry.name, manifest, declared };
+  const runtimeDeclared = new Set(['dependencies', 'peerDependencies', 'optionalDependencies']
+    .flatMap(section => Object.keys(manifest[section] || {})));
+  const info = { key: entry.name, name: manifest.name, root: 'packages/' + entry.name, manifest, declared, runtimeDeclared };
   modules.set(entry.name, info);
   if (manifest.name) packageByName.set(manifest.name, info);
 }
@@ -136,7 +144,10 @@ for (const file of [...modules.values()].flatMap(info => walk(path.join(root, in
     if (specifier.startsWith('.') || specifier.startsWith('/')) {
       const targetFile = resolveRelative(file, specifier);
       const to = targetFile ? owner(targetFile) : null;
-      if (to && to !== from) addEdge(from, to, file, specifier);
+      if (to && to !== from) {
+        addEdge(from, to, file, specifier);
+        if (modules.get(from)?.runtimeDeclared.has(modules.get(to)?.name)) addRuntimeEdge(from, to);
+      }
       if (!targetFile) addFinding(2, 'unresolved-relative-import', 'warning', file, lineOf(source, node),
         'Relative import could not be resolved by the static resolver.',
         'Check extension, tsconfig aliases, generated files, and runtime resolver configuration.', specifier);
@@ -145,6 +156,7 @@ for (const file of [...modules.values()].flatMap(info => walk(path.join(root, in
     const target = packageTarget(specifier);
     if (!target || target.info.key === from) continue;
     addEdge(from, target.info.key, file, specifier);
+    if (modules.get(from)?.runtimeDeclared.has(target.name)) addRuntimeEdge(from, target.info.key);
     if (ts.isImportDeclaration(node)) {
       for (const binding of namedImports(node)) localBindings.set(binding.local, {
         target: target.info.key, imported: binding.imported, specifier, node
@@ -184,7 +196,7 @@ for (const file of [...modules.values()].flatMap(info => walk(path.join(root, in
 const cycles = [], state = new Map(), stack = [];
 function visitGraph(node) {
   state.set(node, 1); stack.push(node);
-  for (const next of dependencyEdges.get(node)?.keys() || []) {
+  for (const next of runtimeDependencyEdges.get(node) || []) {
     if (!modules.has(next)) continue;
     if (!state.has(next)) visitGraph(next);
     else if (state.get(next) === 1) {
