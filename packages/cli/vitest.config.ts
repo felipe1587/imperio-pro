@@ -23,13 +23,6 @@ export default defineConfig({
     include: ['**/*.{test,spec}.{js,ts,jsx,tsx}', 'config.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/cypress/**'],
     environment: 'node',
-    // Set before workers import chalk/ink: test-setup runs too late
-    // (static imports hoist), and TERM=dumb/CI would zero color level,
-    // making color snapshots depend on the host terminal.
-    env: {
-      FORCE_COLOR: '3',
-      TERM: 'xterm-256color',
-    },
     globals: true,
     reporters: ['default', 'junit'],
 
