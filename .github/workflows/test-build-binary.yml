@@ -113,6 +113,8 @@ jobs:
         shell: 'pwsh'
 
       - name: 'Build Binary'
+        env:
+          SKIP_SIGNING: ${{ (matrix.os == 'windows-latest' && steps.check_secrets.outputs.has_win_cert != 'true') || (startsWith(matrix.os, 'macos') && steps.check_secrets.outputs.has_mac_cert != 'true') }}
         run: 'npm run build:binary'
 
       - name: 'Build Core Package'
