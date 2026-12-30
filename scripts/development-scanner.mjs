@@ -9,6 +9,7 @@ import process from 'node:process';
 import ts from 'typescript';
 
 const root = process.cwd();
+const rel = (file) => path.relative(root, file).split(path.sep).join('/');
 const args = new Set(process.argv.slice(2));
 const ci = args.has('--ci');
 const outputDir = path.join(root, 'artifacts', 'development-scan');
@@ -104,7 +105,8 @@ for (const file of workflows) {
   if (!/^name\s*:/m.test(text)) add('warning','WORKFLOW_NAME_MISSING',file,1,'Workflow sem campo name explícito.','Adicione um nome para facilitar a identificação no Actions.');
   if (/uses:\s*[^\s@]+@v\d+(?:\.\d+)?\s*(?:#.*)?$/m.test(text)) add('warning','ACTION_NOT_SHA_PINNED',file,null,'Há action referenciada por tag mutável, não por SHA completo.','Fixe a action em SHA completo e mantenha o comentário da versão.');
 }
-findings.sort((a,b) => ({error:0,warning:1,info:2}[a.severity]-({error:0,warning:1,info:2}[b.severity]) || a.file.localeCompare(b.file) || (a.line||0)-(b.line||0));
+const severityRank = { error: 0, warning: 1, info: 2 };
+findings.sort((a,b) => severityRank[a.severity] - severityRank[b.severity] || a.file.localeCompare(b.file) || (a.line||0)-(b.line||0));
 const report = { schemaVersion:1, generatedAt:new Date().toISOString(), repository:path.basename(root), mode:ci?'ci':'development', summary:{filesScanned:sourceFiles.length,packagesScanned:manifests.length,workflowsScanned:workflows.length,...counts,total:findings.length}, findings };
 fs.mkdirSync(outputDir,{recursive:true});
 fs.writeFileSync(path.join(outputDir,'report.json'),JSON.stringify(report,null,2)+'\n');
