@@ -50,8 +50,8 @@ const names = new Map();
 for (const item of manifests) {
   const name = item.data.name;
   if (!name) add('error', 'workspace-name', item.file, 'Manifesto sem campo name.', 'Declare um nome de pacote único.');
-  else if (names.has(name)) add('error', 'duplicate-workspace', item.file, `Nome de workspace duplicado: ${name}.`, 'Renomeie o pacote duplicado.', names.get(name));
-  else names.set(name, item.file);
+  else if (item.file !== 'package.json' && names.has(name)) add('error', 'duplicate-workspace', item.file, `Nome de workspace duplicado: ${name}.`, 'Renomeie o pacote duplicado.', names.get(name));
+  else if (item.file !== 'package.json') names.set(name, item.file);
   for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
     for (const [dependency, version] of Object.entries(item.data[section] || {})) {
       if (String(version).startsWith('workspace:') && !manifests.some((x) => x.data.name === dependency)) {
@@ -72,8 +72,8 @@ for (const item of manifests) {
     const references = [...command.matchAll(/(?:^|[;&|]\s*)node\s+(?:\.\/)?(scripts\/[\w./-]+\.(?:mjs|cjs|js))/g)];
     for (const match of references) {
       const target = match[1].replace(/[),]+$/, '');
+      const target = path.posix.join(path.posix.dirname(item.file), match[1]).replace(/^\.\//, '');
       if (!exists(target)) add('error', 'broken-npm-script', item.file, `Script "${script}" aponta para arquivo inexistente: ${target}.`, 'Corrija o caminho do script ou restaure o arquivo.', command);
-    }
   }
 }
 const jsFiles = walk('scripts').filter((file) => /\.(?:mjs|cjs|js)$/.test(file));
