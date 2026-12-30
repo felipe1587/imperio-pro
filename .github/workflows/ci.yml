@@ -33,11 +33,24 @@ defaults:
     shell: 'bash'
 
 jobs:
+  merge_queue_skipper:
+    permissions: 'read-all'
+    name: 'Merge Queue Skipper'
+    runs-on: 'imperio-pro-ubuntu-16-core'
+    if: "github.repository == 'imperio-pro/imperio-pro'"
+    outputs:
+      skip: '${{ steps.merge-queue-ci-skipper.outputs.skip-check }}'
+    steps:
+      - id: 'merge-queue-ci-skipper'
+        uses: 'cariad-tech/merge-queue-ci-skipper@1032489e59437862c90a08a2c92809c903883772' # ratchet:cariad-tech/merge-queue-ci-skipper@main
+        with:
+          secret: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'
 
   lint:
     name: 'Lint'
-    runs-on: 'ubuntu-latest'
-    if: "github.repository == 'felipe1587/imperio-pro'"
+    runs-on: 'imperio-pro-ubuntu-16-core'
+    needs: 'merge_queue_skipper'
+    if: "github.repository == 'imperio-pro/imperio-pro' && needs.merge_queue_skipper.outputs.skip == 'false'"
     env:
       IMPERIO_PRO_LINT_TEMP_DIR: '${{ github.workspace }}/.gemini-linters'
     steps:
@@ -114,7 +127,7 @@ jobs:
   link_checker:
     name: 'Link Checker'
     runs-on: 'ubuntu-latest'
-    if: "github.repository == 'felipe1587/imperio-pro'"
+    if: "github.repository == 'imperio-pro/imperio-pro'"
     steps:
       - name: 'Checkout'
         uses: 'actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8' # ratchet:actions/checkout@v5
@@ -127,8 +140,10 @@ jobs:
           fail: true
   test_linux:
     name: 'Test (Linux) - ${{ matrix.node-version }}, ${{ matrix.shard }}'
-    runs-on: 'ubuntu-latest'
-    if: "github.repository == 'felipe1587/imperio-pro'"
+    runs-on: 'imperio-pro-ubuntu-16-core'
+    needs:
+      - 'merge_queue_skipper'
+    if: "github.repository == 'imperio-pro/imperio-pro' && needs.merge_queue_skipper.outputs.skip == 'false'"
     permissions:
       contents: 'read'
       checks: 'write'
@@ -221,8 +236,10 @@ jobs:
 
   test_mac:
     name: 'Test (Mac) - ${{ matrix.node-version }}, ${{ matrix.shard }}'
-    runs-on: 'macos-latest'
-    if: "github.repository == 'felipe1587/imperio-pro'"
+    runs-on: 'macos-latest-large'
+    needs:
+      - 'merge_queue_skipper'
+    if: "github.repository == 'imperio-pro/imperio-pro' && needs.merge_queue_skipper.outputs.skip == 'false'"
     permissions:
       contents: 'read'
       checks: 'write'
@@ -318,8 +335,9 @@ jobs:
 
   codeql:
     name: 'CodeQL'
-    runs-on: 'ubuntu-latest'
-    if: "github.repository == 'felipe1587/imperio-pro'"
+    runs-on: 'imperio-pro-ubuntu-16-core'
+    needs: 'merge_queue_skipper'
+    if: "github.repository == 'imperio-pro/imperio-pro' && needs.merge_queue_skipper.outputs.skip == 'false'"
     permissions:
       actions: 'read'
       contents: 'read'
@@ -342,8 +360,9 @@ jobs:
   # Check for changes in bundle size.
   bundle_size:
     name: 'Check Bundle Size'
-    if: "github.repository == 'felipe1587/imperio-pro' && github.event_name == 'pull_request'"
-    runs-on: 'ubuntu-latest'
+    needs: 'merge_queue_skipper'
+    if: "github.repository == 'imperio-pro/imperio-pro' && github.event_name == 'pull_request' && needs.merge_queue_skipper.outputs.skip == 'false'"
+    runs-on: 'imperio-pro-ubuntu-16-core'
     permissions:
       contents: 'read' # For checkout
       pull-requests: 'write' # For commenting
@@ -366,8 +385,9 @@ jobs:
 
   test_windows:
     name: 'Slow Test - Win - ${{ matrix.shard }}'
-    runs-on: 'windows-latest'
-    if: "github.repository == 'felipe1587/imperio-pro'"
+    runs-on: 'imperio-pro-windows-16-core'
+    needs: 'merge_queue_skipper'
+    if: "github.repository == 'imperio-pro/imperio-pro' && needs.merge_queue_skipper.outputs.skip == 'false'"
     timeout-minutes: 60
     strategy:
       matrix:
@@ -464,8 +484,8 @@ jobs:
 
   ci:
     name: 'CI'
-    if: "github.repository == 'felipe1587/imperio-pro' && always()"
-
+    if: "github.repository == 'imperio-pro/imperio-pro' && always()"
+    needs:
       - 'lint'
       - 'link_checker'
       - 'test_linux'
@@ -473,7 +493,7 @@ jobs:
       - 'test_windows'
       - 'codeql'
       - 'bundle_size'
-    runs-on: 'ubuntu-latest'
+    runs-on: 'imperio-pro-ubuntu-16-core'
     steps:
       - name: 'Check all job results'
         run: |
