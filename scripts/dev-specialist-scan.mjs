@@ -71,9 +71,9 @@ for (const item of manifests) {
     if (typeof command !== 'string') continue;
     const references = [...command.matchAll(/(?:^|[;&|]\s*)node\s+(?:\.\/)?(scripts\/[\w./-]+\.(?:mjs|cjs|js))/g)];
     for (const match of references) {
-      const target = match[1].replace(/[),]+$/, '');
       const target = path.posix.join(path.posix.dirname(item.file), match[1]).replace(/^\.\//, '');
-      if (!exists(target)) add('error', 'broken-npm-script', item.file, `Script "${script}" aponta para arquivo inexistente: ${target}.`, 'Corrija o caminho do script ou restaure o arquivo.', command);
+      if (!exists(target)) add('error', 'broken-npm-script', item.file, 'Script ' + script + ' aponta para arquivo inexistente: ' + target + '.', 'Corrija o caminho do script ou restaure o arquivo.', command);
+    }
   }
 }
 const jsFiles = walk('scripts').filter((file) => /\.(?:mjs|cjs|js)$/.test(file));
