@@ -33,18 +33,6 @@ defaults:
     shell: 'bash'
 
 jobs:
-  merge_queue_skipper:
-    permissions: 'read-all'
-    name: 'Merge Queue Skipper'
-    runs-on: 'ubuntu-latest'
-    if: false
-    outputs:
-      skip: '${{ steps.merge-queue-ci-skipper.outputs.skip-check }}'
-    steps:
-      - id: 'merge-queue-ci-skipper'
-        uses: 'cariad-tech/merge-queue-ci-skipper@1032489e59437862c90a08a2c92809c903883772' # ratchet:cariad-tech/merge-queue-ci-skipper@main
-        with:
-          secret: '${{ secrets.IMPERIO_PRO_ROBOT_GITHUB_PAT || secrets.GEMINI_CLI_ROBOT_GITHUB_PAT }}'
 
   lint:
     name: 'Lint'
@@ -140,7 +128,6 @@ jobs:
   test_linux:
     name: 'Test (Linux) - ${{ matrix.node-version }}, ${{ matrix.shard }}'
     runs-on: 'ubuntu-latest'
-    needs:
     if: "github.repository == 'felipe1587/imperio-pro'"
     permissions:
       contents: 'read'
@@ -235,7 +222,6 @@ jobs:
   test_mac:
     name: 'Test (Mac) - ${{ matrix.node-version }}, ${{ matrix.shard }}'
     runs-on: 'macos-latest'
-    needs:
     if: "github.repository == 'felipe1587/imperio-pro'"
     permissions:
       contents: 'read'
