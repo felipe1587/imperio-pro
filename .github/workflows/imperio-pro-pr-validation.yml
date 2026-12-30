@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 concurrency:
   group: imperio-pro-pr-validation-${{ github.event.pull_request.number || github.ref }}
@@ -49,3 +50,66 @@ jobs:
 
       - name: Run CI test suite
         run: npm run test:ci
+
+  architecture:
+    name: Deep module boundary audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install workspace tooling
+        run: npm ci --ignore-scripts
+      - name: Audit workspace boundaries and module graph
+        run: node scripts/architecture-boundary-audit.mjs
+      - name: Upload architecture map and findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imperio-pro-architecture-audit-${{ github.run_number }}
+          path: artifacts/architecture/
+          if-no-files-found: error
+          retention-days: 30
+
+  codeql:
+    name: CodeQL deep security analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          build-mode: none
+          config: |
+            paths:
+              - packages
+              - scripts
+              - integration-tests
+              - .github/scripts
+            paths-ignore:
+              - '**/node_modules/**'
+              - '**/dist/**'
+              - '**/coverage/**'
+              - '**/*.snap'
+      - name: Analyze source and data flows
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:javascript-typescript/deep-security'
+          upload: always
