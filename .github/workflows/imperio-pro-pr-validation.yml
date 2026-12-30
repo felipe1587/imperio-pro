@@ -69,6 +69,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Audit workspace boundaries and module graph
         run: node scripts/architecture-boundary-audit.mjs
+      - name: Run four-layer deep architecture analysis
+        run: node scripts/deep-architecture-analysis.mjs
       - name: Upload architecture map and findings
         if: always()
         uses: actions/upload-artifact@v4
