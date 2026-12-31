@@ -664,10 +664,12 @@ describe('native visual continuity signatures', () => {
     const reference = join(dir, 'canonical-watch.png');
     const first = join(dir, 'object-1.mp4');
     const second = join(dir, 'object-2.mp4');
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=yellow:s=176x320', '-frames:v', '1', reference]);
     for (const output of [first, second]) {
       await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=yellow:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
     }
+    // Derive the canonical still from the encoded clip so both sides use the
+    // same colorspace conversion and compression path.
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-i', first, '-frames:v', '1', reference]);
     const project = sampleProject();
     const watch = { id: 'hero-watch', kind: 'object' as const, objectId: 'watch-01', referencePath: reference, threshold: 0.7 };
     project.scenes[0].objectIds = ['watch-01'];
@@ -691,7 +693,7 @@ describe('native visual continuity signatures', () => {
     const reference = join(dir, 'moving-patch-reference.png');
     const video = join(dir, 'moving-patch.mp4');
     await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=96x96', '-vf', 'drawbox=x=10:y=20:w=24:h=24:color=red:t=fill', '-frames:v', '1', reference]);
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=96x96:r=12:d=2', '-vf', "drawbox=x='10+20*t':y=20:w=24:h=24:color=red:t=fill", '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', video]);
+    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=96x96:r=12:d=1', '-f', 'lavfi', '-i', 'color=c=black:s=96x96:r=12:d=1', '-filter_complex', '[0:v]drawbox=x=10:y=20:w=24:h=24:color=red:t=fill[first];[1:v]drawbox=x=50:y=20:w=24:h=24:color=red:t=fill[second];[first][second]concat=n=2:v=1:a=0,format=yuv420p[v]', '-map', '[v]', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', video]);
     const project = sampleProject();
     project.scenes[0].visual = { kind: 'video', path: video };
     project.scenes[0].visualAnchors = [{
