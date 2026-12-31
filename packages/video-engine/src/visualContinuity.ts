@@ -157,6 +157,8 @@ interface Signature {
   chroma: [number, number];
   edges: number;
   bits: boolean[];
+  /** Original RGB pixels retained for spatially precise patch matching. */
+  pixels: Uint8Array;
 }
 
 export interface VisualContinuityOptions {
@@ -256,7 +258,15 @@ function trackPatch(
         }
       }
       const signature = createSignature(patch);
-      const score = combinedScore(compareSignatures(reference, signature));
+      let absoluteError = 0;
+      for (let index = 0; index < BYTE_COUNT; index++) {
+        absoluteError += Math.abs(patch[index] - reference.pixels[index]);
+      }
+      const pixelSimilarity = 1 - absoluteError / (BYTE_COUNT * 255);
+      const appearanceSimilarity = combinedScore(compareSignatures(reference, signature));
+      // Histogram-only ties are common for flat backgrounds. Raw RGB error
+      // preserves spatial detail so the tracker follows the actual patch.
+      const score = pixelSimilarity * 0.8 + appearanceSimilarity * 0.2;
       if (!best || score > best.score) {
         best = { signature, x: x / SEARCH_SIDE, y: y / SEARCH_SIDE, score };
       }
