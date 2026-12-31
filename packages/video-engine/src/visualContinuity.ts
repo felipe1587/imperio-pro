@@ -413,6 +413,7 @@ export function createSignature(bytes: Uint8Array): Signature {
     chroma: [redGreen / PIXELS, blueGreen / PIXELS],
     edges: (edgeCount / edgeArea + edgeStrength / edgeArea) / 2,
     bits,
+    pixels: new Uint8Array(bytes),
   };
 }
 

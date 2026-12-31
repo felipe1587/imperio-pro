@@ -544,6 +544,8 @@ describe('native visual continuity signatures', () => {
     const frame = solidFrame(180, 40, 20);
     const first = createSignature(frame);
     const second = createSignature(frame);
+    expect(first.pixels).toEqual(frame);
+    expect(first.pixels).not.toBe(frame);
     expect(first).toEqual(second);
     expect(compareSignatures(first, second)).toEqual({
       histogram: 1,
