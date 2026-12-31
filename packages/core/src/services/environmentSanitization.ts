@@ -119,6 +119,10 @@ export const NEVER_ALLOWED_NAME_PATTERNS = [
   /CREDS/i,
   /PRIVATE/i,
   /CERT/i,
+  /SESSION/i,
+  /COOKIE/i,
+  /(^|_)DSN($|_)/i,
+  /MNEMONIC/i,
 ] as const;
 
 export const NEVER_ALLOWED_VALUE_PATTERNS = [
@@ -150,10 +154,9 @@ function shouldRedactEnvironmentVariable(
   key = key.toUpperCase();
   value = value?.toUpperCase();
 
-  if (key.startsWith('IMPERIO_PRO_')) {
-    return false;
-  }
-
+  // Secret-looking values are redacted first, whatever the variable is
+  // called -- including IMPERIO_PRO_* and GIT_CONFIG_* variables, which
+  // used to bypass this check entirely.
   if (value) {
     for (const pattern of NEVER_ALLOWED_VALUE_PATTERNS) {
       if (pattern.test(value)) {
@@ -162,14 +165,23 @@ function shouldRedactEnvironmentVariable(
     }
   }
 
-  if (key.startsWith('GIT_CONFIG_')) {
-    return false;
+  // An explicit block, and the never-allowed list, win over the allowlist:
+  // when configuration contradicts itself, fail closed.
+  if (blockedSet?.has(key)) {
+    return true;
+  }
+  if (NEVER_ALLOWED_ENVIRONMENT_VARIABLES.has(key)) {
+    return true;
   }
 
   if (allowedSet?.has(key)) {
     return false;
   }
-  if (blockedSet?.has(key)) {
+
+  // Variables that hijack code execution in child processes (LD_PRELOAD,
+  // BASH_ENV, NODE_OPTIONS, PYTHONPATH, ...) are stripped unless the user
+  // explicitly allowlisted them above.
+  if (BLOCKED_EXECUTION_ENVS.has(key)) {
     return true;
   }
 
@@ -177,8 +189,8 @@ function shouldRedactEnvironmentVariable(
     return false;
   }
 
-  if (NEVER_ALLOWED_ENVIRONMENT_VARIABLES.has(key)) {
-    return true;
+  if (key.startsWith('IMPERIO_PRO_') || key.startsWith('GIT_CONFIG_')) {
+    return false;
   }
 
   if (isStrictSanitization) {
@@ -218,6 +230,10 @@ export function getSecureSanitizationConfig(
         return false;
       }
     }
+    // Never allow variables that hijack code execution in child processes
+    if (BLOCKED_EXECUTION_ENVS.has(upperKey)) {
+      return false;
+    }
     return true;
   });
 
@@ -229,11 +245,12 @@ export function getSecureSanitizationConfig(
   return {
     allowedEnvironmentVariables: [...new Set(allowed)],
     blockedEnvironmentVariables: [...new Set(blocked)],
-    // Redaction must be enabled for secure configurations
+    // Redaction is on unless explicitly disabled: a secure configuration
+    // must not silently inherit the old opt-in default.
     enableEnvironmentVariableRedaction:
       requestedConfig.enableEnvironmentVariableRedaction ??
       baseConfig?.enableEnvironmentVariableRedaction ??
-      false,
+      true,
   };
 }
 
