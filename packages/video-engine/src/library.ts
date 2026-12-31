@@ -105,20 +105,21 @@ function isReference(value: unknown): boolean {
 }
 
 function isCharacter(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const voice = value['voice'];
   return (
-    isRecord(value) &&
     typeof value.id === 'string' && value.id.trim().length > 0 &&
     typeof value.name === 'string' && value.name.trim().length > 0 &&
     typeof value.description === 'string' &&
     (value.wardrobe === undefined || typeof value.wardrobe === 'string') &&
-    (value.voice === undefined || (
-      isRecord(value.voice) &&
-      (value.voice.engine === 'piper' || value.voice.engine === 'kokoro' || value.voice.engine === 'command') &&
+    (voice === undefined || (
+      isRecord(voice) &&
+      (voice.engine === 'piper' || voice.engine === 'kokoro' || voice.engine === 'command') &&
       ['modelPath', 'configPath', 'voiceId', 'language', 'note'].every((key) =>
-        value.voice?.[key] === undefined || typeof value.voice[key] === 'string'
+        voice[key] === undefined || typeof voice[key] === 'string'
       ) &&
-      (value.voice.speaker === undefined || (typeof value.voice.speaker === 'number' && Number.isInteger(value.voice.speaker) && value.voice.speaker >= 0)) &&
-      (value.voice.speed === undefined || (typeof value.voice.speed === 'number' && Number.isFinite(value.voice.speed) && value.voice.speed > 0))
+      (voice.speaker === undefined || (typeof voice.speaker === 'number' && Number.isInteger(voice.speaker) && voice.speaker >= 0)) &&
+      (voice.speed === undefined || (typeof voice.speed === 'number' && Number.isFinite(voice.speed) && voice.speed > 0))
     )) &&
     Array.isArray(value.references) && value.references.every(isReference)
   );
@@ -147,8 +148,8 @@ function isProductionLibrary(value: unknown): value is ProductionLibrary {
     typeof episode.projectPath === 'string' &&
     typeof episode.finishedAt === 'string' && Number.isFinite(Date.parse(episode.finishedAt)) &&
     (episode.seriesId === undefined || (typeof episode.seriesId === 'string' && episode.seriesId.trim().length > 0)) &&
-    (episode.seasonNumber === undefined || (Number.isInteger(episode.seasonNumber) && episode.seasonNumber > 0)) &&
-    (episode.episodeNumber === undefined || (Number.isInteger(episode.episodeNumber) && episode.episodeNumber > 0)) &&
+    (episode.seasonNumber === undefined || (typeof episode.seasonNumber === 'number' && Number.isInteger(episode.seasonNumber) && episode.seasonNumber > 0)) &&
+    (episode.episodeNumber === undefined || (typeof episode.episodeNumber === 'number' && Number.isInteger(episode.episodeNumber) && episode.episodeNumber > 0)) &&
     (episode.episodeId === undefined || (typeof episode.episodeId === 'string' && episode.episodeId.trim().length > 0)) &&
     (episode.outputPath === undefined || typeof episode.outputPath === 'string') &&
     (episode.durationSeconds === undefined || (typeof episode.durationSeconds === 'number' && Number.isFinite(episode.durationSeconds) && episode.durationSeconds > 0)) &&
