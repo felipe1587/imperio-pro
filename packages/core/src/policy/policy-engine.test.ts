@@ -4469,7 +4469,7 @@ describe('PolicyEngine', () => {
       );
     });
 
-    it('should handle missing or empty fileSystem permissions gracefully (ALLOW)', async () => {
+    it('should downgrade ALLOW to ASK_USER for network expansion', async () => {
       const call = {
         name: 'run_shell_command',
         args: {
@@ -4477,6 +4477,19 @@ describe('PolicyEngine', () => {
           additional_permissions: {
             network: true,
           },
+        },
+      };
+      expect((await engine.check(call, undefined)).decision).toBe(
+        PolicyDecision.ASK_USER,
+      );
+    });
+
+    it('should handle empty additional_permissions gracefully (ALLOW)', async () => {
+      const call = {
+        name: 'run_shell_command',
+        args: {
+          command: 'ls',
+          additional_permissions: {},
         },
       };
       expect((await engine.check(call, undefined)).decision).toBe(

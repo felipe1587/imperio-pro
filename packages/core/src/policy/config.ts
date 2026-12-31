@@ -518,11 +518,13 @@ export async function createPolicyEngineConfig(
   // Tools that are explicitly allowed in the settings.
   // Priority: ALLOWED_TOOLS_FLAG_PRIORITY (user tier - explicit temporary allows)
   if (settings.tools?.allowed) {
+    // Plan mode is read-only: an allowlist must not punch through it,
+    // consistent with core/MCP allow rules below.
     mapToolsToRules(
       settings.tools.allowed,
       ALLOWED_TOOLS_FLAG_PRIORITY,
       'Settings (Tools Allowed)',
-      undefined,
+      nonPlanModes,
       true,
     );
   }

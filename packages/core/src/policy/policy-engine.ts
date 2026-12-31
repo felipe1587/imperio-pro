@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
 import type { ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
 import {
@@ -879,6 +880,14 @@ export class PolicyEngine {
         | SandboxPermissions
         | undefined;
 
+      // Sandbox expansion is never auto-approved, in any mode including
+      // YOLO: network access and out-of-workspace paths are exactly the
+      // boundaries the sandbox exists to enforce, so a model-requested
+      // expansion always asks.
+      if (additionalPermissions?.network === true) {
+        decision = PolicyDecision.ASK_USER;
+      }
+
       const fsPerms = additionalPermissions?.fileSystem;
       if (fsPerms) {
         const workspace = this.sandboxManager.getWorkspace();
@@ -887,10 +896,25 @@ export class PolicyEngine {
         const allPaths = [...readPaths, ...writePaths];
 
         for (const p of allPaths) {
+          if (typeof p !== 'string') continue;
+          // Resolve symlinks: a path inside the workspace that links
+          // outside it is still an out-of-workspace expansion.
+          let resolved = p;
+          try {
+            resolved = fs.realpathSync(p);
+          } catch {
+            // Path may not exist yet (write target); lexical check applies.
+          }
+          let resolvedWorkspace = workspace;
+          try {
+            resolvedWorkspace = fs.realpathSync(workspace);
+          } catch {
+            // Keep lexical workspace.
+          }
           if (
-            typeof p === 'string' &&
-            !isSubpath(workspace, p) &&
-            workspace !== p
+            (!isSubpath(workspace, p) && workspace !== p) ||
+            (!isSubpath(resolvedWorkspace, resolved) &&
+              resolvedWorkspace !== resolved)
           ) {
             debugLogger.debug(
               `[PolicyEngine.check] Additional permission path '${p}' is outside workspace '${workspace}'. Downgrading to ASK_USER.`,
