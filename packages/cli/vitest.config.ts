@@ -11,6 +11,11 @@ import * as path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Clear CI and NO_COLOR in the config process too. The first setup file
+// reapplies this environment inside each worker before Ink and theme imports.
+delete process.env.CI;
+delete process.env.NO_COLOR;
+
 export default defineConfig({
   resolve: {
     conditions: ['test'],
@@ -19,11 +24,11 @@ export default defineConfig({
     include: ['**/*.{test,spec}.{js,ts,jsx,tsx}', 'config.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/cypress/**'],
     environment: 'node',
-    // Set before workers import chalk/ink: test-setup runs too late
-    // (static imports hoist), and TERM=dumb/CI would zero color level,
-    // making color snapshots depend on the host terminal.
+    // Keep the parent runner and test workers on the same terminal profile.
+    // The first setup file applies it before Ink and theme modules load.
     env: {
       FORCE_COLOR: '3',
+      COLORTERM: 'truecolor',
       TERM: 'xterm-256color',
     },
     globals: true,
@@ -35,7 +40,7 @@ export default defineConfig({
     alias: {
       react: path.resolve(__dirname, '../../node_modules/react'),
     },
-    setupFiles: ['./test-setup.ts'],
+    setupFiles: ['./vitest-env-bootstrap.ts'],
     testTimeout: 60000,
     hookTimeout: 60000,
     pool: 'forks',

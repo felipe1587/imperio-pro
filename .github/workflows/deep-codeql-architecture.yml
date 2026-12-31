@@ -1,0 +1,83 @@
+name: Deep CodeQL & Architecture Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+concurrency:
+  group: deep-codeql-architecture-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL deep security analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          build-mode: none
+          config: |
+            paths:
+              - packages
+              - scripts
+              - integration-tests
+              - .github/scripts
+            paths-ignore:
+              - '**/node_modules/**'
+              - '**/dist/**'
+              - '**/coverage/**'
+              - '**/*.snap'
+      - name: Analyze source and data flows
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:javascript-typescript/deep-security'
+          upload: always
+
+  architecture:
+    name: Workspace boundaries and end-to-end module map
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install workspace tooling
+        run: npm ci --ignore-scripts
+      - name: Audit module boundaries
+        run: node scripts/architecture-boundary-audit.mjs
+      - name: Run four-layer deep architecture analysis
+        run: node scripts/deep-architecture-analysis.mjs
+      - name: Upload architecture map and findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imperio-pro-architecture-audit-${{ github.run_number }}
+          path: artifacts/architecture/
+          if-no-files-found: error
+          retention-days: 30
