@@ -11,8 +11,9 @@ import * as path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Clear NO_COLOR in the config process too. The first setup file reapplies
-// the terminal environment inside each worker before Ink and theme imports.
+// Clear CI and NO_COLOR in the config process too. The first setup file
+// reapplies this environment inside each worker before Ink and theme imports.
+delete process.env.CI;
 delete process.env.NO_COLOR;
 
 export default defineConfig({
