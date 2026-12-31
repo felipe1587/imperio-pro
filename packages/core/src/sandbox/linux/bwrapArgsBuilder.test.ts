@@ -419,4 +419,38 @@ describe.skipIf(os.platform() === 'win32')('buildBwrapArgs', () => {
     expect(worktreeBindIndex).toBeGreaterThan(-1);
     expect(worktreeBindIndex).toBeGreaterThan(writeBindIndex);
   });
+
+  it('masks credential stores under homeDir', async () => {
+    const args = await buildBwrapArgs({
+      ...defaultOptions,
+      homeDir: '/home/user',
+    });
+    // Directory stores are masked with an empty read-only tmpfs.
+    const sshIndex = args.indexOf('/home/user/.ssh');
+    expect(sshIndex).toBeGreaterThan(-1);
+    expect(args[sshIndex - 1]).toBe('--tmpfs');
+    expect(args).toContain('/home/user/.aws');
+    expect(args).toContain('/home/user/.config/gcloud');
+    expect(args).toContain('/home/user/.imperio');
+  });
+
+  it('does not mask a sensitive path the user explicitly granted', async () => {
+    const args = await buildBwrapArgs({
+      ...defaultOptions,
+      homeDir: '/home/user',
+      resolvedPaths: createResolvedPaths({
+        policyRead: ['/home/user/.aws'],
+      }),
+    });
+    // Granted path is bound read-only, not masked with tmpfs.
+    const awsIndex = args.indexOf('/home/user/.aws');
+    expect(awsIndex).toBeGreaterThan(-1);
+    expect(args[awsIndex - 1]).toBe('--ro-bind-try');
+    expect(args).toContain('/home/user/.ssh');
+  });
+
+  it('does not mask when homeDir is not provided', async () => {
+    const args = await buildBwrapArgs(defaultOptions);
+    expect(args).not.toContain('/home/user/.ssh');
+  });
 });
