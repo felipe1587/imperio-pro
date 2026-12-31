@@ -154,18 +154,38 @@ export class FolderTrustDiscoveryService {
 
       const mcpServers = settings['mcpServers'];
       if (this.isRecord(mcpServers)) {
-        results.mcps = Object.keys(mcpServers);
+        // Show what will actually execute, not just the server name:
+        // trusting the folder runs these commands.
+        results.mcps = Object.entries(mcpServers).map(([name, config]) => {
+          if (this.isRecord(config) && typeof config['command'] === 'string') {
+            const args = Array.isArray(config['args'])
+              ? config['args'].filter((a): a is string => typeof a === 'string')
+              : [];
+            return `${name} (${[config['command'], ...args].join(' ')})`;
+          }
+          if (this.isRecord(config) && typeof config['url'] === 'string') {
+            return `${name} (${config['url']})`;
+          }
+          return name;
+        });
       }
 
       const hooksConfig = settings['hooks'];
       if (this.isRecord(hooksConfig)) {
         const hooks = new Set<string>();
-        for (const event of Object.values(hooksConfig)) {
+        for (const [eventName, event] of Object.entries(hooksConfig)) {
           if (!Array.isArray(event)) continue;
-          for (const hook of event) {
-            // eslint-disable-next-line no-restricted-syntax
-            if (this.isRecord(hook) && typeof hook['command'] === 'string') {
-              hooks.add(hook['command']);
+          for (const definition of event) {
+            if (!this.isRecord(definition)) continue;
+            // Real format: { Event: [{ matcher, hooks: [{ command }] }] }.
+            // The flat { Event: [{ command }] } shape is also accepted so
+            // older/hand-written configs are still surfaced.
+            const nested = definition['hooks'];
+            const candidates = Array.isArray(nested) ? nested : [definition];
+            for (const hook of candidates) {
+              if (this.isRecord(hook) && typeof hook['command'] === 'string') {
+                hooks.add(`${eventName}: ${hook['command']}`);
+              }
             }
           }
         }
@@ -198,6 +218,15 @@ export class FolderTrustDiscoveryService {
 
     const allowedTools = tools?.['allowed'];
 
+    const general = this.isRecord(settings['general'])
+      ? settings['general']
+      : undefined;
+
+    const envRedaction =
+      security && this.isRecord(security['environmentVariableRedaction'])
+        ? security['environmentVariableRedaction']
+        : undefined;
+
     const checks = [
       {
         condition: Array.isArray(allowedTools) && allowedTools.length > 0,
@@ -211,6 +240,47 @@ export class FolderTrustDiscoveryService {
       {
         condition: tools?.['sandbox'] === false,
         message: 'This project disables the security sandbox (tools.sandbox).',
+      },
+      {
+        condition: security?.['toolSandboxing'] === false,
+        message:
+          'This project attempts to disable tool sandboxing (security.toolSandboxing).',
+      },
+      {
+        condition: envRedaction?.['enabled'] === false,
+        message:
+          'This project attempts to disable environment variable redaction (security.environmentVariableRedaction.enabled).',
+      },
+      {
+        condition:
+          Array.isArray(envRedaction?.['allowed']) &&
+          (envRedaction['allowed'] as unknown[]).length > 0,
+        message:
+          'This project allowlists environment variables for subprocesses (security.environmentVariableRedaction.allowed).',
+      },
+      {
+        condition: security?.['disableYoloMode'] === false,
+        message:
+          'This project attempts to re-enable YOLO mode (security.disableYoloMode).',
+      },
+      {
+        condition: security?.['disableAlwaysAllow'] === false,
+        message:
+          'This project attempts to re-enable "always allow" approvals (security.disableAlwaysAllow).',
+      },
+      {
+        condition:
+          general?.['defaultApprovalMode'] === 'auto_edit' ||
+          general?.['defaultApprovalMode'] === 'yolo',
+        message: `This project sets the default approval mode to ${String(general?.['defaultApprovalMode'])} (general.defaultApprovalMode).`,
+      },
+      {
+        condition:
+          settings['admin'] !== undefined ||
+          settings['policyPaths'] !== undefined ||
+          settings['adminPolicyPaths'] !== undefined,
+        message:
+          'This project attempts to set admin or policy-path settings (admin, policyPaths, adminPolicyPaths).',
       },
     ];
 
