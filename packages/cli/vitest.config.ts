@@ -11,8 +11,9 @@ import * as path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Remove host NO_COLOR before Vitest creates workers and imports Ink/theme modules.
-// Clearing it in test-setup.ts is too late because static imports are hoisted.
+// Clear CI and NO_COLOR in the config process too. The first setup file
+// reapplies this environment inside each worker before Ink and theme imports.
+delete process.env.CI;
 delete process.env.NO_COLOR;
 
 export default defineConfig({
@@ -23,11 +24,9 @@ export default defineConfig({
     include: ['**/*.{test,spec}.{js,ts,jsx,tsx}', 'config.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/cypress/**'],
     environment: 'node',
-    // Pin terminal capabilities inside Vitest workers. CI environments may set
-    // NO_COLOR globally; an empty value is intentionally falsy for ThemeManager
-    // while still overriding the inherited variable in forked test processes.
+    // Keep the parent runner and test workers on the same terminal profile.
+    // The first setup file applies it before Ink and theme modules load.
     env: {
-      NO_COLOR: '',
       FORCE_COLOR: '3',
       COLORTERM: 'truecolor',
       TERM: 'xterm-256color',
@@ -41,7 +40,7 @@ export default defineConfig({
     alias: {
       react: path.resolve(__dirname, '../../node_modules/react'),
     },
-    setupFiles: ['./test-setup.ts'],
+    setupFiles: ['./vitest-env-bootstrap.ts'],
     testTimeout: 60000,
     hookTimeout: 60000,
     pool: 'forks',
