@@ -23,11 +23,9 @@ export default defineConfig({
     include: ['**/*.{test,spec}.{js,ts,jsx,tsx}', 'config.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/cypress/**'],
     environment: 'node',
-    // Pin terminal capabilities inside Vitest workers. CI environments may set
-    // NO_COLOR globally; an empty value is intentionally falsy for ThemeManager
-    // while still overriding the inherited variable in forked test processes.
+    // Pin terminal capabilities inside Vitest workers. The host NO_COLOR value
+    // is removed above before workers start so snapshots keep consistent colors.
     env: {
-      NO_COLOR: '',
       FORCE_COLOR: '3',
       COLORTERM: 'truecolor',
       TERM: 'xterm-256color',
