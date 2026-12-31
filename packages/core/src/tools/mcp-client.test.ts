@@ -59,7 +59,13 @@ interface TestableTransport {
 
 const EMPTY_CONFIG: EnvironmentSanitizationConfig = {
   enableEnvironmentVariableRedaction: true,
-  allowedEnvironmentVariables: [],
+  // These are deliberately harmless test fixtures. Explicitly allow
+  // them because GitHub CI enables strict environment sanitization.
+  allowedEnvironmentVariables: [
+    'GEMINI_CLI_EXT_VAR',
+    'GEMINI_CLI_TEST_VAR',
+    'GEMINI_CLI_SAFE_VAR_TO_EXPAND',
+  ],
   blockedEnvironmentVariables: [],
 };
 

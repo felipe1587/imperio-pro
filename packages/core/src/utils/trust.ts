@@ -41,6 +41,72 @@ export function isTrustLevel(value: unknown): value is TrustLevel {
 }
 
 /**
+ * Workspace config files whose contents are covered by folder trust.
+ * Hooks, MCP servers, and security settings live here, so changing them
+ * after trust was granted must re-prompt instead of silently inheriting
+ * the earlier approval.
+ */
+export const WORKSPACE_CONFIG_FILES = [
+  '.imperio/settings.json',
+  '.gemini/settings.json',
+] as const;
+
+export function computeWorkspaceConfigFingerprint(
+  workspaceDir: string,
+): string {
+  const hash = crypto.createHash('sha256');
+  for (const relativePath of WORKSPACE_CONFIG_FILES) {
+    hash.update(relativePath);
+    hash.update('\0');
+    try {
+      hash.update(fs.readFileSync(path.join(workspaceDir, relativePath)));
+    } catch {
+      hash.update('<missing>');
+    }
+    hash.update('\0');
+  }
+  return hash.digest('hex');
+}
+
+function getWorkspaceConfigFingerprintsPath(): string {
+  return path.join(
+    path.dirname(Storage.getTrustedFoldersPath()),
+    'workspaceConfigFingerprints.json',
+  );
+}
+
+/** Returns null when the store exists but cannot be parsed. */
+function loadWorkspaceConfigFingerprints(): Record<string, string> | null {
+  const storePath = getWorkspaceConfigFingerprintsPath();
+  try {
+    if (!fs.existsSync(storePath)) return {};
+    const parsed: unknown = JSON.parse(fs.readFileSync(storePath, 'utf-8'));
+    if (!isRecord(parsed)) return null;
+    const result: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value !== 'string') return null;
+      result[key] = value;
+    }
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+export function recordWorkspaceConfigFingerprint(workspaceDir: string): void {
+  const fingerprints = loadWorkspaceConfigFingerprints() ?? {};
+  fingerprints[normalizePath(getRealPath(workspaceDir))] =
+    computeWorkspaceConfigFingerprint(workspaceDir);
+  const storePath = getWorkspaceConfigFingerprintsPath();
+  fs.mkdirSync(path.dirname(storePath), { recursive: true });
+  const tempPath = `${storePath}.tmp.${crypto.randomUUID()}`;
+  fs.writeFileSync(tempPath, JSON.stringify(fingerprints, null, 2), {
+    mode: 0o600,
+  });
+  fs.renameSync(tempPath, storePath);
+}
+
+/**
  * Checks if a path is trusted based on headless mode, folder trust settings,
  * IDE context, and local configuration file.
  */
@@ -76,6 +142,33 @@ export function checkPathTrust(options: TrustOptions): TrustResult {
   }
 
   const isTrusted = folders.isPathTrusted(options.path);
+  if (isTrusted === true) {
+    // Trust covers the workspace config as it was when granted. If the
+    // config changed since (e.g. after `git pull`), fall back to
+    // undecided so the user is re-prompted with fresh discovery results.
+    const trustRoot = folders.getTrustRoot(options.path) ?? options.path;
+    const fingerprints = loadWorkspaceConfigFingerprints();
+    if (fingerprints === null) {
+      return { isTrusted: undefined, source: undefined };
+    }
+    const key = normalizePath(getRealPath(trustRoot));
+    const stored = fingerprints[key];
+    const current = computeWorkspaceConfigFingerprint(trustRoot);
+    if (stored === undefined) {
+      // Trust granted before fingerprints existed: record the current
+      // config as the baseline (trust-on-first-use migration).
+      try {
+        recordWorkspaceConfigFingerprint(trustRoot);
+      } catch {
+        // Best effort; a failed write only means we retry next run.
+      }
+      return { isTrusted: true, source: 'file' };
+    }
+    if (stored !== current) {
+      return { isTrusted: undefined, source: undefined };
+    }
+    return { isTrusted: true, source: 'file' };
+  }
   if (isTrusted !== undefined) {
     return { isTrusted, source: 'file' };
   }
@@ -196,6 +289,30 @@ export class LoadedTrustedFolders {
     return undefined;
   }
 
+  /**
+   * Returns the effective root of the longest matching trust rule, or
+   * undefined when no rule matches.
+   */
+  getTrustRoot(location: string): string | undefined {
+    const normalizedLocation = normalizePath(getRealPath(location));
+    let longestMatchLen = -1;
+    let longestMatchRoot: string | undefined = undefined;
+    for (const [rulePath, trustLevel] of Object.entries(this.user.config)) {
+      const effectivePath =
+        trustLevel === TrustLevel.TRUST_PARENT
+          ? path.dirname(rulePath)
+          : rulePath;
+      const normalizedEffectivePath = normalizePath(getRealPath(effectivePath));
+      if (isSubpath(normalizedEffectivePath, normalizedLocation)) {
+        if (rulePath.length > longestMatchLen) {
+          longestMatchLen = rulePath.length;
+          longestMatchRoot = effectivePath;
+        }
+      }
+    }
+    return longestMatchRoot;
+  }
+
   async setValue(folderPath: string, trustLevel: TrustLevel): Promise<void> {
     if (this.errors.length > 0) {
       const errorMessages = this.errors.map(
@@ -253,6 +370,20 @@ export class LoadedTrustedFolders {
       // Use normalized path as key
       config[normalizedPath] = trustLevel;
       this.user.config[normalizedPath] = trustLevel;
+
+      if (trustLevel !== TrustLevel.DO_NOT_TRUST) {
+        // Baseline the workspace config covered by this trust grant so a
+        // later change re-prompts instead of inheriting the approval.
+        const trustRoot =
+          trustLevel === TrustLevel.TRUST_PARENT
+            ? path.dirname(folderPath)
+            : folderPath;
+        try {
+          recordWorkspaceConfigFingerprint(trustRoot);
+        } catch {
+          // Best effort; checkPathTrust records a baseline on next run.
+        }
+      }
 
       try {
         saveTrustedFolders({ ...this.user, config });

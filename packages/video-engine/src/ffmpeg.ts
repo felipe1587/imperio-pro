@@ -5,10 +5,11 @@
  */
 
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import {
   buildSrt,
   crossfadePlan,
@@ -16,8 +17,19 @@ import {
   sceneVideoFilter,
 } from './cinema.js';
 import { ensureProjectScore } from './score.js';
+import { sha256File } from './characters.js';
+import {
+  unapprovedScenes,
+  validateProductionContinuity,
+  type ProductionLibrary,
+} from './library.js';
 import { QUALITY_PROFILES, type FilmProject, type Scene } from './types.js';
 import { validateProject } from './validate.js';
+import { renderSpatialSceneSequence } from './renderer3d.js';
+import { evaluateLightingContinuity, type LightingContinuityReport } from './lightingContinuity.js';
+import { evaluateSpatialContinuity, type SpatialContinuityReport } from './spatialContinuity.js';
+import { compileProjectLipSync, type ProjectLipSyncTimeline } from './lipSync.js';
+import { evaluateVisualContinuity, validateVisualAnchors, type VisualContinuityReport } from './visualContinuity.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -33,11 +45,62 @@ export interface RenderOptions {
   /** Receives resource samples while rendering. */
   onResourceSample?: (sample: import('./jobs.js').ResourceSample) => void;
   resourceSampleIntervalMs?: number;
+  /** When supplied, final montage requires every scene explicitly approved. */
+  library?: ProductionLibrary;
+  requireSceneApproval?: boolean;
 }
 
 export function clampConcurrency(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value)) return 4;
   return Math.min(8, Math.max(1, Math.floor(value)));
+}
+
+interface SceneCheckpoint {
+  key: string;
+  sha256: string;
+  sizeBytes: number;
+}
+
+interface RenderCheckpoint {
+  version: 1;
+  scenes: Record<string, SceneCheckpoint>;
+}
+
+function isRenderCheckpoint(value: unknown): value is RenderCheckpoint {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  if (
+    record.version !== 1 ||
+    typeof record.scenes !== 'object' ||
+    record.scenes === null ||
+    Array.isArray(record.scenes)
+  ) return false;
+  return Object.values(record.scenes).every((entry) => {
+    if (typeof entry !== 'object' || entry === null) return false;
+    const scene = entry as Record<string, unknown>;
+    return (
+      typeof scene.key === 'string' &&
+      /^[a-f0-9]{64}$/i.test(scene.key) &&
+      typeof scene.sha256 === 'string' &&
+      /^[a-f0-9]{64}$/i.test(scene.sha256) &&
+      typeof scene.sizeBytes === 'number' &&
+      Number.isSafeInteger(scene.sizeBytes) &&
+      scene.sizeBytes > 0
+    );
+  });
+}
+
+async function saveCheckpointAtomically(
+  path: string,
+  checkpoint: RenderCheckpoint,
+): Promise<void> {
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporary, JSON.stringify(checkpoint, null, 2) + '\n', { flag: 'wx' });
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true }).catch(() => undefined);
+  }
 }
 
 export interface RenderResult {
@@ -46,12 +109,92 @@ export interface RenderResult {
   sceneFiles: string[];
   frameFiles: string[];
   resumedScenes: number;
+  quality: ProjectQualityReport;
+  visualContinuity: VisualContinuityReport;
+  lightingContinuity: LightingContinuityReport;
+  spatialContinuity: SpatialContinuityReport;
+  lipSync: ProjectLipSyncTimeline;
   subtitlePath?: string;
 }
 
-let activeSignal: AbortSignal | undefined;
+const renderSignalContext = new AsyncLocalStorage<AbortSignal | undefined>();
+export interface SceneQualityReport {
+  sceneId: string;
+  ok: boolean;
+  issues: string[];
+  sizeBytes: number;
+  sha256: string;
+}
+
+export interface ProjectQualityReport {
+  ok: boolean;
+  scenes: SceneQualityReport[];
+  issues: string[];
+}
+
+/**
+ * Decodes every scene's video and audio streams using the engine's existing
+ * local media executable. It adds no media dependency or remote service.
+ */
+export async function evaluateSceneQuality(
+  project: FilmProject,
+  sceneFiles: string[],
+  ffmpegPath = 'ffmpeg',
+): Promise<ProjectQualityReport> {
+  const scenes: SceneQualityReport[] = [];
+  const issues: string[] = [];
+  for (const [index, scene] of project.scenes.entries()) {
+    const file = sceneFiles[index];
+    const sceneIssues: string[] = [];
+    let sizeBytes = 0;
+    let sha256 = '';
+    try {
+      if (!file) throw new Error('Scene artifact path is missing.');
+      const info = await stat(file);
+      if (!info.isFile() || info.size === 0) {
+        throw new Error('Scene artifact is empty or is not a regular file.');
+      }
+      sizeBytes = info.size;
+      sha256 = await sha256File(file);
+      await execFileAsync(
+        ffmpegPath,
+        [
+          '-v', 'error',
+          '-i', file,
+          '-map', '0:v:0',
+          '-map', '0:a:0',
+          '-f', 'null',
+          '-',
+        ],
+        {
+          maxBuffer: 4 * 1024 * 1024,
+          windowsHide: true,
+          signal: renderSignalContext.getStore(),
+        },
+      );
+    } catch (error) {
+      sceneIssues.push(error instanceof Error ? error.message : String(error));
+    }
+    scenes.push({
+      sceneId: scene.id,
+      ok: sceneIssues.length === 0,
+      issues: sceneIssues,
+      sizeBytes,
+      sha256,
+    });
+    for (const issue of sceneIssues) {
+      issues.push(`Scene ${scene.id}: ${issue}`);
+    }
+  }
+  if (sceneFiles.length !== project.scenes.length) {
+    issues.push('Scene artifact count does not match the project scene count.');
+  }
+  return { ok: issues.length === 0, scenes, issues };
+}
+
 
 async function run(command: string, args: string[]): Promise<string> {
+  const activeSignal = renderSignalContext.getStore();
   if (activeSignal?.aborted) {
     throw new Error('Render cancelled; checkpoints kept for resume.');
   }
@@ -104,62 +247,50 @@ async function renderScene(
   outputPath: string,
   ffmpegPath: string,
 ): Promise<void> {
-  if (!scene.visual) {
-    throw new Error(
-      `Scene ${scene.id} has no visual. Supply a local image/video or ` +
-        'configure a generation adapter; the engine never fakes a scene.',
-    );
+  if (!scene.visual && !scene.spatialScene) {
+    throw new Error(`Scene ${scene.id} has no local visual or native spatial scene.`);
   }
   const duration = String(scene.durationSeconds);
   const args: string[] = ['-y', '-v', 'error'];
-  if (scene.visual.kind === 'image') {
-    args.push('-loop', '1', '-t', duration, '-i', scene.visual.path);
-  } else {
-    args.push('-stream_loop', '-1', '-t', duration, '-i', scene.visual.path);
-  }
-  const audioPath = sceneAudioPath(scene);
-  if (audioPath) {
-    args.push('-i', audioPath);
-  } else {
+  const spatialFrameDirectory = scene.spatialScene ? await mkdtemp(`${outputPath}.spatial-`) : undefined;
+  try {
+    if (scene.spatialScene && spatialFrameDirectory) {
+      const sequence = await renderSpatialSceneSequence(scene.spatialScene, scene.durationSeconds, project.fps, spatialFrameDirectory, undefined, renderSignalContext.getStore());
+      args.push('-framerate', String(project.fps), '-i', sequence.pattern);
+    } else if (scene.visual?.kind === 'image') {
+      args.push('-loop', '1', '-t', duration, '-i', scene.visual.path);
+    } else if (scene.visual) {
+      args.push('-stream_loop', '-1', '-t', duration, '-i', scene.visual.path);
+    }
+    const audioPath = sceneAudioPath(scene);
+    if (audioPath) {
+      args.push('-i', audioPath);
+    } else {
+      args.push(
+        '-f',
+        'lavfi',
+        '-t',
+        duration,
+        '-i',
+        'anullsrc=channel_layout=stereo:sample_rate=48000',
+      );
+    }
+    const videoFilter = sceneVideoFilter(project, scene, {
+      applyTransitionFade: !crossfadePlan(project),
+    });
+    const quality = QUALITY_PROFILES[project.cinema.quality];
     args.push(
-      '-f',
-      'lavfi',
-      '-t',
-      duration,
-      '-i',
-      'anullsrc=channel_layout=stereo:sample_rate=48000',
+      '-filter_complex',
+      `[0:v]${videoFilter}[v];[1:a]aresample=48000,volume=${project.cinema.dialogueVolume},apad,atrim=0:${duration}[a]`,
+      '-map', '[v]', '-map', '[a]', '-t', duration,
+      '-c:v', 'libx264', '-preset', quality.preset, '-crf', String(quality.crf),
+      '-c:a', 'aac', '-b:a', quality.audioBitrate, '-movflags', '+faststart',
+      outputPath,
     );
+    await run(ffmpegPath, args);
+  } finally {
+    if (spatialFrameDirectory) await rm(spatialFrameDirectory, { recursive: true, force: true }).catch(() => undefined);
   }
-  const videoFilter = sceneVideoFilter(project, scene, {
-    // The assembly crossfade owns the transition between scenes; a
-    // per-scene fade would double it. Single-scene films keep the fade.
-    applyTransitionFade: !crossfadePlan(project),
-  });
-  const quality = QUALITY_PROFILES[project.cinema.quality];
-  args.push(
-    '-filter_complex',
-    `[0:v]${videoFilter}[v];[1:a]aresample=48000,volume=${project.cinema.dialogueVolume},apad,atrim=0:${duration}[a]`,
-    '-map',
-    '[v]',
-    '-map',
-    '[a]',
-    '-t',
-    duration,
-    '-c:v',
-    'libx264',
-    '-preset',
-    quality.preset,
-    '-crf',
-    String(quality.crf),
-    '-c:a',
-    'aac',
-    '-b:a',
-    quality.audioBitrate,
-    '-movflags',
-    '+faststart',
-    outputPath,
-  );
-  await run(ffmpegPath, args);
 }
 
 /**
@@ -179,7 +310,6 @@ export async function renderProject(
     outputPath: resolve(options.outputPath),
     workDir: resolve(options.workDir),
   };
-  activeSignal = options.signal;
   let stopMonitor: (() => void) | undefined;
   if (options.onResourceSample) {
     const { startResourceMonitor } = await import('./jobs.js');
@@ -189,10 +319,11 @@ export async function renderProject(
     );
   }
   try {
-    return await renderProjectInner(project, options);
+    return await renderSignalContext.run(options.signal, () =>
+      renderProjectInner(project, options),
+    );
   } finally {
     stopMonitor?.();
-    activeSignal = undefined;
   }
 }
 
@@ -201,6 +332,10 @@ async function renderProjectInner(
   options: RenderOptions,
 ): Promise<RenderResult> {
   const report = validateProject(project);
+  const anchorIssues = validateVisualAnchors(project);
+  if (anchorIssues.length > 0) {
+    throw new Error('Visual anchor validation failed:\\n' + anchorIssues.map((issue) => '- ' + issue).join('\\n'));
+  }
   if (!report.ok) {
     throw new Error(
       'Project failed validation:\n' +
@@ -209,11 +344,31 @@ async function renderProjectInner(
           .join('\n'),
     );
   }
+  if (options.requireSceneApproval || options.library) {
+    if (!options.library) {
+      throw new Error('Scene approval is required but no production library was supplied.');
+    }
+    const pending = unapprovedScenes(options.library, project);
+    if (pending.length > 0) {
+      throw new Error(
+        `Final montage blocked: scenes require approval: ${pending.join(', ')}.`,
+      );
+    }
+  }
+  if (options.library) {
+    const continuityIssues = await validateProductionContinuity(project, options.library);
+    if (continuityIssues.length > 0) {
+      throw new Error(
+        'Project continuity validation failed:\\n' +
+          continuityIssues.map((issue) => `- [${issue.code}] ${issue.message}`).join('\\n'),
+      );
+    }
+  }
   const ffmpegPath = options.ffmpegPath ?? 'ffmpeg';
   const ffprobePath = options.ffprobePath ?? 'ffprobe';
   await mkdir(options.workDir, { recursive: true });
   await mkdir(dirname(options.outputPath), { recursive: true });
-  if (activeSignal?.aborted) {
+  if (renderSignalContext.getStore()?.aborted) {
     throw new Error('Render cancelled; checkpoints kept for resume.');
   }
   // Official score: owner track when set (missing = fail-closed),
@@ -222,15 +377,15 @@ async function renderProjectInner(
   await ensureProjectScore(project, options.workDir, ffmpegPath);
 
   const checkpointPath = join(options.workDir, 'checkpoint.json');
-  let checkpoint: Record<string, string> = {};
+  let checkpoint: RenderCheckpoint = { version: 1, scenes: {} };
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    checkpoint = JSON.parse(await readFile(checkpointPath, 'utf8')) as Record<
-      string,
-      string
-    >;
+    const parsed: unknown = JSON.parse(await readFile(checkpointPath, 'utf8'));
+    if (isRenderCheckpoint(parsed)) {
+      checkpoint = parsed;
+    }
   } catch {
-    checkpoint = {};
+    // A malformed checkpoint is ignored; scene artifacts still require
+    // their own fingerprint and size to be reused.
   }
   const sceneFiles: string[] = project.scenes.map((_, index) =>
     join(options.workDir, `scene-${String(index + 1).padStart(3, '0')}.mp4`),
@@ -241,7 +396,7 @@ async function renderProjectInner(
   let checkpointWrite: Promise<void> = Promise.resolve();
   const saveCheckpoint = (): Promise<void> => {
     checkpointWrite = checkpointWrite.then(() =>
-      writeFile(checkpointPath, JSON.stringify(checkpoint, null, 2)),
+      saveCheckpointAtomically(checkpointPath, checkpoint),
     );
     return checkpointWrite;
   };
@@ -253,20 +408,58 @@ async function renderProjectInner(
       const { scene, index } = job;
       const file = sceneFiles[index];
       const key = sceneCheckpointKey(project, scene);
-      let reusable = checkpoint[scene.id] === key;
+      const saved = checkpoint.scenes[scene.id];
+      let reusable = saved?.key === key;
       if (reusable) {
         try {
-          await access(file);
+          const info = await stat(file);
+          reusable =
+            info.isFile() &&
+            info.size > 0 &&
+            info.size === saved.sizeBytes &&
+            (await sha256File(file)) === saved.sha256;
         } catch {
           reusable = false;
         }
       }
       if (reusable) {
+        const quality = await evaluateSceneQuality(
+          { ...project, scenes: [scene] },
+          [file],
+          ffmpegPath,
+        );
+        reusable = quality.ok;
+      }
+      if (reusable) {
         resumedScenes++;
       } else {
-        await renderScene(project, scene, file, ffmpegPath);
-        checkpoint[scene.id] = key;
-        await saveCheckpoint();
+        const extension = extname(file) || '.mp4';
+        const stagedFile = join(
+          dirname(file),
+          `.${basename(file, extension)}.${randomUUID()}.partial${extension}`,
+        );
+        try {
+          await renderScene(project, scene, stagedFile, ffmpegPath);
+          const quality = await evaluateSceneQuality(
+            { ...project, scenes: [scene] },
+            [stagedFile],
+            ffmpegPath,
+          );
+          if (!quality.ok) {
+            throw new Error(
+              `Scene ${scene.id} failed its quality gate: ${quality.issues.join('; ')}`,
+            );
+          }
+          await rename(stagedFile, file);
+          checkpoint.scenes[scene.id] = {
+            key,
+            sha256: quality.scenes[0].sha256,
+            sizeBytes: quality.scenes[0].sizeBytes,
+          };
+          await saveCheckpoint();
+        } finally {
+          await rm(stagedFile, { force: true }).catch(() => undefined);
+        }
       }
     }
   };
@@ -274,8 +467,67 @@ async function renderProjectInner(
     clampConcurrency(options.concurrency),
     Math.max(1, project.scenes.length),
   );
-  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  const workerResults = await Promise.allSettled(
+    Array.from({ length: concurrency }, () => worker()),
+  );
+  const workerFailure = workerResults.find(
+    (result): result is PromiseRejectedResult => result.status === 'rejected',
+  );
+  if (workerFailure) throw workerFailure.reason;
 
+  // Integrity gate: every rendered scene must still match the exact
+  // checkpoint fingerprint before it can enter the final montage.
+  for (const [index, file] of sceneFiles.entries()) {
+    const scene = project.scenes[index];
+    const saved = checkpoint.scenes[scene.id];
+    const info = await stat(file).catch(() => undefined);
+    if (!saved || !info?.isFile() || info.size === 0 ||
+        info.size !== saved.sizeBytes ||
+        (await sha256File(file)) !== saved.sha256) {
+      throw new Error(
+        `Scene ${scene.id} failed the pre-montage integrity gate; final montage was blocked.`,
+      );
+    }
+  }
+
+  // Fail closed: every scene must decode with both video and audio
+  // streams before the final montage starts.
+  const quality = await evaluateSceneQuality(project, sceneFiles, ffmpegPath);
+  if (!quality.ok) {
+    throw new Error(
+      'Scene quality gate failed; final montage was blocked:\\n' +
+        quality.issues.map((issue) => `- ${issue}`).join('\\n'),
+    );
+  }
+  for (const scene of quality.scenes) {
+    const saved = checkpoint.scenes[scene.sceneId];
+    if (!saved || saved.sha256 !== scene.sha256 || saved.sizeBytes !== scene.sizeBytes) {
+      throw new Error(
+        `Scene ${scene.sceneId} changed after checkpoint verification; final montage was blocked.`,
+      );
+    }
+  }
+
+  const visualContinuity = await evaluateVisualContinuity(project, { ffmpegPath, ffprobePath, sceneMediaPaths: sceneFiles });
+  if (!visualContinuity.ok) {
+    throw new Error(
+      'Visual continuity gate failed; final montage was blocked:\\n' +
+        visualContinuity.issues.map((issue) => `- ${issue}`).join('\\n'),
+    );
+  }
+
+  const lightingContinuity = evaluateLightingContinuity(
+    project.scenes.map((scene) => ({ id: scene.id, spatialScene: scene.spatialScene })),
+  );
+  if (!lightingContinuity.ok) {
+    throw new Error(
+      'Lighting continuity gate failed; final montage was blocked:\\n' +
+        lightingContinuity.issues.map((issue) => `- ${issue}`).join('\\n'),
+    );
+  }
+
+  const spatialContinuity = evaluateSpatialContinuity(project.scenes);
+  const lipSync = compileProjectLipSync(project);
   const listPath = join(options.workDir, 'concat.txt');
   await writeFile(
     listPath,
@@ -436,6 +688,11 @@ async function renderProjectInner(
     sceneFiles,
     frameFiles,
     resumedScenes,
+    quality,
+    visualContinuity,
+    lightingContinuity,
+    spatialContinuity,
+    lipSync,
     ...(subtitlePath ? { subtitlePath } : {}),
   };
 }

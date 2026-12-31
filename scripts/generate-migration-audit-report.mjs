@@ -77,7 +77,7 @@ const lines = [
   '',
   '- **Gerado em:** ' + new Date().toISOString(),
   '- **Repositório:** ' + git(['config', '--get', 'remote.origin.url']),
-  '- **Branch:** ' + (git(['branch', '--show-current']) || process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || '(detached HEAD; branch unavailable)'),
+  '- **Branch:** ' + git(['branch', '--show-current']),
   '- **Commit:** ' + git(['rev-parse', 'HEAD']),
   '- **Working tree:** ' + (git(['status', '--short']) || 'limpo'),
   '- **Relatório:** ' + tick + reportRelative + tick,
@@ -266,7 +266,10 @@ lines.push(
   '',
 );
 fs.mkdirSync(path.dirname(reportPath), { recursive: true });
-fs.writeFileSync(reportPath, lines.join('\n'), 'utf8');
+// Normalize generated Markdown so captured command output cannot introduce
+// trailing spaces/tabs that make the audit's own git diff --check fail.
+const report = lines.map((line) => line.replace(/[ \t]+$/u, '')).join('\n');
+fs.writeFileSync(reportPath, report, 'utf8');
 process.stdout.write('Relatório atualizado: ' + reportRelative + '\n');
 process.stdout.write(
   'Verificações: ' +

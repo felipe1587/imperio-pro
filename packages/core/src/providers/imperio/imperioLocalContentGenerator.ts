@@ -429,11 +429,18 @@ export function assertImperioAbortSignal(
     throw new Error(`${label} received a malformed abortSignal (fail-closed).`);
   }
   try {
-    // Shape alone is not enough: a hand-rolled signal object
-    // passed the checks above and then crashed raw inside
-    // AbortSignal.any at request time, outside the fail-closed
-    // contract. The brand check is the same one any() applies.
-    AbortSignal.any([signal]);
+    // AbortSignal.any is not a reliable brand check across Node
+    // releases: some implementations accept duck-typed objects.
+    // The native getter performs the platform's internal-slot
+    // check and rejects hand-rolled signal lookalikes.
+    const abortedGetter = Object.getOwnPropertyDescriptor(
+      AbortSignal.prototype,
+      'aborted',
+    )?.get;
+    if (typeof abortedGetter !== 'function') {
+      throw new TypeError('AbortSignal brand getter is unavailable');
+    }
+    abortedGetter.call(signal);
   } catch {
     throw new Error(`${label} received a malformed abortSignal (fail-closed).`);
   }
