@@ -217,8 +217,6 @@ async function extractSearchFrame(
   try {
     const args = ['-y', '-v', 'error'];
     args.push('-i', inputPath);
-    // Keep the input timestamp visible to time-dependent filters such as
-    // drawbox while seeking to a sample. Input-side -ss resets filter time.
     if (kind === 'video' && sampleSeconds > 0) args.push('-ss', String(sampleSeconds));
     args.push('-frames:v', '1', '-vf',
       `scale=${SEARCH_SIDE}:${SEARCH_SIDE},format=rgb24`,
