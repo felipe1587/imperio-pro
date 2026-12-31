@@ -365,13 +365,20 @@ export function createSignature(bytes: Uint8Array): Signature {
   const contrast = Math.sqrt(variance / PIXELS);
   // Z-score normalization removes global exposure offset and positive contrast gain
   // while preserving the relative tonal distribution of the registered region.
+  // Below a two-level standard deviation, RGB codec noise can dominate a flat
+  // image. Treat that signal as neutral instead of amplifying it into false
+  // spatial or normalized-luminance differences.
   const normalizedLuminanceHistogram = Array.from({ length: HISTOGRAM_BINS }, () => 0);
-  const safeContrast = Math.max(contrast, 1);
-  for (const value of luminances) {
-    const normalized = (value - luminance) / safeContrast;
-    const bin = Math.max(0, Math.min(HISTOGRAM_BINS - 1,
-      Math.floor(((normalized + 3) / 6) * HISTOGRAM_BINS)));
-    normalizedLuminanceHistogram[bin]++;
+  const hasMeaningfulLuminanceVariation = contrast >= 2;
+  if (hasMeaningfulLuminanceVariation) {
+    for (const value of luminances) {
+      const normalized = (value - luminance) / contrast;
+      const bin = Math.max(0, Math.min(HISTOGRAM_BINS - 1,
+        Math.floor(((normalized + 3) / 6) * HISTOGRAM_BINS)));
+      normalizedLuminanceHistogram[bin]++;
+    }
+  } else {
+    normalizedLuminanceHistogram[Math.floor(HISTOGRAM_BINS / 2)] = PIXELS;
   }
 
   const bits: boolean[] = [];
@@ -383,7 +390,7 @@ export function createSignature(bytes: Uint8Array): Signature {
           blockSum += luminances[(blockY * 4 + y) * SIDE + blockX * 4 + x];
         }
       }
-      bits.push(blockSum / 16 >= luminance);
+      bits.push(hasMeaningfulLuminanceVariation && blockSum / 16 >= luminance);
     }
   }
 
