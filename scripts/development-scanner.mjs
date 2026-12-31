@@ -98,13 +98,14 @@ for (const file of workflows) {
   if (/uses:\s*[^\s@]+@v\d+(?:\.\d+)?\s*(?:#.*)?$/m.test(text)) add('warning','ACTION_NOT_SHA_PINNED',file,null,'Há action referenciada por tag mutável, não por SHA completo.','Fixe a action em SHA completo e mantenha o comentário da versão.');
 }
 const severityRank = { error: 0, warning: 1, info: 2 };
+const escapeMarkdownCell = (value) => String(value).replace(/[\\|]/g, '\\$&');
 findings.sort((a,b) => severityRank[a.severity] - severityRank[b.severity] || a.file.localeCompare(b.file) || (a.line||0)-(b.line||0));
 const report = { schemaVersion:1, generatedAt:new Date().toISOString(), repository:path.basename(root), mode:ci?'ci':'development', summary:{filesScanned:sourceFiles.length,packagesScanned:manifests.length,workflowsScanned:workflows.length,...counts,total:findings.length}, findings };
 fs.mkdirSync(outputDir,{recursive:true});
 fs.writeFileSync(path.join(outputDir,'report.json'),JSON.stringify(report,null,2)+'\n');
 const md = ['# Development Scanner Report','', 'Generated: '+report.generatedAt,'','## Summary','',...Object.entries(report.summary).map(([key,value])=>'- '+key+': '+value),'','## Findings','',
   '| Severity | Code | File:line | Finding | Recommended fix |','|---|---|---|---|---|',
-  ...findings.map(x=>'| '+x.severity.toUpperCase()+' | '+x.code+' | '+(x.file+(x.line?':'+x.line:'' )).replace(/\|/g,'\\|')+' | '+x.message.replace(/\|/g,'\\|')+' | '+x.recommendedFix.replace(/\|/g,'\\|')+' |'),'',
+  ...findings.map(x=>'| '+x.severity.toUpperCase()+' | '+x.code+' | '+escapeMarkdownCell(x.file+(x.line?':'+x.line:'' ))+' | '+escapeMarkdownCell(x.message)+' | '+escapeMarkdownCell(x.recommendedFix)+' |'),'',
   '## Scope and limitations','','- Read-only static analysis: it does not change source code, install dependencies, or execute application code.','- Import graph resolution is not yet included; use TypeScript build/typecheck for authoritative module resolution.','- This scanner complements, and does not replace, build, typecheck, tests, CodeQL, or platform-specific CI.',''].join('\n');
 fs.writeFileSync(path.join(outputDir,'report.md'),md);
 console.log(JSON.stringify(report.summary,null,2));
