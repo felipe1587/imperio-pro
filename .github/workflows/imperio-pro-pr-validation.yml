@@ -1,6 +1,9 @@
 name: Imperio Pro PR Validation
 
 on:
+  push:
+    branches:
+      - 'integration/consolidate-open-prs-2026-12-31'
   pull_request:
     branches:
       - main
