@@ -278,31 +278,75 @@ export function getDefaultsFromSchema(
 }
 
 /**
- * Translates the deprecated `respectGeminiIgnore` alias to the canonical
- * `respectImperioIgnore` key within a single settings layer, before schema
- * defaults are merged in. Without this, the canonical default (`true`)
- * would always shadow an explicit legacy `false`. A canonical value in
- * the same layer wins over the alias.
+ * Removes settings a workspace must never use to weaken the user's own
+ * security posture, even when the folder is trusted.
+ *
+ * Folder trust is granted once and persists across `git pull`, so a
+ * workspace settings file that could disable sandboxing, env redaction,
+ * or YOLO/always-allow locks -- or point policy loading at itself --
+ * would turn one trust decision into a permanent, silent downgrade.
+ * Strengthening values (enabling sandboxing, blocking env vars, plan
+ * mode) are kept; only the weakening direction is stripped. The trust
+ * dialog surfaces these attempts as security warnings.
  */
-function normalizeLegacyFileFilteringAlias(settings: Settings): Settings {
-  const fileFiltering = settings.context?.fileFiltering;
-  if (
-    !fileFiltering ||
-    fileFiltering.respectImperioIgnore !== undefined ||
-    fileFiltering.respectGeminiIgnore === undefined
-  ) {
-    return settings;
+export function sanitizeWorkspaceSettings(workspace: Settings): Settings {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+  const clone = structuredClone(workspace) as Record<string, unknown>;
+
+  // Admin and policy-path settings belong to system/user tiers only.
+  delete clone['admin'];
+  delete clone['policyPaths'];
+  delete clone['adminPolicyPaths'];
+
+  const isRecord = (v: unknown): v is Record<string, unknown> =>
+    !!v && typeof v === 'object' && !Array.isArray(v);
+
+  const security = isRecord(clone['security']) ? clone['security'] : undefined;
+  if (security) {
+    if (security['toolSandboxing'] === false) {
+      delete security['toolSandboxing'];
+    }
+    if (security['disableYoloMode'] === false) {
+      delete security['disableYoloMode'];
+    }
+    if (security['disableAlwaysAllow'] === false) {
+      delete security['disableAlwaysAllow'];
+    }
+    const folderTrust = isRecord(security['folderTrust'])
+      ? security['folderTrust']
+      : undefined;
+    if (folderTrust && folderTrust['enabled'] === false) {
+      delete folderTrust['enabled'];
+    }
+    const envRedaction = isRecord(security['environmentVariableRedaction'])
+      ? security['environmentVariableRedaction']
+      : undefined;
+    if (envRedaction) {
+      if (envRedaction['enabled'] === false) {
+        delete envRedaction['enabled'];
+      }
+      // A workspace must not allowlist secrets into subprocesses; the
+      // blocked list is additive and safe to keep.
+      delete envRedaction['allowed'];
+    }
   }
-  return {
-    ...settings,
-    context: {
-      ...settings.context,
-      fileFiltering: {
-        ...fileFiltering,
-        respectImperioIgnore: fileFiltering.respectGeminiIgnore,
-      },
-    },
-  };
+
+  const tools = isRecord(clone['tools']) ? clone['tools'] : undefined;
+  if (tools && tools['sandbox'] === false) {
+    delete tools['sandbox'];
+  }
+
+  const general = isRecord(clone['general']) ? clone['general'] : undefined;
+  if (
+    general &&
+    (general['defaultApprovalMode'] === 'auto_edit' ||
+      general['defaultApprovalMode'] === 'yolo')
+  ) {
+    delete general['defaultApprovalMode'];
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+  return clone as Settings;
 }
 
 export function mergeSettings(
@@ -312,7 +356,9 @@ export function mergeSettings(
   workspace: Settings,
   isTrusted: boolean,
 ): MergedSettings {
-  const safeWorkspace = isTrusted ? workspace : ({} as Settings);
+  const safeWorkspace = isTrusted
+    ? sanitizeWorkspaceSettings(workspace)
+    : ({} as Settings);
   const schemaDefaults = getDefaultsFromSchema();
 
   // Settings are merged with the following precedence (last one wins for
@@ -326,10 +372,10 @@ export function mergeSettings(
   return customDeepMerge(
     getMergeStrategyForPath,
     schemaDefaults,
-    normalizeLegacyFileFilteringAlias(systemDefaults),
-    normalizeLegacyFileFilteringAlias(user),
-    normalizeLegacyFileFilteringAlias(safeWorkspace),
-    normalizeLegacyFileFilteringAlias(system),
+    systemDefaults,
+    user,
+    safeWorkspace,
+    system,
   ) as MergedSettings;
 }
 
@@ -347,7 +393,7 @@ export function createTestMergedSettings(
   return customDeepMerge(
     getMergeStrategyForPath,
     getDefaultsFromSchema(),
-    normalizeLegacyFileFilteringAlias(overrides as Settings),
+    overrides,
   ) as MergedSettings;
 }
 
