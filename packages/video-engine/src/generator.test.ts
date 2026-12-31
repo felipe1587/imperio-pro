@@ -559,6 +559,21 @@ describe('native visual continuity signatures', () => {
     });
   });
 
+  it('ignores codec-level luminance noise in near-flat frames', () => {
+    const reference = solidFrame(180, 40, 20);
+    const encodedLike = reference.slice();
+    for (let index = 0; index < encodedLike.length; index += 6) {
+      encodedLike[index] += 1;
+    }
+
+    const metrics = compareSignatures(
+      createSignature(reference),
+      createSignature(encodedLike),
+    );
+    expect(metrics.structure).toBe(1);
+    expect(metrics.normalizedLuminance).toBe(1);
+  });
+
   it('distinguishes strong color changes even when luminance is similar', () => {
     const warm = createSignature(solidFrame(200, 80, 40));
     const cool = createSignature(solidFrame(40, 80, 200));
