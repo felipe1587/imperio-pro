@@ -512,7 +512,7 @@ const baseMockUiState = {
   terminalWidth: 100,
   terminalHeight: 40,
   currentModel: 'gemini-pro',
-  terminalBackgroundColor: 'black' as const,
+  terminalBackgroundColor: '#000000' as const,
   cleanUiDetailsVisible: false,
   allowPlanMode: true,
   activePtyId: undefined,
