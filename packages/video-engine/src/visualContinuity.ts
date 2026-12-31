@@ -216,8 +216,11 @@ async function extractSearchFrame(
   const output = join(dir, 'frame.rgb');
   try {
     const args = ['-y', '-v', 'error'];
+    args.push('-i', inputPath);
+    // Keep the input timestamp visible to time-dependent filters such as
+    // drawbox while seeking to a sample. Input-side -ss resets filter time.
     if (kind === 'video' && sampleSeconds > 0) args.push('-ss', String(sampleSeconds));
-    args.push('-i', inputPath, '-frames:v', '1', '-vf',
+    args.push('-frames:v', '1', '-vf',
       `scale=${SEARCH_SIDE}:${SEARCH_SIDE},format=rgb24`,
       '-f', 'rawvideo', '-pix_fmt', 'rgb24', output);
     await execFileAsync(ffmpegPath, args, { maxBuffer: 4 * 1024 * 1024, windowsHide: true });
@@ -287,11 +290,11 @@ async function extractSignature(
   const output = join(dir, 'sample.rgb');
   try {
     const args = ['-y', '-v', 'error'];
+    args.push('-i', inputPath);
     if (kind === 'video' && sampleSeconds > 0) {
       args.push('-ss', String(sampleSeconds));
     }
     args.push(
-      '-i', inputPath,
       '-frames:v', '1',
       '-vf', regionFilter(anchor),
       '-f', 'rawvideo',

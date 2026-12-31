@@ -677,7 +677,7 @@ describe('native visual continuity signatures', () => {
     const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
     expect(report.objectTransitionsEvaluated).toBe(1);
     expect(report.objectTransitions[0]).toMatchObject({ objectId: 'watch-01', ok: true });
-    expect(report.ok).toBe(true);
+    expect(report.ok, report.issues.join('\n')).toBe(true);
 
     project.scenes[1].visualAnchors = [];
     const missing = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
@@ -706,7 +706,10 @@ describe('native visual continuity signatures', () => {
     const track = report.temporalTracks.find((item) => item.anchorId === 'moving-object');
     expect(track).toBeDefined();
     expect(track?.steps).toHaveLength(3);
-    expect(track?.steps[2].position.x).toBeGreaterThan(track?.steps[0].position.x ?? 0);
+    expect(
+      track?.steps[2].position.x,
+      JSON.stringify(track?.steps.map((step) => step.position)),
+    ).toBeGreaterThan(track?.steps[0].position.x ?? 0);
     expect(track?.steps[2].displacementFromPrevious).toBeGreaterThan(0);
   });
 
