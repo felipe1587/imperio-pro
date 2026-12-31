@@ -612,8 +612,11 @@ export class ShellToolInvocation extends BaseToolInvocation<
     let isBackgrounded = false;
 
     const timeoutMs = this.context.config.getShellToolInactivityTimeout();
+    const totalTimeoutMs = this.context.config.getShellToolTotalTimeout();
     const timeoutController = new AbortController();
     let timeoutTimer: NodeJS.Timeout | undefined;
+    let totalTimeoutTimer: NodeJS.Timeout | undefined;
+    let totalTimeoutExceeded = false;
     let trailingFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
     // Handle signal combination manually to avoid TS issues or runtime missing features
@@ -719,6 +722,15 @@ export class ShellToolInvocation extends BaseToolInvocation<
 
       // Start timeout
       resetTimeout();
+
+      // Hard ceiling: output resets the inactivity timer, so without this
+      // a command that prints periodically runs forever.
+      if (totalTimeoutMs > 0) {
+        totalTimeoutTimer = setTimeout(() => {
+          totalTimeoutExceeded = true;
+          timeoutController.abort();
+        }, totalTimeoutMs);
+      }
 
       const { result: resultPromise, pid } =
         await ShellExecutionService.execute(
@@ -936,9 +948,13 @@ export class ShellToolInvocation extends BaseToolInvocation<
       let timeoutMessage = '';
       if (result.aborted) {
         if (timeoutController.signal.aborted) {
-          timeoutMessage = `Command was automatically cancelled because it exceeded the timeout of ${(
-            timeoutMs / 60000
-          ).toFixed(1)} minutes without output.`;
+          timeoutMessage = totalTimeoutExceeded
+            ? `Command was automatically cancelled because it exceeded the total timeout of ${(
+                totalTimeoutMs / 60000
+              ).toFixed(1)} minutes.`
+            : `Command was automatically cancelled because it exceeded the timeout of ${(
+                timeoutMs / 60000
+              ).toFixed(1)} minutes without output.`;
           llmContent = timeoutMessage;
         } else {
           llmContent =
@@ -1220,6 +1236,7 @@ export class ShellToolInvocation extends BaseToolInvocation<
       };
     } finally {
       if (timeoutTimer) clearTimeout(timeoutTimer);
+      if (totalTimeoutTimer) clearTimeout(totalTimeoutTimer);
       if (trailingFlushTimer) {
         clearTimeout(trailingFlushTimer);
         trailingFlushTimer = null;

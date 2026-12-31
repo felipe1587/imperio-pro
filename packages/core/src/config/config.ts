@@ -717,6 +717,7 @@ export interface ConfigParameters {
   maxAttempts?: number;
   enableShellOutputEfficiency?: boolean;
   shellToolInactivityTimeout?: number;
+  shellToolTotalTimeout?: number;
   fakeResponses?: string;
   fakeResponsesNonStrict?: string;
   recordResponses?: string;
@@ -964,6 +965,7 @@ export class Config implements McpContext, AgentLoopContext {
   private readonly maxAttempts: number;
   private readonly enableShellOutputEfficiency: boolean;
   private readonly shellToolInactivityTimeout: number;
+  private readonly shellToolTotalTimeout: number;
   readonly fakeResponses?: string;
   readonly fakeResponsesNonStrict?: string;
   readonly recordResponses?: string;
@@ -1350,6 +1352,11 @@ export class Config implements McpContext, AgentLoopContext {
       params.enableShellOutputEfficiency ?? true;
     this.shellToolInactivityTimeout =
       (params.shellToolInactivityTimeout ?? 300) * 1000; // 5 minutes
+    // Hard ceiling on total runtime, regardless of output. A command that
+    // prints periodically would otherwise reset the inactivity timer
+    // forever. 0 disables the ceiling.
+    this.shellToolTotalTimeout =
+      (params.shellToolTotalTimeout ?? 1800) * 1000; // 30 minutes
     this.extensionManagement = params.extensionManagement ?? true;
     this.extensionRegistryURI = params.extensionRegistryURI;
     this.enableExtensionReloading = params.enableExtensionReloading ?? false;
@@ -3910,6 +3917,10 @@ export class Config implements McpContext, AgentLoopContext {
 
   getShellToolInactivityTimeout(): number {
     return this.shellToolInactivityTimeout;
+  }
+
+  getShellToolTotalTimeout(): number {
+    return this.shellToolTotalTimeout;
   }
 
   getShellExecutionConfig(): ShellExecutionConfig {
