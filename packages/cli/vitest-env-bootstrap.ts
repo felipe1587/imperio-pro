@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// Set terminal capabilities before importing test-setup or any Ink/theme module.
+// Clear CI and color flags before importing test-setup or any Ink/theme module.
+delete process.env.CI;
 delete process.env.NO_COLOR;
 process.env.FORCE_COLOR = '3';
 process.env.COLORTERM = 'truecolor';
