@@ -11,8 +11,8 @@ import * as path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Remove host NO_COLOR before Vitest creates workers and imports Ink/theme modules.
-// Clearing it in test-setup.ts is too late because static imports are hoisted.
+// Clear NO_COLOR in the config process too. The import-free bootstrap setup
+// below clears it inside each test worker before Ink and theme modules load.
 delete process.env.NO_COLOR;
 
 export default defineConfig({
@@ -39,7 +39,7 @@ export default defineConfig({
     alias: {
       react: path.resolve(__dirname, '../../node_modules/react'),
     },
-    setupFiles: ['./test-setup.ts'],
+    setupFiles: ['./vitest-env-bootstrap.ts', './test-setup.ts'],
     testTimeout: 60000,
     hookTimeout: 60000,
     pool: 'forks',
