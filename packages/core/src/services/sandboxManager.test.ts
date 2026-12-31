@@ -19,7 +19,9 @@ import { createSandboxManager } from './sandboxManagerFactory.js';
 import { LinuxSandboxManager } from '../sandbox/linux/LinuxSandboxManager.js';
 import { MacOsSandboxManager } from '../sandbox/macos/MacOsSandboxManager.js';
 import { WindowsSandboxManager } from '../sandbox/windows/WindowsSandboxManager.js';
-import type fs from 'node:fs';
+import fs from 'node:fs';
+import { debugLogger } from '../utils/debugLogger.js';
+import { resetSandboxBackendWarningsForTests } from './sandboxManagerFactory.js';
 
 vi.mock('node:fs/promises', async () => {
   const actual =
@@ -385,6 +387,19 @@ describe('SandboxManager', () => {
       'should return $expected.name if sandboxing is enabled and platform is $platform',
       ({ platform, expected }) => {
         vi.spyOn(os, 'platform').mockReturnValue(platform);
+        if (platform === 'linux') {
+          // The Linux backend requires bubblewrap on PATH.
+          const binDir = fs.mkdtempSync(
+            path.join(os.tmpdir(), 'imperio-fake-bin-'),
+          );
+          fs.writeFileSync(path.join(binDir, 'bwrap'), '#!/bin/sh\n', {
+            mode: 0o755,
+          });
+          vi.stubEnv(
+            'PATH',
+            `${binDir}${path.delimiter}${process.env['PATH'] ?? ''}`,
+          );
+        }
         const manager = createSandboxManager(
           { enabled: true },
           { workspace: path.resolve('/workspace') },
@@ -400,6 +415,46 @@ describe('SandboxManager', () => {
         { workspace: path.resolve('/workspace') },
       );
       expect(manager).toBeInstanceOf(WindowsSandboxManager);
+    });
+
+    it('should warn and fall back to Noop on Linux when bubblewrap is missing', () => {
+      resetSandboxBackendWarningsForTests();
+      vi.spyOn(os, 'platform').mockReturnValue('linux');
+      vi.stubEnv('PATH', '/nonexistent-imperio-test-dir');
+      const warnSpy = vi
+        .spyOn(debugLogger, 'warn')
+        .mockImplementation(() => {});
+
+      const manager = createSandboxManager(
+        { enabled: true },
+        { workspace: path.resolve('/workspace') },
+      );
+
+      expect(manager).toBeInstanceOf(NoopSandboxManager);
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('WITHOUT sandbox isolation'),
+      );
+      warnSpy.mockRestore();
+      vi.unstubAllEnvs();
+    });
+
+    it('should warn and fall back to Noop on platforms without a backend', () => {
+      resetSandboxBackendWarningsForTests();
+      vi.spyOn(os, 'platform').mockReturnValue('freebsd');
+      const warnSpy = vi
+        .spyOn(debugLogger, 'warn')
+        .mockImplementation(() => {});
+
+      const manager = createSandboxManager(
+        { enabled: true },
+        { workspace: path.resolve('/workspace') },
+      );
+
+      expect(manager).toBeInstanceOf(NoopSandboxManager);
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('WITHOUT sandbox isolation'),
+      );
+      warnSpy.mockRestore();
     });
   });
 });

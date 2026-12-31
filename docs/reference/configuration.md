@@ -1979,8 +1979,9 @@ files are still accepted (canonical wins when both are present).
 - **`security.toolSandboxing`** (boolean):
 
   - **Description:** Tool-level sandboxing. Isolates individual tools instead of
-    the entire CLI process.
-  - **Default:** `false`
+    the entire CLI process. Enabled by default; requires bubblewrap (bwrap) on
+    Linux.
+  - **Default:** `true`
   - **Requires restart:** Yes
 
 - **`security.disableYoloMode`** (boolean):

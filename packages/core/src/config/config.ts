@@ -1035,7 +1035,8 @@ export class Config implements McpContext, AgentLoopContext {
       params.embeddingModel ?? DEFAULT_IMPERIO_EMBEDDING_MODEL;
     this.sandbox = params.sandbox
       ? {
-          enabled: params.sandbox.enabled || params.toolSandboxing || false,
+          enabled:
+            params.sandbox.enabled || (params.toolSandboxing ?? true),
           allowedPaths: params.sandbox.allowedPaths ?? [],
           includeDirectories: [
             ...(params.sandbox.includeDirectories ?? []),
@@ -1047,7 +1048,7 @@ export class Config implements McpContext, AgentLoopContext {
           image: params.sandbox.image,
         }
       : {
-          enabled: params.toolSandboxing || false,
+          enabled: params.toolSandboxing ?? true,
           allowedPaths: [],
           includeDirectories: [Storage.getGlobalTempDir()],
           networkAccess: false,

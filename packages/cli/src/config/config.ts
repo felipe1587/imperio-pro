@@ -992,7 +992,7 @@ export async function loadCliConfig(
     clientVersion: await getVersion(),
     embeddingModel: DEFAULT_IMPERIO_EMBEDDING_MODEL,
     sandbox: sandboxConfig,
-    toolSandboxing: settings.security?.toolSandboxing ?? false,
+    toolSandboxing: settings.security?.toolSandboxing ?? true,
     targetDir: cwd,
     includeDirectoryTree,
     includeDirectories,
