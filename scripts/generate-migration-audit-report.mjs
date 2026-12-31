@@ -77,7 +77,7 @@ const lines = [
   '',
   '- **Gerado em:** ' + new Date().toISOString(),
   '- **Repositório:** ' + git(['config', '--get', 'remote.origin.url']),
-  '- **Branch:** ' + git(['branch', '--show-current']),
+  '- **Branch:** ' + (git(['branch', '--show-current']) || process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || '(detached HEAD; branch unavailable)'),
   '- **Commit:** ' + git(['rev-parse', 'HEAD']),
   '- **Working tree:** ' + (git(['status', '--short']) || 'limpo'),
   '- **Relatório:** ' + tick + reportRelative + tick,
