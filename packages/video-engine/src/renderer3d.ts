@@ -29,8 +29,7 @@ export function renderSpatialScene(scene:SpatialSceneDefinition, timeSeconds=0):
  for(const tri of triangles){
   const object=scene.objects.find(o=>o.id===tri.objectId);const mesh=object?meshes.get(object.meshId):undefined;if(!mesh)continue;
   const material=materials.get(tri.materialId);if(!material)continue;
-  const transform=mergeTransform(mesh.transform,object?.transform);
-  const verts=[{world:tri.a,normal:tri.normalA??tri.normal},{world:tri.b,normal:tri.normalB??tri.normal},{world:tri.c,normal:tri.normalC??tri.normal}].map(v=>({...v,screen:projectPoint(v.world,camera,width,height)}));
+    const verts=[{world:tri.a,normal:tri.normalA??tri.normal},{world:tri.b,normal:tri.normalB??tri.normal},{world:tri.c,normal:tri.normalC??tri.normal}].map(v=>({...v,screen:projectPoint(v.world,camera,width,height)}));
   if(verts.some(v=>!v.screen.visible))continue;
   const [a,b,c]=verts as [Vertex,Vertex,Vertex],area=(b.screen.x-a.screen.x)*(c.screen.y-a.screen.y)-(b.screen.y-a.screen.y)*(c.screen.x-a.screen.x);if(Math.abs(area)<1e-8)continue;
   const minX=Math.max(0,Math.floor(Math.min(a.screen.x,b.screen.x,c.screen.x))),maxX=Math.min(width-1,Math.ceil(Math.max(a.screen.x,b.screen.x,c.screen.x)));
