@@ -380,12 +380,19 @@ export async function resolveSandboxPaths(
    */
   const expand = (paths?: string[] | null): string[] => {
     if (!paths || paths.length === 0) return [];
-    const expanded = paths.flatMap((p) => {
+    // Optional sandbox path providers can yield sparse arrays when a
+    // platform-specific directory is unavailable. Never pass undefined to
+    // path.isAbsolute; retain only non-empty path strings before resolution.
+    const validPaths = paths.filter(
+      (candidate): candidate is string =>
+        typeof candidate === 'string' && candidate.trim().length > 0,
+    );
+    const expanded = validPaths.flatMap((candidate) => {
       try {
-        const resolved = resolveToRealPath(p);
-        return resolved === p ? [p] : [p, resolved];
+        const resolved = resolveToRealPath(candidate);
+        return resolved === candidate ? [candidate] : [candidate, resolved];
       } catch {
-        return [p];
+        return [candidate];
       }
     });
     return deduplicateAbsolutePaths(expanded);
