@@ -25,8 +25,9 @@ function temperatureTint(k:number):Color3 {
  return color(1/Math.max(.25,white.r/norm),1/Math.max(.25,white.g/norm),1/Math.max(.25,white.b/norm));
 }
 function lightVector(l:Light3D,p:Vec3):{direction:Vec3;distance:number;attenuation:number;cone:number;sample:Vec3} {
+ if(l.type==='ambient')throw new Error('Ambient lights do not have a direction vector.');
  if(l.type==='directional')return{direction:normalize3(mul3(l.direction,-1)),distance:Infinity,attenuation:1,cone:1,sample:V3()};
- const delta=sub3(l.position,p),distance=length3(delta),direction=normalize3(delta),rangeFall=Math.pow(clamp(1-distance/l.range),2);
+ const delta=sub3(l.position,p),distance=length3(delta),direction=normalize3(delta),rangeFall=l.type==='area'?1:Math.pow(clamp(1-distance/l.range),2);
  let cone=1;
  if(l.type==='spot'){const c=dot3(normalize3(l.direction),mul3(direction,-1)),outer=Math.cos(l.outerAngleDeg*Math.PI/180),inner=Math.cos(l.innerAngleDeg*Math.PI/180);cone=clamp((c-outer)/Math.max(1e-6,inner-outer));}
  return{direction,distance,attenuation:rangeFall/Math.max(1,distance*distance),cone,sample:l.position};
