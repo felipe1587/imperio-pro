@@ -37,6 +37,7 @@ export type ConnectorCategory =
   | 'deploy'
   | 'nuvem'
   | 'hospedagem'
+  | 'servidores'
   | 'dominios'
   | 'site'
   | 'email'
@@ -671,6 +672,13 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     TECHNICAL,
     ['read', 'write', 'publish', 'contract', 'register'],
   ),
+  ext('ibm-cloud', 'IBM Cloud', 'nuvem', ['IBM_CLOUD_API_KEY'], TECHNICAL, [
+    'read',
+    'write',
+    'publish',
+    'contract',
+    'register',
+  ]),
   ext('heroku', 'Heroku', 'hospedagem', ['HEROKU_API_KEY'], TECHNICAL, [
     'read',
     'publish',
@@ -739,6 +747,93 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     'contract',
     'register',
   ]),
+  ext(
+    'hostgator',
+    'HostGator',
+    'hospedagem',
+    ['HOSTGATOR_API_TOKEN'],
+    TECHNICAL,
+    ['read', 'write', 'publish', 'contract', 'register'],
+  ),
+  ext(
+    'serverspace',
+    'Serverspace',
+    'hospedagem',
+    ['SERVERSPACE_API_KEY'],
+    TECHNICAL,
+    ['read', 'write', 'publish', 'contract', 'register'],
+  ),
+  ext(
+    'cloudways',
+    'Cloudways (hospedagem gerenciada)',
+    'hospedagem',
+    ['CLOUDWAYS_API_KEY', 'CLOUDWAYS_EMAIL'],
+    TECHNICAL,
+    ['read', 'write', 'publish', 'contract', 'register'],
+  ),
+  // Servidores dedicados, colocation, data center e hardware:
+  // agente pesquisa, pede orçamento e prepara cadastro/contrato;
+  // contratar, comprar e cadastrar sempre com autorização do usuário.
+  def({
+    id: 'dell',
+    name: 'Dell (servidores PowerEdge)',
+    category: 'servidores',
+    auth: 'env',
+    credentialEnvVars: ['DELL_API_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'contract', 'register', 'message'],
+    note: 'Hardware/servidores Dell: agente pesquisa modelos, pede orçamento e prepara a compra; comprar/cadastrar só com sua autorização. Sem credencial, adaptador desligado.',
+  }),
+  def({
+    id: 'battlehost',
+    name: 'BattleHost (VPS Brasil)',
+    category: 'servidores',
+    auth: 'env',
+    credentialEnvVars: ['BATTLEHOST_API_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract', 'register'],
+    note: 'VPS/dedicado no Brasil (anti-DDoS): agente prepara plano e orçamento; contratar/cadastrar só com sua autorização.',
+  }),
+  def({
+    id: 'eveo',
+    name: 'EVEO (dedicado Brasil)',
+    category: 'servidores',
+    auth: 'env',
+    credentialEnvVars: ['EVEO_API_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'contract', 'register', 'message'],
+    note: 'Servidor dedicado em data centers no Brasil: agente pede orçamento e prepara o contrato; contratar só com sua autorização.',
+  }),
+  def({
+    id: 'hostdime-brasil',
+    name: 'HostDime Brasil (dedicado)',
+    category: 'servidores',
+    auth: 'env',
+    credentialEnvVars: ['HOSTDIME_API_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract', 'register'],
+    note: 'Dedicado/data center próprio no Brasil: agente prepara orçamento e cadastro; contratar só com sua autorização.',
+  }),
+  def({
+    id: 'ascenty',
+    name: 'Ascenty (colocation)',
+    category: 'servidores',
+    auth: 'env',
+    credentialEnvVars: ['ASCENTY_API_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'contract', 'register', 'message'],
+    note: 'Colocation em data center neutro: agente pede orçamento e prepara o contrato; contratar só com sua autorização.',
+  }),
+  def({
+    id: 'equinix',
+    name: 'Equinix (data center/interconexão)',
+    category: 'servidores',
+    auth: 'oauth',
+    credentialEnvVars: ['EQUINIX_CLIENT_ID', 'EQUINIX_CLIENT_SECRET'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'contract', 'register', 'message'],
+    note: 'Data center e interconexão (SP/RJ e global) via API oficial: agente prepara orçamento/contrato; contratar só com sua autorização.',
+  }),
   // Domínios (além de Registro.br/Cloudflare/Namecheap/GoDaddy)
   ext(
     'porkbun',

@@ -81,6 +81,17 @@ describe('connectors', () => {
       'anthropic',
       'elevenlabs',
       'runway',
+      // Provedores de servidores pesquisados pelo usuário
+      'dell',
+      'battlehost',
+      'eveo',
+      'hostdime-brasil',
+      'ascenty',
+      'equinix',
+      'ibm-cloud',
+      'hostgator',
+      'serverspace',
+      'cloudways',
     ]) {
       expect(ids).toContain(id);
     }
@@ -93,6 +104,7 @@ describe('connectors', () => {
       'deploy',
       'nuvem',
       'hospedagem',
+      'servidores',
       'dominios',
       'armazenamento',
       'produtividade',
@@ -111,7 +123,11 @@ describe('connectors', () => {
     ]) {
       expect(categories.has(category as never)).toBe(true);
     }
-    expect(CONNECTOR_CATALOG.length).toBeGreaterThanOrEqual(150);
+    expect(CONNECTOR_CATALOG.length).toBeGreaterThanOrEqual(180);
+    // Servidor dedicado/colocation/data center tem categoria própria
+    expect(
+      CONNECTOR_CATALOG.filter((c) => c.category === 'servidores').length,
+    ).toBeGreaterThanOrEqual(6);
   });
 
   it('never fakes connection and never exposes credential values', () => {
@@ -135,6 +151,7 @@ describe('connectors', () => {
         INSTAGRAM_ACCESS_TOKEN: 'x',
         STRIPE_SECRET_KEY: 'x',
         DATABASE_URL: 'postgres://x',
+        EVEO_API_TOKEN: 'x',
       },
     });
     const byId = new Map(states.map((s) => [s.id, s]));
@@ -158,6 +175,19 @@ describe('connectors', () => {
       'read',
     );
     expect(read).toMatchObject({ allowed: true, requiresUserApproval: false });
+    // Contratar servidor dedicado também para na autorização do usuário,
+    // e quem revisa/aprova não contrata.
+    const contract = authorizeConnectorAction(
+      'programmer',
+      byId.get('eveo')!,
+      'contract',
+    );
+    expect(contract.allowed).toBe(true);
+    expect(contract.requiresUserApproval).toBe(true);
+    expect(
+      authorizeConnectorAction('supervisor', byId.get('eveo')!, 'contract')
+        .allowed,
+    ).toBe(false);
   });
 
   it('least privilege: reviewer/supervisor never publish or pay, outsiders denied', () => {
