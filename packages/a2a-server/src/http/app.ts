@@ -43,6 +43,7 @@ import type { Command, CommandArgument } from '../commands/types.js';
 import { OperationLog } from '../panel/operationLog.js';
 import { buildPanelState, probeOllamaModels } from '../panel/panelState.js';
 import { PANEL_HTML } from '../panel/panelPage.js';
+import { ResourceHistory } from '../panel/resourceHistory.js';
 
 type CommandResponse = {
   name: string;
@@ -274,6 +275,8 @@ export async function createApp() {
 
     const agentExecutor = new CoderAgentExecutor(taskStoreForExecutor);
     const operationLog = new OperationLog();
+    const resourceHistory = new ResourceHistory();
+    resourceHistory.maybeSample();
     operationLog.record('server', 'Servidor A2A iniciado');
 
     const context = { config, git, agentExecutor };
@@ -351,46 +354,141 @@ export async function createApp() {
       res.type('html').send(PANEL_HTML);
     });
 
-    expressApp.get('/panel/state', async (req, res) => {
-      try {
-        const state = await buildPanelState({
-          agentName: coderAgentCard.name,
-          listTasks: async () =>
-            Promise.all(
-              agentExecutor.getAllTasks().map(async (wrapper) => {
-                const meta = await wrapper.task.getMetadata();
-                return {
-                  id: meta.id,
-                  contextId: meta.contextId,
-                  state: meta.taskState,
-                  model: meta.model,
-                };
+    const panelState = () =>
+      buildPanelState({
+        agentName: coderAgentCard.name,
+        listTasks: async () =>
+          Promise.all(
+            agentExecutor.getAllTasks().map(async (wrapper) => {
+              const meta = await wrapper.task.getMetadata();
+              return {
+                id: meta.id,
+                contextId: meta.contextId,
+                state: meta.taskState,
+                model: meta.model,
+              };
+            }),
+          ),
+        operationLog,
+        configuredModel:
+          process.env['IMPERIO_LOCAL_MODEL'] ?? config.getModel(),
+        provider: process.env['IMPERIO_PROVIDER'] ?? 'legacy-google',
+        localEndpoint:
+          process.env['IMPERIO_LOCAL_BASE_URL'] ?? 'http://127.0.0.1:11434',
+        probeLocalModels: probeOllamaModels,
+        tools: config
+          .getToolRegistry()
+          .getAllTools()
+          .map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+          })),
+        approvalMode: String(config.getApprovalMode()),
+        workspace: workspaceRoot,
+        trusted: isTrusted ?? false,
+        sandboxEnabled: config.getSandboxEnabled(),
+        resourceHistory,
+        listPendingApprovals: () =>
+          agentExecutor.getAllTasks().flatMap((wrapper) =>
+            [...wrapper.task.pendingToolConfirmationDetails.entries()].map(
+              ([callId, details]) => ({
+                taskId: wrapper.id,
+                callId,
+                type: details.type,
+                title: details.title,
               }),
             ),
-          operationLog,
-          configuredModel:
-            process.env['IMPERIO_LOCAL_MODEL'] ?? config.getModel(),
-          provider: process.env['IMPERIO_PROVIDER'] ?? 'legacy-google',
-          localEndpoint:
-            process.env['IMPERIO_LOCAL_BASE_URL'] ?? 'http://127.0.0.1:11434',
-          probeLocalModels: probeOllamaModels,
-          tools: config
-            .getToolRegistry()
-            .getAllTools()
-            .map((tool) => ({
-              name: tool.name,
-              description: tool.description,
-            })),
-          approvalMode: String(config.getApprovalMode()),
-          workspace: workspaceRoot,
-          trusted: isTrusted ?? false,
-          sandboxEnabled: config.getSandboxEnabled(),
-        });
-        res.status(200).json(state);
+          ),
+      });
+
+    expressApp.get('/panel/state', async (req, res) => {
+      try {
+        res.status(200).json(await panelState());
       } catch (error) {
         logger.error('[Panel] Error building panel state:', error);
         res.status(500).json({ error: 'Failed to build panel state' });
       }
+    });
+
+    // Real-time panel updates over SSE. The page reads this with
+    // fetch() so it can send the same Authorization header as every
+    // other route (EventSource cannot); if the stream drops, the
+    // page falls back to polling /panel/state.
+    expressApp.get('/panel/events', async (req, res) => {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      });
+      let closed = false;
+      const send = async () => {
+        if (closed) return;
+        try {
+          res.write(`data: ${JSON.stringify(await panelState())}\n\n`);
+        } catch (error) {
+          logger.error('[Panel] Error streaming panel state:', error);
+        }
+      };
+      await send();
+      const timer = setInterval(() => void send(), 3000);
+      timer.unref?.();
+      req.on('close', () => {
+        closed = true;
+        clearInterval(timer);
+      });
+    });
+
+    // Approve/reject a pending tool call from the panel. This goes
+    // through the exact same path as a client confirmation message:
+    // an A2A user message with a { callId, outcome } data part,
+    // executed by the agent executor. Only proceed_once/cancel are
+    // accepted here (least privilege: no "always" from the panel),
+    // under the same bearer auth and rate limit as every route.
+    expressApp.post('/panel/approvals', async (req, res) => {
+      const { taskId, callId, outcome } = req.body ?? {};
+      if (
+        typeof taskId !== 'string' ||
+        typeof callId !== 'string' ||
+        (outcome !== 'proceed_once' && outcome !== 'cancel')
+      ) {
+        return res.status(400).json({
+          error:
+            'Expected { taskId, callId, outcome: "proceed_once" | "cancel" }.',
+        });
+      }
+      const wrapper = agentExecutor.getTask(taskId);
+      if (!wrapper) {
+        return res.status(404).json({ error: 'Task not found' });
+      }
+      if (!wrapper.task.pendingToolConfirmationDetails.has(callId)) {
+        return res
+          .status(409)
+          .json({ error: 'Approval not pending for this callId' });
+      }
+      operationLog.record(
+        'approval',
+        `${outcome === 'cancel' ? 'Rejeitado' : 'Aprovado'} pelo painel: ${callId} (tarefa ${taskId})`,
+      );
+      const eventBus = new DefaultExecutionEventBus();
+      void agentExecutor
+        .execute(
+          {
+            userMessage: {
+              kind: 'message',
+              messageId: uuidv4(),
+              role: 'user',
+              taskId,
+              contextId: wrapper.task.contextId,
+              parts: [{ kind: 'data', data: { callId, outcome } }],
+            },
+            task: wrapper.toSDKTask(),
+          },
+          eventBus,
+        )
+        .catch((error: unknown) => {
+          logger.error('[Panel] Error executing approval:', error);
+        });
+      return res.status(202).json({ accepted: true });
     });
 
     expressApp.get('/listCommands', (req, res) => {

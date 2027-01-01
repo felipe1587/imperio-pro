@@ -46,4 +46,15 @@ disponíveis, aprovações pendentes (tarefas aguardando o usuário) e
 estado do ambiente — sem precisar acompanhar tudo pelo terminal.
 
 O estado também está disponível como JSON autenticado em
-`GET /panel/state`, sob o mesmo rate limit das demais rotas.
+`GET /panel/state`, sob o mesmo rate limit das demais rotas. A página
+atualiza em tempo real via SSE (`GET /panel/events`, lido com `fetch`
+para enviar o mesmo token; se o stream cair, volta para polling a cada
+3 segundos) e mostra gráficos de consumo (memória do processo, memória
+do sistema e carga) a partir de um histórico leve em memória.
+
+Aprovações pendentes podem ser aprovadas/rejeitadas direto no painel
+(`POST /panel/approvals`): a decisão passa pelo mesmo caminho de uma
+mensagem de confirmação de cliente A2A (`{ callId, outcome }`), sob o
+mesmo token e rate limit. Por segurança, o painel só aceita
+`proceed_once` (aprovar uma vez) e `cancel` (rejeitar) — nada de
+"aprovar sempre" pela interface web.

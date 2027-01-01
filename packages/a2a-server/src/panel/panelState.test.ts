@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { OperationLog } from './operationLog.js';
 import { buildPanelState, type PanelDeps } from './panelState.js';
 import { PANEL_HTML } from './panelPage.js';
+import { ResourceHistory } from './resourceHistory.js';
 
 function deps(overrides: Partial<PanelDeps> = {}): PanelDeps {
   const operationLog = new OperationLog();
@@ -29,6 +30,10 @@ function deps(overrides: Partial<PanelDeps> = {}): PanelDeps {
     workspace: '/tmp/ws',
     trusted: true,
     sandboxEnabled: true,
+    listPendingApprovals: () => [
+      { taskId: 't2', callId: 'call-1', type: 'exec', title: 'Confirm: shell' },
+    ],
+    resourceHistory: new ResourceHistory(3, 0),
     ...overrides,
   };
 }
@@ -47,7 +52,10 @@ describe('buildPanelState', () => {
       'input-required': 1,
       completed: 1,
     });
-    expect(state.approvals.pending.map((t) => t.id)).toEqual(['t2']);
+    expect(state.approvals.pending).toEqual([
+      { taskId: 't2', callId: 'call-1', type: 'exec', title: 'Confirm: shell' },
+    ]);
+    expect(state.resources.history.length).toBeGreaterThan(0);
     expect(state.models).toMatchObject({
       provider: 'imperio-local',
       localReachable: true,
@@ -89,6 +97,18 @@ describe('OperationLog', () => {
   });
 });
 
+describe('ResourceHistory', () => {
+  it('is bounded and throttles samples', () => {
+    const history = new ResourceHistory(3, 4000);
+    history.maybeSample(1000);
+    history.maybeSample(2000); // too soon, ignored
+    expect(history.size).toBe(1);
+    for (let i = 0; i < 5; i++) history.maybeSample(10000 + i * 5000);
+    expect(history.size).toBe(3);
+    expect(history.list()[0].rssMb).toBeGreaterThan(0);
+  });
+});
+
 describe('PANEL_HTML', () => {
   it('contains every panel section in pt-BR', () => {
     for (const section of [
@@ -103,5 +123,8 @@ describe('PANEL_HTML', () => {
     ]) {
       expect(PANEL_HTML).toContain(section);
     }
+    expect(PANEL_HTML).toContain('Aprovar');
+    expect(PANEL_HTML).toContain('Rejeitar');
+    expect(PANEL_HTML).toContain('/panel/events');
   });
 });

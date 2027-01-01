@@ -6,6 +6,7 @@
 
 import os from 'node:os';
 import type { OperationLog } from './operationLog.js';
+import type { ResourceHistory, ResourceSample } from './resourceHistory.js';
 
 /**
  * Unified panel state: one snapshot of the whole product so the user
@@ -20,6 +21,13 @@ export interface PanelTask {
   contextId: string;
   state: string;
   model: string;
+}
+
+export interface PanelApproval {
+  taskId: string;
+  callId: string;
+  type: string;
+  title: string;
 }
 
 export interface PanelState {
@@ -50,11 +58,12 @@ export interface PanelState {
     systemMemoryMb: { total: number; free: number; usedPercent: number };
     cpuCount: number;
     loadAverage: number[];
+    history: ResourceSample[];
   };
   tools: Array<{ name: string; description: string }>;
   approvals: {
     mode: string;
-    pending: PanelTask[];
+    pending: PanelApproval[];
   };
   environment: {
     nodeVersion: string;
@@ -80,6 +89,8 @@ export interface PanelDeps {
   workspace: string;
   trusted: boolean;
   sandboxEnabled: boolean;
+  listPendingApprovals?: () => PanelApproval[];
+  resourceHistory?: ResourceHistory;
 }
 
 const RUNNING_STATES = new Set(['submitted', 'working', 'input-required']);
@@ -121,9 +132,10 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
     byState[task.state] = (byState[task.state] ?? 0) + 1;
   }
   const running = tasks.filter((t) => RUNNING_STATES.has(t.state));
-  // A task waiting for input is, in practice, waiting for the user to
-  // approve or answer something: that is the pending-approvals queue.
-  const pending = tasks.filter((t) => t.state === 'input-required');
+  // Pending approvals are the tool calls actually awaiting the user,
+  // each identified by task + call so the panel can approve/reject it
+  // through the same confirmation path a client message would use.
+  const pending = deps.listPendingApprovals?.() ?? [];
 
   const mem = process.memoryUsage();
   const totalMem = os.totalmem();
@@ -166,6 +178,7 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
       },
       cpuCount: os.cpus().length,
       loadAverage: os.loadavg().map((n) => Math.round(n * 100) / 100),
+      history: deps.resourceHistory?.maybeSample() ?? [],
     },
     tools: deps.tools,
     approvals: { mode: deps.approvalMode, pending },

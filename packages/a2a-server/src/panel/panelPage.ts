@@ -29,6 +29,10 @@ export const PANEL_HTML = `<!doctype html>
   .muted { color:#8fa3bf; } .ok { color:#4ade80; } .warn { color:#fbbf24; } .bad { color:#f87171; }
   .big { font-size:26px; font-weight:700; }
   button { background:#2563eb; color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.reject { background:#7f1d1d; } button:disabled { opacity:.5; cursor:wait; }
+  .approval { border:1px solid #1e3a5f; border-radius:8px; padding:10px; margin:8px 0; }
+  .approval .actions { display:flex; gap:8px; margin-top:8px; }
+  svg.chart { width:100%; height:56px; display:block; margin:6px 0; }
   code { color:#93c5fd; }
 </style>
 </head>
@@ -71,9 +75,17 @@ function render(s) {
       '</p></section>',
     '<section><h2>Aprovações pendentes</h2><div class="big ' +
       (s.approvals.pending.length ? 'warn' : 'ok') + '">' + s.approvals.pending.length +
-      '</div><p class="muted">Modo: ' + esc(s.approvals.mode) + '</p>' + list(
-      s.approvals.pending.map(t => '<li><code>' + esc(t.id.slice(0,8)) +
-        '</code> aguardando você</li>'), '') + '</section>',
+      '</div><p class="muted">Modo: ' + esc(s.approvals.mode) + '</p>' +
+      (s.approvals.pending.length
+        ? s.approvals.pending.map(a =>
+            '<div class="approval"><strong>' + esc(a.title || a.type) + '</strong>' +
+            '<br><span class="muted">tarefa <code>' + esc(a.taskId.slice(0,8)) +
+            '</code> · ' + esc(a.type) + '</span>' +
+            '<div class="actions">' +
+            '<button data-approve="' + esc(a.taskId) + '|' + esc(a.callId) + '">Aprovar</button>' +
+            '<button class="reject" data-reject="' + esc(a.taskId) + '|' + esc(a.callId) + '">Rejeitar</button>' +
+            '</div></div>').join('')
+        : '<p class="muted">Nada aguardando você.</p>') + '</section>',
     '<section><h2>Modelos conectados</h2><p>Provider: <code>' + esc(s.models.provider) +
       '</code><br>Modelo configurado: <code>' + esc(s.models.configuredModel || '—') +
       '</code><br>Servidor local (' + esc(s.models.localEndpoint) + '): ' +
@@ -88,7 +100,11 @@ function render(s) {
         s.resources.systemMemoryMb.total + ' MB</li>' +
       '<li>CPUs: ' + s.resources.cpuCount + ' · carga: ' +
         esc(s.resources.loadAverage.join(' / ')) + '</li>' +
-      '<li>Tempo no ar: ' + s.resources.uptimeSeconds + 's</li></ul></section>',
+      '<li>Tempo no ar: ' + s.resources.uptimeSeconds + 's</li></ul>' +
+      chart(s.resources.history.map(h => h.rssMb), '#60a5fa', 'Memória do processo (MB)') +
+      chart(s.resources.history.map(h => h.systemUsedPercent), '#4ade80', 'Memória do sistema (%)') +
+      chart(s.resources.history.map(h => h.load1), '#fbbf24', 'Carga (load 1m)') +
+      '</section>',
     '<section><h2>Ferramentas disponíveis (' + s.tools.length + ')</h2>' + list(
       s.tools.map(t => '<li><code>' + esc(t.name) + '</code> ' +
         '<span class="muted">' + esc(t.description) + '</span></li>'),
@@ -111,6 +127,41 @@ function render(s) {
   updated.textContent = 'atualizado às ' +
     new Date(s.generatedAt).toLocaleTimeString('pt-BR');
 }
+function chart(values, color, label) {
+  if (!values || values.length < 2)
+    return '<p class="muted">' + esc(label) + ': coletando histórico…</p>';
+  const max = Math.max(...values, 1), min = Math.min(...values, 0);
+  const pts = values.map((v, i) =>
+    (i / (values.length - 1) * 100).toFixed(1) + ',' +
+    (54 - (v - min) / (max - min || 1) * 50).toFixed(1)).join(' ');
+  return '<div class="muted">' + esc(label) + ' · agora: ' +
+    esc(values[values.length - 1]) + '</div>' +
+    '<svg class="chart" viewBox="0 0 100 56" preserveAspectRatio="none">' +
+    '<polyline fill="none" stroke="' + color + '" stroke-width="1.6" points="' +
+    pts + '"/></svg>';
+}
+async function decide(taskId, callId, outcome, btn) {
+  if (!confirm(outcome === 'cancel'
+      ? 'Rejeitar esta ação do agente?'
+      : 'Aprovar esta ação do agente?')) return;
+  btn.disabled = true;
+  try {
+    const res = await fetch('/panel/approvals', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token(),
+                 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId, callId, outcome }),
+    });
+    if (!res.ok) alert('Erro: ' + res.status);
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
+grid.addEventListener('click', (ev) => {
+  const a = ev.target.closest('[data-approve]');
+  const r = ev.target.closest('[data-reject]');
+  if (a) { const [t, c] = a.dataset.approve.split('|'); decide(t, c, 'proceed_once', a); }
+  if (r) { const [t, c] = r.dataset.reject.split('|'); decide(t, c, 'cancel', r); }
+});
 async function load() {
   try {
     const res = await fetch('/panel/state', {
@@ -127,8 +178,37 @@ async function load() {
   }
 }
 document.getElementById('refresh').onclick = load;
-load();
-setInterval(load, 3000);
+let polling = null;
+function startPolling() {
+  if (!polling) { load(); polling = setInterval(load, 3000); }
+}
+async function stream() {
+  try {
+    const res = await fetch('/panel/events', {
+      headers: { Authorization: 'Bearer ' + token() },
+    });
+    if (!res.ok || !res.body) throw new Error('sem stream');
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const chunks = buffer.split('\n\n');
+      buffer = chunks.pop();
+      for (const chunk of chunks) {
+        const line = chunk.split('\n').find(l => l.startsWith('data: '));
+        if (line) render(JSON.parse(line.slice(6)));
+      }
+    }
+    throw new Error('stream encerrado');
+  } catch (e) {
+    updated.textContent = 'tempo real indisponível, atualizando por polling';
+    startPolling();
+  }
+}
+stream();
 </script>
 </body>
 </html>`;
