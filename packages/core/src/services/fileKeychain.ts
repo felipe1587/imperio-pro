@@ -160,7 +160,7 @@ export class FileKeychain implements Keychain {
   }
 
   private async loadData(): Promise<Record<string, Record<string, string>>> {
-    let data: string;
+    let data!: string;
     let sourcePath = this.tokenFilePath;
     try {
       data = await fs.readFile(this.tokenFilePath, 'utf-8');
