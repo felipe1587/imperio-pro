@@ -4,20 +4,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { promises as fs } from 'node:fs';
-import * as path from 'node:path';
-import * as os from 'node:os';
-import * as crypto from 'node:crypto';
-import { FileKeychain } from './fileKeychain.js';
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { promises as fs } from "node:fs";
+import * as path from "node:path";
+import * as os from "node:os";
+import * as crypto from "node:crypto";
+import { lock } from "proper-lockfile";
+import { FileKeychain } from "./fileKeychain.js";
 
-describe('AES-GCM Tag Length Verification', () => {
+describe("AES-GCM Tag Length Verification", () => {
   let tempDir: string;
 
   beforeEach(async () => {
     // Create a unique temporary directory for test isolation
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'gemini-test-keychain-'));
-    vi.stubEnv('IMPERIO_PRO_HOME', tempDir);
+    tempDir = await fs.mkdtemp(
+      path.join(os.tmpdir(), "imperio-pro-test-keychain-"),
+    );
+    vi.stubEnv("IMPERIO_PRO_HOME", tempDir);
   });
 
   afterEach(async () => {
@@ -26,11 +29,11 @@ describe('AES-GCM Tag Length Verification', () => {
     await fs.rm(tempDir, { recursive: true, force: true });
   });
 
-  it('should use a secure 128-bit (16-byte) AES-GCM authentication tag and standard 12-byte IV', async () => {
+  it("should use a secure 128-bit (16-byte) AES-GCM authentication tag and standard 12-byte IV", async () => {
     const keychain = new FileKeychain();
-    const service = 'test-service';
-    const account = 'test-account';
-    const password = 'secure-password-123';
+    const service = "test-service";
+    const account = "test-account";
+    const password = "secure-password-123";
 
     // 1. Save credentials to trigger encryption and file write
     await keychain.setPassword(service, account, password);
@@ -38,21 +41,25 @@ describe('AES-GCM Tag Length Verification', () => {
     // 2. Read the raw encrypted file from disk
     const credentialsFilePath = path.join(
       tempDir,
-      '.imperio',
-      'gemini-credentials.json',
+      ".imperio",
+      "gemini-credentials.json",
     );
-    const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
+    const rawEncryptedData = await fs.readFile(credentialsFilePath, "utf-8");
+
+    if (process.platform !== "win32") {
+      expect((await fs.stat(credentialsFilePath)).mode & 0o777).toBe(0o600);
+    }
 
     // 3. Parse the encrypted data format (iv:authTag:encrypted)
-    const parts = rawEncryptedData.split(':');
+    const parts = rawEncryptedData.split(":");
     expect(parts).toHaveLength(3);
 
     const ivHex = parts[0];
     const authTagHex = parts[1];
 
     // 4. Verify the lengths of the components
-    const ivBuffer = Buffer.from(ivHex, 'hex');
-    const authTagBuffer = Buffer.from(authTagHex, 'hex');
+    const ivBuffer = Buffer.from(ivHex, "hex");
+    const authTagBuffer = Buffer.from(authTagHex, "hex");
 
     // IV should be exactly 12 bytes (96 bits) by default
     expect(ivBuffer.length).toBe(12);
@@ -71,11 +78,113 @@ describe('AES-GCM Tag Length Verification', () => {
     expect(decryptedPassword).toBe(password);
   });
 
-  it('should support both 12-byte and 16-byte IVs for backward compatibility', async () => {
+  it("waits for another process holding the credential directory lock", async () => {
     const keychain = new FileKeychain();
-    const service = 'test-service';
-    const account = 'test-account';
-    const password = 'secure-password-123';
+    await keychain.setPassword("lock-service", "initial", "initial-password");
+
+    const configDir = path.join(tempDir, ".imperio");
+    const releaseExternalLock = await lock(configDir, {
+      realpath: false,
+      stale: 10_000,
+      update: 5_000,
+    });
+
+    let writeFinished = false;
+    const pendingWrite = keychain
+      .setPassword("lock-service", "after-lock", "after-lock-password")
+      .then(() => {
+        writeFinished = true;
+      });
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(writeFinished).toBe(false);
+    } finally {
+      await releaseExternalLock();
+    }
+
+    await pendingWrite;
+    await expect(
+      keychain.getPassword("lock-service", "after-lock"),
+    ).resolves.toBe("after-lock-password");
+  });
+
+  it("preserves concurrent credential updates from separate keychain instances", async () => {
+    const first = new FileKeychain();
+    const second = new FileKeychain();
+
+    await Promise.all([
+      first.setPassword("parallel-service", "account-a", "password-a"),
+      second.setPassword("parallel-service", "account-b", "password-b"),
+    ]);
+
+    await expect(
+      first.getPassword("parallel-service", "account-a"),
+    ).resolves.toBe("password-a");
+    await expect(
+      second.getPassword("parallel-service", "account-b"),
+    ).resolves.toBe("password-b");
+  });
+
+  it("reads legacy credential files and writes updates to the canonical filename", async () => {
+    const keychain = new FileKeychain();
+    const service = "test-service";
+    const account = "legacy-account";
+    const password = "legacy-password";
+    const configDir = path.join(tempDir, ".imperio");
+    const canonicalPath = path.join(configDir, "gemini-credentials.json");
+    const legacyDir = path.join(tempDir, ".gemini");
+    const legacyPath = path.join(legacyDir, "gemini-credentials.json");
+
+    await keychain.setPassword(service, account, password);
+    await fs.mkdir(legacyDir, { recursive: true });
+    await fs.rename(canonicalPath, legacyPath);
+
+    await expect(keychain.getPassword(service, account)).resolves.toBe(
+      password,
+    );
+
+    await keychain.setPassword(service, account, "updated-password");
+    await expect(fs.readFile(canonicalPath, "utf-8")).resolves.toBeTruthy();
+    // Keep the old home-directory file as a recovery copy after migration.
+    await expect(fs.readFile(legacyPath, "utf-8")).resolves.toBeTruthy();
+    await expect(keychain.getPassword(service, account)).resolves.toBe(
+      "updated-password",
+    );
+  });
+
+  it("does not delete legacy recovery files or resurrect deleted credentials", async () => {
+    const keychain = new FileKeychain();
+    const service = "test-service";
+    const account = "legacy-account";
+    const password = "legacy-password";
+    const canonicalPath = path.join(
+      tempDir,
+      ".imperio",
+      "gemini-credentials.json",
+    );
+    const legacyPath = path.join(tempDir, ".gemini", "gemini-credentials.json");
+
+    await keychain.setPassword(service, account, password);
+    await fs.mkdir(path.dirname(legacyPath), { recursive: true });
+    await fs.rename(canonicalPath, legacyPath);
+
+    await expect(keychain.getPassword(service, account)).resolves.toBe(
+      password,
+    );
+    await expect(keychain.deletePassword(service, account)).resolves.toBe(true);
+
+    // The canonical empty file shadows legacy copies, preventing resurrection.
+    await expect(keychain.getPassword(service, account)).resolves.toBeNull();
+    await expect(fs.readFile(legacyPath, "utf-8")).resolves.toBeTruthy();
+    await expect(fs.readFile(canonicalPath, "utf-8")).resolves.toBeTruthy();
+  });
+
+  it("should support both 12-byte and 16-byte IVs for backward compatibility", async () => {
+    const keychain = new FileKeychain();
+    const service = "test-service";
+    const account = "test-account";
+    const password = "secure-password-123";
 
     // 1. Save credentials to trigger encryption and file write (generates 12-byte IV)
     await keychain.setPassword(service, account, password);
@@ -87,14 +196,14 @@ describe('AES-GCM Tag Length Verification', () => {
     // 3. Manually simulate a legacy 16-byte IV credentials file
     const credentialsFilePath = path.join(
       tempDir,
-      '.imperio',
-      'gemini-credentials.json',
+      ".imperio",
+      "gemini-credentials.json",
     );
     const legacyIv = crypto.randomBytes(16);
     const encryptionKey = (keychain as unknown as { encryptionKey: Buffer })
       .encryptionKey;
     const cipher = crypto.createCipheriv(
-      'aes-256-gcm',
+      "aes-256-gcm",
       encryptionKey,
       legacyIv,
       {
@@ -104,30 +213,30 @@ describe('AES-GCM Tag Length Verification', () => {
 
     let encrypted = cipher.update(
       JSON.stringify({ [service]: { [account]: password } }),
-      'utf8',
-      'hex',
+      "utf8",
+      "hex",
     );
-    encrypted += cipher.final('hex');
+    encrypted += cipher.final("hex");
     const authTag = cipher.getAuthTag();
 
     const legacyPayload =
-      legacyIv.toString('hex') +
-      ':' +
-      authTag.toString('hex') +
-      ':' +
+      legacyIv.toString("hex") +
+      ":" +
+      authTag.toString("hex") +
+      ":" +
       encrypted;
-    await fs.writeFile(credentialsFilePath, legacyPayload, 'utf-8');
+    await fs.writeFile(credentialsFilePath, legacyPayload, "utf-8");
 
     // 4. Verify 16-byte IV decryption works successfully (backward compatibility)
     decryptedPassword = await keychain.getPassword(service, account);
     expect(decryptedPassword).toBe(password);
   });
 
-  it('should reject decryption of a credentials file with a truncated tag', async () => {
+  it("should reject decryption of a credentials file with a truncated tag", async () => {
     const keychain = new FileKeychain();
-    const service = 'test-service';
-    const account = 'test-account';
-    const password = 'secure-password-123';
+    const service = "test-service";
+    const account = "test-account";
+    const password = "secure-password-123";
 
     // 1. Save credentials to trigger encryption and file write
     await keychain.setPassword(service, account, password);
@@ -135,13 +244,13 @@ describe('AES-GCM Tag Length Verification', () => {
     // 2. Read the raw encrypted file from disk
     const credentialsFilePath = path.join(
       tempDir,
-      '.imperio',
-      'gemini-credentials.json',
+      ".imperio",
+      "gemini-credentials.json",
     );
-    const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
+    const rawEncryptedData = await fs.readFile(credentialsFilePath, "utf-8");
 
     // 3. Parse the encrypted data format (iv:authTag:encrypted)
-    const parts = rawEncryptedData.split(':');
+    const parts = rawEncryptedData.split(":");
     expect(parts).toHaveLength(3);
 
     const ivHex = parts[0];
@@ -153,19 +262,19 @@ describe('AES-GCM Tag Length Verification', () => {
     const truncatedEncryptedData = `${ivHex}:${truncatedTagHex}:${encryptedHex}`;
 
     // 5. Overwrite the credentials file with the truncated-tag payload
-    await fs.writeFile(credentialsFilePath, truncatedEncryptedData, 'utf-8');
+    await fs.writeFile(credentialsFilePath, truncatedEncryptedData, "utf-8");
 
     // 6. Attempt to retrieve the password and verify it throws a clear, handled validation error
     await expect(keychain.getPassword(service, account)).rejects.toThrow(
-      'Corrupted credentials file detected',
+      "Corrupted credentials file detected",
     );
   });
 
-  it('should reject decryption of a credentials file with a truncated IV', async () => {
+  it("should reject decryption of a credentials file with a truncated IV", async () => {
     const keychain = new FileKeychain();
-    const service = 'test-service';
-    const account = 'test-account';
-    const password = 'secure-password-123';
+    const service = "test-service";
+    const account = "test-account";
+    const password = "secure-password-123";
 
     // 1. Save credentials to trigger encryption and file write
     await keychain.setPassword(service, account, password);
@@ -173,13 +282,13 @@ describe('AES-GCM Tag Length Verification', () => {
     // 2. Read the raw encrypted file from disk
     const credentialsFilePath = path.join(
       tempDir,
-      '.imperio',
-      'gemini-credentials.json',
+      ".imperio",
+      "gemini-credentials.json",
     );
-    const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
+    const rawEncryptedData = await fs.readFile(credentialsFilePath, "utf-8");
 
     // 3. Parse the encrypted data format (iv:authTag:encrypted)
-    const parts = rawEncryptedData.split(':');
+    const parts = rawEncryptedData.split(":");
     expect(parts).toHaveLength(3);
 
     const ivHex = parts[0];
@@ -191,11 +300,11 @@ describe('AES-GCM Tag Length Verification', () => {
     const truncatedEncryptedData = `${truncatedIvHex}:${authTagHex}:${encryptedHex}`;
 
     // 5. Overwrite the credentials file with the truncated-IV payload
-    await fs.writeFile(credentialsFilePath, truncatedEncryptedData, 'utf-8');
+    await fs.writeFile(credentialsFilePath, truncatedEncryptedData, "utf-8");
 
     // 6. Attempt to retrieve the password and verify it throws a clear, handled validation error
     await expect(keychain.getPassword(service, account)).rejects.toThrow(
-      'Corrupted credentials file detected',
+      "Corrupted credentials file detected",
     );
   });
 });
