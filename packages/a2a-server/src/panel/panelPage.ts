@@ -111,6 +111,7 @@ function render(s) {
       '</div><p>' + esc(a.name) + ' — <span class="' +
       (a.state === 'working' ? 'warn' : 'ok') + '">' +
       (a.state === 'working' ? 'trabalhando' : 'ocioso') + '</span></p></section>',
+    flowSection(s),
     specialistsSection(s),
     intelligenceSection(s),
     '<section><h2>Tarefas em execução</h2>' + list(
@@ -173,6 +174,40 @@ function render(s) {
   ].join('');
   updated.textContent = 'atualizado às ' +
     new Date(s.generatedAt).toLocaleTimeString('pt-BR');
+}
+function flowSection(s) {
+  const f = s.flow;
+  if (!f) return '';
+  const icon = (st) => st === 'done' ? '<span class="ok">✓</span>'
+    : st === 'running' ? '<span class="warn">●</span>'
+    : st === 'waiting-approval' ? '<span class="warn">⏸</span>'
+    : st === 'failed' || st === 'blocked' ? '<span class="bad">✕</span>'
+    : '<span class="muted">○</span>';
+  const steps = f.steps.map(st =>
+    '<li>' + icon(st.state) + ' <strong>' + esc(st.label) + '</strong> ' +
+    '<span class="muted">' + esc(st.detail) + ' · ' + esc(st.owner) +
+    (st.policy === 'approval' ? ' · pede autorização' : '') +
+    (st.attempts > 1 ? ' · tentativa ' + st.attempts : '') + '</span>' +
+    (st.evidence ? '<br><span class="muted">' + esc(st.evidence) + '</span>' : '') +
+    '</li>').join('');
+  const gate = f.waitingApproval
+    ? '<div class="approval"><strong>Autorização pendente: ' +
+      esc(f.waitingApproval) + '</strong><div class="actions">' +
+      '<button data-flow-authorize="' + esc(f.waitingApproval) + '">Autorizar</button>' +
+      '<button class="reject" data-flow-reject="' + esc(f.waitingApproval) + '">Negar</button>' +
+      '</div></div>' : '';
+  return '<section class="wide"><h2>Fluxo autônomo — ' + esc(f.state) + '</h2>' +
+    '<p class="muted">' + esc(f.objective) + '</p>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">' +
+    '<div><h3>Pipeline</h3><ul>' + steps + '</ul>' + gate + '</div>' +
+    '<div><h3>Atividade dos agentes</h3>' + list(
+      f.activity.slice(0, 8).map(a => '<li><code>' + esc(a.owner) + '</code> ' +
+        esc(a.detail) + ' <span class="muted">' +
+        esc(new Date(a.timestamp).toLocaleTimeString('pt-BR')) + '</span></li>'),
+      'Nenhuma atividade ainda.') +
+    '<h3>Output</h3><pre style="white-space:pre-wrap">' +
+    esc(f.output.slice(-8).join('\n') || '—') + '</pre></div></div>' +
+    '<p class="muted">Etapas automáticas rodam sob política; publicar/merge sempre pede sua autorização.</p></section>';
 }
 function intelligenceSection(s) {
   const it = s.intelligence;
@@ -376,11 +411,31 @@ async function decide(taskId, callId, outcome, btn) {
     load();
   } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
 }
+async function flowDecide(step, approved, btn) {
+  if (!confirm(approved
+      ? 'Autorizar a etapa ' + step + ' do fluxo?'
+      : 'Negar e cancelar o fluxo nesta etapa?')) return;
+  btn.disabled = true;
+  try {
+    const res = await fetch('/panel/flow/authorize', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token(),
+                 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step, approved }),
+    });
+    if (!res.ok) alert('Erro: ' + res.status);
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
 grid.addEventListener('click', (ev) => {
   const a = ev.target.closest('[data-approve]');
   const r = ev.target.closest('[data-reject]');
+  const fa = ev.target.closest('[data-flow-authorize]');
+  const fr = ev.target.closest('[data-flow-reject]');
   if (a) { const [t, c] = a.dataset.approve.split('|'); decide(t, c, 'proceed_once', a); }
   if (r) { const [t, c] = r.dataset.reject.split('|'); decide(t, c, 'cancel', r); }
+  if (fa) flowDecide(fa.dataset.flowAuthorize, true, fa);
+  if (fr) flowDecide(fr.dataset.flowReject, false, fr);
 });
 async function load() {
   try {

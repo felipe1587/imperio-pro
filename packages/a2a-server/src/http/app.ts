@@ -41,6 +41,7 @@ import {
   SpecialistCoordinator,
   AgentMemoryStore,
   ProjectIntelligence,
+  AutonomousFlow,
   Storage,
 } from '@imperio-pro/imperio-pro-core';
 import type { Command, CommandArgument } from '../commands/types.js';
@@ -302,6 +303,11 @@ export async function createApp() {
       agentMemory,
       projectIntelligence,
     );
+    // Fluxo autônomo sob políticas: pipeline executor exibido no
+    // painel. Sem handlers no servidor, cada etapa estaciona até o
+    // executor (sessão principal/agentes) concluir com evidência;
+    // publicar sempre para pedindo autorização do usuário.
+    let autonomousFlow: AutonomousFlow | null = null;
     resourceHistory.maybeSample();
     operationLog.record('server', 'Servidor A2A iniciado');
 
@@ -500,6 +506,7 @@ export async function createApp() {
             })),
           };
         })(),
+        flow: autonomousFlow ? autonomousFlow.snapshot() : null,
         listPendingApprovals: () =>
           agentExecutor.getAllTasks().flatMap((wrapper) =>
             [...wrapper.task.pendingToolConfirmationDetails.entries()].map(
@@ -601,6 +608,70 @@ export async function createApp() {
           logger.error('[Panel] Error executing approval:', error);
         });
       return res.status(202).json({ accepted: true });
+    });
+
+    // Fluxo autônomo: iniciar, concluir etapa com evidência e
+    // autorizar/negar nos pontos de política. Mesma auth Bearer e
+    // rate limit de todas as rotas; publicar nunca roda sem o
+    // usuário autorizar aqui.
+    expressApp.post('/panel/flow/start', async (req, res) => {
+      const objective = req.body?.objective;
+      if (typeof objective !== 'string' || !objective.trim()) {
+        return res.status(400).json({ error: 'Expected { objective }.' });
+      }
+      const policy =
+        req.body?.policy && typeof req.body.policy === 'object'
+          ? req.body.policy
+          : undefined;
+      autonomousFlow = new AutonomousFlow(objective.trim(), {
+        policy,
+        memory: agentMemory,
+        onEvent: (kind, detail) => operationLog.record(kind, detail),
+      });
+      operationLog.record('flow', `Fluxo iniciado: ${objective.trim()}`);
+      const state = await autonomousFlow.run();
+      return res.status(201).json({ state, flow: autonomousFlow.snapshot() });
+    });
+
+    expressApp.post('/panel/flow/complete', async (req, res) => {
+      if (!autonomousFlow) {
+        return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
+      }
+      try {
+        const state = await autonomousFlow.completeCurrent(
+          String(req.body?.evidence ?? ''),
+        );
+        return res.status(200).json({ state, flow: autonomousFlow.snapshot() });
+      } catch (error) {
+        return res.status(409).json({
+          error: error instanceof Error ? error.message : 'Erro no fluxo.',
+        });
+      }
+    });
+
+    expressApp.post('/panel/flow/authorize', async (req, res) => {
+      if (!autonomousFlow) {
+        return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
+      }
+      const { step, approved } = req.body ?? {};
+      if (typeof step !== 'string' || typeof approved !== 'boolean') {
+        return res
+          .status(400)
+          .json({ error: 'Expected { step, approved: boolean }.' });
+      }
+      try {
+        const state = await autonomousFlow.authorize(
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+          step as Parameters<AutonomousFlow['authorize']>[0],
+          approved,
+          'usuário (painel)',
+        );
+        return res.status(200).json({ state, flow: autonomousFlow.snapshot() });
+      } catch (error) {
+        return res.status(409).json({
+          error: error instanceof Error ? error.message : 'Erro no fluxo.',
+        });
+      }
     });
 
     expressApp.get('/listCommands', (req, res) => {

@@ -91,3 +91,21 @@ de decisões (da memória dos agentes) e saúde arquitetural (score/nota). O ín
 de forma incremental — só relê arquivo que mudou. O briefing de cada
 especialista inclui esse conhecimento antes de tarefa pesada, para o agente
 conhecer a arquitetura antes de mexer nela.
+
+### Fluxo autônomo sob políticas (executor)
+
+O painel mostra o pipeline executor: **identificar → analisar → preparar →
+alterar → verificar → revisar → publicar**, com atividade dos agentes e output
+ao vivo. Etapas automáticas rodam em sequência sob a política definida; etapa
+marcada como `approval` para e pede autorização do usuário no painel.
+**Publicar/merge sempre pede autorização** — nenhuma política desliga isso, e
+negar cancela o fluxo sem contorno.
+
+API autenticada (mesmo token e rate limit): `POST /panel/flow/start`
+(`{ objective, policy? }`), `POST /panel/flow/complete` (`{ evidence }` — o
+executor conclui a etapa atual, só fecha com evidência) e
+`POST /panel/flow/authorize` (`{ step, approved }`). Cada etapa entra na agenda
+compartilhada e na memória do especialista dono; falha registra erro pra não
+repetir e permite nova tentativa. O motor (`AutonomousFlow` no core) aceita
+handlers por etapa e checkpoint/retomada para quem executa pela sessão
+principal.

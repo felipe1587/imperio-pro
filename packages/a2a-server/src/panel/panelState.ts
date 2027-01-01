@@ -121,6 +121,29 @@ export interface PanelState {
     mode: string;
     pending: PanelApproval[];
   };
+  /** Fluxo autônomo sob políticas (pipeline executor). */
+  flow: {
+    objective: string;
+    state: string;
+    waitingApproval: string | null;
+    steps: Array<{
+      id: string;
+      label: string;
+      detail: string;
+      owner: string;
+      state: string;
+      policy: string;
+      attempts: number;
+      evidence?: string;
+    }>;
+    output: string[];
+    activity: Array<{
+      timestamp: string;
+      step: string;
+      owner: string;
+      detail: string;
+    }>;
+  } | null;
   /** Império Project Intelligence: mapa arquitetural persistente. */
   intelligence: {
     health: { score: number; grade: string };
@@ -165,6 +188,7 @@ export interface PanelDeps {
   specialists?: PanelState['specialists'];
   resourceHistory?: ResourceHistory;
   intelligence?: PanelState['intelligence'];
+  flow?: PanelState['flow'];
 }
 
 const RUNNING_STATES = new Set(['submitted', 'working', 'input-required']);
@@ -257,6 +281,7 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
     tools: deps.tools,
     specialists: deps.specialists ?? null,
     approvals: { mode: deps.approvalMode, pending },
+    flow: deps.flow ?? null,
     intelligence: deps.intelligence ?? null,
     environment: {
       nodeVersion: process.version,
