@@ -120,17 +120,25 @@ marcada como `approval` para e pede autorização do usuário no painel.
 **Publicar/merge sempre pede autorização** — nenhuma política desliga isso, e
 negar cancela o fluxo sem contorno.
 
-Pelo painel dá para iniciar o fluxo (objetivo), concluir a etapa estacionada com
-evidência (rótulo **aguardando executor**), tentar de novo uma etapa falha e
+Cada etapa **invoca o especialista dono de verdade** no servidor, pelo mesmo
+caminho da sessão principal (`invoke_agent` agendado numa task dedicada, com
+briefing de memória/agenda/arquitetura, catraca girando e aprovações de
+ferramentas passando pelo usuário no painel — trust/sandbox/policies sem
+contorno). A etapa de verificação roda testes **e** segurança em sequência (quem
+fez não confere). A execução roda em segundo plano: os endpoints respondem na
+hora e o painel acompanha pelo estado/SSE até o gate de publicação; autorizar
+publicar invoca o supervisor para executar e reportar a evidência. Checkpoint em
+disco a cada transição: se o servidor cair no meio, o fluxo retoma sozinho no
+boot até o próximo gate.
+
+Pelo painel dá para iniciar o fluxo (objetivo), tentar de novo uma etapa falha e
 autorizar/negar nos pontos de política. API autenticada (mesmo token, limite
 menor nos POSTs): `POST /panel/flow/start` (`{ objective, policy? }` — objetivo
 com teto de 500 caracteres, `policy` só aceita etapas do pipeline com valores
 `auto|approval`, e iniciar com outro fluxo ativo recebe `409`),
-`POST /panel/flow/complete` (`{ evidence }` — o executor conclui a etapa atual,
-só fecha com evidência não vazia de até 2000 caracteres),
-`POST /panel/flow/retry` (nova tentativa da etapa falha, até o teto do motor) e
-`POST /panel/flow/authorize` (`{ step, approved }`). Cada etapa entra na agenda
-compartilhada e na memória do especialista dono; falha registra erro pra não
-repetir e permite nova tentativa. O motor (`AutonomousFlow` no core) aceita
-handlers por etapa e checkpoint/retomada para quem executa pela sessão
-principal.
+`POST /panel/flow/complete` (`{ evidence }` — fallback manual para concluir uma
+etapa estacionada aguardando executor, só fecha com evidência não vazia de até
+2000 caracteres), `POST /panel/flow/retry` (nova tentativa da etapa falha, até o
+teto do motor) e `POST /panel/flow/authorize` (`{ step, approved }`). Cada etapa
+entra na agenda compartilhada e na memória do especialista dono; falha registra
+erro pra não repetir e permite nova tentativa.

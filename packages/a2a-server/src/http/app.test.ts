@@ -1659,13 +1659,23 @@ describe('E2E Tests', () => {
 describe('Panel routes', () => {
   let app: express.Express;
   let server: Server;
+  // Executor falso: registra os especialistas invocados pelo fluxo
+  // autônomo e conclui cada etapa com evidência, sem modelo real.
+  const flowCalls: string[] = [];
 
   beforeAll(async () => {
     // The mocked config storage points stateDir at os.tmpdir();
     // drop any flow checkpoint from a previous run so boot does
     // not restore a stale active flow into these tests.
     fs.rmSync(path.join(os.tmpdir(), 'panel-flow.json'), { force: true });
-    app = await createApp();
+    app = await createApp({
+      flowAgentRunner: {
+        runSpecialist: async (owner) => {
+          flowCalls.push(owner);
+          return `relatório de ${owner}`;
+        },
+      },
+    });
     server = app.listen(0);
   });
 
@@ -1775,28 +1785,49 @@ describe('Panel routes', () => {
     await agent.post('/panel/flow/retry').send({}).expect(409);
   });
 
-  it('runs the flow lifecycle: waiting-executor, evidence, publish gate, 409 while active', async () => {
+  it('runs the flow automatically invoking specialists until the publish gate', async () => {
     const agent = authedAgent(app);
+    const flowState = async () => {
+      const res = await agent.get('/panel/state').expect(200);
+      return res.body.flow as {
+        state: string;
+        waitingApproval: string | null;
+        steps: Array<{ id: string; state: string; evidence?: string }>;
+      };
+    };
+    const waitFor = async (
+      predicate: (f: Awaited<ReturnType<typeof flowState>>) => boolean,
+    ) => {
+      for (let i = 0; i < 100; i++) {
+        const flow = await flowState();
+        if (predicate(flow)) return flow;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error('flow did not reach expected state');
+    };
+
     const started = await agent
       .post('/panel/flow/start')
       .send({ objective: 'Corrigir o painel', policy: { edit: 'approval' } })
       .expect(201);
-    expect(started.body.state).toBe('waiting-executor');
-    expect(started.body.flow.steps[0].state).toBe('waiting-executor');
+    expect(started.body.flow.objective).toBe('Corrigir o painel');
 
-    // Já há fluxo ativo: segundo start é 409.
+    // Roda sozinho (arquiteto ×3) e para na política da etapa edit.
+    let flow = await waitFor((f) => f.waitingApproval === 'edit');
+    expect(flowCalls).toEqual(['architect', 'architect', 'architect']);
+
+    // Já há fluxo ativo: segundo start é 409. Conclusão manual não
+    // se aplica com executor automático; retry sem falha é 409.
     await agent
       .post('/panel/flow/start')
       .send({ objective: 'outro' })
       .expect(409);
-    // Evidência vazia/longas demais: 400. Retry sem falha: 409.
     await agent.post('/panel/flow/complete').send({ evidence: '' }).expect(400);
     await agent
       .post('/panel/flow/complete')
-      .send({ evidence: 'x'.repeat(2001) })
-      .expect(400);
+      .send({ evidence: 'manual' })
+      .expect(409);
     await agent.post('/panel/flow/retry').send({}).expect(409);
-    // Authorize: etapa inválida 400, etapa que não aguarda 409.
     await agent
       .post('/panel/flow/authorize')
       .send({ step: 'bogus', approved: true })
@@ -1806,37 +1837,33 @@ describe('Panel routes', () => {
       .send({ step: 'publish', approved: true })
       .expect(409);
 
-    const complete = (evidence: string) =>
-      agent.post('/panel/flow/complete').send({ evidence }).expect(200);
-
-    let res = await complete('problema identificado');
-    expect(res.body.state).toBe('waiting-executor'); // analyze
-    res = await complete('origem analisada');
-    expect(res.body.state).toBe('waiting-executor'); // prepare
-    res = await complete('solução preparada');
-    // edit tem policy approval: para pedindo autorização.
-    expect(res.body.state).toBe('waiting-approval');
-    expect(res.body.flow.waitingApproval).toBe('edit');
-    res = await agent
+    // Autorizar edit retoma sozinho: programador, testes+segurança,
+    // supervisor revisa e para no gate de publicação.
+    await agent
       .post('/panel/flow/authorize')
       .send({ step: 'edit', approved: true })
       .expect(200);
-    expect(res.body.state).toBe('waiting-executor');
-    res = await complete('alterações criadas');
-    expect(res.body.state).toBe('waiting-executor'); // validate
-    res = await complete('testes verdes');
-    expect(res.body.state).toBe('waiting-executor'); // review
-    res = await complete('revisão apresentada');
-    // publish sempre pede autorização, mesmo sem policy.
-    expect(res.body.state).toBe('waiting-approval');
-    expect(res.body.flow.waitingApproval).toBe('publish');
-    res = await agent
+    flow = await waitFor((f) => f.waitingApproval === 'publish');
+    expect(flowCalls).toEqual([
+      'architect',
+      'architect',
+      'architect',
+      'programmer',
+      'test_engineer',
+      'security_reviewer',
+      'supervisor',
+    ]);
+    expect(flow.steps.find((s) => s.id === 'validate')?.evidence).toContain(
+      'Segurança: relatório de security_reviewer',
+    );
+
+    // Autorizar publicar invoca o supervisor e fecha o fluxo.
+    await agent
       .post('/panel/flow/authorize')
       .send({ step: 'publish', approved: true })
       .expect(200);
-    expect(res.body.state).toBe('waiting-executor');
-    res = await complete('publicado');
-    expect(res.body.state).toBe('done');
+    flow = await waitFor((f) => f.state === 'done');
+    expect(flowCalls.at(-1)).toBe('supervisor');
 
     // Checkpoint persistido no stateDir a cada transição.
     const checkpoint = JSON.parse(
@@ -1850,13 +1877,12 @@ describe('Panel routes', () => {
       .post('/panel/flow/start')
       .send({ objective: 'segundo fluxo' })
       .expect(201);
-    for (let i = 0; i < 6; i++) {
-      await complete(`evidência ${i}`);
-    }
-    const denied = await agent
+    await waitFor((f) => f.waitingApproval === 'publish');
+    await agent
       .post('/panel/flow/authorize')
       .send({ step: 'publish', approved: false })
       .expect(200);
-    expect(denied.body.state).toBe('cancelled');
+    flow = await waitFor((f) => f.state === 'cancelled');
+    expect(flow.steps.find((s) => s.id === 'publish')?.state).toBe('blocked');
   });
 });

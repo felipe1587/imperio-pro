@@ -60,6 +60,11 @@ import {
   writeJsonAtomic,
 } from '../panel/panelRuntime.js';
 import { ResourceHistory } from '../panel/resourceHistory.js';
+import {
+  createFlowHandlers,
+  TaskFlowAgentRunner,
+  type FlowAgentRunner,
+} from '../panel/flowExecutor.js';
 
 /** Panel input caps: bounded payloads in both directions. */
 const MAX_FLOW_OBJECTIVE_LENGTH = 500;
@@ -220,7 +225,17 @@ export function createRateLimiter(limit = 300) {
   });
 }
 
-export async function createApp() {
+export interface CreateAppOptions {
+  /**
+   * Executor dos especialistas do fluxo autônomo. Padrão: runner
+   * real (invoke_agent na task do servidor). `null` = modo manual
+   * (etapas estacionam aguardando evidência via /panel/flow/complete),
+   * usado em testes e como fallback.
+   */
+  flowAgentRunner?: FlowAgentRunner | null;
+}
+
+export async function createApp(options: CreateAppOptions = {}) {
   try {
     // Fail closed before doing any other startup work: without a
     // configured token this server would accept tasks and commands from
@@ -339,14 +354,18 @@ export async function createApp() {
       }
     };
     // Fluxo autônomo sob políticas: pipeline executor exibido no
-    // painel. Sem handlers no servidor, cada etapa estaciona
-    // aguardando o executor concluir com evidência; publicar sempre
-    // para pedindo autorização do usuário. Checkpoint em disco a
-    // cada transição e restauração no boot (tmp+rename).
-    const flowOnEvent = (kind: string, detail: string) =>
-      operationLog.record(kind, detail);
+    // painel. Cada etapa invoca o especialista dono de verdade
+    // (invoke_agent na task do servidor, com briefing, catraca e
+    // aprovações de ferramentas pelo painel); publicar sempre para
+    // pedindo autorização do usuário. Checkpoint em disco a cada
+    // transição e restauração no boot (tmp+rename). Execução em
+    // segundo plano: os endpoints respondem na hora e o painel
+    // acompanha pelo estado/SSE.
     const flowCheckpointFile = path.join(stateDir, 'panel-flow.json');
     let autonomousFlow: AutonomousFlow | null = null;
+    // Invalidação do estado memoizado é ligada depois que o memo
+    // existe (mais abaixo); até lá, evento só registra/persiste.
+    let invalidatePanelState: () => void = () => {};
     const persistFlow = () => {
       if (
         autonomousFlow &&
@@ -357,26 +376,51 @@ export async function createApp() {
       // Transição do fluxo mexe na agenda/memória do coordenador.
       persistCoordinator();
     };
+    const flowOnEvent = (kind: string, detail: string) => {
+      operationLog.record(kind, detail);
+      persistFlow();
+      invalidatePanelState();
+    };
+    const flowRunner =
+      options.flowAgentRunner === undefined
+        ? new TaskFlowAgentRunner({
+            agentExecutor,
+            workspaceRoot,
+            coordinator: specialistCoordinator,
+          })
+        : options.flowAgentRunner;
+    const flowHandlers = flowRunner
+      ? createFlowHandlers(flowRunner)
+      : undefined;
+    /** Roda o fluxo em segundo plano até estacionar/terminar. */
+    const kickFlow = () => {
+      if (!autonomousFlow) return;
+      void autonomousFlow
+        .run()
+        .then(() => {
+          persistFlow();
+          invalidatePanelState();
+        })
+        .catch((error: unknown) =>
+          logger.error('[Panel] Flow execution failed:', error),
+        );
+    };
     const savedFlow = readJsonSafe<FlowCheckpoint>(flowCheckpointFile);
     if (savedFlow) {
       try {
         autonomousFlow = AutonomousFlow.restore(savedFlow, {
           memory: agentMemory,
           onEvent: flowOnEvent,
+          handlers: flowHandlers,
         });
         operationLog.record(
           'flow',
           `Fluxo restaurado do checkpoint: ${capText(autonomousFlow.objective, 200)}`,
         );
         if (autonomousFlow.snapshot().state === 'idle') {
-          // Estava aguardando executor/autorização quando caiu:
-          // retoma até estacionar de novo no mesmo ponto.
-          void autonomousFlow
-            .run()
-            .then(() => persistFlow())
-            .catch((error: unknown) =>
-              logger.error('[Panel] Failed to resume flow:', error),
-            );
+          // Estava executando/aguardando quando caiu: retoma sozinho
+          // até o próximo gate de autorização ou o fim.
+          kickFlow();
         }
       } catch (error) {
         logger.error('[Panel] Failed to restore flow checkpoint:', error);
@@ -669,6 +713,9 @@ export async function createApp() {
     // manual refresh), cached briefly; mutations invalidate it.
     const panelStateMemo = memoizePanelState(buildRawPanelState, 1500);
     const panelState = () => panelStateMemo.get();
+    // Eventos do fluxo (transições em segundo plano) invalidam o
+    // estado memoizado para o painel/SSE refletirem na hora.
+    invalidatePanelState = () => panelStateMemo.invalidate();
 
     expressApp.get('/panel/state', async (req, res) => {
       try {
@@ -831,6 +878,16 @@ export async function createApp() {
       persistFlow();
       panelStateMemo.invalidate();
     };
+    // Transição que dispara execução de especialistas roda em
+    // segundo plano; o endpoint responde com o snapshot atual e o
+    // painel acompanha pelo estado/SSE.
+    const flowInBackground = (transition: Promise<unknown>) => {
+      void transition
+        .then(() => afterFlowTransition())
+        .catch((error: unknown) =>
+          logger.error('[Panel] Flow transition failed:', error),
+        );
+    };
 
     expressApp.post('/panel/flow/start', panelPostLimiter, async (req, res) => {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
@@ -875,11 +932,18 @@ export async function createApp() {
           policy,
           memory: agentMemory,
           onEvent: flowOnEvent,
+          handlers: flowHandlers,
         });
         operationLog.record('flow', `Fluxo iniciado: ${objective.trim()}`);
-        const state = await autonomousFlow.run();
+        // Execução em segundo plano: especialistas rodam sozinhos
+        // etapa a etapa até o gate de publicação; o painel
+        // acompanha pelo estado/SSE.
+        kickFlow();
         afterFlowTransition();
-        return res.status(201).json({ state, flow: autonomousFlow.snapshot() });
+        return res.status(201).json({
+          state: autonomousFlow.snapshot().state,
+          flow: autonomousFlow.snapshot(),
+        });
       } catch (error) {
         logger.error('[Panel] Error starting flow:', error);
         return res.status(500).json({ error: 'Falha ao iniciar o fluxo.' });
@@ -904,17 +968,22 @@ export async function createApp() {
             error: `Expected { evidence } (texto não vazio, até ${MAX_FLOW_EVIDENCE_LENGTH} caracteres).`,
           });
         }
-        try {
-          const state = await autonomousFlow.completeCurrent(evidence.trim());
-          afterFlowTransition();
+        // Conclusão manual é o fallback (modo sem executor); com
+        // handlers automáticos nenhuma etapa estaciona aqui.
+        const waiting = autonomousFlow
+          .snapshot()
+          .steps.find((s) => s.state === 'waiting-executor');
+        if (!waiting) {
           return res
-            .status(200)
-            .json({ state, flow: autonomousFlow.snapshot() });
-        } catch (error) {
-          return res.status(409).json({
-            error: error instanceof Error ? error.message : 'Erro no fluxo.',
-          });
+            .status(409)
+            .json({ error: 'Nenhuma etapa aguardando o executor.' });
         }
+        flowInBackground(autonomousFlow.completeCurrent(evidence.trim()));
+        afterFlowTransition();
+        return res.status(200).json({
+          state: autonomousFlow.snapshot().state,
+          flow: autonomousFlow.snapshot(),
+        });
       },
     );
 
@@ -936,15 +1005,12 @@ export async function createApp() {
           error: `Teto de tentativas atingido na etapa ${failed.id}.`,
         });
       }
-      try {
-        const state = await autonomousFlow.retry();
-        afterFlowTransition();
-        return res.status(200).json({ state, flow: autonomousFlow.snapshot() });
-      } catch (error) {
-        return res.status(409).json({
-          error: error instanceof Error ? error.message : 'Erro no fluxo.',
-        });
-      }
+      flowInBackground(autonomousFlow.retry());
+      afterFlowTransition();
+      return res.status(200).json({
+        state: autonomousFlow.snapshot().state,
+        flow: autonomousFlow.snapshot(),
+      });
     });
 
     expressApp.post(
@@ -965,22 +1031,26 @@ export async function createApp() {
             error: `Expected { step, approved: boolean } com step em: ${[...flowStepIds].join(', ')}.`,
           });
         }
-        try {
-          const state = await autonomousFlow.authorize(
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-            step as Parameters<AutonomousFlow['authorize']>[0],
-            approved,
-            'usuário (painel)',
-          );
-          afterFlowTransition();
-          return res
-            .status(200)
-            .json({ state, flow: autonomousFlow.snapshot() });
-        } catch (error) {
+        if (autonomousFlow.snapshot().waitingApproval !== step) {
           return res.status(409).json({
-            error: error instanceof Error ? error.message : 'Erro no fluxo.',
+            error: `Etapa ${step} não está aguardando autorização.`,
           });
         }
+        // Autorizar retoma a execução em segundo plano (publicar
+        // invoca o supervisor); negar cancela sem contorno.
+        flowInBackground(
+          autonomousFlow.authorize(
+            // waitingApproval conferido acima: step é uma etapa válida.
+            step,
+            approved,
+            'usuário (painel)',
+          ),
+        );
+        afterFlowTransition();
+        return res.status(200).json({
+          state: autonomousFlow.snapshot().state,
+          flow: autonomousFlow.snapshot(),
+        });
       },
     );
 
