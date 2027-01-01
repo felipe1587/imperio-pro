@@ -40,6 +40,9 @@ import {
   isHeadlessMode,
 } from '@imperio-pro/imperio-pro-core';
 import type { Command, CommandArgument } from '../commands/types.js';
+import { OperationLog } from '../panel/operationLog.js';
+import { buildPanelState, probeOllamaModels } from '../panel/panelState.js';
+import { PANEL_HTML } from '../panel/panelPage.js';
 
 type CommandResponse = {
   name: string;
@@ -270,6 +273,8 @@ export async function createApp() {
     }
 
     const agentExecutor = new CoderAgentExecutor(taskStoreForExecutor);
+    const operationLog = new OperationLog();
+    operationLog.record('server', 'Servidor A2A iniciado');
 
     const context = { config, git, agentExecutor };
 
@@ -319,6 +324,7 @@ export async function createApp() {
           agentSettings,
         );
         await taskStoreForExecutor.save(wrapper.toSDKTask());
+        operationLog.record('task', `Tarefa criada: ${taskId}`);
         res.status(201).json(wrapper.id);
       } catch (error) {
         logger.error('[CoreAgent] Error creating task:', error);
@@ -331,7 +337,60 @@ export async function createApp() {
     });
 
     expressApp.post('/executeCommand', (req, res) => {
+      operationLog.record(
+        'command',
+        `Comando executado: ${String(req.body?.command ?? '?')}`,
+      );
       void handleExecuteCommand(req, res, context);
+    });
+
+    // Unified panel: control the whole product from the browser
+    // instead of following everything in the terminal. Same bearer
+    // auth and rate limit as every other route.
+    expressApp.get('/panel', (req, res) => {
+      res.type('html').send(PANEL_HTML);
+    });
+
+    expressApp.get('/panel/state', async (req, res) => {
+      try {
+        const state = await buildPanelState({
+          agentName: coderAgentCard.name,
+          listTasks: async () =>
+            Promise.all(
+              agentExecutor.getAllTasks().map(async (wrapper) => {
+                const meta = await wrapper.task.getMetadata();
+                return {
+                  id: meta.id,
+                  contextId: meta.contextId,
+                  state: meta.taskState,
+                  model: meta.model,
+                };
+              }),
+            ),
+          operationLog,
+          configuredModel:
+            process.env['IMPERIO_LOCAL_MODEL'] ?? config.getModel(),
+          provider: process.env['IMPERIO_PROVIDER'] ?? 'legacy-google',
+          localEndpoint:
+            process.env['IMPERIO_LOCAL_BASE_URL'] ?? 'http://127.0.0.1:11434',
+          probeLocalModels: probeOllamaModels,
+          tools: config
+            .getToolRegistry()
+            .getAllTools()
+            .map((tool) => ({
+              name: tool.name,
+              description: tool.description,
+            })),
+          approvalMode: String(config.getApprovalMode()),
+          workspace: workspaceRoot,
+          trusted: isTrusted ?? false,
+          sandboxEnabled: config.getSandboxEnabled(),
+        });
+        res.status(200).json(state);
+      } catch (error) {
+        logger.error('[Panel] Error building panel state:', error);
+        res.status(500).json({ error: 'Failed to build panel state' });
+      }
     });
 
     expressApp.get('/listCommands', (req, res) => {

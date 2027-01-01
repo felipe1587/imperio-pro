@@ -33,3 +33,17 @@ curl -H "Authorization: Bearer $CODER_AGENT_AUTH_TOKEN" \
 Requests without a valid token receive `401 Unauthorized`. The server still
 listens on `localhost` only; keep it that way unless you put it behind a proper
 authenticated, TLS-terminating proxy.
+
+## Painel Unificado (Unified Panel)
+
+Com o servidor no ar, abra `http://localhost:41242/panel` no navegador e
+informe o mesmo token (`CODER_AGENT_AUTH_TOKEN`). O painel mostra, numa
+tela só e atualizando a cada 3 segundos: agentes ativos, tarefas em
+execução, histórico de operações, modelos conectados (inclui sondagem do
+servidor local compatível com Ollama em `IMPERIO_LOCAL_BASE_URL`, padrão
+`http://127.0.0.1:11434`), consumo de recursos, ferramentas
+disponíveis, aprovações pendentes (tarefas aguardando o usuário) e
+estado do ambiente — sem precisar acompanhar tudo pelo terminal.
+
+O estado também está disponível como JSON autenticado em
+`GET /panel/state`, sob o mesmo rate limit das demais rotas.

@@ -1,0 +1,182 @@
+/**
+ * @license
+ * Copyright 2025 Google LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import os from 'node:os';
+import type { OperationLog } from './operationLog.js';
+
+/**
+ * Unified panel state: one snapshot of the whole product so the user
+ * does not need to follow everything from the terminal.
+ *
+ * Everything here reuses data the server already has (task wrappers,
+ * tool registry, config) instead of duplicating tracking elsewhere.
+ */
+
+export interface PanelTask {
+  id: string;
+  contextId: string;
+  state: string;
+  model: string;
+}
+
+export interface PanelState {
+  generatedAt: string;
+  agents: Array<{
+    id: string;
+    name: string;
+    state: string;
+    activeTasks: number;
+    totalTasks: number;
+  }>;
+  tasks: {
+    running: PanelTask[];
+    total: number;
+    byState: Record<string, number>;
+  };
+  history: ReturnType<OperationLog['list']>;
+  models: {
+    provider: string;
+    configuredModel: string;
+    localEndpoint: string;
+    localReachable: boolean;
+    localModels: string[];
+  };
+  resources: {
+    uptimeSeconds: number;
+    processMemoryMb: { rss: number; heapUsed: number; heapTotal: number };
+    systemMemoryMb: { total: number; free: number; usedPercent: number };
+    cpuCount: number;
+    loadAverage: number[];
+  };
+  tools: Array<{ name: string; description: string }>;
+  approvals: {
+    mode: string;
+    pending: PanelTask[];
+  };
+  environment: {
+    nodeVersion: string;
+    platform: string;
+    arch: string;
+    workspace: string;
+    trusted: boolean;
+    sandboxEnabled: boolean;
+    pid: number;
+  };
+}
+
+export interface PanelDeps {
+  agentName: string;
+  listTasks: () => Promise<PanelTask[]>;
+  operationLog: OperationLog;
+  configuredModel: string;
+  provider: string;
+  localEndpoint: string;
+  probeLocalModels: (endpoint: string) => Promise<string[] | null>;
+  tools: Array<{ name: string; description: string }>;
+  approvalMode: string;
+  workspace: string;
+  trusted: boolean;
+  sandboxEnabled: boolean;
+}
+
+const RUNNING_STATES = new Set(['submitted', 'working', 'input-required']);
+const mb = (bytes: number) => Math.round((bytes / 1024 / 1024) * 10) / 10;
+
+/**
+ * Probes an Ollama-compatible local server for installed models.
+ * Returns null when unreachable; never throws and never blocks the
+ * panel for long.
+ */
+export async function probeOllamaModels(
+  endpoint: string,
+  timeoutMs = 800,
+): Promise<string[] | null> {
+  try {
+    const res = await fetch(`${endpoint.replace(/\/$/, '')}/api/tags`, {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      models?: Array<{ name?: string }>;
+    };
+    return (data.models ?? [])
+      .map((m) => m.name)
+      .filter((n): n is string => typeof n === 'string');
+  } catch {
+    return null;
+  }
+}
+
+export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
+  const [tasks, localModels] = await Promise.all([
+    deps.listTasks().catch(() => [] as PanelTask[]),
+    deps.probeLocalModels(deps.localEndpoint).catch(() => null),
+  ]);
+
+  const byState: Record<string, number> = {};
+  for (const task of tasks) {
+    byState[task.state] = (byState[task.state] ?? 0) + 1;
+  }
+  const running = tasks.filter((t) => RUNNING_STATES.has(t.state));
+  // A task waiting for input is, in practice, waiting for the user to
+  // approve or answer something: that is the pending-approvals queue.
+  const pending = tasks.filter((t) => t.state === 'input-required');
+
+  const mem = process.memoryUsage();
+  const totalMem = os.totalmem();
+  const freeMem = os.freemem();
+
+  return {
+    generatedAt: new Date().toISOString(),
+    agents: [
+      {
+        id: 'coder-agent',
+        name: deps.agentName,
+        state: running.length > 0 ? 'working' : 'idle',
+        activeTasks: running.length,
+        totalTasks: tasks.length,
+      },
+    ],
+    tasks: { running, total: tasks.length, byState },
+    history: deps.operationLog.list(),
+    models: {
+      provider: deps.provider,
+      configuredModel: deps.configuredModel,
+      localEndpoint: deps.localEndpoint,
+      localReachable: localModels !== null,
+      localModels: localModels ?? [],
+    },
+    resources: {
+      uptimeSeconds: Math.round(process.uptime()),
+      processMemoryMb: {
+        rss: mb(mem.rss),
+        heapUsed: mb(mem.heapUsed),
+        heapTotal: mb(mem.heapTotal),
+      },
+      systemMemoryMb: {
+        total: mb(totalMem),
+        free: mb(freeMem),
+        usedPercent:
+          totalMem > 0
+            ? Math.round(((totalMem - freeMem) / totalMem) * 1000) / 10
+            : 0,
+      },
+      cpuCount: os.cpus().length,
+      loadAverage: os.loadavg().map((n) => Math.round(n * 100) / 100),
+    },
+    tools: deps.tools,
+    approvals: { mode: deps.approvalMode, pending },
+    environment: {
+      nodeVersion: process.version,
+      platform: os.platform(),
+      arch: os.arch(),
+      workspace: deps.workspace,
+      trusted: deps.trusted,
+      sandboxEnabled: deps.sandboxEnabled,
+      pid: process.pid,
+    },
+  };
+}
