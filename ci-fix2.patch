@@ -1,0 +1,38 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -169,6 +169,9 @@
+           node-version: '${{ matrix.node-version }}'
+           cache: 'npm'
+ 
++      - name: 'Install dependencies for testing'
++        run: 'npm ci'
++
+       - name: 'Build project'
+         run: 'npm run build'
+ 
+@@ -178,9 +181,6 @@
+           # Ubuntu 24.04+ requires this to allow bwrap to function in CI
+           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+ 
+-      - name: 'Install dependencies for testing'
+-        run: 'npm ci'
+-
+       - name: 'Run tests and generate reports'
+         env:
+           NO_COLOR: true
+@@ -266,12 +266,12 @@
+           node-version: '${{ matrix.node-version }}'
+           cache: 'npm'
+ 
+-      - name: 'Build project'
+-        run: 'npm run build'
+-
+       - name: 'Install dependencies for testing'
+         run: 'npm ci'
+ 
++      - name: 'Build project'
++        run: 'npm run build'
++
+       - name: 'Run tests and generate reports'
+         env:
+           NO_COLOR: true
