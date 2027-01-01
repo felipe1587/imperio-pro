@@ -30,6 +30,11 @@ import {
 } from '../policy/utils.js';
 import { makeRelative } from '../utils/paths.js';
 import { DiscoveredMCPTool, formatMcpToolName } from '../tools/mcp-tool.js';
+import {
+  detectConnectorAccess,
+  evaluateConnectorGate,
+  loadConfirmedConnectorIds,
+} from '../agents/connectorGate.js';
 import { EDIT_TOOL_NAMES } from '../tools/tool-names.js';
 import type { ValidatingToolCall } from './types.js';
 import type { AgentLoopContext } from '../config/agent-loop-context.js';
@@ -65,6 +70,59 @@ export async function checkPolicy(
 
   const toolAnnotations = toolCall.tool.toolAnnotations;
 
+  // Trava de conector (agente principal e especialistas): conector
+  // não confirmado pelo usuário no painel não é acessado por
+  // nenhuma ferramenta — MCP, shell ou web fetch — nem pra ler.
+  // Confirmado, leitura/trabalho normal segue a política e impacto
+  // externo continua pedindo autorização a cada vez. A confirmação
+  // vem do mesmo checkpoint do painel, relido a cada chamada:
+  // confirmar libera na hora, revogar trava na hora.
+  const mcpEnvVarNames = (() => {
+    if (!serverName) return undefined;
+    try {
+      const serverConfig = config.getMcpServers?.()?.[serverName];
+      return serverConfig?.env ? Object.keys(serverConfig.env) : undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+  const connectorAccess = detectConnectorAccess({
+    toolName: toolCall.request.name,
+    serverName,
+    mcpEnvVarNames,
+    args: toolCall.request.args,
+  });
+  let connectorAskReason: string | undefined;
+  if (connectorAccess) {
+    let confirmedConnectorIds: string[] = [];
+    try {
+      confirmedConnectorIds = loadConfirmedConnectorIds(
+        config.storage.getProjectTempDir(),
+      );
+    } catch {
+      // Sem stateDir resolvível: nenhum confirmado (fail-closed).
+    }
+    const gate = evaluateConnectorGate({
+      access: connectorAccess,
+      confirmedConnectorIds,
+      subagent,
+    });
+    if (gate.decision === 'deny') {
+      return {
+        decision: PolicyDecision.DENY,
+        rule: {
+          name: 'connector-confirmation-gate',
+          toolName: toolCall.request.name,
+          decision: PolicyDecision.DENY,
+          denyMessage: gate.reason,
+        },
+      };
+    }
+    if (gate.decision === 'ask') {
+      connectorAskReason = gate.reason;
+    }
+  }
+
   const result = await config
     .getPolicyEngine()
     .check(
@@ -74,13 +132,21 @@ export async function checkPolicy(
       subagent,
     );
 
-  const { decision } = result;
+  let { decision } = result;
+
+  // Impacto externo em conector confirmado pede autorização a cada
+  // vez, mesmo se a política liberaria — e o atalho de chamada
+  // iniciada pelo cliente abaixo não contorna essa trava.
+  if (connectorAskReason && decision === PolicyDecision.ALLOW) {
+    decision = PolicyDecision.ASK_USER;
+  }
 
   // If the tool call was initiated by the client (e.g. via a slash command),
   // we treat it as implicitly confirmed by the user and bypass the
   // confirmation prompt if the policy engine's decision is 'ASK_USER'.
   if (
     decision === PolicyDecision.ASK_USER &&
+    !connectorAskReason &&
     toolCall.request.isClientInitiated &&
     !toolCall.request.args?.['additional_permissions']
   ) {
