@@ -24,7 +24,10 @@ import { getBackendModelMappings } from '../config/models.js';
 import { getImperioProEnv } from '../utils/paths.js';
 import { createImperioLocalContentGenerator } from '../providers/imperio/imperioLocalContentGenerator.js';
 import { ProviderRegistry } from '../providers/contracts/providerRegistry.js';
-import { isImperioLocalSelected } from '../providers/imperio/imperioAuth.js';
+import {
+  isImperioLocalSelected,
+  isLegacyGoogleSelected,
+} from '../providers/imperio/imperioAuth.js';
 import {
   LegacyAuthValues,
   buildLegacyHeaders,
@@ -102,8 +105,11 @@ export type AuthType = (typeof AuthType)[keyof typeof AuthType];
 /**
  * Detects the best authentication type based on environment variables.
  *
- * Explicit Império provider selection wins; otherwise the legacy
- * adapter's detection order applies (see the legacy adapter).
+ * Only explicit selection counts: `imperio-local` selects the local
+ * provider, `legacy-google` enables the legacy adapter's detection.
+ * Unset returns undefined — ambient legacy keys (GEMINI_API_KEY etc.)
+ * never silently select Google. A persisted auth type in settings is
+ * handled by the caller, not by env detection.
  */
 export function getAuthTypeFromEnv(): AuthType | undefined {
   // Explicit provider selection wins over legacy env detection. An invalid
@@ -111,6 +117,9 @@ export function getAuthTypeFromEnv(): AuthType | undefined {
   // the legacy provider.
   if (isImperioLocalSelected()) {
     return AuthType.USE_IMPERIO_LOCAL;
+  }
+  if (!isLegacyGoogleSelected()) {
+    return undefined;
   }
   const legacyKind = detectLegacyAuthKind();
   if (legacyKind) {

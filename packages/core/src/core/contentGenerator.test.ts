@@ -270,6 +270,7 @@ describe('contentGenerator heart (neutral surface)', () => {
 
   it('normalizes the compute-ADC env signal and freezes AuthType (frente B)', () => {
     vi.stubEnv('IMPERIO_PRO_USE_COMPUTE_ADC', ' TRUE ');
+    vi.stubEnv('IMPERIO_PROVIDER', 'legacy-google');
     expect(getAuthTypeFromEnv()).toBe(AuthType.LEGACY_COMPUTE_ADC);
     expect(Object.isFrozen(AuthType)).toBe(true);
     expect(() => {

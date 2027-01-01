@@ -12,6 +12,15 @@ enterprise-wide usage in the cloud, Imperio Pro's observability system provides
 the actionable intelligence needed to move from "black box" AI to predictable,
 high-performance systems.
 
+## Usage statistics are opt-in (off by default)
+
+Clearcut usage statistics sent to Google are **disabled by default**, including
+when the local provider (`IMPERIO_PROVIDER=imperio-local`) is selected — local
+means no telemetry egress. They only run after an explicit opt-in
+(`privacy.usageStatisticsEnabled: true` in settings; alongside the local
+provider, also `IMPERIO_USAGE_STATISTICS_OPT_IN=true`). OpenTelemetry export
+below is likewise only active when you configure it.
+
 ## OpenTelemetry integration
 
 Imperio Pro integrates with **[OpenTelemetry]**, a vendor-neutral,

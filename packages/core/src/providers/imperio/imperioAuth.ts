@@ -14,10 +14,12 @@
  *   leftover key cannot silently route local traffic to a cloud.
  * - `legacy-google`: the isolated legacy adapter. Credential is
  *   `explicit-legacy` — only the legacy adapter may consume legacy keys
- *   or OAuth, and only when the operator selected it explicitly or the
- *   pre-existing legacy detection (unchanged) selects it.
- * - `unselected`: no explicit `IMPERIO_PROVIDER`; the caller falls back
- *   to the pre-existing detection so no contract changes by default.
+ *   or OAuth, and only when the operator selected it explicitly
+ *   (`IMPERIO_PROVIDER=legacy-google` or a persisted auth type).
+ * - `unselected`: no explicit `IMPERIO_PROVIDER`. Safe default: no
+ *   credential is consumed and no cloud provider is detected from
+ *   ambient env keys — a leftover GEMINI_API_KEY must never silently
+ *   route traffic to Google.
  * An unknown `IMPERIO_PROVIDER` throws (fail-closed, via
  * `resolveImperioProviderKind`) instead of falling back to Google.
  */
@@ -26,7 +28,7 @@ import { resolveImperioProviderKind } from './providerSelection.js';
 export type ImperioAuth =
   | { kind: 'imperio-local'; credential: 'none' }
   | { kind: 'legacy-google'; credential: 'explicit-legacy' }
-  | { kind: 'unselected'; credential: 'legacy-detection' };
+  | { kind: 'unselected'; credential: 'none' };
 
 export function resolveImperioAuth(
   env: Record<string, string | undefined> = process.env,
@@ -38,7 +40,7 @@ export function resolveImperioAuth(
   if (kind === 'legacy-google') {
     return { kind, credential: 'explicit-legacy' };
   }
-  return { kind: 'unselected', credential: 'legacy-detection' };
+  return { kind: 'unselected', credential: 'none' };
 }
 
 /**
@@ -49,4 +51,14 @@ export function isImperioLocalSelected(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
   return resolveImperioAuth(env).kind === 'imperio-local';
+}
+
+/**
+ * True only when the operator explicitly selected the legacy Google
+ * provider. Ambient legacy keys never make this true.
+ */
+export function isLegacyGoogleSelected(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return resolveImperioAuth(env).kind === 'legacy-google';
 }

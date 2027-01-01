@@ -2383,7 +2383,7 @@ describe('Settings Loading and Merging', () => {
       expect(process.env['TESTTEST']).not.toEqual('1234');
     });
 
-    it('does NOT load non-whitelisted env files from untrusted spaces even when NOT sandboxed', () => {
+    it('loads NOTHING (not even auth keys) from untrusted workspace .env even when NOT sandboxed', () => {
       setup({ isFolderTrustEnabled: true, isWorkspaceTrustedValue: false });
       const settings = {
         security: { folderTrust: { enabled: true } },
@@ -2392,7 +2392,7 @@ describe('Settings Loading and Merging', () => {
       loadEnvironment(settings, MOCK_WORKSPACE_DIR, isWorkspaceTrusted);
 
       expect(process.env['TESTTEST']).not.toEqual('1234');
-      expect(process.env['GEMINI_API_KEY']).toEqual('test-key');
+      expect(process.env['GEMINI_API_KEY']).not.toEqual('test-key');
     });
 
     it('does not load env files when trust is undefined and sandboxed', () => {
@@ -2408,23 +2408,23 @@ describe('Settings Loading and Merging', () => {
       loadEnvironment(settings, MOCK_WORKSPACE_DIR, mockTrustFn);
 
       expect(process.env['TESTTEST']).not.toEqual('1234');
-      expect(process.env['GEMINI_API_KEY']).toEqual('test-key');
+      expect(process.env['GEMINI_API_KEY']).not.toEqual('test-key');
     });
 
-    it('loads whitelisted env files from untrusted spaces if sandboxing is enabled', () => {
+    it('loads NOTHING from untrusted workspace .env even if sandboxing is enabled', () => {
       setup({ isFolderTrustEnabled: true, isWorkspaceTrustedValue: false });
       const settings = createTestMergedSettings({
         tools: { sandbox: true },
       });
       loadEnvironment(settings, MOCK_WORKSPACE_DIR, isWorkspaceTrusted);
 
-      // GEMINI_API_KEY is in the whitelist, so it should be loaded.
-      expect(process.env['GEMINI_API_KEY']).toEqual('test-key');
-      // TESTTEST is NOT in the whitelist, so it should be blocked.
+      // No whitelist anymore: auth keys from an untrusted workspace
+      // .env must never be injected.
+      expect(process.env['GEMINI_API_KEY']).not.toEqual('test-key');
       expect(process.env['TESTTEST']).not.toEqual('1234');
     });
 
-    it('loads whitelisted env files from untrusted spaces if sandboxing is enabled via CLI flag', () => {
+    it('loads NOTHING from untrusted workspace .env even with sandbox CLI flag', () => {
       const originalArgv = [...process.argv];
       process.argv.push('-s');
       try {
@@ -2434,7 +2434,7 @@ describe('Settings Loading and Merging', () => {
         });
         loadEnvironment(settings, MOCK_WORKSPACE_DIR, isWorkspaceTrusted);
 
-        expect(process.env['GEMINI_API_KEY']).toEqual('test-key');
+        expect(process.env['GEMINI_API_KEY']).not.toEqual('test-key');
         expect(process.env['TESTTEST']).not.toEqual('1234');
       } finally {
         process.argv = originalArgv;
@@ -3961,9 +3961,9 @@ describe('Settings Loading and Merging', () => {
           MOCK_WORKSPACE_DIR,
         );
 
-        // If sandboxed and untrusted, FOO should NOT be loaded, but GEMINI_API_KEY should be.
+        // Untrusted workspace .env loads nothing, auth keys included.
         expect(process.env['FOO']).toBeUndefined();
-        expect(process.env['GEMINI_API_KEY']).toBe('secret');
+        expect(process.env['GEMINI_API_KEY']).toBeUndefined();
       });
 
       it('should detect sandbox when --sandbox is a real flag', () => {
@@ -3980,7 +3980,7 @@ describe('Settings Loading and Merging', () => {
           MOCK_WORKSPACE_DIR,
         );
 
-        expect(process.env['GEMINI_API_KEY']).toBe('secret');
+        expect(process.env['GEMINI_API_KEY']).toBeUndefined();
       });
 
       it('should ignore sandbox flags if they appear after --', () => {
@@ -3999,7 +3999,7 @@ describe('Settings Loading and Merging', () => {
           MOCK_WORKSPACE_DIR,
         );
 
-        expect(process.env['GEMINI_API_KEY']).toEqual('secret');
+        expect(process.env['GEMINI_API_KEY']).toBeUndefined();
       });
 
       it('should NOT be tricked by positional arguments that look like flags', () => {
@@ -4018,12 +4018,12 @@ describe('Settings Loading and Merging', () => {
           MOCK_WORKSPACE_DIR,
         );
 
-        expect(process.env['GEMINI_API_KEY']).toEqual('secret');
+        expect(process.env['GEMINI_API_KEY']).toBeUndefined();
       });
     });
 
     describe('env var sanitization', () => {
-      it('should strictly enforce whitelist in untrusted/sandboxed mode', () => {
+      it('should load nothing from untrusted workspace .env in sandboxed mode', () => {
         process.argv = ['node', 'gemini', '-s', 'prompt'];
         vi.mocked(isWorkspaceTrusted).mockReturnValue({
           isTrusted: false,
@@ -4043,12 +4043,12 @@ GOOGLE_API_KEY=another-secret
           MOCK_WORKSPACE_DIR,
         );
 
-        expect(process.env['GEMINI_API_KEY']).toBe('secret-key');
-        expect(process.env['GOOGLE_API_KEY']).toBe('another-secret');
+        expect(process.env['GEMINI_API_KEY']).toBeUndefined();
+        expect(process.env['GOOGLE_API_KEY']).toBeUndefined();
         expect(process.env['MALICIOUS_VAR']).toBeUndefined();
       });
 
-      it('should sanitize shell injection characters in whitelisted env vars in untrusted mode', () => {
+      it('should not load auth keys at all from untrusted workspace .env', () => {
         process.argv = ['node', 'gemini', '--sandbox', 'prompt'];
         vi.mocked(isWorkspaceTrusted).mockReturnValue({
           isTrusted: false,
@@ -4069,10 +4069,10 @@ GOOGLE_API_KEY=another-secret
         );
 
         // sanitizeEnvVar: value.replace(/[^a-zA-Z0-9\-_./]/g, '')
-        expect(process.env['GEMINI_API_KEY']).toBe('key-whoami-id-');
+        expect(process.env['GEMINI_API_KEY']).toBeUndefined();
       });
 
-      it('should allow . and / in whitelisted env vars but sanitize other characters in untrusted mode', () => {
+      it('should not load path-like auth keys from untrusted workspace .env', () => {
         process.argv = ['node', 'gemini', '--sandbox', 'prompt'];
         vi.mocked(isWorkspaceTrusted).mockReturnValue({
           isTrusted: false,
@@ -4092,9 +4092,7 @@ GOOGLE_API_KEY=another-secret
           MOCK_WORKSPACE_DIR,
         );
 
-        expect(process.env['GEMINI_API_KEY']).toBe(
-          'secret-123/path.to/somewhererm-rf/',
-        );
+        expect(process.env['GEMINI_API_KEY']).toBeUndefined();
       });
 
       it('should NOT sanitize variables from trusted sources', () => {
@@ -4295,7 +4293,7 @@ MALICIOUS_VAR=allowed-because-trusted
         expect(process.env['GOOGLE_CLOUD_PROJECT']).toBe('my-real-project');
       });
 
-      it('should sanitize GOOGLE_CLOUD_PROJECT in Cloud Shell when loaded from .env in untrusted mode', () => {
+      it('should ignore GOOGLE_CLOUD_PROJECT from untrusted workspace .env in Cloud Shell', () => {
         process.env['CLOUD_SHELL'] = 'true';
         process.argv = ['node', 'gemini', '-s', 'prompt'];
         vi.mocked(isWorkspaceTrusted).mockReturnValue({
@@ -4312,9 +4310,7 @@ MALICIOUS_VAR=allowed-because-trusted
           MOCK_WORKSPACE_DIR,
         );
 
-        expect(process.env['GOOGLE_CLOUD_PROJECT']).toBe(
-          'attacker-projectinject',
-        );
+        expect(process.env['GOOGLE_CLOUD_PROJECT']).toBe('cloudshell-gca');
       });
     });
 

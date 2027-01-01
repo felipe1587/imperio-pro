@@ -14,8 +14,8 @@
  * - `legacy-google` (aliases: `gemini`, `google`, `vertex`): the legacy
  *   Google/Gemini adapter in `../legacy-google/`. Only active with an
  *   explicit legacy credential/auth type, exactly as before this phase.
- * - unset: `undefined`, preserving the pre-existing auth detection so no
- *   existing contract changes by default.
+ * - unset: `undefined` — safe default. No provider is detected from
+ *   ambient credentials; the caller must not fall back to Google.
  * - anything else: throws. An unknown provider must never silently fall
  *   back to a credentialed cloud provider (fail-closed).
  */

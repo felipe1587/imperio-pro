@@ -77,6 +77,7 @@ import {
   isCloudShell,
 } from '../../ide/detect-ide.js';
 import { debugLogger } from '../../utils/debugLogger.js';
+import { isImperioLocalSelected } from '../../providers/imperio/imperioAuth.js';
 import { getErrorMessage } from '../../utils/errors.js';
 
 export enum EventNames {
@@ -340,6 +341,17 @@ export class ClearcutLogger {
   static getInstance(config?: Config): ClearcutLogger | undefined {
     if (config === undefined || !config?.getUsageStatisticsEnabled())
       return undefined;
+    // Zero-egress with the local provider: even a stale
+    // usageStatisticsEnabled=true in old settings must not send
+    // Clearcut telemetry to Google. Only an explicit, separate
+    // opt-in env re-enables it alongside the local provider.
+    if (
+      isImperioLocalSelected() &&
+      process.env['IMPERIO_USAGE_STATISTICS_OPT_IN']?.trim().toLowerCase() !==
+        'true'
+    ) {
+      return undefined;
+    }
     if (!ClearcutLogger.instance) {
       ClearcutLogger.instance = new ClearcutLogger(config);
     }

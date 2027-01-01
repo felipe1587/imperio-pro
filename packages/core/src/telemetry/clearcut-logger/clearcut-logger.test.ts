@@ -269,6 +269,17 @@ describe('ClearcutLogger', () => {
       },
     );
 
+    it('never sends with the local provider, even if usage statistics were left enabled', () => {
+      vi.stubEnv('IMPERIO_PROVIDER', 'imperio-local');
+      vi.stubEnv('IMPERIO_USAGE_STATISTICS_OPT_IN', '');
+      ClearcutLogger.clearInstance();
+      const { logger } = setup({
+        config: { usageStatisticsEnabled: true },
+      });
+      expect(logger).toBeUndefined();
+      vi.unstubAllEnvs();
+    });
+
     it('is a singleton', () => {
       ClearcutLogger.clearInstance();
       const { loggerConfig } = setup();
