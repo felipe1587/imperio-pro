@@ -34,7 +34,7 @@ These sources are study material. Their APIs and implementations are not importe
 | Lighting continuity | Canonical frame/lighting reference and corresponding region | Luminance, contrast, edge strength and color balance | Measures image appearance; does not infer physical light sources |
 | Location continuity | Canonical setting image and region | Color and spatial appearance signature | Does not understand room identity or scene semantics |
 | Prop/object continuity | Canonical prop image and manually registered region | Appearance signature and threshold | Does not detect or classify an unregistered object |
-| Continuity within a source clip | Three configurable temporal samples based on source duration | Each sample compared to the same canonical anchor | Does not yet track a moving subject between frames |
+| Continuity within a source clip | Three configurable temporal samples based on source duration | Each sample is compared to the canonical anchor; a manually registered normalized region can be spatially matched across samples with normalized position and displacement | Does not semantically detect subjects, resolve complex occlusions, or track regions whose appearance changes substantially |
 | Final production gate | Per-anchor results plus scene/media integrity | Any failed or unreadable configured anchor blocks final assembly | No anchors means no semantic continuity claim; report says what was actually evaluated |
 
 ## Current implementation contract
