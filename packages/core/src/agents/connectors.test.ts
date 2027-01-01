@@ -47,9 +47,71 @@ describe('connectors', () => {
       'godaddy',
       'wordpress',
       'gmail',
+      // Catálogo expandido: cobertura completa por categoria
+      'gitlab',
+      'oracle-cloud',
+      'heroku',
+      'locaweb',
+      'porkbun',
+      'google-drive',
+      'dropbox',
+      'cloudflare-r2',
+      'jira',
+      'x-twitter',
+      'threads',
+      'vimeo',
+      'figma',
+      'shopify',
+      'sendgrid',
+      'microsoft-teams',
+      'paypal',
+      'mercado-pago',
+      'pix-bcb',
+      'asaas',
+      'dynamodb',
+      'bigquery',
+      'pinecone',
+      'google-analytics',
+      'sentry',
+      'hubspot',
+      'rd-station',
+      'meta-ads',
+      'ollama',
+      'openai',
+      'anthropic',
+      'elevenlabs',
+      'runway',
     ]) {
       expect(ids).toContain(id);
     }
+  });
+
+  it('expanded catalog covers every category', () => {
+    const categories = new Set(CONNECTOR_CATALOG.map((c) => c.category));
+    for (const category of [
+      'codigo',
+      'deploy',
+      'nuvem',
+      'hospedagem',
+      'dominios',
+      'armazenamento',
+      'produtividade',
+      'social',
+      'video',
+      'design',
+      'site',
+      'email',
+      'mensageria',
+      'financeiro',
+      'dados',
+      'analytics',
+      'observabilidade',
+      'crm-marketing',
+      'ia',
+    ]) {
+      expect(categories.has(category as never)).toBe(true);
+    }
+    expect(CONNECTOR_CATALOG.length).toBeGreaterThanOrEqual(150);
   });
 
   it('never fakes connection and never exposes credential values', () => {
