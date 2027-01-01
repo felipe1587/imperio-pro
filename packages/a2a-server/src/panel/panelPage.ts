@@ -112,6 +112,12 @@ export const PANEL_HTML = `<!doctype html>
     padding:8px; font-size:12px; max-height:200px; overflow:auto;
     white-space:pre-wrap; word-break:break-word; }
   .diff-add { color:#4ade80; } .diff-del { color:#f87171; }
+  .video-track { display:flex; gap:4px; margin:6px 0; }
+  .video-track .video-clip { flex:1; min-width:0; overflow:hidden;
+    background:#1e3a5f; color:#e6edf7; border:1px solid #2563eb;
+    border-radius:6px; padding:6px 2px; font-size:11px; text-align:center; }
+  .video-track.audio .video-clip { background:#14532d; border-color:#22c55e; }
+  .video-track .video-clip.open { background:#1d4ed8; }
 </style>
 </head>
 <body>
@@ -163,6 +169,7 @@ function render(s) {
       (a.state === 'working' ? 'warn' : 'ok') + '">' +
       (a.state === 'working' ? 'trabalhando' : 'ocioso') + '</span></p></section>',
     ideSection(s),
+    videoSection(s),
     flowSection(s),
     specialistsSection(s),
     connectorsSection(s),
@@ -388,6 +395,212 @@ function ideSection(s) {
     '</section>';
 }
 
+const videoState = { loaded:false, data:null, project:'', sceneId:'',
+  previewUrl:'', previewFor:'', error:'',
+  inputs:{ location:'', action:'', duration:'10', charName:'', charDesc:'' } };
+async function videoLoad(project) {
+  try {
+    const q = project ? '?project=' + encodeURIComponent(project) : '';
+    videoState.data = await ideGet('/panel/video/state' + q);
+    videoState.project = videoState.data.selected
+      ? videoState.data.selected.path : '';
+    if (videoState.data.selected && !videoState.data.selected.scenes
+        .some(sc => sc.id === videoState.sceneId)) {
+      videoState.sceneId = videoState.data.selected.scenes.length
+        ? videoState.data.selected.scenes[0].id : '';
+    }
+    videoState.error = '';
+  } catch (e) { videoState.error = e.message; }
+  load();
+}
+function videoInit() {
+  if (videoState.loaded) return;
+  videoState.loaded = true;
+  videoLoad('');
+}
+async function videoPreview(scene) {
+  if (!scene || !scene.visualPresent) return;
+  const key = scene.id + '|' + scene.visualPath;
+  if (videoState.previewFor === key) return;
+  videoState.previewFor = key;
+  try {
+    const res = await fetch('/panel/video/media?path=' +
+      encodeURIComponent(scene.visualPath),
+      { headers:{ Authorization:'Bearer ' + token() } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    if (videoState.previewUrl) URL.revokeObjectURL(videoState.previewUrl);
+    videoState.previewUrl = URL.createObjectURL(blob);
+    load();
+  } catch (e) { videoState.error = 'preview: ' + e.message; }
+}
+async function videoPost(path, body, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    await panelPost(path, body);
+    await videoLoad(videoState.project);
+  } catch (e) { alert('Erro: ' + e.message); if (btn) btn.disabled = false; }
+}
+function videoSection(s) {
+  videoInit();
+  const d = videoState.data;
+  let body = '';
+  if (videoState.error) body += '<p class="bad">' + esc(videoState.error) + '</p>';
+  if (!d) {
+    body += '<p class="muted">Procurando projetos do Video Engine no workspace…</p>';
+  } else if (!d.selected) {
+    body += '<p class="muted">Nenhum projeto de vídeo no workspace ainda. ' +
+      'Peça ao agente pra criar um (imperio video) — personagens, cenas, ' +
+      'storyboard, timeline, continuidade, aprovações, renderização e ' +
+      'modelos locais aparecem aqui, na mesma plataforma dos agentes.</p>';
+  } else {
+    const p = d.selected;
+    const scene = p.scenes.find(sc => sc.id === videoState.sceneId) ||
+      p.scenes[0];
+    if (scene) videoPreview(scene);
+    const projectSelect = d.projects.length > 1
+      ? '<select id="video-project">' + d.projects.map(pr =>
+          '<option value="' + esc(pr.path) + '"' +
+          (pr.path === p.path ? ' selected' : '') + '>' + esc(pr.title) +
+          ' (' + pr.scenes + ' cenas)</option>').join('') + '</select>'
+      : '<strong>' + esc(p.title) + '</strong>';
+    const script = scene
+      ? '<p><strong>' + esc(scene.id) + '</strong> · ' + esc(scene.location) +
+        (scene.camera ? ' · 🎥 ' + esc(scene.camera) : '') + '</p><p>' +
+        esc(scene.action) + '</p>' +
+        (scene.dialogue.length
+          ? '<ul>' + scene.dialogue.map(l => '<li><code>' +
+              esc(l.characterId) + '</code> “' + esc(l.text) + '”</li>').join('') + '</ul>'
+          : '<p class="muted">Sem diálogo nesta cena.</p>')
+      : '<p class="muted">Storyboard vazio — adicione a primeira cena abaixo.</p>';
+    const preview = scene && scene.visualPresent && videoState.previewUrl
+      ? (scene.visualKind === 'video'
+          ? '<video controls style="width:100%;border-radius:8px" src="' +
+            videoState.previewUrl + '"></video>'
+          : '<img alt="referência da cena" style="width:100%;border-radius:8px" src="' +
+            videoState.previewUrl + '"><p class="warn">Imagem parada é só ' +
+            'referência — a cena final tem que ser vídeo em movimento.</p>')
+      : '<p class="muted">Sem clipe gerado pra esta cena ainda. O agente gera ' +
+        'o vídeo em movimento; nada de narrado com imagem parada.</p>';
+    const characters = p.characters.length
+      ? p.characters.map(c => '<li><strong>' + esc(c.name) + '</strong> ' +
+          '<span class="muted">[' + esc(c.source) + ']</span><br>' +
+          esc(c.description) +
+          (c.wardrobe ? '<br><span class="muted">Figurino: ' +
+            esc(c.wardrobe) + '</span>' : '') +
+          '<br><span class="muted">' + c.references + ' referência(s)' +
+          (c.voice ? ' · voz ' + esc(c.voice) : '') + '</span></li>').join('')
+      : '<li class="muted">Nenhum personagem na biblioteca.</li>';
+    const total = Math.max(p.plannedSeconds, 1);
+    const approvalMark = { approved:'✅', rejected:'⛔', pending:'⏸' };
+    const storyboard = p.scenes.map(sc =>
+      '<div class="approval' + (scene && sc.id === scene.id ? ' open' : '') +
+      '"><button data-video-scene="' + esc(sc.id) + '">' +
+      approvalMark[sc.approval] + ' ' + esc(sc.id) + ' · ' +
+      esc(sc.location) + ' (' + sc.durationSeconds + 's)</button>' +
+      '<div class="muted">' + esc(sc.action) + '</div>' +
+      '<div class="actions">' +
+      '<button data-video-move="' + esc(sc.id) + '|up">⬆</button>' +
+      '<button data-video-move="' + esc(sc.id) + '|down">⬇</button>' +
+      '<button data-video-approve="' + esc(sc.id) + '">Aprovar cena</button>' +
+      '<button class="reject" data-video-reject="' + esc(sc.id) +
+      '">Rejeitar</button>' +
+      '<button class="reject" data-video-remove="' + esc(sc.id) +
+      '">Remover</button></div></div>').join('');
+    const timeline = '<div class="video-track">' + p.scenes.map(sc =>
+        '<button class="video-clip' +
+        (scene && sc.id === scene.id ? ' open' : '') +
+        '" style="flex:' + Math.max(sc.durationSeconds, 1) +
+        '" data-video-scene="' + esc(sc.id) + '" title="' +
+        esc(sc.location) + '">' + esc(sc.id) + '<br>' +
+        sc.durationSeconds + 's</button>').join('') + '</div>' +
+      '<div class="video-track audio">' + p.scenes.map(sc =>
+        '<div class="video-clip" style="flex:' +
+        Math.max(sc.durationSeconds, 1) + '">' +
+        (sc.dialogue.length ? '🎙 ' + sc.dialogue.length + ' fala(s)' : '·') +
+        '</div>').join('') + '</div>' +
+      '<p class="muted">Linha do tempo: ' + p.plannedSeconds + 's de ' +
+      p.targetDurationSeconds + 's · ' + p.width + '×' + p.height +
+      ' · ' + p.fps + 'fps</p>';
+    const continuity = (p.continuity.facts.length
+        ? '<ul>' + p.continuity.facts.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>'
+        : '<p class="muted">Sem fatos de continuidade registrados.</p>') +
+      (Object.keys(p.continuity.characterState).length
+        ? '<ul>' + Object.entries(p.continuity.characterState).map(([k, v]) =>
+            '<li><code>' + esc(k) + '</code>: ' + esc(v) + '</li>').join('') + '</ul>'
+        : '') +
+      (p.continuity.issues.length
+        ? '<p class="warn">⚠️ ' + p.continuity.issues.length +
+          ' ponto(s) de continuidade/prontidão:</p><ul>' +
+          p.continuity.issues.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>'
+        : '<p class="ok">✅ Continuidade sem problemas detectados.</p>');
+    const models = d.models.length
+      ? '<ul>' + d.models.map(m => '<li><code>' + esc(m.id) + '</code> ' +
+          esc(m.kind) + ' · ' +
+          (m.usable ? '<span class="ok">pronto</span>'
+                    : '<span class="warn">pesos faltando/divergentes</span>') +
+          (m.minVramMiB ? ' · VRAM mín. ' + m.minVramMiB + ' MiB' : '') +
+          '<br><span class="muted">' + m.weights.map(w =>
+            esc(w.path) + (w.present ? ' ✓' : ' ✗')).join(' · ') +
+          '</span></li>').join('') + '</ul>'
+      : '<p class="muted">Nenhum modelo local registrado. O agente registra ' +
+        'o modelo que já está no seu disco (nada é baixado sem você).</p>';
+    const jobs = d.jobs.length
+      ? '<ul>' + d.jobs.map(j => '<li>' + esc(j.label) + ' — <strong>' +
+          esc(j.status) + '</strong>' +
+          (j.detail ? '<br><span class="muted">' + esc(j.detail) + '</span>' : '') +
+          '</li>').join('') + '</ul>'
+      : '<p class="muted">Nenhum job de geração/renderização ainda.</p>';
+    body += '<div class="flow-controls">' + projectSelect +
+      '<button data-video-refresh="1">Atualizar estúdio</button></div>' +
+      '<div class="ide-grid">' +
+      '<div class="ide-box"><h3>📝 Roteiro</h3>' + script + '</div>' +
+      '<div class="ide-box"><h3>🎬 Preview</h3>' + preview + '</div>' +
+      '<div class="ide-box"><h3>🎭 Personagens</h3><ul>' + characters +
+      '</ul><div class="flow-controls">' +
+      '<input id="video-char-name" placeholder="Nome" value="' +
+      esc(videoState.inputs.charName) + '">' +
+      '<input id="video-char-desc" placeholder="Descrição" value="' +
+      esc(videoState.inputs.charDesc) + '">' +
+      '<button data-video-add-char="1">Adicionar à biblioteca</button></div>' +
+      (p.settings.length ? '<h3>🏙 Cenários</h3><ul>' + p.settings.map(st =>
+        '<li><strong>' + esc(st.name) + '</strong> — ' + esc(st.description) +
+        '</li>').join('') + '</ul>' : '') +
+      (p.wardrobes.length ? '<h3>👕 Figurinos</h3><ul>' + p.wardrobes.map(w =>
+        '<li><strong>' + esc(w.name) + '</strong> — ' + esc(w.description) +
+        '</li>').join('') + '</ul>' : '') +
+      '</div></div>' +
+      '<div class="ide-box" style="margin-top:10px"><h3>🎞 Storyboard interativo — aprovação de cenas</h3>' +
+      (storyboard || '<p class="muted">Nenhuma cena.</p>') +
+      '<div class="flow-controls">' +
+      '<input id="video-scene-location" placeholder="Local" value="' +
+      esc(videoState.inputs.location) + '">' +
+      '<input id="video-scene-action" placeholder="Ação da cena" value="' +
+      esc(videoState.inputs.action) + '">' +
+      '<input id="video-scene-duration" type="number" min="1" max="600" value="' +
+      esc(videoState.inputs.duration) + '" style="width:70px">' +
+      '<button data-video-add-scene="1">Adicionar cena</button></div></div>' +
+      '<div class="ide-box" style="margin-top:10px"><h3>⏱ Linha do tempo</h3>' +
+      timeline + '</div>' +
+      '<div class="ide-grid" style="margin-top:10px">' +
+      '<div class="ide-box"><h3>🧭 Controle de continuidade</h3>' +
+      continuity + '</div>' +
+      '<div class="ide-box"><h3>🖥 Modelos locais</h3>' + models + '</div>' +
+      '<div class="ide-box"><h3>🎥 Renderização</h3>' +
+      (p.readiness.canQueueRender
+        ? '<p class="ok">✅ Todas as cenas aprovadas.</p>'
+        : '<p class="warn">⏸ Aguardando aprovação: ' +
+          esc(p.readiness.unapproved.join(', ') || 'nenhuma cena') + '</p>') +
+      '<div class="flow-controls"><button data-video-render="1"' +
+      (p.readiness.canQueueRender ? '' : ' disabled') +
+      '>Renderizar (enfileirar no motor)</button></div>' + jobs +
+      '<p class="muted">Publicar continua pedindo sua autorização nos ' +
+      'conectores; renderizar só enfileira o job pro motor/agente.</p></div>' +
+      '</div>';
+  }
+  return '<section class="wide"><h2>🎬 Estúdio de vídeo — produção audiovisual</h2>' +
+    body + '</section>';
+}
 function flowSection(s) {
   const f = s.flow;
   const startControls = '<div class="flow-controls">' +
@@ -862,6 +1075,15 @@ grid.addEventListener('click', (ev) => {
   const idiff = ev.target.closest('[data-ide-diff]');
   const isave = ev.target.closest('[data-ide-save]');
   const irun = ev.target.closest('[data-ide-run]');
+  const vscene = ev.target.closest('[data-video-scene]');
+  const vmove = ev.target.closest('[data-video-move]');
+  const vapprove = ev.target.closest('[data-video-approve]');
+  const vreject = ev.target.closest('[data-video-reject]');
+  const vremove = ev.target.closest('[data-video-remove]');
+  const vaddscene = ev.target.closest('[data-video-add-scene]');
+  const vaddchar = ev.target.closest('[data-video-add-char]');
+  const vrender = ev.target.closest('[data-video-render]');
+  const vrefresh = ev.target.closest('[data-video-refresh]');
   if (a) { const [t, c] = a.dataset.approve.split('|'); decide(t, c, 'proceed_once', a); }
   if (r) { const [t, c] = r.dataset.reject.split('|'); decide(t, c, 'cancel', r); }
   if (fa) flowDecide(fa.dataset.flowAuthorize, true, fa);
@@ -880,17 +1102,52 @@ grid.addEventListener('click', (ev) => {
   if (idiff) ideDiff();
   if (isave) ideSave(isave);
   if (irun) ideRun(irun);
+  if (vscene) { videoState.sceneId = vscene.dataset.videoScene; load(); }
+  if (vmove) { const [sid, dir] = vmove.dataset.videoMove.split('|');
+    videoPost('/panel/video/storyboard', { project: videoState.project,
+      action:{ kind:'move', sceneId:sid, direction:dir } }, vmove); }
+  if (vapprove) videoPost('/panel/video/approval',
+    { project: videoState.project, sceneId: vapprove.dataset.videoApprove,
+      approval:'approved' }, vapprove);
+  if (vreject) videoPost('/panel/video/approval',
+    { project: videoState.project, sceneId: vreject.dataset.videoReject,
+      approval:'rejected' }, vreject);
+  if (vremove && confirm('Remover esta cena do storyboard?'))
+    videoPost('/panel/video/storyboard', { project: videoState.project,
+      action:{ kind:'remove', sceneId: vremove.dataset.videoRemove } }, vremove);
+  if (vaddscene) videoPost('/panel/video/storyboard',
+    { project: videoState.project, action:{ kind:'add',
+      location: videoState.inputs.location, action: videoState.inputs.action,
+      durationSeconds: Number(videoState.inputs.duration) || 10 } }, vaddscene);
+  if (vaddchar) videoPost('/panel/video/character',
+    { project: videoState.project, character:{ name: videoState.inputs.charName,
+      description: videoState.inputs.charDesc } }, vaddchar);
+  if (vrender && confirm('Enfileirar a renderização no Video Engine?'))
+    videoPost('/panel/video/render',
+      { project: videoState.project, confirm:true }, vrender);
+  if (vrefresh) videoLoad(videoState.project);
 });
 grid.addEventListener('change', (ev) => {
   if (ev.target.id === 'connector-id') connectorInputs.connectorId = ev.target.value;
   if (ev.target.id === 'connector-kind') connectorInputs.kind = ev.target.value;
   if (ev.target.id === 'connector-agent') connectorInputs.agentId = ev.target.value;
   if (ev.target.id === 'ide-script') ideState.script = ev.target.value;
+  if (ev.target.id === 'video-project') videoLoad(ev.target.value);
 });
 grid.addEventListener('input', (ev) => {
   if (ev.target.id === 'flow-objective') flowInputs.objective = ev.target.value;
   if (ev.target.id === 'flow-evidence') flowInputs.evidence = ev.target.value;
   if (ev.target.id === 'connector-objective') connectorInputs.objective = ev.target.value;
+  if (ev.target.id === 'video-scene-location')
+    videoState.inputs.location = ev.target.value;
+  if (ev.target.id === 'video-scene-action')
+    videoState.inputs.action = ev.target.value;
+  if (ev.target.id === 'video-scene-duration')
+    videoState.inputs.duration = ev.target.value;
+  if (ev.target.id === 'video-char-name')
+    videoState.inputs.charName = ev.target.value;
+  if (ev.target.id === 'video-char-desc')
+    videoState.inputs.charDesc = ev.target.value;
   if (ev.target.id === 'ide-editor') {
     ideState.content = ev.target.value;
     ideState.dirty = true;

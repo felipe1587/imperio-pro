@@ -71,23 +71,6 @@ decisão passa pelo mesmo caminho de uma mensagem de confirmação de cliente A2
 só aceita `proceed_once` (aprovar uma vez) e `cancel` (rejeitar) — nada de
 "aprovar sempre" pela interface web.
 
-### Visão IDE — ambiente integrado de desenvolvimento
-
-No topo do mesmo painel (mesma tela, mesmo estado via SSE, sem página
-nova), a visão IDE junta explorador de arquivos do workspace, editor com
-prévia de diff antes de salvar, agentes especializados, resultados (saúde
-arquitetural do Project Intelligence + última execução) e terminal de
-execução/testes lado a lado. Leitura e escrita ficam confinadas ao
-workspace: caminho fora da pasta, symlink escapando e arquivos protegidos
-(`.env`, chaves, credenciais) são recusados e nem aparecem no explorador;
-salvar usa o hash do conteúdo aberto, então edição concorrente de um
-agente gera `409` em vez de sobrescrever. O terminal não é shell livre:
-só roda scripts declarados no `package.json` do workspace (testes, build,
-lint...), um por vez, com timeout de 120s e saída limitada. Rotas
-autenticadas: `GET /panel/ide/tree`, `GET /panel/ide/file`,
-`GET /panel/ide/scripts`, `POST /panel/ide/diff`, `POST /panel/ide/save`
-e `POST /panel/ide/run`, sob o mesmo token e rate limit do painel.
-
 ### Central de agentes especializados
 
 O painel também mostra a central de agentes especializados do core (arquiteto,
@@ -198,3 +181,19 @@ revisa/aprova nunca executa essas ações, campo sensível
 oficial/MCP do usuário, sem contornar captcha nem termos das plataformas — se a
 plataforma exigir passo humano, a tarefa para e reporta esse passo em vez de
 fingir conclusão.
+
+O painel também tem o **estúdio de vídeo** (produção audiovisual na mesma
+plataforma dos agentes): roteiro, preview do clipe, biblioteca de
+personagens/cenários/figurinos, storyboard interativo (mover/adicionar/
+remover cena), linha do tempo com trilha de falas, controle de continuidade,
+aprovação de cenas, renderização e modelos locais. Ele lê e escreve os
+mesmos arquivos JSON do Video Engine no workspace (projeto, biblioteca de
+produção, registro de modelos e fila de jobs) — CLI, MCP, agentes e painel
+veem um estado só, sem duplicar o motor. Vídeo é vídeo em movimento: cena só
+com imagem parada é sinalizada, nunca tratada como pronta. Renderizar exige
+todas as cenas aprovadas e confirmação explícita, e só **enfileira** o job
+pro motor/agente executar (nunca finge render); publicar continua pedindo
+autorização nos conectores. API autenticada: `GET /panel/video/state`,
+`GET /panel/video/media`, `POST /panel/video/approval`,
+`POST /panel/video/storyboard`, `POST /panel/video/character` e
+`POST /panel/video/render`, tudo confinado ao workspace.
