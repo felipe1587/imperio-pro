@@ -25,6 +25,7 @@ dono.
   `two-shot`) e `cameraMove` são transportados no brief de geração e validados
   no contrato da cena. Enquadramento e movimento também são aplicados às cenas
   com vídeo de origem, mantendo a saída na taxa de quadros configurada.
+- Brief cinematográfico determinístico por cena: enquadramento (establishing, wide, medium, close-up ou two-shot), composição, movimento de câmera, direção de luz, tratamento de cor, foco narrativo e regras de continuidade. O plano usa os campos de câmera/cor já existentes no projeto e é enviado ao gerador local junto do brief; não cria um segundo storyboard nem outro renderizador.
 
 ## Fluxo
 

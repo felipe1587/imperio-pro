@@ -5,8 +5,9 @@
  */
 
 import { execFile } from 'node:child_process';
-import { access, mkdir } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { mkdir, rename, rm, stat } from 'node:fs/promises';
+import { basename, dirname, extname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { promisify } from 'node:util';
 import { characterBrief, sha256File } from './characters.js';
 import {
@@ -26,6 +27,50 @@ import type { Character, FilmProject, Scene, ShotSize } from './types.js';
 
 const execFileAsync = promisify(execFile);
 
+/** Maximum time allowed for a local model to generate one scene. */
+export const DEFAULT_GENERATION_TIMEOUT_MS = 30 * 60 * 1000;
+
+interface MediaProbe {
+  streams?: Array<{ codec_type?: string }>;
+  format?: { duration?: string };
+}
+
+/** Rejects empty, corrupt or non-video output before it enters a project. */
+export async function verifyGeneratedVideo(
+  path: string,
+  ffprobePath = 'ffprobe',
+): Promise<{ durationSeconds: number }> {
+  const info = await stat(path).catch(() => undefined);
+  if (!info?.isFile() || info.size === 0) {
+    throw new Error(`Generator produced no usable file at ${path}.`);
+  }
+  const { stdout } = await execFileAsync(
+    ffprobePath,
+    [
+      '-v', 'error',
+      '-show_entries', 'stream=codec_type:format=duration',
+      '-of', 'json',
+      path,
+    ],
+    { maxBuffer: 1024 * 1024, windowsHide: true },
+  );
+  let probe: MediaProbe;
+  try {
+    probe = JSON.parse(stdout) as MediaProbe;
+  } catch {
+    throw new Error(`ffprobe returned invalid metadata for ${path}.`);
+  }
+  if (!probe.streams?.some((stream) => stream.codec_type === 'video')) {
+    throw new Error(`Generated artifact has no video stream: ${path}.`);
+  }
+  const durationSeconds = Number(probe.format?.duration);
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+    throw new Error(`Generated video has an invalid duration: ${path}.`);
+  }
+  return { durationSeconds };
+}
+
+
 /**
  * Local AI scene generation: prompt + multiple character reference images
  * + consistency brief (face/hair/build/wardrobe) handed to the owner's
@@ -41,8 +86,77 @@ function inferShotSize(scene: Scene): ShotSize {
   return 'establishing';
 }
 
+export interface CinematicShotPlan {
+  shotSize: 'establishing' | 'wide' | 'medium' | 'close-up' | 'two-shot';
+  composition: string;
+  cameraMovement: string;
+  lighting: string;
+  colorTreatment: string;
+  focus: string;
+  continuity: string[];
+}
+
+/**
+ * Converts the project's existing scene and cinema controls into a
+ * repeatable visual direction. This is a planning contract, not a second
+ * renderer: the registered local generator receives it as part of the brief.
+ */
+export function buildCinematicShotPlan(
+  project: FilmProject,
+  scene: Scene,
+): CinematicShotPlan {
+  const characterCount = scene.characterIds.length;
+  const shotSize = inferShotSize(scene);
+  const cameraMovement =
+    scene.camera?.trim() ||
+    scene.cameraMove ||
+    project.cinema.cameraMove;
+  const grade = scene.colorGrade ?? project.cinema.colorGrade;
+  const lightingByGrade: Record<string, string> = {
+    none: 'Natural motivated lighting; preserve realistic exposure.',
+    cinematic: 'Shape the subject with motivated key light and controlled shadows.',
+    noir: 'High-contrast low-key lighting with deliberate shadow separation.',
+    warm: 'Warm practical sources and soft amber highlights.',
+    cold: 'Cool ambient fill with restrained highlights.',
+    vintage: 'Soft contrast, gentle highlights and period-inspired warmth.',
+  };
+  const colorByGrade: Record<string, string> = {
+    none: 'Neutral color; preserve source white balance.',
+    cinematic: 'Cinematic contrast with restrained saturation.',
+    noir: 'Monochrome noir tonal treatment.',
+    warm: 'Warm highlights and natural skin tones.',
+    cold: 'Cool shadows while preserving believable skin tones.',
+    vintage: 'Subtle vintage palette without crushing detail.',
+  };
+  const composition =
+    characterCount > 1
+      ? 'Keep all speaking characters readable; preserve eyelines and screen direction.'
+      : characterCount === 1
+        ? 'Keep the protagonist visually dominant with clean headroom and readable eyeline.'
+        : 'Establish geography, depth and the important environmental detail before action.';
+  const focus =
+    characterCount > 0
+      ? 'Prioritize the active character and keep face, wardrobe and reference identity stable.'
+      : 'Prioritize the story-relevant environmental subject and spatial depth.';
+  return {
+    shotSize,
+    composition,
+    cameraMovement,
+    lighting: lightingByGrade[grade] ?? lightingByGrade.cinematic,
+    colorTreatment: colorByGrade[grade] ?? colorByGrade.cinematic,
+    focus,
+    continuity: [
+      'Maintain the same screen direction and spatial geography across adjacent shots.',
+      'Do not change character identity, age, hair, body proportions or wardrobe from references.',
+      'Keep props and environmental state consistent with the established scene continuity.',
+      'Use motion motivated by the action; avoid unrelated camera movement.',
+    ],
+  };
+}
+
 export interface GenerationBrief {
   prompt: string;
+  shotPlan: CinematicShotPlan;
   scene: Scene;
   characters: Array<{
     id: string;
@@ -73,7 +187,8 @@ export function buildGenerationBrief(
   const characters: Character[] = project.characters.filter((character) =>
     scene.characterIds.includes(character.id),
   );
-  const shotSize = inferShotSize(scene);
+  const shotPlan = buildCinematicShotPlan(project, scene);
+  const shotSize = shotPlan.shotSize;
   const setting = library?.settings.find((entry) =>
     [entry.id, entry.name].some(
       (value) => value.trim().toLowerCase() === scene.location.trim().toLowerCase(),
@@ -95,8 +210,11 @@ export function buildGenerationBrief(
   return {
     prompt:
       `${scene.location}. ${scene.action}. ` +
-      `Shot: ${shotSize}. Camera: ${scene.camera ?? scene.cameraMove ?? project.cinema.cameraMove}. ` +
+      `Shot: ${shotPlan.shotSize}. Composition: ${shotPlan.composition}. ` +
+      `Camera: ${shotPlan.cameraMovement}. Lighting: ${shotPlan.lighting}. ` +
+      `Color: ${shotPlan.colorTreatment}. Focus: ${shotPlan.focus}. ` +
       (setting ? `Canonical setting: ${setting.name}. ${setting.description}. ` : ''),
+    shotPlan,
     scene: { ...scene, shotSize },
     characters: canonicalCharacters,
     setting: setting
@@ -116,6 +234,7 @@ export function buildGenerationBrief(
       'Preserve the canonical setting, its layout and registered environmental references.',
       'Respect the character state and continuity facts supplied by the production library.',
       'This scene must be visually distinct from every other scene.',
+      ...shotPlan.continuity,
     ],
     width: project.width,
     height: project.height,
@@ -146,6 +265,9 @@ export async function generateSceneWithModel(
     outputPath: string;
     library?: ProductionLibrary;
     signal?: AbortSignal;
+    /** Per-scene process deadline; defaults to 30 minutes. */
+    timeoutMs?: number;
+    ffprobePath?: string;
   },
 ): Promise<GeneratedScene> {
   if (options.library) {
@@ -162,14 +284,56 @@ export async function generateSceneWithModel(
     options.modelId,
     'video',
   );
+  const timeoutMs = options.timeoutMs ?? DEFAULT_GENERATION_TIMEOUT_MS;
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new Error('Generation timeout must be a positive finite number.');
+  }
+  if (options.signal?.aborted) {
+    throw new Error('Scene generation cancelled before the model was started.');
+  }
   const brief = buildGenerationBrief(project, scene, options.library);
   await mkdir(dirname(options.outputPath), { recursive: true });
-  await execFileAsync(
-    model.command,
-    [...(model.args ?? []), JSON.stringify(brief), options.outputPath],
-    { signal: options.signal, maxBuffer: 16 * 1024 * 1024 },
+  // Keep partial model output out of the project. Only publish the final
+  // path after ffprobe proves that the staged artifact is a valid video.
+  const extension = extname(options.outputPath) || '.mp4';
+  const stagingPath = join(
+    dirname(options.outputPath),
+    `.${basename(options.outputPath, extension)}.${randomUUID()}.partial${extension}`,
   );
-  await access(options.outputPath);
+  try {
+    await execFileAsync(
+      model.command,
+      [...(model.args ?? []), JSON.stringify(brief), stagingPath],
+      {
+        signal: options.signal,
+        timeout: timeoutMs,
+        maxBuffer: 16 * 1024 * 1024,
+        windowsHide: true,
+      },
+    );
+    if (options.signal?.aborted) {
+      throw new Error('Scene generation cancelled after the model finished.');
+    }
+    await verifyGeneratedVideo(stagingPath, options.ffprobePath);
+    await rename(stagingPath, options.outputPath);
+  } catch (error) {
+    if (options.signal?.aborted) {
+      throw new Error('Scene generation cancelled; partial output discarded.');
+    }
+    if (
+      error instanceof Error &&
+      'killed' in error &&
+      (error as NodeJS.ErrnoException & { killed?: boolean }).killed
+    ) {
+      throw new Error(
+        `Scene generation exceeded its ${timeoutMs}ms deadline; partial output discarded.`,
+        { cause: error },
+      );
+    }
+    throw error;
+  } finally {
+    await rm(stagingPath, { force: true }).catch(() => undefined);
+  }
   return {
     sceneId: scene.id,
     outputPath: options.outputPath,

@@ -13,9 +13,11 @@ import { describe, expect, it } from 'vitest';
 import { checkAvSync, evaluateSceneQuality, renderPreview, renderProject } from './ffmpeg.js';
 import { cameraFilter, sceneVideoFilter } from './cinema.js';
 import {
+  buildCinematicShotPlan,
   buildGenerationBrief,
   findDuplicateGeneratedScenes,
   generateSceneWithModel,
+  verifyGeneratedVideo,
 } from './generation.js';
 import { JobQueue, sampleResources } from './jobs.js';
 import {
@@ -130,6 +132,71 @@ describe('generation brief and local command generation', () => {
     expect(brief.rules.join(' ')).toMatch(/No overlay text/);
     expect(brief.characters[0].brief).toMatch(/same face, hair, build/);
     expect(brief.scene.shotSize).toBe('medium');
+    expect(brief.shotPlan.shotSize).toBe('medium');
+    expect(brief.shotPlan.cameraMovement).toBe('dolly-in');
+    expect(brief.shotPlan.lighting).toMatch(/motivated key light/);
+    expect(brief.rules).toContain(
+      'Maintain the same screen direction and spatial geography across adjacent shots.',
+    );
+  });
+
+  it('builds shot direction from existing scene and project cinema settings', () => {
+    const project = sampleProject();
+    const scene = project.scenes[0];
+    scene.cameraMove = 'pan-left';
+    scene.colorGrade = 'noir';
+    const plan = buildCinematicShotPlan(project, scene);
+    expect(plan.shotSize).toBe('medium');
+    expect(plan.cameraMovement).toBe('pan-left');
+    expect(plan.lighting).toMatch(/low-key/);
+    expect(plan.colorTreatment).toMatch(/Monochrome/);
+    expect(plan.continuity.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('uses an establishing shot when the scene has no characters', () => {
+    const project = sampleProject();
+    const scene = project.scenes[0];
+    scene.characterIds = [];
+    scene.dialogue = [];
+    expect(buildCinematicShotPlan(project, scene).shotSize).toBe('establishing');
+  });
+
+
+  it('rejects empty and non-video generation artifacts', async () => {
+    const dir = await tempDir();
+    const empty = join(dir, 'empty.mp4');
+    await writeFile(empty, '');
+    await expect(verifyGeneratedVideo(empty)).rejects.toThrow(/no usable file/);
+
+    const invalid = join(dir, 'invalid.mp4');
+    await writeFile(invalid, 'not a video');
+    await expect(verifyGeneratedVideo(invalid)).rejects.toThrow();
+  });
+
+  it('discards partial output when the local generator exceeds its deadline', async () => {
+    const dir = await tempDir();
+    const weights = join(dir, 'weights.bin');
+    await writeFile(weights, 'weights');
+    const generator = join(dir, 'slow-generator.mjs');
+    await writeFile(generator, 'setTimeout(() => process.exit(0), 5000);');
+    const registry = join(dir, 'models.json');
+    await registerModel(registry, {
+      id: 'slow-model',
+      kind: 'video',
+      command: process.execPath,
+      args: [generator],
+      weights: [{ path: weights }],
+    });
+    const output = join(dir, 'scene-timeout.mp4');
+    await expect(
+      generateSceneWithModel(sampleProject(), sampleProject().scenes[0], {
+        registryPath: registry,
+        modelId: 'slow-model',
+        outputPath: output,
+        timeoutMs: 50,
+      }),
+    ).rejects.toThrow(/deadline/);
+    await expect(readFile(output)).rejects.toThrow();
   });
 
   it(
