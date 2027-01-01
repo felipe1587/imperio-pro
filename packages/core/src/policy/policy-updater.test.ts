@@ -24,6 +24,16 @@ import { escapeRegex } from './utils.js';
 vi.mock('node:fs/promises');
 vi.mock('../config/storage.js');
 vi.mock('../utils/shell-utils.js', () => ({
+  REDIRECTION_NAMES: new Set([
+    'redirection (<)',
+    'redirection (>)',
+    'heredoc (<<)',
+    'herestring (<<<)',
+    'command substitution',
+    'backtick substitution',
+    'process substitution',
+    'subshell',
+  ]),
   getCommandRoots: vi.fn(),
   parseCommandDetails: vi.fn(),
   stripShellWrapper: vi.fn(),
