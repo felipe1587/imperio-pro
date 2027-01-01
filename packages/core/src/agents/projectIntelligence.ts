@@ -216,7 +216,7 @@ export class ProjectIntelligence {
     if (!this.filePath) return;
     try {
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-      const tmp = `${this.filePath}.tmp`;
+      const tmp = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(snapshot), { mode: 0o600 });
       fs.renameSync(tmp, this.filePath);
     } catch {
@@ -233,6 +233,7 @@ export class ProjectIntelligence {
       return false;
     }
     for (const e of entries) {
+      if (e.isSymbolicLink()) continue;
       if (e.isDirectory()) {
         if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) {
           if (this.walk(path.join(dir, e.name), out)) return true;
@@ -339,6 +340,7 @@ export class ProjectIntelligence {
       } catch {
         continue;
       }
+      if (stat.size > 2_000_000) continue;
       const cached = this.cache.get(rel);
       if (
         cached &&

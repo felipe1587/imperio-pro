@@ -334,7 +334,7 @@ export class SpecialistCoordinator {
   };
 
   constructor(
-    readonly objective: string,
+    public objective: string,
     readonly maxAttempts: number = 3,
     memory: AgentMemoryStore = new AgentMemoryStore(),
     /** Project Intelligence: arquitetura conhecida antes da tarefa. */
@@ -356,6 +356,11 @@ export class SpecialistCoordinator {
       );
       this.agendaIds.set(meta.id, item.id);
     }
+  }
+
+  /** Objetivo real novo substitui placeholder/objetivo antigo. */
+  setObjective(objective: string): void {
+    if (objective.trim()) this.objective = objective.trim();
   }
 
   /** Briefing de memória+agenda p/ entrar no prompt do especialista. */
@@ -425,6 +430,17 @@ export class SpecialistCoordinator {
   private beginRun(id: SpecialistId): void {
     const run = this.runs.get(id)!;
     const wasDone = run.state === 'done';
+    if (wasDone) {
+      const stage = SPECIALIST_AGENTS.find((m) => m.id === id)!.stage;
+      for (const meta of SPECIALIST_AGENTS) {
+        const other = this.runs.get(meta.id)!;
+        if (meta.stage > stage && other.state === 'done') {
+          other.state = 'pending';
+          other.progress = 0;
+          other.summary = undefined;
+        }
+      }
+    }
     run.state = 'running';
     run.attempts += 1;
     run.startedAt = new Date().toISOString();
@@ -443,7 +459,9 @@ export class SpecialistCoordinator {
   ): void {
     const run = this.runs.get(id)!;
     if (run.state === 'running') {
-      run.progress = Math.min(99, Math.max(run.progress, percent));
+      if (Number.isFinite(percent)) {
+        run.progress = Math.min(99, Math.max(run.progress, percent));
+      }
       this.heartbeat(id, location);
     }
   }
@@ -631,7 +649,9 @@ export class SpecialistCoordinator {
    */
   resolveSupport(id: SpecialistId, resolution: string): boolean {
     const run = this.runs.get(id)!;
-    if (!run.support || run.support.resolvedAt) return false;
+    if (!run.support || run.support.resolvedAt || !resolution.trim()) {
+      return false;
+    }
     run.support.resolvedAt = new Date().toISOString();
     run.support.resolution = resolution;
     run.stuckSince = undefined;

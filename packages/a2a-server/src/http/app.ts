@@ -466,15 +466,27 @@ export async function createApp(options: CreateAppOptions = {}) {
     };
     const savedConnectorTasks =
       readJsonSafe<ConnectorTaskCheckpoint>(connectorTasksFile);
-    const connectorTasks = savedConnectorTasks
-      ? ConnectorTaskManager.restore(savedConnectorTasks, {
-          memory: agentMemory,
-          onEvent: connectorTaskEvents,
-        })
-      : new ConnectorTaskManager({
-          memory: agentMemory,
-          onEvent: connectorTaskEvents,
-        });
+    let connectorTasks: ConnectorTaskManager;
+    try {
+      connectorTasks = savedConnectorTasks
+        ? ConnectorTaskManager.restore(savedConnectorTasks, {
+            memory: agentMemory,
+            onEvent: connectorTaskEvents,
+          })
+        : new ConnectorTaskManager({
+            memory: agentMemory,
+            onEvent: connectorTaskEvents,
+          });
+    } catch (error) {
+      // Corrupt checkpoint shape must not kill boot (same guard as flow).
+      logger.error(
+        `[Panel] Connector checkpoint inválido, começando limpo: ${String(error)}`,
+      );
+      connectorTasks = new ConnectorTaskManager({
+        memory: agentMemory,
+        onEvent: connectorTaskEvents,
+      });
+    }
     const persistConnectorTasks = () => {
       if (!writeJsonAtomic(connectorTasksFile, connectorTasks.checkpoint())) {
         logger.error('[Panel] Failed to persist connector tasks.');
@@ -513,7 +525,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     // Rate limit before body parsing, so abusive payloads are
     // rejected before the JSON parser spends work on them.
     expressApp.use(createRateLimiter());
-    expressApp.use(express.json());
+    expressApp.use(express.json({ limit: '600kb' }));
 
     // Authenticate everything except the public agent card and the
     // panel's static HTML shell (GET /panel carries no data; the
@@ -584,7 +596,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       res.set({
         'Content-Security-Policy':
           "default-src 'none'; script-src 'unsafe-inline'; " +
-          "style-src 'unsafe-inline'; connect-src 'self'; img-src data:; " +
+          "style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; media-src blob:; " +
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
@@ -623,7 +635,7 @@ export async function createApp(options: CreateAppOptions = {}) {
         configuredModel:
           process.env['IMPERIO_LOCAL_MODEL'] ??
           safeSection('models', () => config.getModel(), ''),
-        provider: process.env['IMPERIO_PROVIDER'] ?? 'legacy-google',
+        provider: process.env['IMPERIO_PROVIDER'] ?? 'não selecionado',
         localEndpoint:
           process.env['IMPERIO_LOCAL_BASE_URL'] ?? 'http://127.0.0.1:11434',
         probeLocalModels: probeOllamaModels,

@@ -23,7 +23,7 @@ export const PANEL_HTML = `<!doctype html>
            display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
   h1 { font-size:20px; margin:0; }
   h2 { font-size:15px; margin:0 0 10px; color:#93c5fd; }
-  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; padding:16px; }
+  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:14px; padding:16px; }
   section { background:#0d1626; border:1px solid #1e3a5f; border-radius:12px; padding:14px; min-height:90px; }
   ul { margin:0; padding-left:18px; } li { margin:4px 0; word-break:break-word; }
   .muted { color:#8fa3bf; } .ok { color:#4ade80; } .warn { color:#fbbf24; } .bad { color:#f87171; }
@@ -66,7 +66,7 @@ export const PANEL_HTML = `<!doctype html>
     filter:drop-shadow(0 0 8px rgba(245,158,11,.8)); }
   .catraca.parada { opacity:.35; filter:none; }
   @keyframes catraca-gira { to { transform:rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .catraca { animation:none !important; } }
+  @media (prefers-reduced-motion: reduce) { .catraca, .pulse, .arrow.energia { animation:none !important; } .bar > div { transition:none; } }
   .pulse { display:inline-block; width:9px; height:9px; border-radius:50%;
     background:#4ade80; box-shadow:0 0 8px #4ade80; margin-right:6px;
     animation:pulso 1.2s ease-in-out infinite; }
@@ -159,7 +159,19 @@ const list = (items, empty) => items.length
 const flowInputs = { objective: '', evidence: '' };
 let ideCursor = 0;
 const connectorInputs = { objective: '', connectorId: 'hostinger', kind: 'contract', agentId: 'programmer' };
+let lastRenderHash = '';
 function render(s) {
+  const hashSource = { ...s, generatedAt: 0 };
+  if (hashSource.resources) {
+    hashSource.resources = { ...s.resources, uptimeSeconds: 0 };
+  }
+  const hash = JSON.stringify(hashSource);
+  if (hash === lastRenderHash && grid.innerHTML) {
+    updated.textContent = 'atualizado às ' +
+      new Date(s.generatedAt).toLocaleTimeString('pt-BR');
+    return;
+  }
+  lastRenderHash = hash;
   const active = document.activeElement;
   const activeId = active && active.id ? active.id : '';
   const a = s.agents[0] || {};
@@ -211,7 +223,7 @@ function render(s) {
         esc(s.resources.loadAverage.join(' / ')) + '</li>' +
       '<li>Tempo no ar: ' + s.resources.uptimeSeconds + 's</li></ul>' +
       chart(s.resources.history.map(h => h.rssMb), '#60a5fa', 'Memória do processo (MB)') +
-      chart(s.resources.history.map(h => h.systemUsedPercent), '#4ade80', 'Memória do sistema (%)') +
+      chart(s.resources.history.map(h => h.systemUsedPercent), '#4ade80', 'Memória do sistema (%)', 100) +
       chart(s.resources.history.map(h => h.load1), '#fbbf24', 'Carga (load 1m)') +
       '</section>',
     '<section><h2>Ferramentas disponíveis (' + s.tools.length + ')</h2>' + list(
@@ -774,7 +786,7 @@ function intelligenceSection(s) {
     (m.dependsOn || []).forEach((d) => {
       if (pos[d]) edges += '<line x1="' + pos[m.name][0] + '" y1="' + pos[m.name][1] +
         '" x2="' + pos[d][0] + '" y2="' + pos[d][1] +
-        '" stroke="#2563eb" stroke-opacity=".45" stroke-width=".5"/>';
+        '" stroke="#2563eb" stroke-opacity=".45" stroke-width=".5" marker-end="url(#dep-arrow)"/>';
     });
   });
   mods.forEach((m) => {
@@ -793,7 +805,13 @@ function intelligenceSection(s) {
     ' ligações · mapa atualizado às ' +
     esc(new Date(it.scannedAt).toLocaleTimeString('pt-BR')) +
     ' (persistente, incremental)</p>' +
-    '<svg viewBox="0 0 100 100" style="width:100%;max-height:340px;background:#050b16;border:1px solid #1e3a5f;border-radius:10px">' +
+    healthDonut(it.health.score, it.health.grade) +
+    '<p class="muted">Grafo: ' + mods.length + ' de ' + it.modules.length +
+    ' módulos · tamanho do nó = arquivos · seta = depende de</p>' +
+    '<svg viewBox="0 0 100 100" style="width:100%;max-height:340px;background:#050b16;border:1px solid #1e3a5f;border-radius:10px" role="img" aria-label="Grafo de dependências entre módulos">' +
+    '<defs><marker id="dep-arrow" viewBox="0 0 10 10" refX="9" refY="5" ' +
+    'markerWidth="4" markerHeight="4" orient="auto-start-reverse">' +
+    '<path d="M0,0 L10,5 L0,10 z" fill="#60a5fa"/></marker></defs>' +
     edges + nodes + '</svg>' +
     '<h3>Módulos</h3>' + list(mods.map(m =>
       '<li><code>' + esc(m.name) + '</code> ' + m.files + ' arq · ' + m.lines +
@@ -926,6 +944,12 @@ function agendaHtml(sp) {
     ' <span class="muted">[' + esc(i.owner) + ']' +
     (extra ? ' ' + esc(extra) : '') + '</span></li>';
   return '<h3>Agenda da entrega e memória dos agentes</h3>' +
+    stackedBar([
+      { name:'resolvido', value:counts.resolved || 0, color:'#4ade80' },
+      { name:'feito', value:counts.done || 0, color:'#2563eb' },
+      { name:'falta', value:counts.pending || 0, color:'#64748b' },
+      { name:'bloqueado', value:counts.blocked || 0, color:'#f87171' },
+    ], 'Agenda') +
     (sp.memory ? '<p class="muted">Memória: ' + sp.memory.entries +
       ' registros · ' + sp.memory.lessons + ' lições aprendidas · ' +
       sp.memory.openErrors + ' erros abertos (não repetir)</p>' : '') +
@@ -937,18 +961,61 @@ function agendaHtml(sp) {
     list('Bloqueado', sp.agenda.blocked,
       (i) => item(i, i.evidence || ''), counts.blocked);
 }
-function chart(values, color, label) {
-  if (!values || values.length < 2)
+function chart(values, color, label, fixedMax) {
+  const clean = (values || []).filter((v) => Number.isFinite(v));
+  if (clean.length < 2)
     return '<p class="muted">' + esc(label) + ': coletando histórico…</p>';
-  const max = Math.max(...values, 1), min = Math.min(...values, 0);
-  const pts = values.map((v, i) =>
-    (i / (values.length - 1) * 100).toFixed(1) + ',' +
-    (54 - (v - min) / (max - min || 1) * 50).toFixed(1)).join(' ');
-  return '<div class="muted">' + esc(label) + ' · agora: ' +
-    esc(values[values.length - 1]) + '</div>' +
-    '<svg class="chart" viewBox="0 0 100 56" preserveAspectRatio="none">' +
-    '<polyline fill="none" stroke="' + color + '" stroke-width="1.6" points="' +
+  const max = fixedMax ?? Math.max(...clean);
+  const min = fixedMax ? 0 : Math.min(...clean);
+  const avg = clean.reduce((a, b) => a + b, 0) / clean.length;
+  const span = max - min || 1;
+  const y = (v) => (50 - (v - min) / span * 44).toFixed(1);
+  const pts = clean.map((v, i) =>
+    (i / (clean.length - 1) * 100).toFixed(1) + ',' + y(v)).join(' ');
+  const fmt = (v) => Math.round(v * 10) / 10;
+  const summary = label + ': agora ' + fmt(clean[clean.length - 1]) +
+    ', mínimo ' + fmt(min) + ', média ' + fmt(avg) +
+    ', máximo ' + fmt(max);
+  return '<div class="muted">' + esc(summary) + '</div>' +
+    '<svg class="chart" viewBox="0 0 100 56" preserveAspectRatio="none" ' +
+    'role="img" aria-label="' + esc(summary) + '"><title>' +
+    esc(summary) + '</title>' +
+    '<line x1="0" y1="' + y(avg) + '" x2="100" y2="' + y(avg) +
+    '" stroke="#475569" stroke-width=".5" stroke-dasharray="2 2"/>' +
+    '<polygon fill="' + color + '" fill-opacity=".15" points="0,54 ' +
+    pts + ' 100,54"/>' +
+    '<polyline fill="none" stroke="' + color + '" stroke-width="1.6" vector-effect="non-scaling-stroke" points="' +
     pts + '"/></svg>';
+}
+function stackedBar(parts, label) {
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  if (!total) return '';
+  const summary = label + ': ' +
+    parts.map((p) => p.name + ' ' + p.value).join(', ');
+  return '<div role="img" aria-label="' + esc(summary) + '" title="' +
+    esc(summary) + '" style="display:flex;height:12px;border-radius:6px;' +
+    'overflow:hidden;margin:8px 0;background:#16263f">' +
+    parts.filter((p) => p.value > 0).map((p) =>
+      '<div style="width:' + (p.value / total * 100).toFixed(1) +
+      '%;background:' + p.color + '"></div>').join('') + '</div>' +
+    '<p class="muted">' + esc(summary) + '</p>';
+}
+function healthDonut(score, grade) {
+  const s = Math.max(0, Math.min(100, Number(score) || 0));
+  const c = 2 * Math.PI * 16;
+  const color = s >= 80 ? '#4ade80' : s >= 60 ? '#fbbf24' : '#f87171';
+  const summary = 'Saúde arquitetural ' + s + ' de 100, nota ' + grade;
+  return '<svg viewBox="0 0 44 44" style="width:88px;height:88px" role="img" ' +
+    'aria-label="' + esc(summary) + '"><title>' + esc(summary) + '</title>' +
+    '<circle cx="22" cy="22" r="16" fill="none" stroke="#16263f" stroke-width="5"/>' +
+    '<circle cx="22" cy="22" r="16" fill="none" stroke="' + color +
+    '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' +
+    (c * s / 100).toFixed(1) + ' ' + c.toFixed(1) +
+    '" transform="rotate(-90 22 22)"/>' +
+    '<text x="22" y="24" fill="#e6edf7" font-size="10" font-weight="700" ' +
+    'text-anchor="middle">' + s + '</text>' +
+    '<text x="22" y="31" fill="#8fa3bf" font-size="6" ' +
+    'text-anchor="middle">' + esc(grade) + '</text></svg>';
 }
 async function panelPost(path, body) {
   const res = await fetch(path, {

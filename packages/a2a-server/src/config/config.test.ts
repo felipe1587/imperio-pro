@@ -108,6 +108,7 @@ describe('loadConfig', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('GEMINI_API_KEY', 'test-key');
+    vi.stubEnv('IMPERIO_PROVIDER', 'legacy-google');
   });
 
   afterEach(() => {
@@ -468,6 +469,7 @@ describe('loadConfig', () => {
       beforeEach(() => {
         vi.stubEnv('USE_CCPA', 'true');
         vi.stubEnv('GEMINI_API_KEY', '');
+        vi.stubEnv('IMPERIO_PROVIDER', 'legacy-google');
       });
 
       afterEach(() => {
@@ -552,6 +554,27 @@ describe('loadConfig', () => {
         ).rejects.toThrow(
           'OAuth failed. The initial COMPUTE_ADC attempt also failed: ADC failed',
         );
+      });
+
+      it('uses the local provider when explicitly selected', async () => {
+        vi.stubEnv('IMPERIO_PROVIDER', 'imperio-local');
+        const refreshAuthMock = vi.fn().mockResolvedValue(undefined);
+        setupConfigMock(refreshAuthMock);
+        await loadConfig(mockSettings, mockExtensionLoader, taskId);
+        expect(refreshAuthMock).toHaveBeenCalledWith(
+          AuthType.USE_IMPERIO_LOCAL,
+        );
+      });
+
+      it('never falls back to Google without explicit selection', async () => {
+        vi.stubEnv('IMPERIO_PROVIDER', '');
+        vi.stubEnv('GEMINI_API_KEY', 'ambient-key');
+        const refreshAuthMock = vi.fn().mockResolvedValue(undefined);
+        setupConfigMock(refreshAuthMock);
+        await expect(
+          loadConfig(mockSettings, mockExtensionLoader, taskId),
+        ).rejects.toThrow('Nenhum provider selecionado');
+        expect(refreshAuthMock).not.toHaveBeenCalled();
       });
     });
   });
@@ -653,6 +676,7 @@ describe('GCA IDE integration environment variables contract (AgentProcess.ts)',
     vi.stubEnv('CODER_AGENT_WORKSPACE_PATH', '');
     vi.stubEnv('CODER_AGENT_ALLOWED_ROOT', '');
     vi.stubEnv('GEMINI_API_KEY', 'test-gca-key');
+    vi.stubEnv('IMPERIO_PROVIDER', 'legacy-google');
   });
 
   afterEach(() => {
@@ -708,6 +732,7 @@ describe('loadConfig V1 and V2 settings compatibility', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('GEMINI_API_KEY', 'test-key');
+    vi.stubEnv('IMPERIO_PROVIDER', 'legacy-google');
   });
 
   afterEach(() => {

@@ -125,16 +125,16 @@ describe('fluxo autônomo sob políticas', () => {
     expect(memory.agendaSummary().done).toHaveLength(7);
   });
 
-  it("handler retornando '' usa a evidência padrão da etapa", async () => {
+  it("handler retornando '' falha sem fabricar evidência", async () => {
     const memory = new AgentMemoryStore();
     const flow = new AutonomousFlow('x', {
       memory,
       handlers: { ...okHandlers(), identify: async () => '' },
     });
-    expect(await flow.run()).toBe('waiting-approval');
+    expect(await flow.run()).toBe('failed');
     const identify = flow.snapshot().steps.find((s) => s.id === 'identify')!;
-    expect(identify.state).toBe('done');
-    expect(identify.evidence).toBe('Identificar concluído.');
+    expect(identify.state).toBe('failed');
+    expect(identify.evidence).toContain('sem evidência');
     expect(
       memory.agendaItems().every((i) => i.status !== 'done' || i.evidence),
     ).toBe(true);

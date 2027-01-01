@@ -93,8 +93,23 @@ export class AgentMemoryStore {
     try {
       const data: unknown = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
       if (isMemoryFile(data)) {
-        this.entries = data.entries;
-        this.agenda = data.agenda;
+        // Itens inválidos são descartados um a um: arquivo meio
+        // corrompido não derruba recall/agenda depois.
+        this.entries = data.entries.filter(
+          (e) =>
+            e &&
+            typeof e.id === 'string' &&
+            typeof e.agentId === 'string' &&
+            typeof e.text === 'string',
+        );
+        this.agenda = data.agenda.filter(
+          (a) =>
+            a &&
+            typeof a.id === 'string' &&
+            typeof a.title === 'string' &&
+            typeof a.owner === 'string' &&
+            ['todo', 'doing', 'done', 'blocked', 'resolved'].includes(a.status),
+        );
       }
     } catch {
       // Arquivo ausente/corrompido: começa limpo, nunca derruba o agente.
@@ -105,7 +120,7 @@ export class AgentMemoryStore {
     if (!this.filePath) return;
     try {
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-      const tmp = `${this.filePath}.tmp`;
+      const tmp = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
       const data: MemoryFile = {
         version: 1,
         entries: this.entries,
@@ -198,7 +213,7 @@ export class AgentMemoryStore {
   }
 
   entriesFor(agentId: string): MemoryEntry[] {
-    return this.entries.filter((e) => e.agentId === agentId);
+    return structuredClone(this.entries.filter((e) => e.agentId === agentId));
   }
 
   openErrors(agentId?: string): MemoryEntry[] {
@@ -219,7 +234,7 @@ export class AgentMemoryStore {
    */
   addAgenda(title: string, owner: string): AgendaItem {
     const existing = this.agenda.find(
-      (a) => a.owner === owner && a.title === title,
+      (a) => a.owner === owner && a.title === title && a.status !== 'resolved',
     );
     if (existing) return existing;
     const now = new Date().toISOString();
@@ -307,7 +322,7 @@ export class AgentMemoryStore {
   }
 
   agendaItems(): AgendaItem[] {
-    return [...this.agenda];
+    return structuredClone(this.agenda);
   }
 
   /** Resumo feito/falta/resolvido para coordenador e painel. */
@@ -329,11 +344,11 @@ export class AgentMemoryStore {
 
   /** Snapshot serializável (checkpoint/painel). */
   snapshot(): MemoryFile {
-    return {
-      version: 1,
-      entries: [...this.entries],
-      agenda: [...this.agenda],
-    };
+    return structuredClone({
+      version: 1 as const,
+      entries: this.entries,
+      agenda: this.agenda,
+    });
   }
 
   static fromSnapshot(data: MemoryFile, filePath?: string): AgentMemoryStore {

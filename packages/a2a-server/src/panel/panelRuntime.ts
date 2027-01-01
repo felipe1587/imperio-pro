@@ -20,17 +20,35 @@ export const APPROVAL_SUMMARY_CAP = 600;
 
 export function capText(value: unknown, cap = PANEL_TEXT_CAP): string {
   const text = typeof value === 'string' ? value : String(value ?? '');
-  return text.length > cap ? `${text.slice(0, cap)}…` : text;
+  if (text.length <= cap) return text;
+  const notice = `… [truncado: ${text.length} caracteres no total]`;
+  return text.slice(0, Math.max(0, cap - notice.length)) + notice;
 }
 
 const SECRET_KEY =
   /(token|secret|password|passwd|api[-_]?key|auth|credential)/i;
 
 /** JSON preview of tool args with secret-looking values redacted. */
+function redactValue(key: string, value: unknown, depth = 0): unknown {
+  if (SECRET_KEY.test(key)) return '[redigido]';
+  if (depth > 3) return '[…]';
+  if (Array.isArray(value)) {
+    return value.slice(0, 10).map((v) => redactValue('', v, depth + 1));
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+      Object.entries(value as Record<string, unknown>)
+        .slice(0, 20)
+        .map(([k, v]) => [k, redactValue(k, v, depth + 1)]),
+    );
+  }
+  return typeof value === 'string' ? capText(value, 120) : value;
+}
 function summarizeArgs(entries: Array<[string, unknown]>): string {
   const safe: Record<string, unknown> = {};
   for (const [key, value] of entries) {
-    safe[key] = SECRET_KEY.test(key) ? '[redigido]' : value;
+    safe[key] = redactValue(key, value);
   }
   try {
     return capText(JSON.stringify(safe), 300);
@@ -137,7 +155,7 @@ export function summarizeApproval(details: {
 export function writeJsonAtomic(file: string, data: unknown): boolean {
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = `${file}.tmp`;
+    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
     fs.renameSync(tmp, file);
     return true;

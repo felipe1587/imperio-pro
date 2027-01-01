@@ -1779,12 +1779,11 @@ export function authorizeConnectorAction(
   // Impacto externo em nome do usuário pede autorização a cada
   // vez; leitura e trabalho normal, depois da confirmação, não.
   const requiresUserApproval =
-    connector.auth !== 'local' &&
-    (action === 'publish' ||
-      action === 'pay' ||
-      action === 'contract' ||
-      action === 'register' ||
-      action === 'message');
+    action === 'publish' ||
+    action === 'pay' ||
+    action === 'contract' ||
+    action === 'register' ||
+    action === 'message';
   // Trava de confirmação: antes de o usuário confirmar a conexão
   // no painel, nenhum agente acessa — nem pra ler. A única exceção
   // é o próprio cadastro/conexão ('register'), que o agente conduz
@@ -1815,14 +1814,13 @@ export function authorizeConnectorAction(
   }
   if (
     action !== 'read' &&
-    action !== 'write' &&
     (agentId === 'security_reviewer' || agentId === 'supervisor')
   ) {
     return {
       allowed: false,
       requiresUserApproval: true,
       reason:
-        'Quem revisa/aprova não publica, paga, cadastra, contrata nem envia mensagem.',
+        'Quem revisa/aprova só lê: não escreve, publica, paga, cadastra, contrata nem envia mensagem.',
     };
   }
   return {

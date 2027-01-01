@@ -58,7 +58,7 @@ export function saveCoordinatorCheckpoint(
   try {
     fs.mkdirSync(stateDir, { recursive: true });
     const file = checkpointPath(stateDir);
-    const tmp = `${file}.tmp`;
+    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(coordinator.checkpoint(), null, 2), {
       mode: 0o600,
     });
@@ -119,6 +119,11 @@ export function getSharedCoordinator(
     entry = { coordinator, memory, intelligence };
     runtimes.set(key, entry);
     saveCoordinatorCheckpoint(coordinator, options.stateDir);
+  } else if (
+    options.objective.trim() &&
+    !/aguardando objetivo/i.test(options.objective)
+  ) {
+    entry.coordinator.setObjective(options.objective);
   }
   return entry.coordinator;
 }

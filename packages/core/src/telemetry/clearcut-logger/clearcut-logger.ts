@@ -345,8 +345,16 @@ export class ClearcutLogger {
     // usageStatisticsEnabled=true in old settings must not send
     // Clearcut telemetry to Google. Only an explicit, separate
     // opt-in env re-enables it alongside the local provider.
+    let localSelected = false;
+    try {
+      localSelected = isImperioLocalSelected();
+    } catch {
+      // Invalid IMPERIO_PROVIDER: fail closed (no telemetry), never
+      // crash the logging caller.
+      return undefined;
+    }
     if (
-      isImperioLocalSelected() &&
+      localSelected &&
       process.env['IMPERIO_USAGE_STATISTICS_OPT_IN']?.trim().toLowerCase() !==
         'true'
     ) {

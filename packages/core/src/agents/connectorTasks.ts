@@ -30,6 +30,7 @@
 import type { AgentMemoryStore } from './agentMemory.js';
 import {
   authorizeConnectorAction,
+  CONNECTOR_CATALOG,
   type ConnectorActionKind,
   type ConnectorState,
 } from './connectors.js';
@@ -86,6 +87,7 @@ export interface ConnectorTask {
   evidence?: string;
   error?: string;
   authorizedBy?: string;
+  attempts?: number;
   /**
    * Dados que o usuário preencheu no painel pra o agente concluir.
    * Transitório: nunca vai pro checkpoint nem pro estado do painel.
@@ -126,7 +128,7 @@ export function connectorTaskNeedsAuthorization(
 }
 
 const SENSITIVE_FIELD =
-  /senha|password|token|secret|cart[aã]o|card|cvv|captcha|documento|cpf|cnpj/i;
+  /senha|password|passcode|token|secret|api[-_ ]?key|chave|cart[aã]o|card|cvv|captcha|documento|cpf|cnpj|passport|passaporte|ssn|\botp\b|\bpin\b/i;
 
 export interface ConnectorTaskManagerOptions {
   memory?: AgentMemoryStore;
@@ -154,8 +156,23 @@ export class ConnectorTaskManager {
    * Só o usuário confirma — agente nenhum se auto-libera.
    */
   setConfirmed(connectorId: string, confirmed: boolean): string[] {
+    if (confirmed && !CONNECTOR_CATALOG.some((c) => c.id === connectorId)) {
+      throw new Error(`Conector desconhecido: ${connectorId}`);
+    }
     if (confirmed) this.confirmed.add(connectorId);
-    else this.confirmed.delete(connectorId);
+    else {
+      this.confirmed.delete(connectorId);
+      // Revogar cancela tarefa autorizada/executando do conector.
+      for (const task of this.tasks) {
+        if (
+          task.connectorId === connectorId &&
+          (task.status === 'authorized' || task.status === 'executing')
+        ) {
+          task.status = 'cancelled';
+          task.updatedAt = now();
+        }
+      }
+    }
     this.options.onEvent?.(
       'connector-task',
       confirmed
@@ -214,14 +231,22 @@ export class ConnectorTaskManager {
         'Quem revisa/aprova não cadastra, contrata, publica, paga nem envia mensagem.',
       );
     }
+    const active = this.tasks.filter(
+      (t) => !['done', 'failed', 'denied', 'cancelled'].includes(t.status),
+    ).length;
+    if (active >= this.maxTasks) {
+      throw new Error(
+        'Muitas tarefas de conector em andamento; conclua ou cancele antes de abrir outra.',
+      );
+    }
     const task: ConnectorTask = {
       id: nextId(),
       connectorId: connector.id,
       connectorName: connector.name,
       agentId,
       kind,
-      title: input.title.trim(),
-      objective: input.objective.trim(),
+      title: input.title.trim().slice(0, 200),
+      objective: input.objective.trim().slice(0, 2000),
       status: 'preparing',
       createdAt: now(),
       updatedAt: now(),
@@ -352,6 +377,9 @@ export class ConnectorTaskManager {
     executor: (task: ConnectorTask) => Promise<string>,
   ): Promise<ConnectorTask> {
     const task = this.find(id);
+    if (connector.id !== task.connectorId) {
+      throw new Error('Conector divergente da tarefa.');
+    }
     if (task.status !== 'authorized') {
       throw new Error(
         `Tarefa ${id} não pode executar sem autorização do usuário (${task.status}).`,
@@ -368,7 +396,12 @@ export class ConnectorTaskManager {
     // Cadastro em conector ainda desligado é o caminho de criar a
     // conta; a trava de autorização do usuário já foi cumprida.
     const registerOffline =
-      task.kind === 'register' && connector.state !== 'connected';
+      task.kind === 'register' &&
+      connector.state !== 'connected' &&
+      connector.actions.includes(task.kind) &&
+      connector.allowedAgents.includes(task.agentId) &&
+      task.agentId !== 'security_reviewer' &&
+      task.agentId !== 'supervisor';
     if (!auth.allowed && !registerOffline) {
       throw new Error(auth.reason);
     }
@@ -380,6 +413,15 @@ export class ConnectorTaskManager {
       const evidence = (await executor({ ...task })).trim();
       if (!evidence) {
         throw new Error('Executor concluiu sem evidência do que foi feito.');
+      }
+      if (
+        /n[aã]o consegui|n[aã]o foi poss[ií]vel|falta (um )?passo humano|bloquead|impedimento|captcha/i.test(
+          evidence,
+        )
+      ) {
+        throw new Error(
+          `Executor reportou impedimento: ${evidence.slice(0, 500)}`,
+        );
       }
       task.status = 'done';
       task.evidence = evidence;
@@ -426,8 +468,13 @@ export class ConnectorTaskManager {
     if (task.status !== 'failed') {
       throw new Error(`Tarefa ${id} não está falha (${task.status}).`);
     }
+    task.attempts = (task.attempts ?? 0) + 1;
+    if (task.attempts > 3) {
+      throw new Error('Teto de tentativas da tarefa de conector atingido (3).');
+    }
     task.status = 'preparing';
     task.error = undefined;
+    task.authorizedBy = undefined;
     task.updatedAt = now();
     return { ...task };
   }
@@ -446,19 +493,39 @@ export class ConnectorTaskManager {
     options: ConnectorTaskManagerOptions = {},
   ): ConnectorTaskManager {
     const manager = new ConnectorTaskManager(options);
-    manager.confirmed = new Set(checkpoint.confirmedConnectorIds ?? []);
-    manager.tasks = (checkpoint.tasks ?? []).map((task) => ({
-      ...task,
-      userData: undefined,
-      // Caiu executando/preparando: volta pra preparação, nunca
-      // repete execução externa sem nova autorização se já tinha.
-      status:
-        task.status === 'executing' || task.status === 'preparing'
-          ? 'preparing'
-          : task.status === 'authorized'
-            ? 'awaiting-authorization'
-            : task.status,
-    }));
+    const catalogIds = new Set(CONNECTOR_CATALOG.map((c) => c.id));
+    manager.confirmed = new Set(
+      (checkpoint.confirmedConnectorIds ?? []).filter((id) =>
+        catalogIds.has(id),
+      ),
+    );
+    manager.tasks = (checkpoint.tasks ?? [])
+      .filter(
+        (task) =>
+          task &&
+          typeof task.id === 'string' &&
+          catalogIds.has(task.connectorId),
+      )
+      .map((task) => ({
+        ...task,
+        userData: undefined,
+        authorizedBy: task.status === 'done' ? task.authorizedBy : undefined,
+        // Caiu executando: resultado desconhecido — falha conferível,
+        // nunca repete ação externa sozinho. Preparando volta a
+        // preparar; autorizado pede autorização de novo.
+        status:
+          task.status === 'executing'
+            ? 'failed'
+            : task.status === 'preparing'
+              ? 'preparing'
+              : task.status === 'authorized'
+                ? 'awaiting-authorization'
+                : task.status,
+        error:
+          task.status === 'executing'
+            ? 'Caiu executando no restart: resultado desconhecido, conferir antes de repetir.'
+            : task.error,
+      }));
     return manager;
   }
 }

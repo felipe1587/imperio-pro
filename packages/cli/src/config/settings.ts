@@ -912,7 +912,9 @@ export function loadEnvironment(
           // exception is the user's own home .env (directly in the home
           // directory or its Império config dir), which is not
           // workspace-controlled content.
-          if (!isTrusted && !isHomeEnvFile(envFilePath)) {
+          const workspaceIsHome =
+            path.resolve(workspaceDir) === path.resolve(homedir());
+          if (!isTrusted && (!isHomeEnvFile(envFilePath) || workspaceIsHome)) {
             continue;
           }
 

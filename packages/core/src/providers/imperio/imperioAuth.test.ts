@@ -25,7 +25,7 @@ describe('resolveImperioAuth (own auth contract)', () => {
     const env = { GEMINI_API_KEY: 'legacy' };
     expect(resolveImperioAuth(env)).toEqual({
       kind: 'unselected',
-      credential: 'legacy-detection',
+      credential: 'none',
     });
     expect(isImperioLocalSelected(env)).toBe(false);
   });

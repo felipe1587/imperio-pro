@@ -13,10 +13,10 @@
  * read or written through the panel.
  */
 
-import { spawn } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { spawn } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 export class IdeError extends Error {
   constructor(
@@ -24,21 +24,22 @@ export class IdeError extends Error {
     readonly status: number,
   ) {
     super(message);
-    this.name = "IdeError";
+    this.name = 'IdeError';
   }
 }
 
 const IGNORED_DIRS = new Set([
-  ".git",
-  "node_modules",
-  "dist",
-  "coverage",
-  ".next",
-  ".turbo",
-  ".cache",
+  '.git',
+  'node_modules',
+  'dist',
+  'coverage',
+  '.next',
+  '.turbo',
+  '.cache',
 ]);
 const SECRET_BASENAME =
-  /^(\.env(\..*)?|.*\.(pem|key|p12|pfx|keystore)|credentials.*|.*secret.*|id_rsa.*|id_ed25519.*)$/i;
+  /^(\.env(\..*)?|.*\.env|\.npmrc|\.netrc|\.envrc|.*\.(pem|key|p12|pfx|keystore)|credentials.*|.*secret.*|id_rsa.*|id_ed25519.*)$/i;
+const SECRET_DIRS = new Set(['.ssh', '.aws', '.docker', '.gnupg']);
 const MAX_ENTRIES = 500;
 const MAX_READ_BYTES = 256 * 1024;
 const MAX_WRITE_BYTES = 512 * 1024;
@@ -48,7 +49,7 @@ const MAX_DIFF_LINES = 2000;
 export interface IdeEntry {
   name: string;
   path: string;
-  kind: "dir" | "file";
+  kind: 'dir' | 'file';
   size?: number;
 }
 
@@ -58,49 +59,58 @@ function isSecretName(name: string): boolean {
 
 /** Resolve a workspace-relative path, rejecting escapes and secrets. */
 export function resolveIdePath(root: string, rel: string): string {
-  if (typeof rel !== "string" || rel.length > 1024) {
-    throw new IdeError("Caminho inválido.", 400);
+  if (typeof rel !== 'string' || rel.length > 1024) {
+    throw new IdeError('Caminho inválido.', 400);
   }
-  const normalized = rel.replace(/\\/g, "/").replace(/^\/+/, "");
-  const segments = normalized.split("/").filter((s) => s && s !== ".");
-  if (segments.some((s) => s === "..")) {
-    throw new IdeError("Caminho fora do workspace.", 400);
+  const normalized = rel.replace(/\\/g, '/').replace(/^\/+/, '');
+  const segments = normalized.split('/').filter((s) => s && s !== '.');
+  if (segments.some((s) => s === '..')) {
+    throw new IdeError('Caminho fora do workspace.', 400);
   }
-  if (segments.some((s) => isSecretName(s) || IGNORED_DIRS.has(s))) {
-    throw new IdeError("Arquivo protegido não é acessível pelo painel.", 403);
+  if (
+    segments.some(
+      (s) => isSecretName(s) || IGNORED_DIRS.has(s) || SECRET_DIRS.has(s),
+    )
+  ) {
+    throw new IdeError('Arquivo protegido não é acessível pelo painel.', 403);
   }
   const abs = path.resolve(root, ...segments);
   const rootAbs = path.resolve(root);
   if (abs !== rootAbs && !abs.startsWith(rootAbs + path.sep)) {
-    throw new IdeError("Caminho fora do workspace.", 400);
+    throw new IdeError('Caminho fora do workspace.', 400);
   }
-  // Symlink escape: the real target must stay inside the real root.
-  if (fs.existsSync(abs)) {
-    const real = fs.realpathSync(abs);
+  // Symlink escape: the real target (or, for a new file, its nearest
+  // existing ancestor) must stay inside the real root.
+  {
+    let probe = abs;
+    while (!fs.existsSync(probe) && probe !== rootAbs) {
+      probe = path.dirname(probe);
+    }
+    const real = fs.realpathSync(probe);
     const realRoot = fs.realpathSync(rootAbs);
     if (real !== realRoot && !real.startsWith(realRoot + path.sep)) {
-      throw new IdeError("Caminho fora do workspace.", 400);
+      throw new IdeError('Caminho fora do workspace.', 400);
     }
   }
   return abs;
 }
 
 function toRel(root: string, abs: string): string {
-  return path.relative(path.resolve(root), abs).split(path.sep).join("/");
+  return path.relative(path.resolve(root), abs).split(path.sep).join('/');
 }
 
 export function listIdeTree(
   root: string,
-  dir = "",
+  dir = '',
 ): { dir: string; entries: IdeEntry[]; truncated: boolean } {
   const abs = resolveIdePath(root, dir);
   let stat: fs.Stats;
   try {
     stat = fs.statSync(abs);
   } catch {
-    throw new IdeError("Pasta não encontrada.", 404);
+    throw new IdeError('Pasta não encontrada.', 404);
   }
-  if (!stat.isDirectory()) throw new IdeError("Não é uma pasta.", 400);
+  if (!stat.isDirectory()) throw new IdeError('Não é uma pasta.', 400);
   const entries: IdeEntry[] = [];
   let truncated = false;
   for (const name of fs.readdirSync(abs).sort()) {
@@ -120,14 +130,14 @@ export function listIdeTree(
     entries.push({
       name,
       path: toRel(root, child),
-      kind: childStat.isDirectory() ? "dir" : "file",
+      kind: childStat.isDirectory() ? 'dir' : 'file',
       ...(childStat.isFile() ? { size: childStat.size } : {}),
     });
   }
   entries.sort((a, b) =>
     a.kind === b.kind
       ? a.name.localeCompare(b.name)
-      : a.kind === "dir"
+      : a.kind === 'dir'
         ? -1
         : 1,
   );
@@ -135,7 +145,7 @@ export function listIdeTree(
 }
 
 export function hashContent(content: string): string {
-  return createHash("sha256").update(content, "utf8").digest("hex");
+  return createHash('sha256').update(content, 'utf8').digest('hex');
 }
 
 export function readIdeFile(
@@ -147,9 +157,9 @@ export function readIdeFile(
   try {
     stat = fs.statSync(abs);
   } catch {
-    throw new IdeError("Arquivo não encontrado.", 404);
+    throw new IdeError('Arquivo não encontrado.', 404);
   }
-  if (!stat.isFile()) throw new IdeError("Não é um arquivo.", 400);
+  if (!stat.isFile()) throw new IdeError('Não é um arquivo.', 400);
   if (stat.size > MAX_READ_BYTES) {
     throw new IdeError(
       `Arquivo grande demais para o editor do painel (máx. ${MAX_READ_BYTES / 1024} KB).`,
@@ -158,14 +168,14 @@ export function readIdeFile(
   }
   const buffer = fs.readFileSync(abs);
   if (buffer.includes(0)) {
-    throw new IdeError("Arquivo binário não abre no editor.", 415);
+    throw new IdeError('Arquivo binário não abre no editor.', 415);
   }
-  const content = buffer.toString("utf8");
+  const content = buffer.toString('utf8');
   return {
     path: toRel(root, abs),
     content,
     hash: hashContent(content),
-    lines: content.split("\n").length,
+    lines: content.split('\n').length,
   };
 }
 
@@ -181,32 +191,32 @@ export function writeIdeFile(
   expectedHash: string,
 ): { path: string; hash: string } {
   if (
-    typeof content !== "string" ||
+    typeof content !== 'string' ||
     Buffer.byteLength(content) > MAX_WRITE_BYTES
   ) {
-    throw new IdeError("Conteúdo grande demais para salvar pelo painel.", 413);
+    throw new IdeError('Conteúdo grande demais para salvar pelo painel.', 413);
   }
   const abs = resolveIdePath(root, rel);
-  let current = "";
+  let current = '';
   let mode: number | undefined;
   try {
     const stat = fs.statSync(abs);
-    if (!stat.isFile()) throw new IdeError("Não é um arquivo.", 400);
+    if (!stat.isFile()) throw new IdeError('Não é um arquivo.', 400);
     mode = stat.mode;
-    current = fs.readFileSync(abs, "utf8");
+    current = fs.readFileSync(abs, 'utf8');
   } catch (error) {
     if (error instanceof IdeError) throw error;
-    if (expectedHash) throw new IdeError("Arquivo não encontrado.", 404);
+    if (expectedHash) throw new IdeError('Arquivo não encontrado.', 404);
   }
   if (expectedHash && hashContent(current) !== expectedHash) {
     throw new IdeError(
-      "O arquivo mudou desde que foi aberto (agente ou outra edição). Recarregue antes de salvar.",
+      'O arquivo mudou desde que foi aberto (agente ou outra edição). Recarregue antes de salvar.',
       409,
     );
   }
   const tmp = `${abs}.imperio-tmp-${randomUUID()}`;
   try {
-    fs.writeFileSync(tmp, content, { encoding: "utf8", mode });
+    fs.writeFileSync(tmp, content, { encoding: 'utf8', mode });
     fs.renameSync(tmp, abs);
   } finally {
     if (fs.existsSync(tmp)) fs.rmSync(tmp, { force: true });
@@ -219,11 +229,11 @@ export function diffIdeContent(
   before: string,
   after: string,
 ): { lines: string[]; added: number; removed: number; truncated: boolean } {
-  const a = before.split("\n");
-  const b = after.split("\n");
+  const a = before.split('\n');
+  const b = after.split('\n');
   if (a.length > MAX_DIFF_LINES || b.length > MAX_DIFF_LINES) {
     return {
-      lines: ["(diff grande demais para prévia no painel)"],
+      lines: ['(diff grande demais para prévia no painel)'],
       added: 0,
       removed: 0,
       truncated: true,
@@ -271,7 +281,7 @@ export function diffIdeContent(
   // Keep only changed lines with 2 lines of context.
   const keep = new Set<number>();
   out.forEach((line, idx) => {
-    if (line.startsWith("+") || line.startsWith("-")) {
+    if (line.startsWith('+') || line.startsWith('-')) {
       for (
         let k = Math.max(0, idx - 2);
         k <= Math.min(out.length - 1, idx + 2);
@@ -285,7 +295,7 @@ export function diffIdeContent(
   let skipped = false;
   out.forEach((line, idx) => {
     if (keep.has(idx)) {
-      if (skipped) lines.push("  …");
+      if (skipped) lines.push('  …');
       skipped = false;
       lines.push(line);
     } else {
@@ -304,7 +314,7 @@ export function diffIdeContent(
 export function listIdeScripts(root: string): string[] {
   try {
     const pkg = JSON.parse(
-      fs.readFileSync(path.join(path.resolve(root), "package.json"), "utf8"),
+      fs.readFileSync(path.join(path.resolve(root), 'package.json'), 'utf8'),
     ) as { scripts?: Record<string, unknown> };
     return Object.keys(pkg.scripts ?? {})
       .filter((name) => /^[A-Za-z0-9:_-]+$/.test(name))
@@ -335,34 +345,53 @@ export function runIdeScript(
   if (!listIdeScripts(root).includes(script)) {
     return Promise.reject(
       new IdeError(
-        "Script não declarado no package.json do workspace. O terminal do painel só roda scripts do projeto.",
+        'Script não declarado no package.json do workspace. O terminal do painel só roda scripts do projeto.',
         400,
       ),
     );
   }
   const started = Date.now();
-  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   return new Promise((resolve) => {
-    const child = spawn(npm, ["run", "--silent", script], {
+    const child = spawn(npm, ['run', '--silent', script], {
       cwd: path.resolve(root),
       shell: false,
-      env: { ...process.env, CI: "1", NO_COLOR: "1", FORCE_COLOR: "0" },
+      // Allowlist only: workspace scripts never inherit server
+      // secrets (auth token, API keys).
+      env: {
+        PATH: process.env['PATH'] ?? '',
+        HOME: process.env['HOME'] ?? '',
+        TMPDIR: process.env['TMPDIR'] ?? '',
+        LANG: process.env['LANG'] ?? 'C.UTF-8',
+        CI: '1',
+        NO_COLOR: '1',
+        FORCE_COLOR: '0',
+      },
+      detached: process.platform !== 'win32',
     });
-    let output = "";
+    let output = '';
     let timedOut = false;
     const append = (chunk: Buffer) => {
-      output += chunk.toString("utf8");
+      output += chunk.toString('utf8');
       if (output.length > MAX_OUTPUT_BYTES) {
         output = output.slice(output.length - MAX_OUTPUT_BYTES);
       }
     };
-    child.stdout.on("data", append);
-    child.stderr.on("data", append);
+    child.stdout.on('data', append);
+    child.stderr.on('data', append);
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGKILL");
+      try {
+        if (process.platform !== 'win32' && child.pid) {
+          process.kill(-child.pid, 'SIGKILL');
+        } else {
+          child.kill('SIGKILL');
+        }
+      } catch {
+        child.kill('SIGKILL');
+      }
     }, timeoutMs);
-    child.on("error", (error) => {
+    child.on('error', (error) => {
       clearTimeout(timer);
       resolve({
         script,
@@ -372,7 +401,7 @@ export function runIdeScript(
         output: `${output}\n${error.message}`.slice(-MAX_OUTPUT_BYTES),
       });
     });
-    child.on("close", (code) => {
+    child.on('close', (code) => {
       clearTimeout(timer);
       resolve({
         script,

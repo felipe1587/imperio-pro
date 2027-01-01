@@ -337,6 +337,25 @@ function continuityIssues(
   return issues;
 }
 
+const weightsHashCache = new Map<
+  string,
+  { mtimeMs: number; size: number; hash: string }
+>();
+/** Hash de pesos com cache por mtime+size: nunca relê GBs a cada GET. */
+function weightsHashOk(root: string, rel: string, expected: string): boolean {
+  const abs = resolveIdePath(root, rel);
+  const stat = fs.statSync(abs);
+  const cached = weightsHashCache.get(abs);
+  let hash: string;
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    hash = cached.hash;
+  } else {
+    hash = createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    weightsHashCache.set(abs, { mtimeMs: stat.mtimeMs, size: stat.size, hash });
+  }
+  return hash === expected.toLowerCase();
+}
+
 export function getVideoStudioState(
   root: string,
   projectPath?: string,
@@ -357,10 +376,7 @@ export function getVideoStudioState(
       const expected = asString(weight['sha256']);
       if (present && expected) {
         try {
-          const hash = createHash('sha256')
-            .update(fs.readFileSync(resolveIdePath(root, rel)))
-            .digest('hex');
-          hashOk = hash === expected.toLowerCase();
+          hashOk = weightsHashOk(root, rel, expected);
         } catch {
           hashOk = false;
         }

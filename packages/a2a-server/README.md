@@ -58,8 +58,19 @@ compartilhada entre abas; agenda/decisões/módulos/issues vêm cortados nos
 últimos itens com as contagens totais, sem payload infinito). A página atualiza
 em tempo real via SSE (`GET /panel/events`, lido com `fetch` para enviar o mesmo
 token, teto de conexões simultâneas; se o stream cair, volta para polling) e
-mostra gráficos de consumo (memória do processo, memória do sistema e carga) a
-partir de um histórico leve em memória.
+mostra gráficos de consumo (memória do processo, memória do sistema e carga, com
+mínimo/média/máximo) a partir de um histórico leve em memória, além de donut de
+saúde arquitetural, barra da agenda, grafo de módulos e timeline do estúdio de
+vídeo. A mesma tela traz a visão IDE (arquivos, editor com diff, terminal de
+scripts do projeto, agentes e resultados) e o estúdio de vídeo (personagens,
+storyboard, continuidade, aprovação de cenas e renderização), sem duplicar
+estado: tudo lê o mesmo `GET /panel/state`/SSE autenticado. Conectores só
+liberam acesso aos agentes depois da confirmação do usuário
+(`POST /panel/connectors/confirm`, revogável); antes disso nenhum agente acessa,
+nem para ler. O provider do agente do servidor segue o contrato explícito:
+`IMPERIO_PROVIDER=imperio-local` ou `legacy-google` — sem seleção, o servidor
+não cai no Google por chave ambiente, e a telemetria nasce desligada (opt-in
+explícito).
 
 Aprovações pendentes podem ser aprovadas/rejeitadas direto no painel
 (`POST /panel/approvals`), sempre com um resumo seguro do que será aprovado
@@ -106,8 +117,8 @@ O painel mostra o mapa arquitetural persistente do workspace: grafo de
 dependências entre módulos, mapa de módulos, funcionalidade → arquivos, riscos
 (ciclos, arquivos gigantes, acoplamento, código morto), duplicações, histórico
 de decisões (da memória dos agentes) e saúde arquitetural (score/nota). O índice
-(`project-intelligence.json` na pasta global) sobrevive entre sessões e atualiza
-de forma incremental — só relê arquivo que mudou. O briefing de cada
+(`project-intelligence.json` no stateDir do projeto) sobrevive entre sessões e
+atualiza de forma incremental — só relê arquivo que mudou. O briefing de cada
 especialista inclui esse conhecimento antes de tarefa pesada, para o agente
 conhecer a arquitetura antes de mexer nela.
 
@@ -184,16 +195,16 @@ fingir conclusão.
 
 O painel também tem o **estúdio de vídeo** (produção audiovisual na mesma
 plataforma dos agentes): roteiro, preview do clipe, biblioteca de
-personagens/cenários/figurinos, storyboard interativo (mover/adicionar/
-remover cena), linha do tempo com trilha de falas, controle de continuidade,
-aprovação de cenas, renderização e modelos locais. Ele lê e escreve os
-mesmos arquivos JSON do Video Engine no workspace (projeto, biblioteca de
-produção, registro de modelos e fila de jobs) — CLI, MCP, agentes e painel
-veem um estado só, sem duplicar o motor. Vídeo é vídeo em movimento: cena só
-com imagem parada é sinalizada, nunca tratada como pronta. Renderizar exige
-todas as cenas aprovadas e confirmação explícita, e só **enfileira** o job
-pro motor/agente executar (nunca finge render); publicar continua pedindo
-autorização nos conectores. API autenticada: `GET /panel/video/state`,
-`GET /panel/video/media`, `POST /panel/video/approval`,
-`POST /panel/video/storyboard`, `POST /panel/video/character` e
-`POST /panel/video/render`, tudo confinado ao workspace.
+personagens/cenários/figurinos, storyboard interativo (mover/adicionar/ remover
+cena), linha do tempo com trilha de falas, controle de continuidade, aprovação
+de cenas, renderização e modelos locais. Ele lê e escreve os mesmos arquivos
+JSON do Video Engine no workspace (projeto, biblioteca de produção, registro de
+modelos e fila de jobs) — CLI, MCP, agentes e painel veem um estado só, sem
+duplicar o motor. Vídeo é vídeo em movimento: cena só com imagem parada é
+sinalizada, nunca tratada como pronta. Renderizar exige todas as cenas aprovadas
+e confirmação explícita, e só **enfileira** o job pro motor/agente executar
+(nunca finge render); publicar continua pedindo autorização nos conectores. API
+autenticada: `GET /panel/video/state`, `GET /panel/video/media`,
+`POST /panel/video/approval`, `POST /panel/video/storyboard`,
+`POST /panel/video/character` e `POST /panel/video/render`, tudo confinado ao
+workspace.

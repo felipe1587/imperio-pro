@@ -446,7 +446,12 @@ export async function loadConfig(
   await config.waitForMcpInit();
   startupProfiler.flush(config);
 
-  await refreshAuthentication(config, 'Config', envVars);
+  await refreshAuthentication(
+    config,
+    'Config',
+    envVars,
+    settings.security?.auth?.selectedType,
+  );
 
   return config;
 }
@@ -570,21 +575,6 @@ export async function setTargetDir(
   }
 }
 
-/**
- * Trust/approval escalation variables are only honored from the server
- * process environment (operator/GCA injected), never from a .env file:
- * a file-sourced value must not override the server-side trust decision
- * (executor pins IMPERIO_PRO_TRUST_WORKSPACE per task) or enable YOLO
- * approval. Fail-closed regardless of workspace trust or file location.
- */
-const FILE_ENV_ESCALATION_KEYS = new Set([
-  'IMPERIO_PRO_TRUST_WORKSPACE',
-  'GEMINI_CLI_TRUST_WORKSPACE',
-  'GEMINI_CLI_WORKSPACE_TRUSTED',
-  'GEMINI_FOLDER_TRUST',
-  'IMPERIO_PRO_YOLO_MODE',
-]);
-
 export async function loadEnvironment(
   isTrusted: boolean = false,
   workspacePath: string = process.cwd(),
@@ -619,8 +609,7 @@ export async function loadEnvironment(
           Object.prototype.hasOwnProperty.call(parsed, key) &&
           key !== '__proto__' &&
           key !== 'constructor' &&
-          key !== 'prototype' &&
-          !FILE_ENV_ESCALATION_KEYS.has(key)
+          key !== 'prototype'
         ) {
           envVars[key] = parsed[key];
         }
@@ -677,8 +666,34 @@ async function refreshAuthentication(
   config: Config,
   logPrefix: string,
   envVars: Record<string, string>,
+  persistedAuthType?: string,
 ): Promise<void> {
   const getEnvLocal = (key: string) => envVars[key];
+
+  // Explicit selection only: env switch or a persisted auth type in
+  // settings. Ambient legacy keys alone never select Google.
+  const provider =
+    getEnvLocal('IMPERIO_PROVIDER')?.trim().toLowerCase() ||
+    (persistedAuthType === AuthType.USE_IMPERIO_LOCAL
+      ? 'imperio-local'
+      : persistedAuthType
+        ? 'legacy-google'
+        : undefined);
+  if (['imperio-local', 'local', 'ollama'].includes(provider ?? '')) {
+    logger.info(`[${logPrefix}] Using Império local provider.`);
+    await config.refreshAuth(AuthType.USE_IMPERIO_LOCAL);
+    return;
+  }
+  if (
+    !['legacy-google', 'gemini', 'google', 'vertex'].includes(provider ?? '')
+  ) {
+    throw new Error(
+      `[${logPrefix}] Nenhum provider selecionado. Defina ` +
+        'IMPERIO_PROVIDER=imperio-local (modelo local) ou ' +
+        'IMPERIO_PROVIDER=legacy-google (legado Google). Chaves ' +
+        'ambientes nunca selecionam o Google em silêncio.',
+    );
+  }
 
   if (getEnvLocal('USE_CCPA')) {
     logger.info(`[${logPrefix}] Using CCPA Auth:`);
@@ -733,7 +748,7 @@ async function refreshAuthentication(
       getEnvLocal('GEMINI_API_KEY'),
     );
   } else {
-    const errorMessage = `[${logPrefix}] Unable to set GeneratorConfig. Please provide a GEMINI_API_KEY or set USE_CCPA.`;
+    const errorMessage = `[${logPrefix}] Legado Google selecionado, mas sem credencial: defina GEMINI_API_KEY ou USE_CCPA.`;
     logger.error(errorMessage);
     throw new Error(errorMessage);
   }

@@ -273,11 +273,13 @@ export class AutonomousFlow {
             ),
             log: (line) => this.log(step, line),
           });
-          // Handler sem retorno ou com ''/só espaços usa a evidência
-          // padrão: etapa nunca fecha com evidência vazia.
-          const evidence =
-            returned && returned.trim() ? returned : `${step.label} concluído.`;
-          this.finishStep(step, evidence);
+          // Evidência vazia é falha: nunca fabricar prova de trabalho.
+          if (!returned || !returned.trim()) {
+            throw new Error(
+              'Executor concluiu sem evidência do que foi feito.',
+            );
+          }
+          this.finishStep(step, returned);
         } catch (error) {
           const message =
             error instanceof Error ? error.message : String(error);
@@ -436,14 +438,36 @@ export class AutonomousFlow {
         }
       }
     }
-    flow.steps = cp.steps.map((s) => ({
-      ...s,
-      state: s.state === 'running' ? 'pending' : s.state,
-    }));
+    // Restore nunca contorna trava: política re-derivada do fluxo
+    // (publish sempre approval), autorização de etapa não concluída
+    // zerada, e etapa que caiu rodando vira blocked (resultado
+    // desconhecido — conferir antes de repetir ação externa).
+    const savedById = new Map((cp.steps ?? []).map((s) => [s.id, s]));
+    flow.steps = FLOW_STEPS.map((meta) => {
+      const s = savedById.get(meta.id);
+      const done = s?.state === 'done';
+      return {
+        ...meta,
+        state:
+          s?.state === 'running'
+            ? ('blocked' as const)
+            : (s?.state ?? 'pending'),
+        policy: flow.policy[meta.id],
+        attempts: Number.isFinite(s?.attempts) ? s!.attempts : 0,
+        evidence:
+          s?.state === 'running'
+            ? 'Caiu executando no restart: resultado desconhecido, conferir antes de repetir.'
+            : s?.evidence,
+        startedAt: s?.startedAt,
+        finishedAt: s?.finishedAt,
+        authorizedBy: done ? s?.authorizedBy : undefined,
+      };
+    });
     flow.output = [...cp.output];
     flow.activity = [...cp.activity];
-    flow.state =
-      cp.state === 'running' || cp.state === 'waiting-executor'
+    flow.state = flow.steps.some((s) => s.state === 'blocked')
+      ? 'failed'
+      : cp.state === 'running' || cp.state === 'waiting-executor'
         ? 'idle'
         : cp.state;
     return flow;

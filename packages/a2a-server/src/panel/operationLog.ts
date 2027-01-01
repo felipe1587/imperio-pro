@@ -26,8 +26,8 @@ export class OperationLog {
     const entry: OperationEntry = {
       id: this.nextId++,
       timestamp: new Date().toISOString(),
-      kind,
-      detail,
+      kind: kind.slice(0, 80),
+      detail: detail.length > 500 ? detail.slice(0, 500) + '…' : detail,
     };
     this.entries.push(entry);
     if (this.entries.length > MAX_ENTRIES) {

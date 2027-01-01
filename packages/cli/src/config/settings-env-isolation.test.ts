@@ -187,7 +187,7 @@ describe('Environment Isolation', () => {
     delete process.env['GEMINI_API_KEY'];
   });
 
-  it('should respect trust whitelist even when loading from home .env', () => {
+  it('loads the user home .env in an untrusted workspace (not workspace content)', () => {
     const homeEnv = path.join(mockHome, '.env');
     vi.mocked(fs.existsSync).mockImplementation(
       (p) => p.toString() === homeEnv,
@@ -205,7 +205,8 @@ describe('Environment Isolation', () => {
     }));
 
     expect(process.env['GEMINI_API_KEY']).toBe('home');
-    expect(process.env['OTHER_VAR']).toBeUndefined();
+    expect(process.env['OTHER_VAR']).toBe('secret');
+    delete process.env['OTHER_VAR'];
     delete process.env['GEMINI_API_KEY'];
   });
 

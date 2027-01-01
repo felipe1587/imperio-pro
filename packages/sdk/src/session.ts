@@ -8,7 +8,6 @@ import {
   type AgentLoopContext,
   Config,
   type ConfigParameters,
-  AuthType,
   PREVIEW_IMPERIO_MODEL_AUTO,
   ImperioEventType,
   type ToolCallRequestInfo,
@@ -112,7 +111,14 @@ export class ImperioProSession {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    const authType = getAuthTypeFromEnv() || AuthType.LEGACY_COMPUTE_ADC;
+    const authType = getAuthTypeFromEnv();
+    if (!authType) {
+      throw new Error(
+        'Nenhum provider selecionado. Defina IMPERIO_PROVIDER=imperio-local ' +
+          '(modelo local) ou IMPERIO_PROVIDER=legacy-google (legado Google). ' +
+          'Chaves ambientes nunca selecionam o Google em silêncio.',
+      );
+    }
 
     await this.config.refreshAuth(authType);
     await this.config.initialize();
