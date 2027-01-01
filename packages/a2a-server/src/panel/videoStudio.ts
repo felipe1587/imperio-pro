@@ -117,12 +117,11 @@ function isLibrary(data: Json): boolean {
   );
 }
 function isModelRegistry(data: Json): boolean {
+  const models = data['models'];
   return (
-    Array.isArray(data['models']) &&
-    asArray(data['models']).every(
-      (m) => hasString(m, 'id') && hasString(m, 'kind'),
-    ) &&
-    (data['models'] as unknown[]).length > 0
+    Array.isArray(models) &&
+    models.length > 0 &&
+    asArray(models).every((m) => hasString(m, 'id') && hasString(m, 'kind'))
   );
 }
 function isJobs(data: Json): boolean {
@@ -433,6 +432,12 @@ export function getVideoStudioState(
       const duration = asNumber(scene['durationSeconds']);
       const visual = isRecord(scene['visual']) ? scene['visual'] : null;
       const approvalRaw = approvals[`${title}::${asString(scene['id'])}`];
+      const approval: 'pending' | 'approved' | 'rejected' =
+        approvalRaw === 'approved'
+          ? 'approved'
+          : approvalRaw === 'rejected'
+            ? 'rejected'
+            : 'pending';
       const entry = {
         id: asString(scene['id'], `scene-${index + 1}`),
         index,
@@ -454,10 +459,7 @@ export function getVideoStudioState(
         visualPresent: visual
           ? mediaExists(root, asString(visual['path']))
           : false,
-        approval:
-          approvalRaw === 'approved' || approvalRaw === 'rejected'
-            ? approvalRaw
-            : 'pending',
+        approval,
       };
       start += duration;
       return entry;
@@ -696,12 +698,13 @@ export function queueVideoRender(
     );
   }
   const state = getVideoStudioState(root, projectPath);
-  if (!state.selected || state.selected.path !== projectPath) {
+  const selected = state.selected;
+  if (!selected || selected.path !== projectPath) {
     throw new IdeError('Projeto de vídeo não encontrado no workspace.', 404);
   }
-  if (!state.selected.readiness.canQueueRender) {
+  if (!selected.readiness.canQueueRender) {
     throw new IdeError(
-      `Renderização bloqueada: cenas sem aprovação (${state.selected.readiness.unapproved.join(', ') || 'nenhuma cena'}).`,
+      `Renderização bloqueada: cenas sem aprovação (${selected.readiness.unapproved.join(', ') || 'nenhuma cena'}).`,
       409,
     );
   }
@@ -716,7 +719,7 @@ export function queueVideoRender(
       (j) =>
         j['kind'] === 'render' &&
         (j['status'] === 'queued' || j['status'] === 'running') &&
-        asString(j['label']).includes(state.selected.title),
+        asString(j['label']).includes(selected.title),
     )
   ) {
     throw new IdeError('Já existe renderização na fila pra esse projeto.', 409);
@@ -726,7 +729,7 @@ export function queueVideoRender(
   jobs.push({
     id: jobId,
     kind: 'render',
-    label: `Renderizar ${state.selected.title} (${state.selected.plannedSeconds}s)`,
+    label: `Renderizar ${selected.title} (${selected.plannedSeconds}s)`,
     status: 'queued',
     createdAt: now,
     updatedAt: now,

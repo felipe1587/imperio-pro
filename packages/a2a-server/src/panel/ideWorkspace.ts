@@ -313,10 +313,14 @@ export function diffIdeContent(
 /** Scripts the panel may run: only those declared in package.json. */
 export function listIdeScripts(root: string): string[] {
   try {
-    const pkg = JSON.parse(
+    const parsed: unknown = JSON.parse(
       fs.readFileSync(path.join(path.resolve(root), 'package.json'), 'utf8'),
-    ) as { scripts?: Record<string, unknown> };
-    return Object.keys(pkg.scripts ?? {})
+    );
+    const scripts =
+      parsed && typeof parsed === 'object' && 'scripts' in parsed
+        ? parsed.scripts
+        : undefined;
+    return Object.keys(scripts && typeof scripts === 'object' ? scripts : {})
       .filter((name) => /^[A-Za-z0-9:_-]+$/.test(name))
       .sort();
   } catch {

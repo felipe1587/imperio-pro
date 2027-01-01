@@ -70,9 +70,24 @@ export function saveCoordinatorCheckpoint(
 
 function loadCheckpoint(stateDir: string): SpecialistCheckpoint | null {
   try {
-    return JSON.parse(
+    const parsed: unknown = JSON.parse(
       fs.readFileSync(checkpointPath(stateDir), 'utf8'),
-    ) as SpecialistCheckpoint;
+    );
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      !('version' in parsed) ||
+      (parsed.version !== 1 && parsed.version !== 2) ||
+      !('objective' in parsed) ||
+      typeof parsed.objective !== 'string' ||
+      !('maxAttempts' in parsed) ||
+      typeof parsed.maxAttempts !== 'number' ||
+      !('runs' in parsed) ||
+      !Array.isArray(parsed.runs)
+    ) {
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }

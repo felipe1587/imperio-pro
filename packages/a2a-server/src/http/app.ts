@@ -55,6 +55,7 @@ import {
   type SpecialistId,
   type FlowCheckpoint,
   type FlowPolicy,
+  type FlowStepId,
 } from '@imperio-pro/imperio-pro-core';
 import type { Command, CommandArgument } from '../commands/types.js';
 import { OperationLog } from '../panel/operationLog.js';
@@ -841,9 +842,10 @@ export async function createApp(options: CreateAppOptions = {}) {
     let sseConnections = 0;
     expressApp.get('/panel/events', async (req, res) => {
       if (sseConnections >= MAX_PANEL_SSE_CONNECTIONS) {
-        return res
+        res
           .status(429)
           .json({ error: 'Muitas conexões de tempo real abertas.' });
+        return;
       }
       sseConnections += 1;
       let closed = false;
@@ -1143,6 +1145,8 @@ export async function createApp(options: CreateAppOptions = {}) {
               contextId: wrapper.task.contextId,
               parts: [{ kind: 'data', data: { callId, outcome } }],
             },
+            taskId,
+            contextId: wrapper.task.contextId,
             task: wrapper.toSDKTask(),
           },
           eventBus,
@@ -1169,6 +1173,8 @@ export async function createApp(options: CreateAppOptions = {}) {
     // nunca roda sem o usuário autorizar aqui. Cada transição
     // persiste checkpoint do fluxo e do coordenador em disco.
     const flowStepIds = new Set<string>(FLOW_STEPS.map((s) => s.id));
+    const isFlowStepId = (value: string): value is FlowStepId =>
+      flowStepIds.has(value);
     const flowIsActive = () =>
       autonomousFlow !== null &&
       !['done', 'cancelled', 'failed'].includes(
@@ -1209,17 +1215,19 @@ export async function createApp(options: CreateAppOptions = {}) {
             error: 'Expected { policy } como objeto etapa → auto|approval.',
           });
         }
+        const validated: FlowPolicy = {};
         for (const [step, value] of Object.entries(raw)) {
           if (
-            !flowStepIds.has(step) ||
+            !isFlowStepId(step) ||
             (value !== 'auto' && value !== 'approval')
           ) {
             return res.status(400).json({
               error: `Política inválida: ${step}=${String(value)}. Etapas: ${[...flowStepIds].join(', ')}; valores: auto|approval.`,
             });
           }
+          validated[step] = value;
         }
-        policy = raw as FlowPolicy;
+        policy = validated;
       }
       if (flowIsActive()) {
         return res.status(409).json({
@@ -1324,7 +1332,7 @@ export async function createApp(options: CreateAppOptions = {}) {
         const { step, approved } = req.body ?? {};
         if (
           typeof step !== 'string' ||
-          !flowStepIds.has(step) ||
+          !isFlowStepId(step) ||
           typeof approved !== 'boolean'
         ) {
           return res.status(400).json({
