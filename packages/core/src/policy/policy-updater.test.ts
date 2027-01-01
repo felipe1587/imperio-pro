@@ -279,10 +279,10 @@ describe('ShellToolInvocation Policy Update', () => {
     );
     vi.mocked(shellUtils.hasRedirection).mockReturnValue(false);
     vi.mocked(shellUtils.parseCommandDetails).mockImplementation((command) => ({
-      details: command.split(/\\s*&&\\s*/).map((part) => {
+      details: command.split(/\s*&&\s*/).map((part) => {
         const text = part.trim();
         return {
-          name: text.split(/\\s+/)[0] ?? '',
+          name: text.split(/\s+/)[0] ?? '',
           text,
           startIndex: command.indexOf(text),
         };
@@ -309,7 +309,7 @@ describe('ShellToolInvocation Policy Update', () => {
     ).getPolicyUpdateOptions(ToolConfirmationOutcome.ProceedAlways);
     expect(options!.commandPrefix).toEqual(['git status', 'npm config']);
     expect(shellUtils.parseCommandDetails).toHaveBeenCalledWith(
-      'git status && npm test',
+      'git status && npm config list',
     );
   });
 
