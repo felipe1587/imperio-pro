@@ -4,3 +4,8 @@ https://github.com/imperio-pro/maintainers-imperio-pro/blob/main/npm.md
 https://github.com/settings/personal-access-tokens/new
 https://github.com/settings/tokens/new
 https://www.npmjs.com/package/@imperio-pro/imperio-pro
+# Docs herdados apontam para a org antiga (imperio-pro), que não existe
+# mais no GitHub (404); o repositório atual é felipe1587/imperio-pro.
+# Links históricos (changelogs/PRs upstream) não têm equivalente aqui.
+^https://github\.com/imperio-pro/
+^https://github\.com/imperio-pro-extensions/

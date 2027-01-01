@@ -153,20 +153,28 @@ export function readIdeFile(
   rel: string,
 ): { path: string; content: string; hash: string; lines: number } {
   const abs = resolveIdePath(root, rel);
-  let stat: fs.Stats;
+  // Open once and check + read through the same fd: no stat-by-path
+  // then read-by-path window for the file to be swapped in between.
+  let fd: number;
   try {
-    stat = fs.statSync(abs);
+    fd = fs.openSync(abs, 'r');
   } catch {
     throw new IdeError('Arquivo não encontrado.', 404);
   }
-  if (!stat.isFile()) throw new IdeError('Não é um arquivo.', 400);
-  if (stat.size > MAX_READ_BYTES) {
-    throw new IdeError(
-      `Arquivo grande demais para o editor do painel (máx. ${MAX_READ_BYTES / 1024} KB).`,
-      413,
-    );
+  let buffer: Buffer;
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) throw new IdeError('Não é um arquivo.', 400);
+    if (stat.size > MAX_READ_BYTES) {
+      throw new IdeError(
+        `Arquivo grande demais para o editor do painel (máx. ${MAX_READ_BYTES / 1024} KB).`,
+        413,
+      );
+    }
+    buffer = fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
   }
-  const buffer = fs.readFileSync(abs);
   if (buffer.includes(0)) {
     throw new IdeError('Arquivo binário não abre no editor.', 415);
   }
@@ -200,10 +208,16 @@ export function writeIdeFile(
   let current = '';
   let mode: number | undefined;
   try {
-    const stat = fs.statSync(abs);
-    if (!stat.isFile()) throw new IdeError('Não é um arquivo.', 400);
-    mode = stat.mode;
-    current = fs.readFileSync(abs, 'utf8');
+    // Same fd for the check and the read (no path swap in between).
+    const fd = fs.openSync(abs, 'r');
+    try {
+      const stat = fs.fstatSync(fd);
+      if (!stat.isFile()) throw new IdeError('Não é um arquivo.', 400);
+      mode = stat.mode;
+      current = fs.readFileSync(fd, 'utf8');
+    } finally {
+      fs.closeSync(fd);
+    }
   } catch (error) {
     if (error instanceof IdeError) throw error;
     if (expectedHash) throw new IdeError('Arquivo não encontrado.', 404);

@@ -334,29 +334,36 @@ export class ProjectIntelligence {
     const nextCache = new Map<string, IntelFile>();
     for (const rel of relFiles) {
       const abs = path.join(this.root, rel);
+      // Open once and stat/read through the same fd, so the cached
+      // mtime/size and the parsed text describe the same file.
+      let fd: number;
+      try {
+        fd = fs.openSync(abs, 'r');
+      } catch {
+        continue;
+      }
       let stat: fs.Stats;
+      let text: string | null = null;
       try {
-        stat = fs.statSync(abs);
+        stat = fs.fstatSync(fd);
+        if (stat.size > 2_000_000) continue;
+        const cached = this.cache.get(rel);
+        if (
+          cached &&
+          cached.mtimeMs === stat.mtimeMs &&
+          cached.size === stat.size
+        ) {
+          nextCache.set(rel, cached);
+          files.push({ ...cached, imports: [...cached.imports] });
+          continue;
+        }
+        text = fs.readFileSync(fd, 'utf8');
       } catch {
         continue;
+      } finally {
+        fs.closeSync(fd);
       }
-      if (stat.size > 2_000_000) continue;
-      const cached = this.cache.get(rel);
-      if (
-        cached &&
-        cached.mtimeMs === stat.mtimeMs &&
-        cached.size === stat.size
-      ) {
-        nextCache.set(rel, cached);
-        files.push({ ...cached, imports: [...cached.imports] });
-        continue;
-      }
-      let text: string;
-      try {
-        text = fs.readFileSync(abs, 'utf8');
-      } catch {
-        continue;
-      }
+      if (text === null) continue;
       const parsed = parseFile(rel, text);
       const file: IntelFile = {
         ...parsed,

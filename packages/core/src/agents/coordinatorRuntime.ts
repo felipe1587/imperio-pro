@@ -68,26 +68,27 @@ export function saveCoordinatorCheckpoint(
   }
 }
 
+function isSpecialistCheckpoint(value: unknown): value is SpecialistCheckpoint {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'version' in value &&
+    (value.version === 1 || value.version === 2) &&
+    'objective' in value &&
+    typeof value.objective === 'string' &&
+    'maxAttempts' in value &&
+    typeof value.maxAttempts === 'number' &&
+    'runs' in value &&
+    Array.isArray(value.runs)
+  );
+}
+
 function loadCheckpoint(stateDir: string): SpecialistCheckpoint | null {
   try {
     const parsed: unknown = JSON.parse(
       fs.readFileSync(checkpointPath(stateDir), 'utf8'),
     );
-    if (
-      !parsed ||
-      typeof parsed !== 'object' ||
-      !('version' in parsed) ||
-      (parsed.version !== 1 && parsed.version !== 2) ||
-      !('objective' in parsed) ||
-      typeof parsed.objective !== 'string' ||
-      !('maxAttempts' in parsed) ||
-      typeof parsed.maxAttempts !== 'number' ||
-      !('runs' in parsed) ||
-      !Array.isArray(parsed.runs)
-    ) {
-      return null;
-    }
-    return parsed;
+    return isSpecialistCheckpoint(parsed) ? parsed : null;
   } catch {
     return null;
   }

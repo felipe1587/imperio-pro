@@ -74,10 +74,17 @@ function toRel(root: string, abs: string): string {
 
 function readJsonFile(abs: string): Json | null {
   try {
-    const stat = fs.statSync(abs);
-    if (!stat.isFile() || stat.size > MAX_JSON_BYTES) return null;
-    const parsed: unknown = JSON.parse(fs.readFileSync(abs, 'utf8'));
-    return isRecord(parsed) ? parsed : null;
+    // Open once; size/type check and read share the same fd, so the
+    // file cannot be swapped between checking and reading it.
+    const fd = fs.openSync(abs, 'r');
+    try {
+      const stat = fs.fstatSync(fd);
+      if (!stat.isFile() || stat.size > MAX_JSON_BYTES) return null;
+      const parsed: unknown = JSON.parse(fs.readFileSync(fd, 'utf8'));
+      return isRecord(parsed) ? parsed : null;
+    } finally {
+      fs.closeSync(fd);
+    }
   } catch {
     return null;
   }
@@ -343,16 +350,31 @@ const weightsHashCache = new Map<
 /** Hash de pesos com cache por mtime+size: nunca relê GBs a cada GET. */
 function weightsHashOk(root: string, rel: string, expected: string): boolean {
   const abs = resolveIdePath(root, rel);
-  const stat = fs.statSync(abs);
-  const cached = weightsHashCache.get(abs);
-  let hash: string;
-  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
-    hash = cached.hash;
-  } else {
-    hash = createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
-    weightsHashCache.set(abs, { mtimeMs: stat.mtimeMs, size: stat.size, hash });
+  // Stat and read through one fd: the cached mtime/size and the
+  // hashed bytes always describe the same file.
+  const fd = fs.openSync(abs, 'r');
+  try {
+    const stat = fs.fstatSync(fd);
+    const cached = weightsHashCache.get(abs);
+    let hash: string;
+    if (
+      cached &&
+      cached.mtimeMs === stat.mtimeMs &&
+      cached.size === stat.size
+    ) {
+      hash = cached.hash;
+    } else {
+      hash = createHash('sha256').update(fs.readFileSync(fd)).digest('hex');
+      weightsHashCache.set(abs, {
+        mtimeMs: stat.mtimeMs,
+        size: stat.size,
+        hash,
+      });
+    }
+    return hash === expected.toLowerCase();
+  } finally {
+    fs.closeSync(fd);
   }
-  return hash === expected.toLowerCase();
 }
 
 export function getVideoStudioState(

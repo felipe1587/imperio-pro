@@ -318,9 +318,7 @@ export function loadConfirmedConnectorIds(stateDir: string): string[] {
     );
     const parsed: unknown = JSON.parse(raw);
     const ids =
-      parsed &&
-      typeof parsed === 'object' &&
-      'confirmedConnectorIds' in parsed
+      parsed && typeof parsed === 'object' && 'confirmedConnectorIds' in parsed
         ? parsed.confirmedConnectorIds
         : undefined;
     if (!Array.isArray(ids)) return [];

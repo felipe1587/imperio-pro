@@ -20,6 +20,7 @@ import type { Config } from '../config/config.js';
 import type { ValidatingToolCall } from '../scheduler/types.js';
 import { DiscoveredMCPTool } from '../tools/mcp-tool.js';
 import { MessageBus } from '../confirmation-bus/message-bus.js';
+import { PolicyEngine } from '../policy/policy-engine.js';
 
 describe('connectorGate — trava na camada de ferramentas', () => {
   let stateDir: string;
@@ -55,7 +56,7 @@ describe('connectorGate — trava na camada de ferramentas', () => {
       toolName,
       'test',
       {},
-      new MessageBus(),
+      new MessageBus(new PolicyEngine()),
     );
     return {
       request: { name: tool.name, args: {} },
