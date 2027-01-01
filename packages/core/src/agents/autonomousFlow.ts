@@ -129,6 +129,10 @@ export interface FlowCheckpoint {
   steps: FlowStepRun[];
   output: string[];
   activity: FlowActivity[];
+  /** Teto de tentativas do retry (checkpoint antigo pode não ter). */
+  maxAttempts?: number;
+  /** Item da agenda por etapa (remapeio exato na restauração). */
+  agendaIds?: Partial<Record<FlowStepId, string>>;
 }
 
 export type FlowStepHandler = (ctx: {
@@ -163,9 +167,15 @@ export class AutonomousFlow {
     readonly objective: string,
     private readonly options: AutonomousFlowOptions = {},
   ) {
-    this.policy = Object.fromEntries(
-      FLOW_STEPS.map((s) => [s.id, options.policy?.[s.id] ?? 'auto']),
-    ) as Required<FlowPolicy>;
+    this.policy = {
+      identify: options.policy?.identify ?? 'auto',
+      analyze: options.policy?.analyze ?? 'auto',
+      prepare: options.policy?.prepare ?? 'auto',
+      edit: options.policy?.edit ?? 'auto',
+      validate: options.policy?.validate ?? 'auto',
+      review: options.policy?.review ?? 'auto',
+      publish: options.policy?.publish ?? 'auto',
+    };
     // Trava dura: publicar/merge sempre pede autorização do usuário,
     // mesmo se a política tentar liberar.
     this.policy.publish = 'approval';
@@ -177,6 +187,8 @@ export class AutonomousFlow {
     }));
     if (options.memory) {
       for (const step of this.steps) {
+        // addAgenda é idempotente (dono+título): fluxo novo/restaurado
+        // sobre a mesma memória reaproveita os 7 itens, sem duplicar.
         const item = options.memory.addAgenda(
           `Fluxo autônomo · ${step.label}: ${step.detail} — ${objective}`,
           step.owner,
@@ -247,20 +259,24 @@ export class AutonomousFlow {
         step.attempts += 1;
         step.startedAt = new Date().toISOString();
         this.state = 'running';
-        this.options.memory?.startAgenda(this.agendaIds.get(step.id)!);
+        const agendaId = this.agendaIds.get(step.id);
+        if (agendaId) this.options.memory?.startAgenda(agendaId);
         this.log(step, `${step.detail}…`);
         try {
+          const returned = await handler({
+            objective: this.objective,
+            step,
+            previousEvidence: Object.fromEntries(
+              this.steps
+                .filter((s) => s.evidence)
+                .map((s) => [s.id, s.evidence]),
+            ),
+            log: (line) => this.log(step, line),
+          });
+          // Handler sem retorno ou com ''/só espaços usa a evidência
+          // padrão: etapa nunca fecha com evidência vazia.
           const evidence =
-            (await handler({
-              objective: this.objective,
-              step,
-              previousEvidence: Object.fromEntries(
-                this.steps
-                  .filter((s) => s.evidence)
-                  .map((s) => [s.id, s.evidence]),
-              ),
-              log: (line) => this.log(step, line),
-            })) ?? `${step.label} concluído.`;
+            returned && returned.trim() ? returned : `${step.label} concluído.`;
           this.finishStep(step, evidence);
         } catch (error) {
           const message =
@@ -338,6 +354,10 @@ export class AutonomousFlow {
     }
     step.attempts += 1;
     step.startedAt ??= new Date().toISOString();
+    // Agenda acompanha: item sai de todo/blocked p/ doing antes de
+    // fechar com a evidência (resolved continua terminal).
+    const agendaId = this.agendaIds.get(step.id);
+    if (agendaId) this.options.memory?.startAgenda(agendaId);
     this.finishStep(step, evidence);
     return this.run();
   }
@@ -384,10 +404,17 @@ export class AutonomousFlow {
       steps: this.steps.map((s) => ({ ...s })),
       output: [...this.output],
       activity: [...this.activity],
+      maxAttempts: this.options.maxAttempts ?? 3,
+      agendaIds: Object.fromEntries(this.agendaIds),
     };
   }
 
-  /** Retoma após queda: etapa rodando volta retomável, feita não repete. */
+  /**
+   * Retoma após queda: etapa rodando volta retomável, feita não
+   * repete, maxAttempts do checkpoint vale (opção explícita manda)
+   * e a agenda não duplica — construtor reaproveita item
+   * equivalente e o remapeio exato aponta p/ o item restaurado.
+   */
   static restore(
     cp: FlowCheckpoint,
     options: AutonomousFlowOptions = {},
@@ -396,7 +423,19 @@ export class AutonomousFlow {
     const flow = new AutonomousFlow(cp.objective, {
       ...options,
       policy: cp.policy,
+      maxAttempts: options.maxAttempts ?? cp.maxAttempts,
     });
+    if (options.memory && cp.agendaIds) {
+      const known = new Set(
+        options.memory.agendaItems().map((item) => item.id),
+      );
+      for (const step of FLOW_STEPS) {
+        const agendaId = cp.agendaIds[step.id];
+        if (agendaId && known.has(agendaId)) {
+          flow.agendaIds.set(step.id, agendaId);
+        }
+      }
+    }
     flow.steps = cp.steps.map((s) => ({
       ...s,
       state: s.state === 'running' ? 'pending' : s.state,

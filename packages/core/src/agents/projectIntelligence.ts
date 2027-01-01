@@ -73,6 +73,8 @@ export interface ProjectIntelSnapshot {
   totals: { files: number; lines: number; functions: number; links: number };
   /** Histórico de decisões (vem da memória dos agentes). */
   decisions: string[];
+  /** true quando a varredura parou no teto de arquivos (mapa parcial). */
+  truncated?: boolean;
 }
 
 const SKIP_DIRS = new Set([
@@ -86,6 +88,22 @@ const SKIP_DIRS = new Set([
 ]);
 const CODE_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
 const MAX_FILES = 20000;
+
+/** Caminhos do índice são sempre POSIX, mesmo varrendo no Windows. */
+const normalizeRelPath = (rel: string): string => rel.replace(/\\/g, '/');
+
+const isString = (value: unknown): value is string => typeof value === 'string';
+
+function isProjectIntelSnapshot(value: unknown): value is ProjectIntelSnapshot {
+  if (typeof value !== 'object' || value === null) return false;
+  const data: Record<string, unknown> = { ...value };
+  return (
+    data['version'] === 1 &&
+    isString(data['root']) &&
+    isString(data['scannedAt']) &&
+    Array.isArray(data['files'])
+  );
+}
 
 const moduleOf = (rel: string): string => {
   const parts = rel.split('/');
@@ -147,6 +165,8 @@ export class ProjectIntelligence {
     private readonly root: string,
     private readonly filePath?: string,
     private readonly decisionsProvider?: () => string[],
+    /** Teto de arquivos da varredura (testes usam teto menor). */
+    private readonly maxFiles: number = MAX_FILES,
   ) {
     this.load();
   }
@@ -154,12 +174,38 @@ export class ProjectIntelligence {
   private load(): void {
     if (!this.filePath) return;
     try {
-      const data = JSON.parse(
-        fs.readFileSync(this.filePath, 'utf8'),
-      ) as ProjectIntelSnapshot;
-      if (data.version === 1 && data.root === this.root) {
-        for (const f of data.files) this.cache.set(f.path, f);
-        this.snapshotCache = data;
+      const data: unknown = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
+      if (isProjectIntelSnapshot(data) && data.root === this.root) {
+        let hadWindowsSeparator = false;
+        for (const f of data.files) {
+          // Índice gravado no Windows vem com '\': normaliza caminho
+          // e imports, recalcula módulo/feature e guarda cópia no
+          // cache (filtrar depois não muta o objeto cacheado).
+          const normalizedPath = normalizeRelPath(f.path);
+          if (normalizedPath !== f.path) hadWindowsSeparator = true;
+          this.cache.set(normalizedPath, {
+            ...f,
+            path: normalizedPath,
+            module: moduleOf(normalizedPath),
+            feature: featureOf(normalizedPath),
+            imports: f.imports.map(normalizeRelPath),
+          });
+        }
+        if (hadWindowsSeparator) {
+          // Snapshot gravado tem módulos/features com separador
+          // errado: força reconstruir no próximo scan a partir do
+          // cache já normalizado.
+          this.snapshotCache = null;
+          this.lastScanAt = 0;
+        } else {
+          this.snapshotCache = data;
+          // Sem isto, minIntervalMs nunca acerta após restart e o
+          // índice persistido é revarrido à toa na primeira leitura.
+          const scannedAtMs = Date.parse(data.scannedAt);
+          this.lastScanAt = Number.isNaN(scannedAtMs)
+            ? Date.now()
+            : scannedAtMs;
+        }
       }
     } catch {
       // Índice ausente/corrompido: reconstrói no próximo scan.
@@ -178,23 +224,27 @@ export class ProjectIntelligence {
     }
   }
 
-  private walk(dir: string, out: string[]): void {
-    if (out.length >= MAX_FILES) return;
+  /** Retorna true se parou no teto havendo arquivo de código fora. */
+  private walk(dir: string, out: string[]): boolean {
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
     } catch {
-      return;
+      return false;
     }
     for (const e of entries) {
       if (e.isDirectory()) {
         if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) {
-          this.walk(path.join(dir, e.name), out);
+          if (this.walk(path.join(dir, e.name), out)) return true;
         }
       } else if (CODE_EXT.has(path.extname(e.name))) {
-        out.push(path.relative(this.root, path.join(dir, e.name)));
+        if (out.length >= this.maxFiles) return true;
+        out.push(
+          normalizeRelPath(path.relative(this.root, path.join(dir, e.name))),
+        );
       }
     }
+    return false;
   }
 
   /** Nome do pacote workspace → pasta (resolve imports @escopo/nome). */
@@ -204,10 +254,17 @@ export class ProjectIntelligence {
     try {
       for (const name of fs.readdirSync(pkgsDir)) {
         try {
-          const pkg = JSON.parse(
+          const pkg: unknown = JSON.parse(
             fs.readFileSync(path.join(pkgsDir, name, 'package.json'), 'utf8'),
-          ) as { name?: string };
-          if (pkg.name) map.set(pkg.name, `packages/${name}`);
+          );
+          if (
+            typeof pkg === 'object' &&
+            pkg !== null &&
+            'name' in pkg &&
+            isString(pkg.name)
+          ) {
+            map.set(pkg.name, `packages/${name}`);
+          }
         } catch {
           /* sem package.json válido: ignora */
         }
@@ -224,6 +281,7 @@ export class ProjectIntelligence {
     known: Set<string>,
     pkgs: Map<string, string>,
   ): string | null {
+    spec = normalizeRelPath(spec);
     let base: string | null = null;
     if (spec.startsWith('.')) {
       base = path.posix.normalize(
@@ -264,11 +322,15 @@ export class ProjectIntelligence {
     this.lastScanAt = now;
 
     const relFiles: string[] = [];
-    this.walk(this.root, relFiles);
+    const truncated = this.walk(this.root, relFiles);
     const known = new Set(relFiles);
     const pkgs = this.workspacePackages();
 
     const files: IntelFile[] = [];
+    // Cache guarda o parse sem filtro; snapshot recebe cópias. Filtrar
+    // import p/ arquivo removido nunca muta o objeto cacheado — se o
+    // arquivo voltar, o link reaparece sem precisar reler o importador.
+    const nextCache = new Map<string, IntelFile>();
     for (const rel of relFiles) {
       const abs = path.join(this.root, rel);
       let stat: fs.Stats;
@@ -283,7 +345,8 @@ export class ProjectIntelligence {
         cached.mtimeMs === stat.mtimeMs &&
         cached.size === stat.size
       ) {
-        files.push(cached);
+        nextCache.set(rel, cached);
+        files.push({ ...cached, imports: [...cached.imports] });
         continue;
       }
       let text: string;
@@ -293,7 +356,7 @@ export class ProjectIntelligence {
         continue;
       }
       const parsed = parseFile(rel, text);
-      files.push({
+      const file: IntelFile = {
         ...parsed,
         imports: parsed.imports
           .map((spec) => this.resolveImport(rel, spec, known, pkgs))
@@ -301,21 +364,28 @@ export class ProjectIntelligence {
         hash: crypto.createHash('sha256').update(text).digest('hex'),
         mtimeMs: stat.mtimeMs,
         size: stat.size,
-      });
+      };
+      nextCache.set(rel, file);
+      files.push({ ...file, imports: [...file.imports] });
     }
-    // Imports de arquivos reaproveitados podem apontar p/ removidos.
-    for (const f of files) {
-      f.imports = [...new Set(f.imports.filter((i) => known.has(i)))];
-    }
-    this.cache = new Map(files.map((f) => [f.path, f]));
+    // Imports de arquivos reaproveitados podem apontar p/ removidos:
+    // filtra só nas cópias do snapshot, nunca no cache.
+    const snapshotFiles = files.map((f) => ({
+      ...f,
+      imports: [...new Set(f.imports.filter((i) => known.has(i)))],
+    }));
+    this.cache = nextCache;
 
-    const snapshot = this.buildSnapshot(files);
+    const snapshot = this.buildSnapshot(snapshotFiles, truncated);
     this.snapshotCache = snapshot;
     this.persist(snapshot);
     return snapshot;
   }
 
-  private buildSnapshot(files: IntelFile[]): ProjectIntelSnapshot {
+  private buildSnapshot(
+    files: IntelFile[],
+    truncated: boolean,
+  ): ProjectIntelSnapshot {
     const byPath = new Map(files.map((f) => [f.path, f]));
     const fanIn = new Map<string, number>();
     for (const f of files) {
@@ -508,6 +578,7 @@ export class ProjectIntelligence {
         links: files.reduce((s, f) => s + f.imports.length, 0),
       },
       decisions: this.decisionsProvider?.() ?? [],
+      truncated,
     };
   }
 
@@ -534,6 +605,11 @@ export class ProjectIntelligence {
         )
         .join('; ')}.`,
     ];
+    if (snap.truncated) {
+      lines.push(
+        'Atenção: varredura truncada no teto de arquivos; o mapa arquitetural está parcial.',
+      );
+    }
     if (relevant.length) {
       lines.push(
         `Funcionalidades relacionadas ao objetivo: ${relevant

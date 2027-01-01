@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import * as path from 'node:path';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 
 import type { AgentCard, Message } from '@a2a-js/sdk';
 import {
@@ -38,17 +39,32 @@ import {
   GitService,
   checkPathTrust,
   isHeadlessMode,
-  SpecialistCoordinator,
-  AgentMemoryStore,
   ProjectIntelligence,
   AutonomousFlow,
-  Storage,
+  FLOW_STEPS,
+  getSharedCoordinator,
+  saveCoordinatorCheckpoint,
+  tmpdir,
+  type FlowCheckpoint,
+  type FlowPolicy,
 } from '@imperio-pro/imperio-pro-core';
 import type { Command, CommandArgument } from '../commands/types.js';
 import { OperationLog } from '../panel/operationLog.js';
 import { buildPanelState, probeOllamaModels } from '../panel/panelState.js';
 import { PANEL_HTML } from '../panel/panelPage.js';
+import {
+  capText,
+  memoizePanelState,
+  readJsonSafe,
+  summarizeApproval,
+  writeJsonAtomic,
+} from '../panel/panelRuntime.js';
 import { ResourceHistory } from '../panel/resourceHistory.js';
+
+/** Panel input caps: bounded payloads in both directions. */
+const MAX_FLOW_OBJECTIVE_LENGTH = 500;
+const MAX_FLOW_EVIDENCE_LENGTH = 2000;
+const MAX_PANEL_SSE_CONNECTIONS = 10;
 
 type CommandResponse = {
   name: string;
@@ -281,33 +297,92 @@ export async function createApp() {
     const agentExecutor = new CoderAgentExecutor(taskStoreForExecutor);
     const operationLog = new OperationLog();
     const resourceHistory = new ResourceHistory();
-    // Central de agentes especializados: mesmo coordenador do core,
-    // exibido no painel unificado (sem tela nova).
-    const agentMemory = new AgentMemoryStore(
-      `${Storage.getGlobalImperioProDir()}/agent-memory.json`,
-    );
-    // Project Intelligence: mapa arquitetural persistente do workspace,
-    // decisões vêm da memória dos agentes (sem duplicar histórico).
+    // Estado do painel/coordenador por workspace (pasta temporária
+    // do projeto), nunca na pasta global compartilhada entre projetos.
+    const stateDir = (() => {
+      try {
+        return config.storage.getProjectTempDir();
+      } catch (error) {
+        logger.error('[Panel] Failed to resolve project temp dir:', error);
+        return path.join(tmpdir(), 'imperio-pro-panel');
+      }
+    })();
+    // Central de agentes especializados: o MESMO coordenador
+    // compartilhado da sessão principal (getSharedCoordinator),
+    // restaurado do checkpoint em disco no boot — nada de instância
+    // isolada placeholder só para o painel.
+    const specialistCoordinator = getSharedCoordinator({
+      objective:
+        'Aguardando objetivo — invoque os especialistas pela sessão principal.',
+      workspaceRoot,
+      stateDir,
+    });
+    const agentMemory = specialistCoordinator.memory;
+    // Project Intelligence: mapa arquitetural persistente do
+    // workspace no mesmo stateDir (mesmo arquivo de índice do
+    // runtime compartilhado); decisões vêm da memória dos agentes.
     const projectIntelligence = new ProjectIntelligence(
       workspaceRoot,
-      `${Storage.getGlobalImperioProDir()}/project-intelligence.json`,
+      path.join(stateDir, 'project-intelligence.json'),
       () =>
         agentMemory
           .snapshot()
           .entries.filter((e) => e.kind === 'decision')
+          .slice(-50)
           .map((e) => e.text),
     );
-    const specialistCoordinator = new SpecialistCoordinator(
-      'Aguardando objetivo — invoque os especialistas pela sessão principal.',
-      3,
-      agentMemory,
-      projectIntelligence,
-    );
+    const persistCoordinator = () => {
+      try {
+        saveCoordinatorCheckpoint(specialistCoordinator, stateDir);
+      } catch (error) {
+        logger.error('[Panel] Failed to persist coordinator:', error);
+      }
+    };
     // Fluxo autônomo sob políticas: pipeline executor exibido no
-    // painel. Sem handlers no servidor, cada etapa estaciona até o
-    // executor (sessão principal/agentes) concluir com evidência;
-    // publicar sempre para pedindo autorização do usuário.
+    // painel. Sem handlers no servidor, cada etapa estaciona
+    // aguardando o executor concluir com evidência; publicar sempre
+    // para pedindo autorização do usuário. Checkpoint em disco a
+    // cada transição e restauração no boot (tmp+rename).
+    const flowOnEvent = (kind: string, detail: string) =>
+      operationLog.record(kind, detail);
+    const flowCheckpointFile = path.join(stateDir, 'panel-flow.json');
     let autonomousFlow: AutonomousFlow | null = null;
+    const persistFlow = () => {
+      if (
+        autonomousFlow &&
+        !writeJsonAtomic(flowCheckpointFile, autonomousFlow.checkpoint())
+      ) {
+        logger.error('[Panel] Failed to persist flow checkpoint.');
+      }
+      // Transição do fluxo mexe na agenda/memória do coordenador.
+      persistCoordinator();
+    };
+    const savedFlow = readJsonSafe<FlowCheckpoint>(flowCheckpointFile);
+    if (savedFlow) {
+      try {
+        autonomousFlow = AutonomousFlow.restore(savedFlow, {
+          memory: agentMemory,
+          onEvent: flowOnEvent,
+        });
+        operationLog.record(
+          'flow',
+          `Fluxo restaurado do checkpoint: ${capText(autonomousFlow.objective, 200)}`,
+        );
+        if (autonomousFlow.snapshot().state === 'idle') {
+          // Estava aguardando executor/autorização quando caiu:
+          // retoma até estacionar de novo no mesmo ponto.
+          void autonomousFlow
+            .run()
+            .then(() => persistFlow())
+            .catch((error: unknown) =>
+              logger.error('[Panel] Failed to resume flow:', error),
+            );
+        }
+      } catch (error) {
+        logger.error('[Panel] Failed to restore flow checkpoint:', error);
+        autonomousFlow = null;
+      }
+    }
     resourceHistory.maybeSample();
     operationLog.record('server', 'Servidor A2A iniciado');
 
@@ -323,15 +398,22 @@ export async function createApp() {
     expressApp.use((req, res, next) => {
       requestStorage.run({ req }, next);
     });
-    expressApp.use(express.json());
+    // Rate limit before body parsing, so abusive payloads are
+    // rejected before the JSON parser spends work on them.
     expressApp.use(createRateLimiter());
+    expressApp.use(express.json());
 
-    // Authenticate everything except the public agent card, including the
-    // SDK's JSON-RPC routes and the custom /tasks and /executeCommand
-    // routes registered below.
+    // Authenticate everything except the public agent card and the
+    // panel's static HTML shell (GET /panel carries no data; the
+    // page asks for the token and every data route below still
+    // requires it), including the SDK's JSON-RPC routes and the
+    // custom /tasks and /executeCommand routes registered below.
     const authMiddleware = requireAuth(authToken);
     expressApp.use((req, res, next) => {
-      if (req.method === 'GET' && req.path === '/.well-known/agent-card.json') {
+      if (
+        req.method === 'GET' &&
+        (req.path === '/.well-known/agent-card.json' || req.path === '/panel')
+      ) {
         next();
         return;
       }
@@ -380,13 +462,37 @@ export async function createApp() {
     });
 
     // Unified panel: control the whole product from the browser
-    // instead of following everything in the terminal. Same bearer
-    // auth and rate limit as every other route.
+    // instead of following everything in the terminal. Only the
+    // static HTML shell is public (it carries no data; the page
+    // itself asks for the token). State, events, approvals and flow
+    // keep the same bearer auth and rate limit as every other route,
+    // with a tighter limit on panel POSTs.
+    const panelPostLimiter = createRateLimiter(60);
     expressApp.get('/panel', (req, res) => {
+      res.set({
+        'Content-Security-Policy':
+          "default-src 'none'; script-src 'unsafe-inline'; " +
+          "style-src 'unsafe-inline'; connect-src 'self'; img-src data:; " +
+          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'no-referrer',
+        'Cache-Control': 'no-store',
+      });
       res.type('html').send(PANEL_HTML);
     });
 
-    const panelState = () =>
+    /** One broken panel section degrades alone, never blanks the page. */
+    const safeSection = <T>(name: string, build: () => T, fallback: T): T => {
+      try {
+        return build();
+      } catch (error) {
+        logger.error(`[Panel] Section ${name} failed:`, error);
+        return fallback;
+      }
+    };
+
+    const buildRawPanelState = () =>
       buildPanelState({
         agentName: coderAgentCard.name,
         listTasks: async () =>
@@ -403,25 +509,42 @@ export async function createApp() {
           ),
         operationLog,
         configuredModel:
-          process.env['IMPERIO_LOCAL_MODEL'] ?? config.getModel(),
+          process.env['IMPERIO_LOCAL_MODEL'] ??
+          safeSection('models', () => config.getModel(), ''),
         provider: process.env['IMPERIO_PROVIDER'] ?? 'legacy-google',
         localEndpoint:
           process.env['IMPERIO_LOCAL_BASE_URL'] ?? 'http://127.0.0.1:11434',
         probeLocalModels: probeOllamaModels,
-        tools: config
-          .getToolRegistry()
-          .getAllTools()
-          .map((tool) => ({
-            name: tool.name,
-            description: tool.description,
-          })),
-        approvalMode: String(config.getApprovalMode()),
+        tools: safeSection(
+          'tools',
+          () =>
+            config
+              .getToolRegistry()
+              .getAllTools()
+              .map((tool) => ({
+                name: tool.name,
+                description: capText(tool.description, 300),
+              })),
+          [],
+        ),
+        approvalMode: safeSection(
+          'approvals',
+          () => String(config.getApprovalMode()),
+          'default',
+        ),
         workspace: workspaceRoot,
         trusted: isTrusted ?? false,
-        sandboxEnabled: config.getSandboxEnabled(),
+        sandboxEnabled: safeSection(
+          'environment',
+          () => config.getSandboxEnabled(),
+          false,
+        ),
         resourceHistory,
-        intelligence: (() => {
-          try {
+        onSectionError: (section, error) =>
+          logger.error(`[Panel] Section ${section} failed:`, error),
+        intelligence: safeSection(
+          'intelligence',
+          () => {
             const snap = projectIntelligence.scan(60_000);
             return {
               health: snap.health,
@@ -430,8 +553,8 @@ export async function createApp() {
                 name: m.name,
                 files: m.files,
                 lines: m.lines,
-                dependsOn: m.dependsOn,
-                usedBy: m.usedBy,
+                dependsOn: m.dependsOn.slice(0, 20),
+                usedBy: m.usedBy.slice(0, 20),
               })),
               features: snap.features.map((f) => ({
                 name: f.name,
@@ -442,71 +565,83 @@ export async function createApp() {
                 severity: i.severity,
                 message: i.message,
               })),
-              decisions: snap.decisions,
+              decisions: snap.decisions.slice(-50),
               scannedAt: snap.scannedAt,
             };
-          } catch {
-            return null;
-          }
-        })(),
-        specialists: (() => {
-          // Catraca: travamento vira pedido de apoio em tempo real,
-          // registrado no histórico de operações do painel.
-          for (const event of specialistCoordinator.autoSupport()) {
-            operationLog.record(
-              'support',
-              `Agente ${event.id} travado — ${event.supporter} entrou apoiando: ${event.reason}`,
-            );
-          }
-          const snap = specialistCoordinator.snapshot();
-          return {
-            objective: snap.objective,
-            overallProgress: snap.overallProgress,
-            agenda: (() => {
-              const sum = specialistCoordinator.memory.agendaSummary();
-              const pick = (items: typeof sum.done) =>
-                items.map((i) => ({
-                  title: i.title,
-                  owner: i.owner,
-                  status: i.status,
-                  evidence: i.evidence,
-                  verifiedBy: i.verifiedBy,
-                }));
-              return {
-                done: pick(sum.done),
-                pending: pick(sum.pending),
-                resolved: pick(sum.resolved),
-                blocked: pick(sum.blocked),
-              };
-            })(),
-            memory: {
-              openErrors: specialistCoordinator.memory.openErrors().length,
-              lessons: specialistCoordinator.memory
-                .snapshot()
-                .entries.filter((e) => e.kind === 'lesson').length,
-              entries: specialistCoordinator.memory.snapshot().entries.length,
-            },
-            turnstile: snap.turnstile,
-            agents: snap.agents.map((a) => ({
-              id: a.id,
-              displayName: a.displayName,
-              responsibility: a.responsibility,
-              stage: a.stage,
-              color: a.color,
-              readOnly: a.readOnly,
-              state: a.state,
-              progress: a.progress,
-              summary: a.summary,
-              currentModule: a.currentModule,
-              currentFile: a.currentFile,
-              activity: a.activity,
-              heartbeatAt: a.heartbeatAt,
-              stuckSince: a.stuckSince,
-              support: a.support,
-            })),
-          };
-        })(),
-        flow: autonomousFlow ? autonomousFlow.snapshot() : null,
+          },
+          null,
+        ),
+        specialists: safeSection(
+          'specialists',
+          () => {
+            // Catraca: travamento vira pedido de apoio em tempo real,
+            // registrado no histórico de operações do painel e no
+            // checkpoint do coordenador.
+            const supportEvents = specialistCoordinator.autoSupport();
+            for (const event of supportEvents) {
+              operationLog.record(
+                'support',
+                `Agente ${event.id} travado — ${event.supporter} entrou apoiando: ${event.reason}`,
+              );
+            }
+            if (supportEvents.length > 0) {
+              persistCoordinator();
+            }
+            const snap = specialistCoordinator.snapshot();
+            return {
+              objective: snap.objective,
+              overallProgress: snap.overallProgress,
+              agenda: (() => {
+                const sum = specialistCoordinator.memory.agendaSummary();
+                const pick = (items: typeof sum.done) =>
+                  items.map((i) => ({
+                    title: i.title,
+                    owner: i.owner,
+                    status: i.status,
+                    evidence: i.evidence,
+                    verifiedBy: i.verifiedBy,
+                  }));
+                return {
+                  done: pick(sum.done),
+                  pending: pick(sum.pending),
+                  resolved: pick(sum.resolved),
+                  blocked: pick(sum.blocked),
+                };
+              })(),
+              memory: {
+                openErrors: specialistCoordinator.memory.openErrors().length,
+                lessons: specialistCoordinator.memory
+                  .snapshot()
+                  .entries.filter((e) => e.kind === 'lesson').length,
+                entries: specialistCoordinator.memory.snapshot().entries.length,
+              },
+              turnstile: snap.turnstile,
+              agents: snap.agents.map((a) => ({
+                id: a.id,
+                displayName: a.displayName,
+                responsibility: a.responsibility,
+                stage: a.stage,
+                color: a.color,
+                readOnly: a.readOnly,
+                state: a.state,
+                progress: a.progress,
+                summary: a.summary ? capText(a.summary) : a.summary,
+                currentModule: a.currentModule,
+                currentFile: a.currentFile,
+                activity: a.activity ? capText(a.activity, 300) : a.activity,
+                heartbeatAt: a.heartbeatAt,
+                stuckSince: a.stuckSince,
+                support: a.support,
+              })),
+            };
+          },
+          null,
+        ),
+        flow: safeSection(
+          'flow',
+          () => (autonomousFlow ? autonomousFlow.snapshot() : null),
+          null,
+        ),
         listPendingApprovals: () =>
           agentExecutor.getAllTasks().flatMap((wrapper) =>
             [...wrapper.task.pendingToolConfirmationDetails.entries()].map(
@@ -515,13 +650,32 @@ export async function createApp() {
                 callId,
                 type: details.type,
                 title: details.title,
+                // Resumo seguro do que será aprovado: nunca aprovar
+                // no escuro (comando/diff/args, com teto).
+                summary: summarizeApproval(
+                  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+                  details as unknown as {
+                    type: string;
+                    title?: string;
+                    [key: string]: unknown;
+                  },
+                ),
               }),
             ),
           ),
       });
 
+    // One shared build for every consumer (SSE ticks, polling,
+    // manual refresh), cached briefly; mutations invalidate it.
+    const panelStateMemo = memoizePanelState(buildRawPanelState, 1500);
+    const panelState = () => panelStateMemo.get();
+
     expressApp.get('/panel/state', async (req, res) => {
       try {
+        res.set({
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        });
         res.status(200).json(await panelState());
       } catch (error) {
         logger.error('[Panel] Error building panel state:', error);
@@ -533,28 +687,60 @@ export async function createApp() {
     // fetch() so it can send the same Authorization header as every
     // other route (EventSource cannot); if the stream drops, the
     // page falls back to polling /panel/state.
+    let sseConnections = 0;
     expressApp.get('/panel/events', async (req, res) => {
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        Connection: 'keep-alive',
-      });
+      if (sseConnections >= MAX_PANEL_SSE_CONNECTIONS) {
+        return res
+          .status(429)
+          .json({ error: 'Muitas conexões de tempo real abertas.' });
+      }
+      sseConnections += 1;
       let closed = false;
+      let sending = false;
+      let failures = 0;
       const send = async () => {
-        if (closed) return;
+        // Anti-overlap: a slow build never stacks ticks.
+        if (closed || sending) return;
+        sending = true;
         try {
-          res.write(`data: ${JSON.stringify(await panelState())}\n\n`);
+          const payload = JSON.stringify(await panelState());
+          if (!closed) {
+            res.write(`data: ${payload}\n\n`);
+            failures = 0;
+          }
         } catch (error) {
+          failures += 1;
           logger.error('[Panel] Error streaming panel state:', error);
+          if (failures >= 3) {
+            cleanup();
+            res.end();
+          }
+        } finally {
+          sending = false;
         }
       };
-      await send();
       const timer = setInterval(() => void send(), 3000);
       timer.unref?.();
-      req.on('close', () => {
+      function cleanup() {
+        if (closed) return;
         closed = true;
         clearInterval(timer);
+        sseConnections -= 1;
+      }
+      // Close/error handlers go in before the first send, so a
+      // client that drops immediately never leaks the interval.
+      req.on('close', cleanup);
+      req.on('error', cleanup);
+      res.on('close', cleanup);
+      res.on('error', cleanup);
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-store',
+        Connection: 'keep-alive',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Accel-Buffering': 'no',
       });
+      await send();
     });
 
     // Approve/reject a pending tool call from the panel. This goes
@@ -563,11 +749,17 @@ export async function createApp() {
     // executed by the agent executor. Only proceed_once/cancel are
     // accepted here (least privilege: no "always" from the panel),
     // under the same bearer auth and rate limit as every route.
-    expressApp.post('/panel/approvals', async (req, res) => {
+    const approvalsInFlight = new Set<string>();
+    expressApp.post('/panel/approvals', panelPostLimiter, async (req, res) => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const { taskId, callId, outcome } = req.body ?? {};
       if (
         typeof taskId !== 'string' ||
+        !taskId ||
+        taskId.length > 256 ||
         typeof callId !== 'string' ||
+        !callId ||
+        callId.length > 256 ||
         (outcome !== 'proceed_once' && outcome !== 'cancel')
       ) {
         return res.status(400).json({
@@ -584,10 +776,14 @@ export async function createApp() {
           .status(409)
           .json({ error: 'Approval not pending for this callId' });
       }
-      operationLog.record(
-        'approval',
-        `${outcome === 'cancel' ? 'Rejeitado' : 'Aprovado'} pelo painel: ${callId} (tarefa ${taskId})`,
-      );
+      // Trava contra aprovar+rejeitar concorrentes na mesma chamada.
+      const decisionKey = `${taskId}:${callId}`;
+      if (approvalsInFlight.has(decisionKey)) {
+        return res.status(409).json({
+          error: 'Decisão já em andamento para esta aprovação.',
+        });
+      }
+      approvalsInFlight.add(decisionKey);
       const eventBus = new DefaultExecutionEventBus();
       void agentExecutor
         .execute(
@@ -606,66 +802,143 @@ export async function createApp() {
         )
         .catch((error: unknown) => {
           logger.error('[Panel] Error executing approval:', error);
+        })
+        .finally(() => {
+          approvalsInFlight.delete(decisionKey);
+          panelStateMemo.invalidate();
         });
+      // Log só depois de a decisão ser aceita.
+      operationLog.record(
+        'approval',
+        `${outcome === 'cancel' ? 'Rejeitado' : 'Aprovado'} pelo painel: ${callId} (tarefa ${taskId})`,
+      );
+      panelStateMemo.invalidate();
       return res.status(202).json({ accepted: true });
     });
 
-    // Fluxo autônomo: iniciar, concluir etapa com evidência e
-    // autorizar/negar nos pontos de política. Mesma auth Bearer e
-    // rate limit de todas as rotas; publicar nunca roda sem o
-    // usuário autorizar aqui.
-    expressApp.post('/panel/flow/start', async (req, res) => {
+    // Fluxo autônomo: iniciar, concluir etapa com evidência, tentar
+    // de novo e autorizar/negar nos pontos de política. Mesma auth
+    // Bearer das demais rotas (limite menor nos POSTs); publicar
+    // nunca roda sem o usuário autorizar aqui. Cada transição
+    // persiste checkpoint do fluxo e do coordenador em disco.
+    const flowStepIds = new Set<string>(FLOW_STEPS.map((s) => s.id));
+    const flowIsActive = () =>
+      autonomousFlow !== null &&
+      !['done', 'cancelled', 'failed'].includes(
+        autonomousFlow.snapshot().state,
+      );
+    const afterFlowTransition = () => {
+      persistFlow();
+      panelStateMemo.invalidate();
+    };
+
+    expressApp.post('/panel/flow/start', panelPostLimiter, async (req, res) => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const objective = req.body?.objective;
-      if (typeof objective !== 'string' || !objective.trim()) {
-        return res.status(400).json({ error: 'Expected { objective }.' });
-      }
-      const policy =
-        req.body?.policy && typeof req.body.policy === 'object'
-          ? req.body.policy
-          : undefined;
-      autonomousFlow = new AutonomousFlow(objective.trim(), {
-        policy,
-        memory: agentMemory,
-        onEvent: (kind, detail) => operationLog.record(kind, detail),
-      });
-      operationLog.record('flow', `Fluxo iniciado: ${objective.trim()}`);
-      const state = await autonomousFlow.run();
-      return res.status(201).json({ state, flow: autonomousFlow.snapshot() });
-    });
-
-    expressApp.post('/panel/flow/complete', async (req, res) => {
-      if (!autonomousFlow) {
-        return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
-      }
-      try {
-        const state = await autonomousFlow.completeCurrent(
-          String(req.body?.evidence ?? ''),
-        );
-        return res.status(200).json({ state, flow: autonomousFlow.snapshot() });
-      } catch (error) {
-        return res.status(409).json({
-          error: error instanceof Error ? error.message : 'Erro no fluxo.',
+      if (
+        typeof objective !== 'string' ||
+        !objective.trim() ||
+        objective.trim().length > MAX_FLOW_OBJECTIVE_LENGTH
+      ) {
+        return res.status(400).json({
+          error: `Expected { objective } (texto não vazio, até ${MAX_FLOW_OBJECTIVE_LENGTH} caracteres).`,
         });
       }
+      let policy: FlowPolicy | undefined;
+      if (req.body?.policy !== undefined) {
+        const raw: unknown = req.body.policy;
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          return res.status(400).json({
+            error: 'Expected { policy } como objeto etapa → auto|approval.',
+          });
+        }
+        for (const [step, value] of Object.entries(raw)) {
+          if (
+            !flowStepIds.has(step) ||
+            (value !== 'auto' && value !== 'approval')
+          ) {
+            return res.status(400).json({
+              error: `Política inválida: ${step}=${String(value)}. Etapas: ${[...flowStepIds].join(', ')}; valores: auto|approval.`,
+            });
+          }
+        }
+        policy = raw as FlowPolicy;
+      }
+      if (flowIsActive()) {
+        return res.status(409).json({
+          error:
+            'Já há um fluxo ativo. Conclua, cancele ou aguarde o atual antes de iniciar outro.',
+        });
+      }
+      try {
+        autonomousFlow = new AutonomousFlow(objective.trim(), {
+          policy,
+          memory: agentMemory,
+          onEvent: flowOnEvent,
+        });
+        operationLog.record('flow', `Fluxo iniciado: ${objective.trim()}`);
+        const state = await autonomousFlow.run();
+        afterFlowTransition();
+        return res.status(201).json({ state, flow: autonomousFlow.snapshot() });
+      } catch (error) {
+        logger.error('[Panel] Error starting flow:', error);
+        return res.status(500).json({ error: 'Falha ao iniciar o fluxo.' });
+      }
     });
 
-    expressApp.post('/panel/flow/authorize', async (req, res) => {
+    expressApp.post(
+      '/panel/flow/complete',
+      panelPostLimiter,
+      async (req, res) => {
+        if (!autonomousFlow) {
+          return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
+        }
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const evidence = req.body?.evidence;
+        if (
+          typeof evidence !== 'string' ||
+          !evidence.trim() ||
+          evidence.trim().length > MAX_FLOW_EVIDENCE_LENGTH
+        ) {
+          return res.status(400).json({
+            error: `Expected { evidence } (texto não vazio, até ${MAX_FLOW_EVIDENCE_LENGTH} caracteres).`,
+          });
+        }
+        try {
+          const state = await autonomousFlow.completeCurrent(evidence.trim());
+          afterFlowTransition();
+          return res
+            .status(200)
+            .json({ state, flow: autonomousFlow.snapshot() });
+        } catch (error) {
+          return res.status(409).json({
+            error: error instanceof Error ? error.message : 'Erro no fluxo.',
+          });
+        }
+      },
+    );
+
+    expressApp.post('/panel/flow/retry', panelPostLimiter, async (req, res) => {
       if (!autonomousFlow) {
         return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
       }
-      const { step, approved } = req.body ?? {};
-      if (typeof step !== 'string' || typeof approved !== 'boolean') {
+      const failed = autonomousFlow
+        .snapshot()
+        .steps.find((s) => s.state === 'failed');
+      if (!failed) {
         return res
-          .status(400)
-          .json({ error: 'Expected { step, approved: boolean }.' });
+          .status(409)
+          .json({ error: 'Nenhuma etapa falha para tentar de novo.' });
+      }
+      // Teto padrão do motor (maxAttempts=3, sem override no painel).
+      if (failed.attempts >= 3) {
+        return res.status(409).json({
+          error: `Teto de tentativas atingido na etapa ${failed.id}.`,
+        });
       }
       try {
-        const state = await autonomousFlow.authorize(
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          step as Parameters<AutonomousFlow['authorize']>[0],
-          approved,
-          'usuário (painel)',
-        );
+        const state = await autonomousFlow.retry();
+        afterFlowTransition();
         return res.status(200).json({ state, flow: autonomousFlow.snapshot() });
       } catch (error) {
         return res.status(409).json({
@@ -673,6 +946,43 @@ export async function createApp() {
         });
       }
     });
+
+    expressApp.post(
+      '/panel/flow/authorize',
+      panelPostLimiter,
+      async (req, res) => {
+        if (!autonomousFlow) {
+          return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
+        }
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const { step, approved } = req.body ?? {};
+        if (
+          typeof step !== 'string' ||
+          !flowStepIds.has(step) ||
+          typeof approved !== 'boolean'
+        ) {
+          return res.status(400).json({
+            error: `Expected { step, approved: boolean } com step em: ${[...flowStepIds].join(', ')}.`,
+          });
+        }
+        try {
+          const state = await autonomousFlow.authorize(
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            step as Parameters<AutonomousFlow['authorize']>[0],
+            approved,
+            'usuário (painel)',
+          );
+          afterFlowTransition();
+          return res
+            .status(200)
+            .json({ state, flow: autonomousFlow.snapshot() });
+        } catch (error) {
+          return res.status(409).json({
+            error: error instanceof Error ? error.message : 'Erro no fluxo.',
+          });
+        }
+      },
+    );
 
     expressApp.get('/listCommands', (req, res) => {
       try {

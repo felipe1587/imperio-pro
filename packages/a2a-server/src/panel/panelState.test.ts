@@ -165,3 +165,108 @@ describe('central de agentes especializados no painel', () => {
     expect(state.specialists).toBeNull();
   });
 });
+
+describe('caps do payload e isolamento de seções', () => {
+  it('corta agenda/decisões/módulos/issues nos últimos N com contagens', async () => {
+    const agendaItem = (i: number) => ({
+      title: `item ${i}`,
+      owner: 'programmer',
+      status: 'todo',
+      evidence: 'e'.repeat(1000),
+    });
+    const state = await buildPanelState(
+      deps({
+        specialists: {
+          objective: 'entrega',
+          overallProgress: 10,
+          agents: [],
+          agenda: {
+            done: Array.from({ length: 35 }, (_, i) => agendaItem(i)),
+            pending: Array.from({ length: 25 }, (_, i) => agendaItem(i)),
+            resolved: [],
+            blocked: [],
+          },
+        },
+        intelligence: {
+          health: { score: 80, grade: 'B' },
+          totals: { files: 1, lines: 1, functions: 1, links: 1 },
+          modules: Array.from({ length: 45 }, (_, i) => ({
+            name: `mod-${i}`,
+            files: i,
+            lines: i,
+            dependsOn: Array.from({ length: 30 }, (_, j) => `dep-${j}`),
+            usedBy: [],
+          })),
+          features: Array.from({ length: 40 }, (_, i) => ({
+            name: `feat-${i}`,
+            files: i,
+          })),
+          issues: Array.from({ length: 50 }, (_, i) => ({
+            kind: 'cycle',
+            severity: 'high',
+            message: `issue ${i} ${'x'.repeat(1000)}`,
+          })),
+          decisions: Array.from({ length: 60 }, (_, i) => `decisão ${i}`),
+          scannedAt: new Date().toISOString(),
+        },
+      }),
+    );
+    expect(state.specialists?.agenda?.done).toHaveLength(20);
+    expect(state.specialists?.agenda?.done[19].title).toBe('item 34');
+    expect(state.specialists?.agenda?.counts).toMatchObject({
+      done: 35,
+      pending: 25,
+    });
+    expect(
+      state.specialists?.agenda?.done[0].evidence?.length,
+    ).toBeLessThanOrEqual(301);
+    expect(state.intelligence?.modules).toHaveLength(30);
+    expect(state.intelligence?.modulesTotal).toBe(45);
+    expect(state.intelligence?.modules[0].name).toBe('mod-44');
+    expect(state.intelligence?.modules[0].dependsOn).toHaveLength(20);
+    expect(state.intelligence?.featuresTotal).toBe(40);
+    expect(state.intelligence?.issues).toHaveLength(30);
+    expect(state.intelligence?.issuesTotal).toBe(50);
+    expect(state.intelligence?.decisions).toHaveLength(20);
+    expect(state.intelligence?.decisions[19]).toBe('decisão 59');
+    expect(state.intelligence?.decisionsTotal).toBe(60);
+  });
+
+  it('seção quebrada degrada sozinha e avisa via onSectionError', async () => {
+    const errors: string[] = [];
+    const state = await buildPanelState(
+      deps({
+        listPendingApprovals: () => {
+          throw new Error('boom');
+        },
+        onSectionError: (section) => errors.push(section),
+      }),
+    );
+    expect(state.approvals.pending).toEqual([]);
+    expect(errors).toContain('approvals');
+    expect(state.tasks.total).toBe(3);
+  });
+
+  it('repassa o resumo seguro da aprovação', async () => {
+    const state = await buildPanelState(
+      deps({
+        listPendingApprovals: () => [
+          {
+            taskId: 't2',
+            callId: 'call-1',
+            type: 'exec',
+            title: 'Confirm: shell',
+            summary: 'Comando: npm test',
+          },
+        ],
+      }),
+    );
+    expect(state.approvals.pending[0].summary).toBe('Comando: npm test');
+    expect(PANEL_HTML).toContain('a.summary');
+    expect(PANEL_HTML).toContain('data-flow-start');
+    expect(PANEL_HTML).toContain('data-flow-complete');
+    expect(PANEL_HTML).toContain('data-flow-retry');
+    expect(PANEL_HTML).toContain('aguardando executor');
+    expect(PANEL_HTML).toContain('reader.cancel()');
+  });
+});

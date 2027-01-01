@@ -160,9 +160,12 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     stage: 3,
     color: '#34d399',
     tools: [...READ_TOOLS, SHELL_TOOL_NAME],
-    readOnly: true,
+    // Shell pode escrever: não é somente-leitura, mesmo que o papel
+    // seja medir/sugerir. readOnly reflete a capacidade real da
+    // ferramenta, não a intenção do prompt.
+    readOnly: false,
     budget: { maxTimeMinutes: 30, maxTurns: 80 },
-    systemPrompt: `${COMMON_RULES}\nVocê é o agente de Otimização. Meça antes de opinar: rode o que for seguro no sandbox para obter números de tempo/memória e aponte gargalos com evidência. Sugira otimizações priorizadas por impacto; você NÃO altera código — a alteração volta para o programador com a medição junto.`,
+    systemPrompt: `${COMMON_RULES}\nVocê é o agente de Otimização. Meça antes de opinar: use o shell apenas para medição/benchmark seguro no sandbox, obtendo números de tempo/memória, e aponte gargalos com evidência. Sugira otimizações priorizadas por impacto; você NÃO altera código-fonte (nem via shell) — a alteração volta para o programador com a medição junto.`,
   },
   {
     id: 'supervisor',
@@ -296,6 +299,10 @@ export interface SpecialistCheckpoint {
   runs: SpecialistRun[];
   /** Memória + agenda (v2): nada se perde na retomada. */
   memory?: ReturnType<AgentMemoryStore['snapshot']>;
+  /** Item principal da agenda por especialista (remapeio exato). */
+  agendaIds?: Partial<Record<SpecialistId, string>>;
+  /** Item de apoio por especialista travado (remapeio exato). */
+  supportAgendaIds?: Partial<Record<SpecialistId, string>>;
 }
 
 /**
@@ -340,6 +347,8 @@ export class SpecialistCoordinator {
         progress: 0,
         attempts: 0,
       });
+      // addAgenda é idempotente (dono+título): memória viva/restaurada
+      // reaproveita o item existente em vez de duplicar a agenda.
       const item = this.memory.addAgenda(
         `${meta.displayName}: ${meta.responsibility}`,
         meta.id,
@@ -386,14 +395,43 @@ export class SpecialistCoordinator {
         `Especialista ${id} bloqueado: etapas anteriores não concluíram.`,
       );
     }
+    this.beginRun(id);
+  }
+
+  /**
+   * Invocação real via invoke_agent: registra que o especialista
+   * começou de verdade, mesmo fora da ordem do pipeline. Se está
+   * liberado (ready), usa start(); se está pending/blocked/done/
+   * failed (invocação avulsa), marca running com heartbeat e agenda
+   * doing sem furar os guards de complete/fail (que exigem running
+   * + evidência). Já rodando: só renova o heartbeat, sem contar
+   * tentativa nova. Não altera canSupervisorApprove: supervisor
+   * continua sem aprovar sem segurança + testes concluídos.
+   */
+  trackStart(id: SpecialistId): void {
     const run = this.runs.get(id)!;
+    if (run.state === 'running') {
+      this.heartbeat(id);
+      return;
+    }
+    if (this.ready().includes(id)) {
+      this.start(id);
+      return;
+    }
+    this.beginRun(id);
+  }
+
+  private beginRun(id: SpecialistId): void {
+    const run = this.runs.get(id)!;
+    const wasDone = run.state === 'done';
     run.state = 'running';
     run.attempts += 1;
     run.startedAt = new Date().toISOString();
     run.updatedAt = run.startedAt;
     run.heartbeatAt = run.startedAt;
     run.stuckSince = undefined;
-    run.progress = Math.max(run.progress, 10);
+    // Reexecução de quem já tinha concluído recomeça o progresso.
+    run.progress = wasDone ? 10 : Math.max(run.progress, 10);
     this.memory.startAgenda(this.agendaIds.get(id)!);
   }
 
@@ -431,6 +469,16 @@ export class SpecialistCoordinator {
 
   complete(id: SpecialistId, summary: string): void {
     const run = this.runs.get(id)!;
+    // Guard antes de qualquer mutação: só quem está rodando fecha,
+    // e só com evidência. complete avulso/duplicado não passa.
+    if (run.state !== 'running') {
+      throw new Error(
+        `Especialista ${id} não está rodando (estado: ${run.state}); complete exige execução em andamento.`,
+      );
+    }
+    if (!summary.trim()) {
+      throw new Error('Evidência obrigatória para concluir o especialista.');
+    }
     run.state = 'done';
     run.progress = 100;
     run.summary = summary;
@@ -444,6 +492,16 @@ export class SpecialistCoordinator {
 
   fail(id: SpecialistId, summary: string): void {
     const run = this.runs.get(id)!;
+    // Guard antes de qualquer mutação: só quem está rodando falha,
+    // e só com o motivo registrado como evidência.
+    if (run.state !== 'running') {
+      throw new Error(
+        `Especialista ${id} não está rodando (estado: ${run.state}); fail exige execução em andamento.`,
+      );
+    }
+    if (!summary.trim()) {
+      throw new Error('Evidência obrigatória para registrar a falha.');
+    }
     run.state = 'failed';
     run.summary = summary;
     run.updatedAt = new Date().toISOString();
@@ -476,8 +534,17 @@ export class SpecialistCoordinator {
     run.progress = 0;
     run.updatedAt = new Date().toISOString();
     this.memory.startAgenda(this.agendaIds.get(id)!);
+    // Desbloqueia dependente só se nenhuma outra falha anterior a
+    // ele continua aberta (ex.: segurança e testes falharam; retry
+    // de um não libera o supervisor enquanto o outro segue falho).
+    const stageOf = (sid: SpecialistId) =>
+      SPECIALIST_AGENTS.find((m) => m.id === sid)!.stage;
     for (const other of this.runs.values()) {
-      if (other.state === 'blocked') other.state = 'pending';
+      if (other.state !== 'blocked') continue;
+      const earlierFailureOpen = [...this.runs.values()].some(
+        (r) => r.state === 'failed' && stageOf(r.id) < stageOf(other.id),
+      );
+      if (!earlierFailureOpen) other.state = 'pending';
     }
     return true;
   }
@@ -642,23 +709,63 @@ export class SpecialistCoordinator {
       maxAttempts: this.maxAttempts,
       runs: [...this.runs.values()].map((r) => ({ ...r })),
       memory: this.memory.snapshot(),
+      agendaIds: Object.fromEntries(this.agendaIds),
+      supportAgendaIds: Object.fromEntries(this.supportAgendaIds),
     };
   }
 
-  static restore(cp: SpecialistCheckpoint): SpecialistCoordinator {
+  /**
+   * Retoma do checkpoint sem duplicar agenda (7 continua 7):
+   * o construtor reaproveita item equivalente (dono+título) da
+   * memória e os ids do checkpoint remapeiam p/ o item restaurado.
+   * `memory` vivo, quando passado, manda no lugar do snapshot.
+   */
+  static restore(
+    cp: SpecialistCheckpoint,
+    intelligence?: ProjectIntelligence,
+    memory?: AgentMemoryStore,
+  ): SpecialistCoordinator {
     if (cp.version !== 1 && cp.version !== 2) {
       throw new Error('Checkpoint incompatível.');
     }
     const c = new SpecialistCoordinator(
       cp.objective,
       cp.maxAttempts,
-      cp.memory ? AgentMemoryStore.fromSnapshot(cp.memory) : undefined,
+      memory ??
+        (cp.memory ? AgentMemoryStore.fromSnapshot(cp.memory) : undefined),
+      intelligence,
     );
-    // Agenda restaurada manda: remapeia dono -> item restaurado.
-    for (const item of c.memory.agendaItems()) {
-      if (c.agendaIds.has(item.owner as SpecialistId)) {
-        c.agendaIds.set(item.owner as SpecialistId, item.id);
+    const agendaById = new Map(
+      c.memory.agendaItems().map((item) => [item.id, item]),
+    );
+    // Remapeio exato pelo checkpoint (só p/ item que existe na
+    // memória em uso); sem ele, vale o item equivalente do construtor.
+    for (const meta of SPECIALIST_AGENTS) {
+      const agendaId = cp.agendaIds?.[meta.id];
+      if (agendaId && agendaById.has(agendaId)) {
+        c.agendaIds.set(meta.id, agendaId);
       }
+      const supportId = cp.supportAgendaIds?.[meta.id];
+      if (supportId && agendaById.has(supportId)) {
+        c.supportAgendaIds.set(meta.id, supportId);
+      }
+    }
+    // Checkpoint antigo sem supportAgendaIds: deriva do apoio aberto
+    // registrado no run + título do item de apoio na agenda.
+    for (const run of cp.runs) {
+      if (!run.support || c.supportAgendaIds.has(run.id)) continue;
+      const myName = SPECIALIST_AGENTS.find(
+        (m) => m.id === run.id,
+      )?.displayName;
+      const item = c.memory
+        .agendaItems()
+        .find(
+          (a) =>
+            a.owner === run.support!.from &&
+            myName !== undefined &&
+            a.title.includes(`apoia ${myName}:`),
+        );
+      if (item) c.supportAgendaIds.set(run.id, item.id);
     }
     for (const run of cp.runs) {
       if (!c.runs.has(run.id)) continue;

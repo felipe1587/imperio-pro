@@ -79,6 +79,12 @@ export const PANEL_HTML = `<!doctype html>
     font-size:11px; border:1px solid #1e3a5f; margin:2px 4px 2px 0; }
   .badge.apoio { border-color:#a78bfa; color:#c4b5fd; }
   .badge.travado { border-color:#f59e0b; color:#fbbf24; }
+  input[type="text"] { background:#0a1424; color:#e6edf7; border:1px solid #1e3a5f;
+    border-radius:8px; padding:8px 10px; flex:1 1 220px; min-width:0; }
+  .flow-controls { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  pre.summary { white-space:pre-wrap; word-break:break-word; background:#0a1424;
+    border:1px solid #1e3a5f; border-radius:8px; padding:8px; margin:8px 0 0;
+    font-size:12px; max-height:180px; overflow:auto; }
 </style>
 </head>
 <body>
@@ -91,20 +97,36 @@ export const PANEL_HTML = `<!doctype html>
 <script>
 const grid = document.getElementById('grid');
 const updated = document.getElementById('updated');
+let cachedToken = sessionStorage.getItem('imperio-panel-token');
+let tokenPrompted = false;
+let authFailed = false;
 function token() {
-  let t = sessionStorage.getItem('imperio-panel-token');
-  if (!t) {
-    t = prompt('Token do servidor (CODER_AGENT_AUTH_TOKEN):') || '';
-    sessionStorage.setItem('imperio-panel-token', t);
+  if (cachedToken) return cachedToken;
+  if (tokenPrompted) return '';
+  tokenPrompted = true;
+  cachedToken = prompt('Token do servidor (CODER_AGENT_AUTH_TOKEN):') || '';
+  if (cachedToken) sessionStorage.setItem('imperio-panel-token', cachedToken);
+  return cachedToken;
+}
+function noteAuthFailure(status) {
+  if (status === 401) {
+    authFailed = true;
+    cachedToken = '';
+    sessionStorage.removeItem('imperio-panel-token');
+    updated.textContent = 'token inválido — recarregue a página para tentar de novo';
+  } else if (status === 429) {
+    updated.textContent = 'muitas requisições — aguardando para atualizar';
   }
-  return t;
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const list = (items, empty) => items.length
   ? '<ul>' + items.join('') + '</ul>'
   : '<p class="muted">' + empty + '</p>';
+const flowInputs = { objective: '', evidence: '' };
 function render(s) {
+  const active = document.activeElement;
+  const activeId = active && active.id ? active.id : '';
   const a = s.agents[0] || {};
   grid.innerHTML = [
     '<section><h2>Agentes ativos</h2><div class="big">' + esc(a.activeTasks ?? 0) +
@@ -129,6 +151,7 @@ function render(s) {
             '<div class="approval"><strong>' + esc(a.title || a.type) + '</strong>' +
             '<br><span class="muted">tarefa <code>' + esc(a.taskId.slice(0,8)) +
             '</code> · ' + esc(a.type) + '</span>' +
+            (a.summary ? '<pre class="summary">' + esc(a.summary) + '</pre>' : '') +
             '<div class="actions">' +
             '<button data-approve="' + esc(a.taskId) + '|' + esc(a.callId) + '">Aprovar</button>' +
             '<button class="reject" data-reject="' + esc(a.taskId) + '|' + esc(a.callId) + '">Rejeitar</button>' +
@@ -174,18 +197,39 @@ function render(s) {
   ].join('');
   updated.textContent = 'atualizado às ' +
     new Date(s.generatedAt).toLocaleTimeString('pt-BR');
+  if (activeId === 'flow-objective' || activeId === 'flow-evidence') {
+    const el = document.getElementById(activeId);
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }
 }
+const flowStateLabel = { idle:'ocioso', running:'rodando',
+  'waiting-approval':'aguardando autorização',
+  'waiting-executor':'aguardando executor', failed:'falhou',
+  done:'concluído', cancelled:'cancelado', pending:'pendente',
+  blocked:'bloqueado' };
 function flowSection(s) {
   const f = s.flow;
-  if (!f) return '';
+  const startControls = '<div class="flow-controls">' +
+    '<input type="text" id="flow-objective" maxlength="500" ' +
+    'placeholder="Objetivo do fluxo autônomo" value="' +
+    esc(flowInputs.objective) + '">' +
+    '<button data-flow-start="1">Iniciar fluxo</button></div>';
+  if (!f) {
+    return '<section class="wide"><h2>Fluxo autônomo</h2>' +
+      '<p class="muted">Nenhum fluxo ainda. Etapas automáticas rodam sob ' +
+      'política; publicar/merge sempre pede sua autorização.</p>' +
+      startControls + '</section>';
+  }
+  const terminal = ['done', 'cancelled', 'failed'].includes(f.state);
   const icon = (st) => st === 'done' ? '<span class="ok">✓</span>'
-    : st === 'running' ? '<span class="warn">●</span>'
+    : st === 'running' || st === 'waiting-executor' ? '<span class="warn">●</span>'
     : st === 'waiting-approval' ? '<span class="warn">⏸</span>'
     : st === 'failed' || st === 'blocked' ? '<span class="bad">✕</span>'
     : '<span class="muted">○</span>';
   const steps = f.steps.map(st =>
     '<li>' + icon(st.state) + ' <strong>' + esc(st.label) + '</strong> ' +
-    '<span class="muted">' + esc(st.detail) + ' · ' + esc(st.owner) +
+    '<span class="muted">' + esc(flowStateLabel[st.state] || st.state) +
+    ' · ' + esc(st.detail) + ' · ' + esc(st.owner) +
     (st.policy === 'approval' ? ' · pede autorização' : '') +
     (st.attempts > 1 ? ' · tentativa ' + st.attempts : '') + '</span>' +
     (st.evidence ? '<br><span class="muted">' + esc(st.evidence) + '</span>' : '') +
@@ -196,8 +240,27 @@ function flowSection(s) {
       '<button data-flow-authorize="' + esc(f.waitingApproval) + '">Autorizar</button>' +
       '<button class="reject" data-flow-reject="' + esc(f.waitingApproval) + '">Negar</button>' +
       '</div></div>' : '';
-  return '<section class="wide"><h2>Fluxo autônomo — ' + esc(f.state) + '</h2>' +
+  const waitingStep = f.steps.find(st => st.state === 'waiting-executor');
+  const failedStep = f.steps.find(st => st.state === 'failed');
+  const executorControls = waitingStep
+    ? '<div class="approval"><strong>Aguardando executor: ' +
+      esc(waitingStep.label) + '</strong>' +
+      '<p class="muted">A etapa está estacionada aguardando o executor ' +
+      '(sessão principal/agentes) concluir com evidência.</p>' +
+      '<div class="flow-controls">' +
+      '<input type="text" id="flow-evidence" maxlength="2000" ' +
+      'placeholder="Evidência da conclusão (obrigatória)" value="' +
+      esc(flowInputs.evidence) + '">' +
+      '<button data-flow-complete="1">Concluir com evidência</button>' +
+      '</div></div>' : '';
+  const retryControls = failedStep
+    ? '<div class="approval"><strong>Etapa falhou: ' + esc(failedStep.label) +
+      '</strong><div class="actions">' +
+      '<button data-flow-retry="1">Tentar de novo</button></div></div>' : '';
+  return '<section class="wide"><h2>Fluxo autônomo — ' +
+    esc(flowStateLabel[f.state] || f.state) + '</h2>' +
     '<p class="muted">' + esc(f.objective) + '</p>' +
+    (terminal ? startControls : '') + executorControls + retryControls +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">' +
     '<div><h3>Pipeline</h3><ul>' + steps + '</ul>' + gate + '</div>' +
     '<div><h3>Atividade dos agentes</h3>' + list(
@@ -254,13 +317,17 @@ function intelligenceSection(s) {
     '<h3>Funcionalidades → arquivos</h3>' + list(it.features.slice(0, 12).map(f =>
       '<li><code>' + esc(f.name) + '</code> <span class="muted">' + f.files +
       ' arquivos</span></li>'), 'Sem funcionalidades mapeadas.') +
-    '<h3>Riscos e duplicações (' + it.issues.length + ')</h3>' + list(
+    '<h3>Riscos e duplicações (' + (it.issuesTotal ?? it.issues.length) +
+    (it.issuesTotal > it.issues.length
+      ? ', mostrando ' + it.issues.length : '') + ')</h3>' + list(
       it.issues.slice(0, 15).map(i =>
         '<li><span class="' + (sev[i.severity] || 'muted') + '">' +
         esc(i.severity) + '</span> ' + esc(i.message) + '</li>'),
       'Nenhum risco arquitetural detectado.') +
     (it.decisions.length
-      ? '<h3>Histórico de decisões</h3>' + list(it.decisions.slice(-8).map(d =>
+      ? '<h3>Histórico de decisões (' +
+        (it.decisionsTotal ?? it.decisions.length) + ')</h3>' +
+        list(it.decisions.slice(-8).map(d =>
           '<li>' + esc(d) + '</li>'), '')
       : '') +
     '</section>';
@@ -364,9 +431,11 @@ function specialistsSection(s) {
 }
 function agendaHtml(sp) {
   if (!sp.agenda) return '';
-  const list = (title, items, fmt) => items.length
-    ? '<h3>' + title + ' (' + items.length + ')</h3><ul>' +
-      items.map(fmt).join('') + '</ul>' : '';
+  const counts = sp.agenda.counts || {};
+  const list = (title, items, fmt, total) => items.length
+    ? '<h3>' + title + ' (' + (total ?? items.length) +
+      (total > items.length ? ', mostrando ' + items.length : '') +
+      ')</h3><ul>' + items.map(fmt).join('') + '</ul>' : '';
   const item = (i, extra) => '<li>' + esc(i.title) +
     ' <span class="muted">[' + esc(i.owner) + ']' +
     (extra ? ' ' + esc(extra) : '') + '</span></li>';
@@ -375,12 +444,12 @@ function agendaHtml(sp) {
       ' registros · ' + sp.memory.lessons + ' lições aprendidas · ' +
       sp.memory.openErrors + ' erros abertos (não repetir)</p>' : '') +
     list('Resolvido e conferido', sp.agenda.resolved,
-      (i) => item(i, 'conferido por ' + (i.verifiedBy || '?'))) +
+      (i) => item(i, 'conferido por ' + (i.verifiedBy || '?')), counts.resolved) +
     list('Feito, aguardando conferência', sp.agenda.done,
-      (i) => item(i, i.evidence || '')) +
-    list('Falta', sp.agenda.pending, (i) => item(i, i.status)) +
+      (i) => item(i, i.evidence || ''), counts.done) +
+    list('Falta', sp.agenda.pending, (i) => item(i, i.status), counts.pending) +
     list('Bloqueado', sp.agenda.blocked,
-      (i) => item(i, i.evidence || ''));
+      (i) => item(i, i.evidence || ''), counts.blocked);
 }
 function chart(values, color, label) {
   if (!values || values.length < 2)
@@ -395,19 +464,27 @@ function chart(values, color, label) {
     '<polyline fill="none" stroke="' + color + '" stroke-width="1.6" points="' +
     pts + '"/></svg>';
 }
+async function panelPost(path, body) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token(),
+               'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401 || res.status === 429) noteAuthFailure(res.status);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || ('Erro: ' + res.status));
+  }
+  return res.json().catch(() => ({}));
+}
 async function decide(taskId, callId, outcome, btn) {
   if (!confirm(outcome === 'cancel'
       ? 'Rejeitar esta ação do agente?'
       : 'Aprovar esta ação do agente?')) return;
   btn.disabled = true;
   try {
-    const res = await fetch('/panel/approvals', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token(),
-                 'Content-Type': 'application/json' },
-      body: JSON.stringify({ taskId, callId, outcome }),
-    });
-    if (!res.ok) alert('Erro: ' + res.status);
+    await panelPost('/panel/approvals', { taskId, callId, outcome });
     load();
   } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
 }
@@ -417,13 +494,34 @@ async function flowDecide(step, approved, btn) {
       : 'Negar e cancelar o fluxo nesta etapa?')) return;
   btn.disabled = true;
   try {
-    const res = await fetch('/panel/flow/authorize', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token(),
-                 'Content-Type': 'application/json' },
-      body: JSON.stringify({ step, approved }),
-    });
-    if (!res.ok) alert('Erro: ' + res.status);
+    await panelPost('/panel/flow/authorize', { step, approved });
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
+async function flowStart(btn) {
+  const objective = flowInputs.objective.trim();
+  if (!objective) { alert('Informe o objetivo do fluxo.'); return; }
+  btn.disabled = true;
+  try {
+    await panelPost('/panel/flow/start', { objective });
+    flowInputs.objective = '';
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
+async function flowComplete(btn) {
+  const evidence = flowInputs.evidence.trim();
+  if (!evidence) { alert('Evidência obrigatória para concluir a etapa.'); return; }
+  btn.disabled = true;
+  try {
+    await panelPost('/panel/flow/complete', { evidence });
+    flowInputs.evidence = '';
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
+async function flowRetry(btn) {
+  btn.disabled = true;
+  try {
+    await panelPost('/panel/flow/retry', {});
     load();
   } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
 }
@@ -432,21 +530,36 @@ grid.addEventListener('click', (ev) => {
   const r = ev.target.closest('[data-reject]');
   const fa = ev.target.closest('[data-flow-authorize]');
   const fr = ev.target.closest('[data-flow-reject]');
+  const fs = ev.target.closest('[data-flow-start]');
+  const fc = ev.target.closest('[data-flow-complete]');
+  const ft = ev.target.closest('[data-flow-retry]');
   if (a) { const [t, c] = a.dataset.approve.split('|'); decide(t, c, 'proceed_once', a); }
   if (r) { const [t, c] = r.dataset.reject.split('|'); decide(t, c, 'cancel', r); }
   if (fa) flowDecide(fa.dataset.flowAuthorize, true, fa);
   if (fr) flowDecide(fr.dataset.flowReject, false, fr);
+  if (fs) flowStart(fs);
+  if (fc) flowComplete(fc);
+  if (ft) flowRetry(ft);
+});
+grid.addEventListener('input', (ev) => {
+  if (ev.target.id === 'flow-objective') flowInputs.objective = ev.target.value;
+  if (ev.target.id === 'flow-evidence') flowInputs.evidence = ev.target.value;
 });
 async function load() {
+  if (authFailed) return;
   try {
     const res = await fetch('/panel/state', {
       headers: { Authorization: 'Bearer ' + token() },
     });
-    if (res.status === 401) {
-      sessionStorage.removeItem('imperio-panel-token');
-      updated.textContent = 'token inválido — recarregue a página';
+    if (res.status === 401 || res.status === 429) {
+      noteAuthFailure(res.status);
+      if (res.status === 401 && polling) {
+        clearInterval(polling);
+        polling = null;
+      }
       return;
     }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     render(await res.json());
   } catch (e) {
     updated.textContent = 'erro ao carregar: ' + e.message;
@@ -455,15 +568,22 @@ async function load() {
 document.getElementById('refresh').onclick = load;
 let polling = null;
 function startPolling() {
-  if (!polling) { load(); polling = setInterval(load, 3000); }
+  if (!polling && !authFailed) { load(); polling = setInterval(load, 5000); }
 }
 async function stream() {
+  let reader = null;
   try {
     const res = await fetch('/panel/events', {
       headers: { Authorization: 'Bearer ' + token() },
     });
+    if (res.status === 401 || res.status === 429) {
+      noteAuthFailure(res.status);
+      if (res.body) await res.body.cancel().catch(() => {});
+      if (res.status === 429) startPolling();
+      return;
+    }
     if (!res.ok || !res.body) throw new Error('sem stream');
-    const reader = res.body.getReader();
+    reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
     for (;;) {
@@ -479,8 +599,11 @@ async function stream() {
     }
     throw new Error('stream encerrado');
   } catch (e) {
-    updated.textContent = 'tempo real indisponível, atualizando por polling';
-    startPolling();
+    if (reader) await reader.cancel().catch(() => {});
+    if (!authFailed) {
+      updated.textContent = 'tempo real indisponível, atualizando por polling';
+      startPolling();
+    }
   }
 }
 stream();

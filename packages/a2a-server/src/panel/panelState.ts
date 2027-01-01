@@ -6,6 +6,7 @@
 
 import os from 'node:os';
 import type { OperationLog } from './operationLog.js';
+import { capText } from './panelRuntime.js';
 import type { ResourceHistory, ResourceSample } from './resourceHistory.js';
 
 /**
@@ -28,6 +29,8 @@ export interface PanelApproval {
   callId: string;
   type: string;
   title: string;
+  /** Safe bounded summary of what approving will do (never blind). */
+  summary?: string;
 }
 
 export interface PanelSpecialist {
@@ -105,12 +108,19 @@ export interface PanelState {
     objective: string;
     overallProgress: number;
     agents: PanelSpecialist[];
-    /** Agenda compartilhada: feito / falta / resolvido / bloqueado. */
+    /** Agenda compartilhada: feito / falta / resolvido / bloqueado.
+     * Lists carry only the most recent items; counts carry totals. */
     agenda?: {
       done: Array<{ title: string; owner: string; evidence?: string }>;
       pending: Array<{ title: string; owner: string; status: string }>;
       resolved: Array<{ title: string; owner: string; verifiedBy?: string }>;
       blocked: Array<{ title: string; owner: string; evidence?: string }>;
+      counts?: {
+        done: number;
+        pending: number;
+        resolved: number;
+        blocked: number;
+      };
     };
     /** Memória dos agentes: erros abertos e lições aprendidas. */
     memory?: { openErrors: number; lessons: number; entries: number };
@@ -148,6 +158,7 @@ export interface PanelState {
   intelligence: {
     health: { score: number; grade: string };
     totals: { files: number; lines: number; functions: number; links: number };
+    /** Capped lists (most relevant first) + totals, never unbounded. */
     modules: Array<{
       name: string;
       files: number;
@@ -155,9 +166,13 @@ export interface PanelState {
       dependsOn: string[];
       usedBy: string[];
     }>;
+    modulesTotal?: number;
     features: Array<{ name: string; files: number }>;
+    featuresTotal?: number;
     issues: Array<{ kind: string; severity: string; message: string }>;
+    issuesTotal?: number;
     decisions: string[];
+    decisionsTotal?: number;
     scannedAt: string;
   } | null;
   environment: {
@@ -189,6 +204,8 @@ export interface PanelDeps {
   resourceHistory?: ResourceHistory;
   intelligence?: PanelState['intelligence'];
   flow?: PanelState['flow'];
+  /** Section isolation: one broken section never blanks the panel. */
+  onSectionError?: (section: string, error: unknown) => void;
 }
 
 const RUNNING_STATES = new Set(['submitted', 'working', 'input-required']);
@@ -208,6 +225,7 @@ export async function probeOllamaModels(
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return null;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
     const data = (await res.json()) as {
       models?: Array<{ name?: string }>;
     };
@@ -219,10 +237,122 @@ export async function probeOllamaModels(
   }
 }
 
+export const PANEL_CAPS = {
+  agendaPerList: 20,
+  decisions: 20,
+  modules: 30,
+  features: 30,
+  issues: 30,
+  flowOutput: 50,
+  flowActivity: 50,
+} as const;
+
+/** Runs one panel section; failure degrades that section only. */
+function section<T>(
+  deps: PanelDeps,
+  name: string,
+  build: () => T,
+  fallback: T,
+): T {
+  try {
+    return build();
+  } catch (error) {
+    deps.onSectionError?.(name, error);
+    return fallback;
+  }
+}
+
+function capSpecialists(
+  specialists: PanelState['specialists'],
+): PanelState['specialists'] {
+  if (!specialists?.agenda) return specialists;
+  const agenda = specialists.agenda;
+  const capItems = <T extends { title: string; evidence?: string }>(
+    items: T[],
+  ): T[] =>
+    items.slice(-PANEL_CAPS.agendaPerList).map((item) => ({
+      ...item,
+      title: capText(item.title, 300),
+      evidence: item.evidence ? capText(item.evidence, 300) : item.evidence,
+    }));
+  return {
+    ...specialists,
+    objective: capText(specialists.objective),
+    agenda: {
+      done: capItems(agenda.done),
+      pending: agenda.pending
+        .slice(-PANEL_CAPS.agendaPerList)
+        .map((item) => ({ ...item, title: capText(item.title, 300) })),
+      resolved: agenda.resolved
+        .slice(-PANEL_CAPS.agendaPerList)
+        .map((item) => ({ ...item, title: capText(item.title, 300) })),
+      blocked: capItems(agenda.blocked),
+      counts: {
+        done: agenda.done.length,
+        pending: agenda.pending.length,
+        resolved: agenda.resolved.length,
+        blocked: agenda.blocked.length,
+      },
+    },
+  };
+}
+
+function capIntelligence(
+  intelligence: PanelState['intelligence'],
+): PanelState['intelligence'] {
+  if (!intelligence) return intelligence;
+  return {
+    ...intelligence,
+    modules: [...intelligence.modules]
+      .sort((a, b) => b.files - a.files)
+      .slice(0, PANEL_CAPS.modules)
+      .map((m) => ({
+        ...m,
+        name: capText(m.name, 200),
+        dependsOn: m.dependsOn.slice(0, 20),
+        usedBy: m.usedBy.slice(0, 20),
+      })),
+    modulesTotal: intelligence.modules.length,
+    features: intelligence.features.slice(0, PANEL_CAPS.features),
+    featuresTotal: intelligence.features.length,
+    issues: intelligence.issues.slice(0, PANEL_CAPS.issues).map((issue) => ({
+      ...issue,
+      message: capText(issue.message, 300),
+    })),
+    issuesTotal: intelligence.issues.length,
+    decisions: intelligence.decisions
+      .slice(-PANEL_CAPS.decisions)
+      .map((d) => capText(d, 300)),
+    decisionsTotal: intelligence.decisions.length,
+  };
+}
+
+function capFlow(flow: PanelState['flow']): PanelState['flow'] {
+  if (!flow) return flow;
+  return {
+    ...flow,
+    objective: capText(flow.objective),
+    steps: flow.steps.map((step) => ({
+      ...step,
+      evidence: step.evidence ? capText(step.evidence) : step.evidence,
+    })),
+    output: flow.output.slice(-PANEL_CAPS.flowOutput).map((l) => capText(l)),
+    activity: flow.activity
+      .slice(0, PANEL_CAPS.flowActivity)
+      .map((a) => ({ ...a, detail: capText(a.detail, 300) })),
+  };
+}
+
 export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
   const [tasks, localModels] = await Promise.all([
-    deps.listTasks().catch(() => [] as PanelTask[]),
-    deps.probeLocalModels(deps.localEndpoint).catch(() => null),
+    deps.listTasks().catch((error: unknown) => {
+      deps.onSectionError?.('tasks', error);
+      return [] as PanelTask[];
+    }),
+    deps.probeLocalModels(deps.localEndpoint).catch((error: unknown) => {
+      deps.onSectionError?.('models', error);
+      return null;
+    }),
   ]);
 
   const byState: Record<string, number> = {};
@@ -233,7 +363,19 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
   // Pending approvals are the tool calls actually awaiting the user,
   // each identified by task + call so the panel can approve/reject it
   // through the same confirmation path a client message would use.
-  const pending = deps.listPendingApprovals?.() ?? [];
+  const pending = section(
+    deps,
+    'approvals',
+    () =>
+      (deps.listPendingApprovals?.() ?? []).map((approval) => ({
+        ...approval,
+        title: capText(approval.title, 200),
+        summary: approval.summary
+          ? capText(approval.summary, 600)
+          : approval.summary,
+      })),
+    [] as PanelApproval[],
+  );
 
   const mem = process.memoryUsage();
   const totalMem = os.totalmem();
@@ -251,7 +393,7 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
       },
     ],
     tasks: { running, total: tasks.length, byState },
-    history: deps.operationLog.list(),
+    history: section(deps, 'history', () => deps.operationLog.list(), []),
     models: {
       provider: deps.provider,
       configuredModel: deps.configuredModel,
@@ -276,13 +418,28 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
       },
       cpuCount: os.cpus().length,
       loadAverage: os.loadavg().map((n) => Math.round(n * 100) / 100),
-      history: deps.resourceHistory?.maybeSample() ?? [],
+      history: section(
+        deps,
+        'resources',
+        () => deps.resourceHistory?.maybeSample() ?? [],
+        [] as ResourceSample[],
+      ),
     },
     tools: deps.tools,
-    specialists: deps.specialists ?? null,
+    specialists: section(
+      deps,
+      'specialists',
+      () => capSpecialists(deps.specialists ?? null),
+      null,
+    ),
     approvals: { mode: deps.approvalMode, pending },
-    flow: deps.flow ?? null,
-    intelligence: deps.intelligence ?? null,
+    flow: section(deps, 'flow', () => capFlow(deps.flow ?? null), null),
+    intelligence: section(
+      deps,
+      'intelligence',
+      () => capIntelligence(deps.intelligence ?? null),
+      null,
+    ),
     environment: {
       nodeVersion: process.version,
       platform: os.platform(),

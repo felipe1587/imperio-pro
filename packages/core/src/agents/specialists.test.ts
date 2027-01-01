@@ -5,11 +5,16 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import {
   SPECIALIST_AGENTS,
   SpecialistCoordinator,
   specialistAgentDefinitions,
 } from './specialists.js';
+import { AgentMemoryStore } from './agentMemory.js';
+import { ProjectIntelligence } from './projectIntelligence.js';
 import {
   EDIT_TOOL_NAME,
   SHELL_TOOL_NAME,
@@ -45,6 +50,22 @@ describe('central de agentes especializados', () => {
     }
     expect(byId['programmer'].tools).toContain(EDIT_TOOL_NAME);
     expect(byId['documentation_writer'].tools).not.toContain(SHELL_TOOL_NAME);
+    // Otimizador tem shell (pode escrever): readOnly reflete a
+    // capacidade real e o prompt limita o shell a medição.
+    expect(byId['optimizer'].tools).toContain(SHELL_TOOL_NAME);
+    expect(byId['optimizer'].readOnly).toBe(false);
+    expect(byId['optimizer'].systemPrompt).toContain(
+      'shell apenas para medição',
+    );
+    expect(byId['optimizer'].systemPrompt).toContain(
+      'NÃO altera código-fonte (nem via shell)',
+    );
+    // Invariante: quem é readOnly não tem shell nem escrita.
+    for (const agent of SPECIALIST_AGENTS.filter((a) => a.readOnly)) {
+      expect(agent.tools).not.toContain(SHELL_TOOL_NAME);
+      expect(agent.tools).not.toContain(EDIT_TOOL_NAME);
+      expect(agent.tools).not.toContain(WRITE_FILE_TOOL_NAME);
+    }
   });
 
   it('definições locais herdando o modelo da sessão', () => {
@@ -213,5 +234,149 @@ describe('central de agentes especializados', () => {
     const c = new SpecialistCoordinator('entrega W');
     c.start('architect');
     expect(c.stale(0, new Date(Date.now() + 60_000))).toEqual(['architect']);
+  });
+
+  it('complete/fail exigem running e evidência, sem mutar antes do guard', () => {
+    const c = new SpecialistCoordinator('entrega guard');
+    // Pending: nem complete nem fail passam, e nada muda.
+    expect(() => c.complete('architect', 'feito')).toThrow(/não está rodando/);
+    expect(() => c.fail('architect', 'quebrou')).toThrow(/não está rodando/);
+    expect(c.snapshot().agents[0].state).toBe('pending');
+    expect(c.memory.agendaSummary().pending).toHaveLength(7);
+    expect(c.memory.openErrors()).toHaveLength(0);
+    c.start('architect');
+    // Evidência vazia: continua rodando, agenda continua doing.
+    expect(() => c.complete('architect', '   ')).toThrow(/Evidência/);
+    expect(() => c.fail('architect', '')).toThrow(/Evidência/);
+    expect(c.snapshot().agents[0].state).toBe('running');
+    expect(
+      c.memory.agendaItems().find((i) => i.owner === 'architect')?.status,
+    ).toBe('doing');
+    expect(c.memory.openErrors()).toHaveLength(0);
+    c.complete('architect', 'desenho pronto');
+    // Done: complete/fail duplicados não sobrescrevem.
+    expect(() => c.complete('architect', 'de novo')).toThrow(
+      /não está rodando/,
+    );
+    expect(() => c.fail('architect', 'tarde demais')).toThrow(
+      /não está rodando/,
+    );
+    expect(c.snapshot().agents[0].summary).toBe('desenho pronto');
+  });
+
+  it('retry só desbloqueia dependente sem outra falha anterior aberta', () => {
+    const c = new SpecialistCoordinator('entrega retry duplo');
+    c.start('architect');
+    c.complete('architect', 'desenho');
+    c.start('programmer');
+    c.complete('programmer', 'implementado');
+    c.start('security_reviewer');
+    c.start('test_engineer');
+    c.fail('security_reviewer', 'vulnerabilidade encontrada');
+    c.fail('test_engineer', 'suíte vermelha');
+    const supervisor = () =>
+      c.snapshot().agents.find((a) => a.id === 'supervisor')!;
+    expect(supervisor().state).toBe('blocked');
+    // Retry de segurança não libera o supervisor: testes seguem falhos.
+    expect(c.retry('security_reviewer')).toBe(true);
+    expect(supervisor().state).toBe('blocked');
+    c.start('security_reviewer');
+    c.complete('security_reviewer', 'revisão aprovada');
+    expect(supervisor().state).toBe('blocked');
+    // Retry de testes, sem outra falha anterior, desbloqueia.
+    expect(c.retry('test_engineer')).toBe(true);
+    expect(supervisor().state).toBe('pending');
+  });
+
+  it('trackStart registra invocação avulsa fora do pipeline', () => {
+    const c = new SpecialistCoordinator('entrega avulsa');
+    // Programmer pending e fora de ordem (arquiteto não concluiu):
+    // marca running/heartbeat/agenda doing sem furar complete/fail.
+    c.trackStart('programmer');
+    const prog = c.snapshot().agents.find((a) => a.id === 'programmer')!;
+    expect(prog.state).toBe('running');
+    expect(prog.attempts).toBe(1);
+    expect(prog.heartbeatAt).toBeTruthy();
+    expect(
+      c.memory.agendaItems().find((i) => i.owner === 'programmer')?.status,
+    ).toBe('doing');
+    // Já rodando: não conta tentativa nova.
+    c.trackStart('programmer');
+    expect(
+      c.snapshot().agents.find((a) => a.id === 'programmer')?.attempts,
+    ).toBe(1);
+    expect(() => c.complete('programmer', '  ')).toThrow(/Evidência/);
+    c.complete('programmer', 'invocação avulsa concluída');
+    // Done pode ser invocado de novo; failed/blocked também.
+    c.trackStart('programmer');
+    const again = c.snapshot().agents.find((a) => a.id === 'programmer')!;
+    expect(again.state).toBe('running');
+    expect(again.attempts).toBe(2);
+    expect(again.progress).toBe(10);
+    c.fail('programmer', 'falhou na reexecução');
+    expect(c.snapshot().agents.find((a) => a.id === 'supervisor')?.state).toBe(
+      'blocked',
+    );
+    c.trackStart('supervisor');
+    expect(c.snapshot().agents.find((a) => a.id === 'supervisor')?.state).toBe(
+      'running',
+    );
+    // Supervisor rodando avulso continua sem poder aprovar.
+    expect(c.canSupervisorApprove()).toBe(false);
+    // Liberado pelo pipeline: trackStart usa o caminho do start().
+    const c2 = new SpecialistCoordinator('entrega pipeline');
+    c2.trackStart('architect');
+    expect(c2.snapshot().agents[0].state).toBe('running');
+    expect(c2.snapshot().agents[0].attempts).toBe(1);
+  });
+
+  it('restore aceita intelligence e memória viva, sem duplicar agenda/apoio', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-spec-'));
+    try {
+      fs.writeFileSync(path.join(root, 'a.ts'), 'export const a = 1;\n');
+      const intelligence = new ProjectIntelligence(root);
+      const c = new SpecialistCoordinator('entrega restore');
+      c.start('architect');
+      c.complete('architect', 'desenho');
+      c.start('programmer');
+      expect(c.requestSupport('programmer', 'travou no contrato')).toBe(
+        'architect',
+      );
+      const cp = JSON.parse(JSON.stringify(c.checkpoint())) as ReturnType<
+        SpecialistCoordinator['checkpoint']
+      >;
+      expect(cp.supportAgendaIds?.programmer).toBeTruthy();
+      expect(c.memory.agendaItems()).toHaveLength(8);
+      // Restore só com intelligence: agenda 8 (7 + apoio), sem duplicar.
+      const restored = SpecialistCoordinator.restore(cp, intelligence);
+      expect(restored.memory.agendaItems()).toHaveLength(8);
+      expect(restored.briefingFor('programmer')).toContain(
+        'Project Intelligence',
+      );
+      // Apoio remapeado: resolveSupport fecha o item restaurado e
+      // não sequestra o item principal do arquiteto.
+      expect(restored.resolveSupport('programmer', 'contrato passado')).toBe(
+        true,
+      );
+      const supportItem = restored.memory
+        .agendaItems()
+        .find((i) => i.id === cp.supportAgendaIds?.programmer);
+      expect(supportItem?.status).toBe('done');
+      expect(
+        restored.memory.agendaItems().find((i) => i.owner === 'architect')
+          ?.status,
+      ).toBe('done');
+      // Restore com memória viva: usa esse store, não o snapshot.
+      const live = new AgentMemoryStore();
+      live.remember('architect', 'lesson', 'lição da memória viva');
+      const withLive = SpecialistCoordinator.restore(cp, intelligence, live);
+      expect(withLive.memory).toBe(live);
+      expect(withLive.memory.agendaItems()).toHaveLength(7);
+      expect(withLive.memory.recall('architect')).toContain(
+        'lição da memória viva',
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

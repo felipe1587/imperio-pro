@@ -56,7 +56,7 @@ export interface AgendaItem {
   updatedAt: string;
 }
 
-interface MemoryFile {
+export interface MemoryFile {
   version: 1;
   entries: MemoryEntry[];
   agenda: AgendaItem[];
@@ -64,6 +64,16 @@ interface MemoryFile {
 
 /** Teto de entradas por agente; lições/erros abertos nunca são cortados. */
 export const MAX_ENTRIES_PER_AGENT = 500;
+
+function isMemoryFile(value: unknown): value is MemoryFile {
+  if (typeof value !== 'object' || value === null) return false;
+  const data: Record<string, unknown> = { ...value };
+  return (
+    data['version'] === 1 &&
+    Array.isArray(data['entries']) &&
+    Array.isArray(data['agenda'])
+  );
+}
 
 let seq = 0;
 const nextId = (prefix: string) =>
@@ -81,12 +91,10 @@ export class AgentMemoryStore {
   private load(): void {
     if (!this.filePath) return;
     try {
-      const data = JSON.parse(
-        fs.readFileSync(this.filePath, 'utf8'),
-      ) as MemoryFile;
-      if (data.version === 1) {
-        this.entries = data.entries ?? [];
-        this.agenda = data.agenda ?? [];
+      const data: unknown = JSON.parse(fs.readFileSync(this.filePath, 'utf8'));
+      if (isMemoryFile(data)) {
+        this.entries = data.entries;
+        this.agenda = data.agenda;
       }
     } catch {
       // Arquivo ausente/corrompido: começa limpo, nunca derruba o agente.
@@ -95,15 +103,21 @@ export class AgentMemoryStore {
 
   private persist(): void {
     if (!this.filePath) return;
-    fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-    const tmp = `${this.filePath}.tmp`;
-    const data: MemoryFile = {
-      version: 1,
-      entries: this.entries,
-      agenda: this.agenda,
-    };
-    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
-    fs.renameSync(tmp, this.filePath);
+    try {
+      fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+      const tmp = `${this.filePath}.tmp`;
+      const data: MemoryFile = {
+        version: 1,
+        entries: this.entries,
+        agenda: this.agenda,
+      };
+      fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+      fs.renameSync(tmp, this.filePath);
+    } catch {
+      // Persistência é apoio à retomada: falha de disco (permissão,
+      // caminho inválido, disco cheio) nunca derruba o agente; a
+      // memória em RAM continua valendo nesta sessão.
+    }
   }
 
   /** Registra na memória do agente (decisão, erro, lição, arquivo, nota). */
@@ -138,8 +152,10 @@ export class AgentMemoryStore {
   }
 
   /**
-   * Compactação anti-esquecimento: acima do teto, corta só notas/
-   * decisões antigas. Lições e erros não resolvidos ficam sempre.
+   * Compactação anti-esquecimento: acima do teto, corta o ruído mais
+   * antigo (notas, arquivos, erros já resolvidos e decisões antigas).
+   * Lições e erros não resolvidos ficam sempre — só eles podem fazer
+   * o agente passar do teto, porque são o aprendizado que não se perde.
    */
   private compact(agentId: string): void {
     const mine = this.entries.filter((e) => e.agentId === agentId);
@@ -148,6 +164,7 @@ export class AgentMemoryStore {
       (e) =>
         e.kind === 'note' ||
         e.kind === 'file' ||
+        e.kind === 'decision' ||
         (e.kind === 'error' && e.resolved),
     );
     const excess = mine.length - MAX_ENTRIES_PER_AGENT;
@@ -195,7 +212,16 @@ export class AgentMemoryStore {
 
   // ---- Agenda compartilhada da entrega ----
 
+  /**
+   * Agenda idempotente: item equivalente (mesmo dono + mesmo título)
+   * já existente é reaproveitado em vez de duplicado. É o que faz
+   * construtor/restauração sobre memória viva não inflar a agenda.
+   */
   addAgenda(title: string, owner: string): AgendaItem {
+    const existing = this.agenda.find(
+      (a) => a.owner === owner && a.title === title,
+    );
+    if (existing) return existing;
     const now = new Date().toISOString();
     const item: AgendaItem = {
       id: nextId('agenda'),
@@ -216,20 +242,31 @@ export class AgentMemoryStore {
     return item;
   }
 
+  /**
+   * Máquina de estados da agenda: todo/blocked/done -> doing (done
+   * reabre p/ reexecução), mas resolved é terminal — start nunca
+   * reabre item já conferido por outro agente.
+   */
   startAgenda(id: string): AgendaItem {
     const item = this.findAgenda(id);
+    if (item.status === 'resolved') return item;
     item.status = 'doing';
     item.updatedAt = new Date().toISOString();
     this.persist();
     return item;
   }
 
-  /** Fecha item só com evidência — nada passa batido sem prova. */
+  /**
+   * Fecha item só com evidência — nada passa batido sem prova.
+   * Item resolved é terminal: complete não sobrescreve a evidência
+   * nem quem conferiu.
+   */
   completeAgenda(id: string, evidence: string): AgendaItem {
     if (!evidence.trim()) {
       throw new Error('Agenda não fecha sem evidência do que foi feito.');
     }
     const item = this.findAgenda(id);
+    if (item.status === 'resolved') return item;
     item.status = 'done';
     item.evidence = evidence;
     item.updatedAt = new Date().toISOString();
@@ -260,6 +297,8 @@ export class AgentMemoryStore {
 
   blockAgenda(id: string, reason: string): AgendaItem {
     const item = this.findAgenda(id);
+    // Resolved é terminal: bloqueio tardio não derruba item conferido.
+    if (item.status === 'resolved') return item;
     item.status = 'blocked';
     item.evidence = reason;
     item.updatedAt = new Date().toISOString();
@@ -299,8 +338,9 @@ export class AgentMemoryStore {
 
   static fromSnapshot(data: MemoryFile, filePath?: string): AgentMemoryStore {
     const store = new AgentMemoryStore(filePath);
-    store.entries = data.entries ?? [];
-    store.agenda = data.agenda ?? [];
+    // Cópias: mutar o store restaurado não altera o snapshot/checkpoint.
+    store.entries = (data.entries ?? []).map((e) => ({ ...e }));
+    store.agenda = (data.agenda ?? []).map((a) => ({ ...a }));
     return store;
   }
 }
