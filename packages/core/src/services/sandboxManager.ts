@@ -410,7 +410,18 @@ export async function resolveSandboxPaths(
   const policyRead = expand(overridePermissions?.fileSystem?.read);
   const policyWrite = expand(overridePermissions?.fileSystem?.write);
 
-  const resolvedWorkspace = resolveToRealPath(options.workspace);
+  let resolvedWorkspace = options.workspace;
+  try {
+    const resolvedWorkspaceCandidate = resolveToRealPath(options.workspace);
+    if (
+      typeof resolvedWorkspaceCandidate === 'string' &&
+      resolvedWorkspaceCandidate.length > 0
+    ) {
+      resolvedWorkspace = resolvedWorkspaceCandidate;
+    }
+  } catch {
+    // Keep the configured workspace when realpath cannot be resolved.
+  }
 
   const workspaceIdentities = new Set(
     [options.workspace, resolvedWorkspace].map(toPathKey),
