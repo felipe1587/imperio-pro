@@ -1983,6 +1983,47 @@ describe('Panel routes', () => {
       state.body.connectorTasks as Array<{ id: string; status: string }>
     ).find((t) => t.id === secondId);
     expect(denied?.status).toBe('denied');
+    // Cadastro concluído após confirmação: conector confirmado
+    // (libera quando a credencial for detectada).
+    const registro = (
+      state.body.connectors as Array<{
+        id: string;
+        confirmedByUser?: boolean;
+        accessReleased?: boolean;
+      }>
+    ).find((c) => c.id === 'registro-br');
+    expect(registro?.confirmedByUser).toBe(true);
+
+    // Antes da confirmação nenhum agente acessa: VS Code local
+    // nasce detectado mas travado; confirmar libera, revogar trava.
+    const vscodeBefore = (
+      state.body.connectors as Array<{
+        id: string;
+        state: string;
+        accessReleased?: boolean;
+      }>
+    ).find((c) => c.id === 'vscode');
+    expect(vscodeBefore?.state).toBe('connected');
+    expect(vscodeBefore?.accessReleased).toBe(false);
+    await request(app)
+      .post('/panel/connectors/confirm')
+      .send({ connectorId: 'vscode', confirmed: true })
+      .expect(401);
+    const confirmedRes = await agent
+      .post('/panel/connectors/confirm')
+      .send({ connectorId: 'vscode', confirmed: true })
+      .expect(200);
+    expect(confirmedRes.body.accessReleased).toBe(true);
+    const revokedRes = await agent
+      .post('/panel/connectors/confirm')
+      .send({ connectorId: 'vscode', confirmed: false })
+      .expect(200);
+    expect(revokedRes.body.accessReleased).toBe(false);
+    await agent
+      .post('/panel/connectors/confirm')
+      .send({ connectorId: 'nope', confirmed: true })
+      .expect(404);
+
     // Catálogo expandido aparece no estado.
     const ids = (state.body.connectors as Array<{ id: string }>).map(
       (c) => c.id,

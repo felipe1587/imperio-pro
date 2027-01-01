@@ -17,9 +17,18 @@
  *   estado expõe apenas "configurado: sim/não", nunca o valor.
  * - Conector sem credencial é adaptador pronto pra ligar — nunca
  *   fingimos que está conectado.
- * - Publicar, pagar e escrever em serviço externo SEMPRE pedem
- *   autorização explícita do usuário, mesmo com o conector ligado
- *   e o agente autorizado. Nenhuma política desliga essa trava.
+ * - Depois da confirmação, leitura e trabalho normal (write) no
+ *   conector ficam liberados pros agentes permitidos, sem pedir
+ *   de novo a cada ação — o agente aplica sozinho quando precisa.
+ *   Só impacto externo em nome do usuário (publicar, pagar,
+ *   contratar, cadastrar, enviar mensagem) continua pedindo
+ *   autorização explícita a cada vez. Nenhuma política desliga
+ *   essa trava.
+ * - Credencial/MCP presente NÃO libera acesso: o agente conduz o
+ *   cadastro/conexão inteiro, o usuário só preenche os dados dele
+ *   e confirma no painel; só depois dessa confirmação o conector
+ *   fica liberado pros agentes trabalharem. Antes disso, nenhum
+ *   agente acessa — nem pra ler.
  * - Quem revisa/aprova (segurança, supervisor) não publica nem
  *   paga: menor privilégio por papel.
  * - Integração só por API oficial/MCP configurado pelo usuário,
@@ -93,6 +102,13 @@ export interface ConnectorState extends ConnectorDefinition {
   detectedVia: 'env' | 'mcp' | 'local' | null;
   /** Nomes das credenciais presentes (nunca valores). */
   configuredCredentials: string[];
+  /**
+   * Usuário confirmou a conexão no painel. Sem isso, mesmo com
+   * credencial/MCP presente, nenhum agente acessa o conector.
+   */
+  confirmedByUser: boolean;
+  /** Liberado pros agentes: detectado E confirmado pelo usuário. */
+  accessReleased: boolean;
 }
 
 const ALL_READ: SpecialistId[] = [
@@ -152,7 +168,7 @@ function ext(
     credentialEnvVars,
     allowedAgents,
     actions,
-    note: 'Adaptador pronto pra ligar via API oficial/MCP do usuário; sem credencial fica desligado. Publicar, pagar, cadastrar, contratar ou enviar em nome do usuário sempre pede autorização explícita.',
+    note: 'Adaptador pronto pra ligar via API oficial/MCP: o agente conduz o cadastro/conexão, você só preenche seus dados e confirma no painel — antes da confirmação nenhum agente acessa. Publicar, pagar, cadastrar, contratar ou enviar em nome do usuário sempre pede autorização explícita.',
   });
 }
 
@@ -240,8 +256,8 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     auth: 'oauth',
     credentialEnvVars: ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
     allowedAgents: CONTENT,
-    actions: ['read', 'publish'],
-    note: 'Publicação via API oficial do LinkedIn, com sua autorização a cada post.',
+    actions: ['read', 'write', 'publish', 'register'],
+    note: 'Confirmado por você, o agente lê/analisa seu perfil sozinho, monta plano de melhoria e rascunhos, e mostra os caminhos no painel; publicar/alterar publicamente só com sua autorização, via API oficial.',
   }),
   def({
     id: 'facebook',
@@ -251,7 +267,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     credentialEnvVars: ['FACEBOOK_ACCESS_TOKEN', 'META_ACCESS_TOKEN'],
     mcpServerNames: ['facebook', 'meta'],
     allowedAgents: CONTENT,
-    actions: ['read', 'publish'],
+    actions: ['read', 'write', 'publish', 'register'],
     note: 'Páginas via Graph API oficial, com sua autorização a cada publicação.',
   }),
   def({
@@ -262,7 +278,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     credentialEnvVars: ['INSTAGRAM_ACCESS_TOKEN', 'META_ACCESS_TOKEN'],
     mcpServerNames: ['instagram', 'meta'],
     allowedAgents: CONTENT,
-    actions: ['read', 'publish'],
+    actions: ['read', 'write', 'publish', 'register'],
     note: 'Conta profissional via Graph API oficial, com sua autorização a cada publicação.',
   }),
   def({
@@ -272,7 +288,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     auth: 'oauth',
     credentialEnvVars: ['KWAI_CLIENT_ID', 'KWAI_CLIENT_SECRET'],
     allowedAgents: CONTENT,
-    actions: ['read', 'publish'],
+    actions: ['read', 'write', 'publish', 'register'],
     note: 'Adaptador pronto pra ligar quando houver credencial/API oficial; publicar pede autorização.',
   }),
   def({
@@ -282,7 +298,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     auth: 'oauth',
     credentialEnvVars: ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET'],
     allowedAgents: CONTENT,
-    actions: ['read', 'publish'],
+    actions: ['read', 'write', 'publish', 'register'],
     note: 'Content Posting API oficial, com sua autorização a cada vídeo.',
   }),
   def({
@@ -292,7 +308,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     auth: 'oauth',
     credentialEnvVars: ['YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET'],
     allowedAgents: CONTENT,
-    actions: ['read', 'publish'],
+    actions: ['read', 'write', 'publish', 'register'],
     note: 'YouTube Data API oficial (OAuth), com sua autorização a cada upload.',
   }),
   // Mensageria
@@ -1561,6 +1577,11 @@ export interface ConnectorDetection {
   mcpServerNames?: string[];
   /** Recursos locais disponíveis (ex.: vscode, sqlite). */
   localAvailable?: string[];
+  /**
+   * Conectores cuja conexão o usuário já confirmou no painel
+   * (registro persistido). Fora dessa lista, acesso travado.
+   */
+  confirmedConnectorIds?: string[];
 }
 
 /**
@@ -1576,6 +1597,7 @@ export function resolveConnectorStates(
     (detection.mcpServerNames ?? []).map((n) => n.toLowerCase()),
   );
   const local = new Set(detection.localAvailable ?? ['vscode', 'sqlite']);
+  const confirmed = new Set(detection.confirmedConnectorIds ?? []);
   return CONNECTOR_CATALOG.map((connector) => {
     const configuredCredentials = connector.credentialEnvVars.filter(
       (name) => typeof env[name] === 'string' && env[name].length > 0,
@@ -1590,40 +1612,61 @@ export function resolveConnectorStates(
     } else if (configuredCredentials.length > 0) {
       detectedVia = 'env';
     }
+    const confirmedByUser = confirmed.has(connector.id);
     return {
       ...connector,
       state: detectedVia ? 'connected' : 'disconnected',
       detectedVia,
       configuredCredentials,
+      confirmedByUser,
+      // Detectado não é liberado: só a confirmação do usuário
+      // abre o conector pros agentes.
+      accessReleased: Boolean(detectedVia) && confirmedByUser,
     };
   });
 }
 
 export interface ConnectorAuthorization {
   allowed: boolean;
-  /** Trava dura: publicar/pagar/escrever fora sempre pede o usuário. */
+  /** Trava dura: impacto externo em nome do usuário pede o usuário. */
   requiresUserApproval: boolean;
   reason: string;
 }
 
 /**
- * Decide se um agente pode usar um conector. Publicar, pagar e
- * escrever em serviço externo SEMPRE exigem autorização explícita
- * do usuário — nenhuma política desliga isso. Quem revisa/aprova
- * (segurança/supervisor) nunca publica nem paga.
+ * Decide se um agente pode usar um conector. Antes da confirmação
+ * do usuário, ninguém acessa. Depois dela, leitura e trabalho
+ * normal (write) rodam sem pedir de novo; publicar, pagar,
+ * contratar, cadastrar e enviar em nome do usuário SEMPRE exigem
+ * autorização explícita — nenhuma política desliga isso. Quem
+ * revisa/aprova (segurança/supervisor) nunca publica nem paga.
  */
 export function authorizeConnectorAction(
   agentId: SpecialistId,
   connector: ConnectorState,
   action: ConnectorActionKind,
 ): ConnectorAuthorization {
-  const external = action !== 'read' && connector.auth !== 'local';
-  const requiresUserApproval = external;
-  if (connector.state !== 'connected') {
+  // Impacto externo em nome do usuário pede autorização a cada
+  // vez; leitura e trabalho normal, depois da confirmação, não.
+  const requiresUserApproval =
+    connector.auth !== 'local' &&
+    (action === 'publish' ||
+      action === 'pay' ||
+      action === 'contract' ||
+      action === 'register' ||
+      action === 'message');
+  // Trava de confirmação: antes de o usuário confirmar a conexão
+  // no painel, nenhum agente acessa — nem pra ler. A única exceção
+  // é o próprio cadastro/conexão ('register'), que o agente conduz
+  // e só executa depois da confirmação do usuário na tarefa.
+  if (action !== 'register' && !connector.accessReleased) {
     return {
       allowed: false,
-      requiresUserApproval,
-      reason: `Conector ${connector.name} desligado: ligue a credencial no cofre/env ou configure o MCP equivalente.`,
+      requiresUserApproval: true,
+      reason:
+        connector.state === 'connected'
+          ? `Conector ${connector.name} detectado, mas aguardando sua confirmação no painel: antes de confirmar, nenhum agente acessa. O agente conduz o cadastro/conexão; você só preenche seus dados e confirma.`
+          : `Conector ${connector.name} desligado e sem confirmação: o agente conduz o cadastro/conexão, você preenche seus dados e confirma no painel — só depois os agentes trabalham nele.`,
     };
   }
   if (!connector.actions.includes(action)) {

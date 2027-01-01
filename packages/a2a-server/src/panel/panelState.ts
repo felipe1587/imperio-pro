@@ -182,6 +182,9 @@ export interface PanelState {
     category: string;
     state: string;
     detectedVia: string | null;
+    /** Usuário confirmou a conexão; sem isso agentes sem acesso. */
+    confirmedByUser?: boolean;
+    accessReleased?: boolean;
     allowedAgents: string[];
     actions: string[];
     note: string;

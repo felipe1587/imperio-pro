@@ -279,7 +279,7 @@ function flowSection(s) {
 function connectorsSection(s) {
   const connectors = s.connectors || [];
   if (!connectors.length) return '';
-  const connected = connectors.filter(c => c.state === 'connected').length;
+  const connected = connectors.filter(c => c.accessReleased).length;
   const byCategory = {};
   connectors.forEach(c => {
     (byCategory[c.category] = byCategory[c.category] || []).push(c);
@@ -287,10 +287,19 @@ function connectorsSection(s) {
   const groups = Object.entries(byCategory).map(([category, items]) =>
     '<h3>' + esc(category) + '</h3><div class="cards">' + items.map(c =>
       '<div class="card"><strong>' + esc(c.name) + '</strong> ' +
-      (c.state === 'connected'
-        ? '<span class="ok">conectado</span> <span class="muted">via ' +
+      (c.accessReleased
+        ? '<span class="ok">liberado pros agentes</span> <span class="muted">confirmado por você · via ' +
           esc(c.detectedVia || '') + '</span>'
-        : '<span class="muted">desligado — adaptador pronto pra ligar</span>') +
+        : c.state === 'connected'
+          ? '<span class="warn">detectado, aguardando sua confirmação — agentes sem acesso</span>'
+          : '<span class="muted">desligado — o agente conduz o cadastro/conexão, você só preenche seus dados e confirma</span>') +
+      (c.state === 'connected' && !c.confirmedByUser
+        ? '<div class="actions"><button data-connector-confirm="' + esc(c.id) +
+          '">Confirmar e liberar agentes</button></div>'
+        : c.confirmedByUser
+          ? '<div class="actions"><button class="reject" data-connector-revoke="' +
+            esc(c.id) + '">Revogar confirmação</button></div>'
+          : '') +
       '<br><span class="muted">agentes: ' + esc(c.allowedAgents.join(', ')) +
       '<br>ações: ' + esc(c.actions.join(', ')) +
       (c.actions.some(a => a === 'publish' || a === 'pay')
@@ -323,8 +332,11 @@ function connectorsSection(s) {
     (t.evidence ? '<br><span class="ok">Evidência: ' + esc(t.evidence) + '</span>' : '') +
     (t.error ? '<br><span class="bad">' + esc(t.error) + '</span>' : '') +
     (t.status === 'awaiting-authorization'
-      ? '<div class="actions">' +
-        '<button data-connector-authorize="' + esc(t.id) + '">Autorizar execução</button>' +
+      ? '<div><label class="muted">Seus dados pro agente concluir (só o necessário; senha, documento, captcha e pagamento nunca aqui — só na plataforma/cofre):</label>' +
+        '<input type="text" maxlength="2000" data-connector-userdata="' + esc(t.id) +
+        '" placeholder="Ex.: nome, e-mail, domínio…" style="width:100%"></div>' +
+        '<div class="actions">' +
+        '<button data-connector-authorize="' + esc(t.id) + '">Preenchi — confirmar e autorizar</button>' +
         '<button class="reject" data-connector-reject="' + esc(t.id) + '">Negar</button></div>'
       : '') +
     (t.status === 'failed'
@@ -336,9 +348,10 @@ function connectorsSection(s) {
     '<option value="' + esc(v) + '"' + (v === current ? ' selected' : '') +
     '>' + esc(l) + '</option>').join('');
   const startForm = '<h3>Agente trabalha pra você (sem manual)</h3>' +
-    '<p class="muted">O agente pesquisa, pede orçamento, prepara cadastro e ' +
-    'rascunho de mensagem/e-mail. Você só autoriza aqui — cadastrar, contratar, ' +
-    'pagar, publicar e enviar sempre param na sua autorização.</p>' +
+    '<p class="muted">O agente conduz tudo: pesquisa, orçamento, cadastro/conexão ' +
+    'e rascunho. Você só preenche seus dados e confirma aqui. Antes da sua ' +
+    'confirmação, nenhum agente acessa o conector; depois dela, ele fica ' +
+    'liberado pros agentes trabalharem.</p>' +
     '<div class="flow-controls">' +
     '<select id="connector-id">' + options(connectors.map(c => [c.id, c.name]), connectorInputs.connectorId) + '</select>' +
     '<select id="connector-kind">' + options([['contract','contratar/orçamento'],['register','cadastrar conta/domínio'],['message','enviar mensagem/e-mail'],['publish','publicar'],['pay','pagar'],['write','escrever'],['read','consultar']], connectorInputs.kind) + '</select>' +
@@ -349,9 +362,10 @@ function connectorsSection(s) {
     '<button data-connector-start="1">Agente, prepara pra mim</button></div>' +
     (taskCards || '<p class="muted">Nenhuma tarefa de conector ainda.</p>');
   return '<section class="wide"><h2>Conectores — ' + connected + '/' +
-    connectors.length + ' conectados</h2>' +
-    '<p class="muted">Credenciais só no cofre/env, nunca no painel. ' +
-    'Desligado é adaptador pronto pra ligar, sem fingir conexão.</p>' +
+    connectors.length + ' liberados pros agentes</h2>' +
+    '<p class="muted">Fluxo: agente conduz o cadastro/conexão → pede seus dados → ' +
+    'para na sua confirmação → só depois o conector libera pros agentes, que aí trabalham sozinhos sem pedir a cada ação (só publicar, pagar, contratar e enviar em seu nome pedem de novo). ' +
+    'Credenciais só no cofre/env, nunca no painel.</p>' +
     startForm + groups + '</section>';
 }
 function intelligenceSection(s) {
@@ -617,11 +631,24 @@ async function connectorStart(btn) {
 }
 async function connectorDecide(id, approved, btn) {
   if (!confirm(approved
-      ? 'Autorizar o agente a executar esta tarefa em seu nome?'
+      ? 'Confirmar e autorizar o agente a executar esta tarefa em seu nome?'
       : 'Negar e cancelar esta tarefa?')) return;
+  const field = document.querySelector('[data-connector-userdata="' + id + '"]');
+  const userData = approved && field ? field.value.trim() : '';
   btn.disabled = true;
   try {
-    await panelPost('/panel/connectors/task/authorize', { id, approved });
+    await panelPost('/panel/connectors/task/authorize',
+      userData ? { id, approved, userData } : { id, approved });
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
+async function connectorConfirm(id, confirmed, btn) {
+  if (!confirm(confirmed
+      ? 'Confirmar esta conexão e liberar o conector pros agentes trabalharem?'
+      : 'Revogar a confirmação? Os agentes perdem o acesso na hora.')) return;
+  btn.disabled = true;
+  try {
+    await panelPost('/panel/connectors/confirm', { connectorId: id, confirmed });
     load();
   } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
 }
@@ -651,6 +678,8 @@ grid.addEventListener('click', (ev) => {
   const ca = ev.target.closest('[data-connector-authorize]');
   const cr = ev.target.closest('[data-connector-reject]');
   const ct = ev.target.closest('[data-connector-retry]');
+  const cc = ev.target.closest('[data-connector-confirm]');
+  const cv = ev.target.closest('[data-connector-revoke]');
   if (a) { const [t, c] = a.dataset.approve.split('|'); decide(t, c, 'proceed_once', a); }
   if (r) { const [t, c] = r.dataset.reject.split('|'); decide(t, c, 'cancel', r); }
   if (fa) flowDecide(fa.dataset.flowAuthorize, true, fa);
@@ -662,6 +691,8 @@ grid.addEventListener('click', (ev) => {
   if (ca) connectorDecide(ca.dataset.connectorAuthorize, true, ca);
   if (cr) connectorDecide(cr.dataset.connectorReject, false, cr);
   if (ct) connectorRetry(ct.dataset.connectorRetry, ct);
+  if (cc) connectorConfirm(cc.dataset.connectorConfirm, true, cc);
+  if (cv) connectorConfirm(cv.dataset.connectorRevoke, false, cv);
 });
 grid.addEventListener('change', (ev) => {
   if (ev.target.id === 'connector-id') connectorInputs.connectorId = ev.target.value;

@@ -471,7 +471,11 @@ export async function createApp(options: CreateAppOptions = {}) {
       } catch {
         // Sem MCP configurado: catálogo resolve só por env/local.
       }
-      return resolveConnectorStates({ env: process.env, mcpServerNames });
+      return resolveConnectorStates({
+        env: process.env,
+        mcpServerNames,
+        confirmedConnectorIds: connectorTasks.confirmedConnectorIds(),
+      });
     };
     resourceHistory.maybeSample();
     operationLog.record('server', 'Servidor A2A iniciado');
@@ -743,6 +747,8 @@ export async function createApp(options: CreateAppOptions = {}) {
               category: connector.category,
               state: connector.state,
               detectedVia: connector.detectedVia,
+              confirmedByUser: connector.confirmedByUser,
+              accessReleased: connector.accessReleased,
               allowedAgents: connector.allowedAgents,
               actions: connector.actions,
               note: connector.note,
@@ -1253,14 +1259,24 @@ export async function createApp(options: CreateAppOptions = {}) {
       panelPostLimiter,
       async (req, res) => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-        const { id, approved } = req.body ?? {};
-        if (typeof id !== 'string' || typeof approved !== 'boolean') {
-          return res
-            .status(400)
-            .json({ error: 'Expected { id, approved: boolean }.' });
+        const { id, approved, userData } = req.body ?? {};
+        if (
+          typeof id !== 'string' ||
+          typeof approved !== 'boolean' ||
+          (userData !== undefined &&
+            (typeof userData !== 'string' || userData.length > 2000))
+        ) {
+          return res.status(400).json({
+            error: 'Expected { id, approved: boolean, userData?: string }.',
+          });
         }
         try {
-          const task = connectorTasks.authorize(id, approved);
+          const task = connectorTasks.authorize(
+            id,
+            approved,
+            'usuário (painel)',
+            userData,
+          );
           persistConnectorTasks();
           if (approved) {
             // Autorizou: agente executa em segundo plano e registra
@@ -1273,6 +1289,39 @@ export async function createApp(options: CreateAppOptions = {}) {
             error: error instanceof Error ? error.message : String(error),
           });
         }
+      },
+    );
+
+    // Confirmação da conexão pelo usuário: é ela que libera o
+    // conector pros agentes. Antes disso, nenhum agente acessa —
+    // mesmo com credencial/MCP presente. Revogar trava de novo.
+    expressApp.post(
+      '/panel/connectors/confirm',
+      panelPostLimiter,
+      async (req, res) => {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const { connectorId, confirmed } = req.body ?? {};
+        if (typeof connectorId !== 'string' || typeof confirmed !== 'boolean') {
+          return res
+            .status(400)
+            .json({ error: 'Expected { connectorId, confirmed: boolean }.' });
+        }
+        const connector = connectorStatesNow().find(
+          (c) => c.id === connectorId,
+        );
+        if (!connector) {
+          return res
+            .status(404)
+            .json({ error: `Conector desconhecido: ${connectorId}` });
+        }
+        connectorTasks.setConfirmed(connectorId, confirmed);
+        persistConnectorTasks();
+        const updated = connectorStatesNow().find((c) => c.id === connectorId);
+        return res.status(200).json({
+          connectorId,
+          confirmedByUser: updated?.confirmedByUser ?? confirmed,
+          accessReleased: updated?.accessReleased ?? false,
+        });
       },
     );
 

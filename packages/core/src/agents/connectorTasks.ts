@@ -15,11 +15,16 @@
  * contornados: se a plataforma exigir passo humano (captcha,
  * documento, senha), a tarefa estaciona pedindo esse passo.
  *
- * Ciclo: preparing (agente prepara) -> awaiting-authorization
- * (painel mostra orçamento/rascunho/formulário) -> authorized ->
- * executing -> done (com evidência na agenda/memória) | failed |
- * denied/cancelled. Checkpoint serializável pra sobreviver a
- * restart sem repetir o que já foi feito.
+ * Ciclo: preparing (agente conduz cadastro/conexão e prepara) ->
+ * awaiting-authorization (painel pede os dados do usuário e para
+ * na confirmação dele) -> authorized -> executing -> done (com
+ * evidência na agenda/memória) | failed | denied/cancelled.
+ * Antes da confirmação do usuário, nenhum agente acessa o
+ * conector; cadastro/conexão concluído após a confirmação (ou
+ * confirmação explícita no painel) registra o conector como
+ * confirmado e só então ele fica liberado pros agentes.
+ * Checkpoint serializável pra sobreviver a restart sem repetir
+ * o que já foi feito.
  */
 
 import type { AgentMemoryStore } from './agentMemory.js';
@@ -81,24 +86,43 @@ export interface ConnectorTask {
   evidence?: string;
   error?: string;
   authorizedBy?: string;
+  /**
+   * Dados que o usuário preencheu no painel pra o agente concluir.
+   * Transitório: nunca vai pro checkpoint nem pro estado do painel.
+   * Senha/documento/captcha/pagamento não entram aqui — são só do
+   * usuário, na plataforma/cofre.
+   */
+  userData?: string;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface ConnectorTaskCheckpoint {
-  version: 1;
+  version: 1 | 2;
   tasks: ConnectorTask[];
+  /** Conectores confirmados pelo usuário (liberados pros agentes). */
+  confirmedConnectorIds?: string[];
 }
 
 let seq = 0;
 const nextId = () => `ctask-${Date.now().toString(36)}-${(seq++).toString(36)}`;
 const now = () => new Date().toISOString();
 
-/** Ações que executam em nome do usuário: sempre autorização dele. */
+/**
+ * Ações de impacto externo em nome do usuário: sempre autorização
+ * dele a cada vez. Leitura e trabalho normal (write), depois da
+ * confirmação da conexão, o agente aplica sozinho sem pedir de novo.
+ */
 export function connectorTaskNeedsAuthorization(
   kind: ConnectorActionKind,
 ): boolean {
-  return kind !== 'read';
+  return (
+    kind === 'publish' ||
+    kind === 'pay' ||
+    kind === 'contract' ||
+    kind === 'register' ||
+    kind === 'message'
+  );
 }
 
 const SENSITIVE_FIELD =
@@ -112,19 +136,47 @@ export interface ConnectorTaskManagerOptions {
 
 export class ConnectorTaskManager {
   private tasks: ConnectorTask[] = [];
+  private confirmed = new Set<string>();
   private readonly maxTasks: number;
+
+  /** Conectores que o usuário já confirmou (acesso liberado). */
+  confirmedConnectorIds(): string[] {
+    return [...this.confirmed];
+  }
+
+  isConfirmed(connectorId: string): boolean {
+    return this.confirmed.has(connectorId);
+  }
+
+  /**
+   * Confirmação do usuário no painel: libera o conector pros
+   * agentes trabalharem. Revogar trava o acesso de novo na hora.
+   * Só o usuário confirma — agente nenhum se auto-libera.
+   */
+  setConfirmed(connectorId: string, confirmed: boolean): string[] {
+    if (confirmed) this.confirmed.add(connectorId);
+    else this.confirmed.delete(connectorId);
+    this.options.onEvent?.(
+      'connector-task',
+      confirmed
+        ? `Usuário confirmou a conexão de ${connectorId}: conector liberado pros agentes.`
+        : `Usuário revogou a confirmação de ${connectorId}: agentes sem acesso.`,
+    );
+    return this.confirmedConnectorIds();
+  }
 
   constructor(private readonly options: ConnectorTaskManagerOptions = {}) {
     this.maxTasks = options.maxTasks ?? 100;
   }
 
   list(): ConnectorTask[] {
-    return this.tasks.map((t) => ({ ...t }));
+    // userData é transitório: não aparece no painel.
+    return this.tasks.map((t) => ({ ...t, userData: undefined }));
   }
 
   get(id: string): ConnectorTask | undefined {
     const task = this.tasks.find((t) => t.id === id);
-    return task ? { ...task } : undefined;
+    return task ? { ...task, userData: undefined } : undefined;
   }
 
   /**
@@ -250,6 +302,7 @@ export class ConnectorTaskManager {
     id: string,
     approved: boolean,
     by = 'usuário (painel)',
+    userData?: string,
   ): ConnectorTask {
     const task = this.find(id);
     if (task.status !== 'awaiting-authorization') {
@@ -259,6 +312,10 @@ export class ConnectorTaskManager {
     }
     task.status = approved ? 'authorized' : 'denied';
     task.authorizedBy = approved ? by : undefined;
+    // Dados preenchidos pelo usuário: só pra execução, com teto,
+    // fora do checkpoint/painel. Negou, descarta.
+    task.userData =
+      approved && userData?.trim() ? userData.trim().slice(0, 2000) : undefined;
     task.updatedAt = now();
     if (!approved) {
       this.options.memory?.blockAgenda(
@@ -272,7 +329,7 @@ export class ConnectorTaskManager {
         ? `Autorizado por ${by}: ${task.title} (${task.connectorName})`
         : `Negado pelo usuário, tarefa cancelada: ${task.title}`,
     );
-    return { ...task };
+    return { ...task, userData: undefined };
   }
 
   private agendaId(task: ConnectorTask): string {
@@ -300,9 +357,11 @@ export class ConnectorTaskManager {
         `Tarefa ${id} não pode executar sem autorização do usuário (${task.status}).`,
       );
     }
-    if (connector.state !== 'connected' && task.kind !== 'register') {
+    if (task.kind !== 'register' && !connector.accessReleased) {
       throw new Error(
-        `Conector ${connector.name} desligado: ligue a credencial no cofre/env ou configure o MCP antes de executar.`,
+        connector.state === 'connected'
+          ? `Conector ${connector.name} aguardando sua confirmação no painel: antes de confirmar, nenhum agente acessa.`
+          : `Conector ${connector.name} desligado: o agente conduz o cadastro/conexão, você preenche seus dados e confirma no painel antes de os agentes trabalharem.`,
       );
     }
     const auth = authorizeConnectorAction(task.agentId, connector, task.kind);
@@ -324,6 +383,11 @@ export class ConnectorTaskManager {
       }
       task.status = 'done';
       task.evidence = evidence;
+      task.userData = undefined;
+      // Cadastro/conexão concluído depois da confirmação do
+      // usuário: conector fica confirmado e liberado pros agentes
+      // (assim que a credencial/MCP for detectada).
+      if (task.kind === 'register') this.confirmed.add(task.connectorId);
       task.updatedAt = now();
       if (agendaId) this.options.memory?.completeAgenda(agendaId, evidence);
       this.options.memory?.remember(
@@ -338,6 +402,7 @@ export class ConnectorTaskManager {
       );
     } catch (error) {
       task.status = 'failed';
+      task.userData = undefined;
       task.error = error instanceof Error ? error.message : String(error);
       task.updatedAt = now();
       if (agendaId) this.options.memory?.blockAgenda(agendaId, task.error);
@@ -352,7 +417,7 @@ export class ConnectorTaskManager {
         `Falhou: ${task.title} (${task.connectorName}) — ${task.error}`,
       );
     }
-    return { ...task };
+    return { ...task, userData: undefined };
   }
 
   /** Nova tentativa de tarefa falha volta pra preparação. */
@@ -368,7 +433,12 @@ export class ConnectorTaskManager {
   }
 
   checkpoint(): ConnectorTaskCheckpoint {
-    return { version: 1, tasks: this.tasks.map((t) => ({ ...t })) };
+    return {
+      version: 2,
+      // userData nunca persiste.
+      tasks: this.tasks.map((t) => ({ ...t, userData: undefined })),
+      confirmedConnectorIds: this.confirmedConnectorIds(),
+    };
   }
 
   static restore(
@@ -376,8 +446,10 @@ export class ConnectorTaskManager {
     options: ConnectorTaskManagerOptions = {},
   ): ConnectorTaskManager {
     const manager = new ConnectorTaskManager(options);
+    manager.confirmed = new Set(checkpoint.confirmedConnectorIds ?? []);
     manager.tasks = (checkpoint.tasks ?? []).map((task) => ({
       ...task,
+      userData: undefined,
       // Caiu executando/preparando: volta pra preparação, nunca
       // repete execução externa sem nova autorização se já tinha.
       status:
@@ -397,9 +469,9 @@ export function buildConnectorPreparePrompt(task: ConnectorTask): string {
     `Tarefa de conector do Império Pro — PREPARAÇÃO (não execute nada externo ainda).`,
     `Conector: ${task.connectorName} · ação pretendida: ${task.kind} · agente: ${task.agentId}.`,
     `Objetivo: ${task.objective}`,
-    'Pesquise e prepare tudo pro usuário só autorizar no painel: disponibilidade, orçamento com preço/período/fonte, rascunho completo da mensagem (se for mensagem/e-mail) e formulário pronto (se for cadastro/contratação), marcando campos que só o usuário preenche (senha, documento, captcha, pagamento).',
+    'Você conduz o processo inteiro de cadastro/conexão — o usuário NÃO faz manual nenhum: pesquise, prepare tudo e liste exatamente os dados que ele precisa preencher no painel (nome, e-mail, domínio etc.), marcando o que é só dele na plataforma/cofre (senha, documento, captcha, pagamento). Ele só preenche os dados e confirma; antes da confirmação dele, nenhum agente acessa o conector.',
     'NÃO cadastre conta, NÃO contrate, NÃO pague, NÃO publique e NÃO envie mensagem nesta etapa. Não contorne captcha nem termos da plataforma.',
-    'Responda em português brasileiro com o resumo da preparação, orçamento e rascunho — esse texto vai pro painel pra autorização do usuário.',
+    'Responda em português brasileiro com o resumo da preparação, orçamento, rascunho e a lista de dados que o usuário precisa preencher — esse texto vai pro painel e para na confirmação dele.',
   ].join('\n\n');
 }
 
@@ -412,7 +484,10 @@ export function buildConnectorExecutePrompt(task: ConnectorTask): string {
     task.preparation ? `Preparação aprovada:\n${task.preparation}` : '',
     task.quote ? `Orçamento aprovado: ${JSON.stringify(task.quote)}` : '',
     task.draft ? `Rascunho aprovado:\n${JSON.stringify(task.draft)}` : '',
-    'Execute somente o que foi autorizado, pela API oficial/MCP configurado, sem contornar captcha nem termos. Se a plataforma exigir passo humano (captcha, documento, senha, pagamento), pare e reporte exatamente esse passo em vez de fingir conclusão.',
+    task.userData
+      ? `Dados preenchidos pelo usuário no painel (use só pra concluir esta tarefa; senha/documento/captcha/pagamento nunca vêm daqui):\n${task.userData}`
+      : '',
+    'Execute somente o que foi confirmado/autorizado, pela API oficial/MCP configurado, sem contornar captcha nem termos. Credencial vai só pro cofre/env, nunca em texto. Se a plataforma exigir passo humano (captcha, documento, senha, pagamento), pare e reporte exatamente esse passo em vez de fingir conclusão.',
     'Responda em português brasileiro com a evidência do que foi feito (identificador, link, confirmação) — esse texto fecha a tarefa na agenda.',
   ]
     .filter(Boolean)

@@ -153,6 +153,7 @@ describe('connectors', () => {
         DATABASE_URL: 'postgres://x',
         EVEO_API_TOKEN: 'x',
       },
+      confirmedConnectorIds: ['instagram', 'stripe', 'postgresql', 'eveo'],
     });
     const byId = new Map(states.map((s) => [s.id, s]));
     const publish = authorizeConnectorAction(
@@ -175,6 +176,16 @@ describe('connectors', () => {
       'read',
     );
     expect(read).toMatchObject({ allowed: true, requiresUserApproval: false });
+    // Confirmado: trabalho normal (write) também roda sem pedir de novo.
+    const write = authorizeConnectorAction(
+      'programmer',
+      byId.get('postgresql')!,
+      'write',
+    );
+    expect(write).toMatchObject({
+      allowed: true,
+      requiresUserApproval: false,
+    });
     // Contratar servidor dedicado também para na autorização do usuário,
     // e quem revisa/aprova não contrata.
     const contract = authorizeConnectorAction(
@@ -193,6 +204,7 @@ describe('connectors', () => {
   it('least privilege: reviewer/supervisor never publish or pay, outsiders denied', () => {
     const states = resolveConnectorStates({
       env: { STRIPE_SECRET_KEY: 'x', YOUTUBE_CLIENT_ID: 'x' },
+      confirmedConnectorIds: ['stripe', 'youtube'],
     });
     const byId = new Map(states.map((s) => [s.id, s]));
     expect(
@@ -216,5 +228,47 @@ describe('connectors', () => {
     expect(
       authorizeConnectorAction('programmer', disconnected, 'publish').allowed,
     ).toBe(false);
+  });
+});
+
+describe('connectors confirmation gate', () => {
+  it('credential present but unconfirmed: no agent accesses, not even read', () => {
+    const states = resolveConnectorStates({
+      env: { DATABASE_URL: 'postgres://x', GITHUB_TOKEN: 'x' },
+    });
+    const pg = states.find((c) => c.id === 'postgresql')!;
+    expect(pg.state).toBe('connected');
+    expect(pg.confirmedByUser).toBe(false);
+    expect(pg.accessReleased).toBe(false);
+    for (const action of ['read', 'write', 'publish'] as const) {
+      const auth = authorizeConnectorAction('programmer', pg, action);
+      expect(auth.allowed).toBe(false);
+      expect(auth.reason).toContain('confirmação');
+    }
+    // Local também espera confirmação.
+    const vscode = states.find((c) => c.id === 'vscode')!;
+    expect(vscode.accessReleased).toBe(false);
+    expect(authorizeConnectorAction('programmer', vscode, 'read').allowed).toBe(
+      false,
+    );
+  });
+
+  it('after user confirms, agents work alone; external impact still asks', () => {
+    const states = resolveConnectorStates({
+      env: { DATABASE_URL: 'postgres://x' },
+      confirmedConnectorIds: ['postgresql', 'vscode'],
+    });
+    const pg = states.find((c) => c.id === 'postgresql')!;
+    expect(pg.accessReleased).toBe(true);
+    expect(authorizeConnectorAction('programmer', pg, 'read')).toMatchObject({
+      allowed: true,
+      requiresUserApproval: false,
+    });
+    expect(authorizeConnectorAction('programmer', pg, 'write')).toMatchObject({
+      allowed: true,
+      requiresUserApproval: false,
+    });
+    const vscode = states.find((c) => c.id === 'vscode')!;
+    expect(vscode.accessReleased).toBe(true);
   });
 });
