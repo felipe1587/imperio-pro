@@ -134,8 +134,7 @@ export function connectorForMcpServer(
   const name = serverName.toLowerCase();
   const byName = CONNECTOR_CATALOG.find(
     (c) =>
-      c.id === name ||
-      c.mcpServerNames.some((n) => n.toLowerCase() === name),
+      c.id === name || c.mcpServerNames.some((n) => n.toLowerCase() === name),
   );
   if (byName) return byName;
   // Servidor com nome livre, mas credencial de conector conhecido
@@ -158,8 +157,14 @@ export interface ConnectorAccess {
 }
 
 const EXTERNAL_VERBS: Array<[RegExp, ConnectorActionKind]> = [
-  [/\b(publish|post|tweet|upload|deploy|release|share|broadcast)\b/i, 'publish'],
-  [/\b(pay|charge|checkout|transfer|payout|refund|withdraw|purchase|buy)\b/i, 'pay'],
+  [
+    /\b(publish|post|tweet|upload|deploy|release|share|broadcast)\b/i,
+    'publish',
+  ],
+  [
+    /\b(pay|charge|checkout|transfer|payout|refund|withdraw|purchase|buy)\b/i,
+    'pay',
+  ],
   [/\b(send|message|email|dm|notify|reply)\b/i, 'message'],
   [/\b(contract|subscribe|provision|order)\b/i, 'contract'],
   [/\b(register|signup|sign-up|create-account)\b/i, 'register'],
@@ -176,7 +181,9 @@ function inferAction(rawText: string): {
   for (const [pattern, action] of EXTERNAL_VERBS) {
     if (pattern.test(text)) return { action, externalImpact: true };
   }
-  if (/\b(create|update|edit|write|insert|upsert|push|merge|close)\b/i.test(text)) {
+  if (
+    /\b(create|update|edit|write|insert|upsert|push|merge|close)\b/i.test(text)
+  ) {
     return { action: 'write', externalImpact: false };
   }
   return { action: 'read', externalImpact: false };
@@ -238,8 +245,8 @@ export function detectConnectorAccess(input: {
   const isWebFetch = /web[_-]?fetch|fetch[_-]?url/i.test(input.toolName);
   if (!isShell && !isWebFetch) return null;
 
-  const command =
-    typeof args['command'] === 'string' ? args['command'] : argText;
+  const commandArg = args['command'];
+  const command = typeof commandArg === 'string' ? commandArg : argText;
 
   if (isShell) {
     // Credencial de conector no comando: acessar a credencial já é
@@ -281,9 +288,10 @@ export function detectConnectorAccess(input: {
   for (const host of hostsInText(command)) {
     const connector = hostConnector(host);
     if (connector) {
-      const mutating = /-X\s*(POST|PUT|PATCH|DELETE)|--request\s*(POST|PUT|PATCH|DELETE)/i.test(
-        command,
-      );
+      const mutating =
+        /-X\s*(POST|PUT|PATCH|DELETE)|--request\s*(POST|PUT|PATCH|DELETE)/i.test(
+          command,
+        );
       const inferred = inferAction(command);
       return {
         connector,
@@ -311,13 +319,11 @@ export function loadConfirmedConnectorIds(stateDir: string): string[] {
     const parsed: unknown = JSON.parse(raw);
     const ids =
       parsed && typeof parsed === 'object'
-        ? (parsed as { confirmedConnectorIds?: unknown })
-            .confirmedConnectorIds
+        ? (parsed as { confirmedConnectorIds?: unknown }).confirmedConnectorIds
         : undefined;
     if (!Array.isArray(ids)) return [];
     return ids.filter(
-      (id): id is string =>
-        typeof id === 'string' && Boolean(catalogById(id)),
+      (id): id is string => typeof id === 'string' && Boolean(catalogById(id)),
     );
   } catch {
     return [];
@@ -368,9 +374,8 @@ export function evaluateConnectorGate(input: {
     };
   }
 
-  const agentId = SPECIALIST_IDS.includes(input.subagent as SpecialistId)
-    ? (input.subagent as SpecialistId)
-    : 'programmer';
+  const agentId: SpecialistId =
+    SPECIALIST_IDS.find((id) => id === input.subagent) ?? 'programmer';
   // Ação inferida pode não estar na lista do adaptador (ex.: delete
   // vira write); a trava usa a autorização do catálogo quando a
   // ação existe, senão decide pelo impacto externo inferido.

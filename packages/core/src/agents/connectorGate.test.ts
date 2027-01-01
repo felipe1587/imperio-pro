@@ -79,16 +79,15 @@ describe('connectorGate — trava na camada de ferramentas', () => {
   });
 
   it('shell com CLI de conector não confirmado é negado', async () => {
-    const result = await checkPolicy(
-      shellToolCall('gh pr list'),
-      mockConfig(),
-    );
+    const result = await checkPolicy(shellToolCall('gh pr list'), mockConfig());
     expect(result.decision).toBe(PolicyDecision.DENY);
   });
 
   it('shell tocando credencial de conector não confirmado é negado', async () => {
     const result = await checkPolicy(
-      shellToolCall('curl -H "Authorization: Bearer $STRIPE_SECRET_KEY" https://example.com'),
+      shellToolCall(
+        'curl -H "Authorization: Bearer $STRIPE_SECRET_KEY" https://example.com',
+      ),
       mockConfig(),
     );
     expect(result.decision).toBe(PolicyDecision.DENY);
@@ -113,10 +112,7 @@ describe('connectorGate — trava na camada de ferramentas', () => {
       mockConfig(),
     );
     expect(read.decision).toBe(PolicyDecision.ALLOW);
-    const shell = await checkPolicy(
-      shellToolCall('gh pr list'),
-      mockConfig(),
-    );
+    const shell = await checkPolicy(shellToolCall('gh pr list'), mockConfig());
     expect(shell.decision).toBe(PolicyDecision.ALLOW);
   });
 
@@ -132,13 +128,11 @@ describe('connectorGate — trava na camada de ferramentas', () => {
   it('revogar a confirmação trava de novo na hora', async () => {
     writeCheckpoint(['github']);
     expect(
-      (await checkPolicy(shellToolCall('gh pr list'), mockConfig()))
-        .decision,
+      (await checkPolicy(shellToolCall('gh pr list'), mockConfig())).decision,
     ).toBe(PolicyDecision.ALLOW);
     writeCheckpoint([]);
     expect(
-      (await checkPolicy(shellToolCall('gh pr list'), mockConfig()))
-        .decision,
+      (await checkPolicy(shellToolCall('gh pr list'), mockConfig())).decision,
     ).toBe(PolicyDecision.DENY);
   });
 
@@ -171,9 +165,7 @@ describe('connectorGate — trava na camada de ferramentas', () => {
     expect(loadConfirmedConnectorIds(stateDir)).toEqual([]);
     fs.writeFileSync(path.join(stateDir, CONNECTOR_CHECKPOINT_FILE), 'lixo');
     expect(loadConfirmedConnectorIds(stateDir)).toEqual([]);
-    expect(loadConfirmedConnectorIds(path.join(stateDir, 'nada'))).toEqual(
-      [],
-    );
+    expect(loadConfirmedConnectorIds(path.join(stateDir, 'nada'))).toEqual([]);
   });
 
   it('ferramenta comum e MCP desconhecido não são afetados', async () => {
