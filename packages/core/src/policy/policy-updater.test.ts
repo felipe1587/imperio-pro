@@ -297,7 +297,7 @@ describe('ShellToolInvocation Policy Update', () => {
 
     const invocation = new ShellToolInvocation(
       mockConfig,
-      { command: 'git status && npm test' },
+      { command: 'git status && npm config list' },
       mockMessageBus,
       'run_shell_command',
       'Shell',
@@ -307,7 +307,7 @@ describe('ShellToolInvocation Policy Update', () => {
     const options = (
       invocation as unknown as TestableShellToolInvocation
     ).getPolicyUpdateOptions(ToolConfirmationOutcome.ProceedAlways);
-    expect(options!.commandPrefix).toEqual(['git status', 'npm test']);
+    expect(options!.commandPrefix).toEqual(['git status', 'npm config']);
     expect(shellUtils.parseCommandDetails).toHaveBeenCalledWith(
       'git status && npm test',
     );
