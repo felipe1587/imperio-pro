@@ -356,26 +356,42 @@ export function mergeSettings(
   workspace: Settings,
   isTrusted: boolean,
 ): MergedSettings {
+  const normalizeLegacyFileFilteringAlias = (settings: Settings): Settings => {
+    const fileFiltering = settings.context?.fileFiltering;
+    if (
+      !fileFiltering ||
+      fileFiltering.respectImperioIgnore !== undefined ||
+      fileFiltering.respectGeminiIgnore === undefined
+    ) {
+      return settings;
+    }
+    return {
+      ...settings,
+      context: {
+        ...(settings.context ?? {}),
+        fileFiltering: {
+          ...fileFiltering,
+          respectImperioIgnore: fileFiltering.respectGeminiIgnore,
+        },
+      },
+    };
+  };
   const safeWorkspace = isTrusted
-    ? sanitizeWorkspaceSettings(workspace)
+    ? normalizeLegacyFileFilteringAlias(sanitizeWorkspaceSettings(workspace))
     : ({} as Settings);
   const schemaDefaults = getDefaultsFromSchema();
 
-  // Settings are merged with the following precedence (last one wins for
-  // single values):
-  // 1. Schema Defaults (Built-in)
-  // 2. System Defaults
-  // 3. User Settings
-  // 4. Workspace Settings
-  // 5. System Settings (as overrides)
+  // Normalize each layer before applying defaults so an explicitly supplied
+  // legacy false value is not hidden by the canonical schema default.
+  // Canonical keys still win when both names are explicitly present.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   return customDeepMerge(
     getMergeStrategyForPath,
     schemaDefaults,
-    systemDefaults,
-    user,
+    normalizeLegacyFileFilteringAlias(systemDefaults),
+    normalizeLegacyFileFilteringAlias(user),
     safeWorkspace,
-    system,
+    normalizeLegacyFileFilteringAlias(system),
   ) as MergedSettings;
 }
 
@@ -390,10 +406,26 @@ export function createTestMergedSettings(
   overrides: Partial<Settings> = {},
 ): MergedSettings {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+  const fileFiltering = overrides.context?.fileFiltering;
+  const normalizedOverrides =
+    fileFiltering &&
+    fileFiltering.respectImperioIgnore === undefined &&
+    fileFiltering.respectGeminiIgnore !== undefined
+      ? {
+          ...overrides,
+          context: {
+            ...(overrides.context ?? {}),
+            fileFiltering: {
+              ...fileFiltering,
+              respectImperioIgnore: fileFiltering.respectGeminiIgnore,
+            },
+          },
+        }
+      : overrides;
   return customDeepMerge(
     getMergeStrategyForPath,
     getDefaultsFromSchema(),
-    overrides,
+    normalizedOverrides,
   ) as MergedSettings;
 }
 
