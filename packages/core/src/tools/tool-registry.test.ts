@@ -189,6 +189,7 @@ const baseConfigParams: ConfigParameters = {
   model: 'test-model',
   embeddingModel: 'test-embedding-model',
   sandbox: { enabled: false },
+  toolSandboxing: false,
   targetDir: '/test/dir',
   debugMode: false,
   userMemory: '',
