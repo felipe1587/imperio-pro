@@ -390,7 +390,11 @@ export async function resolveSandboxPaths(
     const expanded = validPaths.flatMap((candidate) => {
       try {
         const resolved = resolveToRealPath(candidate);
-        return resolved === candidate ? [candidate] : [candidate, resolved];
+        return typeof resolved === 'string' &&
+          resolved.length > 0 &&
+          resolved !== candidate
+          ? [candidate, resolved]
+          : [candidate];
       } catch {
         return [candidate];
       }
