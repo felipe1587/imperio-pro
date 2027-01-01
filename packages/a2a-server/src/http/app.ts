@@ -45,7 +45,13 @@ import {
   getSharedCoordinator,
   saveCoordinatorCheckpoint,
   resolveConnectorStates,
+  ConnectorTaskManager,
+  buildConnectorExecutePrompt,
+  buildConnectorPreparePrompt,
   tmpdir,
+  type ConnectorActionKind,
+  type ConnectorTaskCheckpoint,
+  type SpecialistId,
   type FlowCheckpoint,
   type FlowPolicy,
 } from '@imperio-pro/imperio-pro-core';
@@ -428,6 +434,45 @@ export async function createApp(options: CreateAppOptions = {}) {
         autonomousFlow = null;
       }
     }
+    // Tarefas de conector: agente prepara (pesquisa/orçamento/
+    // rascunho), usuário autoriza no painel, agente executa e
+    // registra evidência. Checkpoint em disco; autorização não
+    // sobrevive a restart como execução liberada.
+    const connectorTasksFile = path.join(
+      stateDir,
+      'panel-connector-tasks.json',
+    );
+    const connectorTaskEvents = (kind: string, detail: string) => {
+      operationLog.record(kind, detail);
+      invalidatePanelState();
+    };
+    const savedConnectorTasks =
+      readJsonSafe<ConnectorTaskCheckpoint>(connectorTasksFile);
+    const connectorTasks = savedConnectorTasks
+      ? ConnectorTaskManager.restore(savedConnectorTasks, {
+          memory: agentMemory,
+          onEvent: connectorTaskEvents,
+        })
+      : new ConnectorTaskManager({
+          memory: agentMemory,
+          onEvent: connectorTaskEvents,
+        });
+    const persistConnectorTasks = () => {
+      if (!writeJsonAtomic(connectorTasksFile, connectorTasks.checkpoint())) {
+        logger.error('[Panel] Failed to persist connector tasks.');
+      }
+      persistCoordinator();
+      invalidatePanelState();
+    };
+    const connectorStatesNow = () => {
+      let mcpServerNames: string[] = [];
+      try {
+        mcpServerNames = Object.keys(config.getMcpServers() ?? {});
+      } catch {
+        // Sem MCP configurado: catálogo resolve só por env/local.
+      }
+      return resolveConnectorStates({ env: process.env, mcpServerNames });
+    };
     resourceHistory.maybeSample();
     operationLog.record('server', 'Servidor A2A iniciado');
 
@@ -692,10 +737,7 @@ export async function createApp(options: CreateAppOptions = {}) {
         connectors: safeSection(
           'connectors',
           () =>
-            resolveConnectorStates({
-              env: process.env,
-              mcpServerNames: Object.keys(config.getMcpServers() ?? {}),
-            }).map((connector) => ({
+            connectorStatesNow().map((connector) => ({
               id: connector.id,
               name: connector.name,
               category: connector.category,
@@ -705,6 +747,11 @@ export async function createApp(options: CreateAppOptions = {}) {
               actions: connector.actions,
               note: connector.note,
             })),
+          [],
+        ),
+        connectorTasks: safeSection(
+          'connectorTasks',
+          () => connectorTasks.list(),
           [],
         ),
         listPendingApprovals: () =>
@@ -1072,6 +1119,182 @@ export async function createApp(options: CreateAppOptions = {}) {
           state: autonomousFlow.snapshot().state,
           flow: autonomousFlow.snapshot(),
         });
+      },
+    );
+
+    // Tarefas de conector sem manual: o agente prepara (pesquisa,
+    // orçamento, rascunho, formulário), o painel mostra e o usuário
+    // só autoriza; aí o agente executa e registra evidência.
+    // Cadastrar, contratar, pagar, publicar e enviar mensagem em
+    // nome do usuário sempre param na autorização dele.
+    const connectorKinds = new Set<string>([
+      'read',
+      'write',
+      'publish',
+      'pay',
+      'register',
+      'contract',
+      'message',
+    ]);
+    const specialistIds = new Set<string>([
+      'architect',
+      'programmer',
+      'security_reviewer',
+      'test_engineer',
+      'documentation_writer',
+      'optimizer',
+      'supervisor',
+    ]);
+    const connectorTaskInBackground = (work: Promise<unknown>) => {
+      void work
+        .then(() => persistConnectorTasks())
+        .catch((error: unknown) =>
+          logger.error('[Panel] Connector task failed:', error),
+        );
+    };
+    const prepareConnectorTask = async (taskId: string) => {
+      const task = connectorTasks.get(taskId);
+      if (!task || !flowRunner) return;
+      try {
+        const preparation = await flowRunner.runSpecialist(
+          task.agentId,
+          buildConnectorPreparePrompt(task),
+          (line) => operationLog.record('connector-task', line),
+        );
+        connectorTasks.prepared(taskId, { summary: preparation });
+      } catch (error) {
+        // Preparação falhou: registra e deixa retry pelo painel.
+        try {
+          connectorTasks.prepared(taskId, {
+            summary: `Falha na preparação: ${error instanceof Error ? error.message : String(error)}`,
+          });
+        } catch {
+          // Tarefa já mudou de estado; nada a fazer.
+        }
+      }
+      persistConnectorTasks();
+    };
+    const executeConnectorTask = async (taskId: string) => {
+      const task = connectorTasks.get(taskId);
+      if (!task || !flowRunner) return;
+      const connector = connectorStatesNow().find(
+        (c) => c.id === task.connectorId,
+      );
+      if (!connector) return;
+      await connectorTasks.execute(taskId, connector, (t) =>
+        flowRunner.runSpecialist(
+          t.agentId,
+          buildConnectorExecutePrompt(t),
+          (line) => operationLog.record('connector-task', line),
+        ),
+      );
+      persistConnectorTasks();
+    };
+
+    expressApp.post(
+      '/panel/connectors/task/start',
+      panelPostLimiter,
+      async (req, res) => {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const { connectorId, agentId, kind, objective } = req.body ?? {};
+        if (
+          typeof connectorId !== 'string' ||
+          typeof agentId !== 'string' ||
+          !specialistIds.has(agentId) ||
+          typeof kind !== 'string' ||
+          !connectorKinds.has(kind) ||
+          typeof objective !== 'string' ||
+          !objective.trim() ||
+          objective.trim().length > MAX_FLOW_OBJECTIVE_LENGTH
+        ) {
+          return res.status(400).json({
+            error:
+              'Expected { connectorId, agentId, kind, objective } com agente e ação válidos.',
+          });
+        }
+        const connector = connectorStatesNow().find(
+          (c) => c.id === connectorId,
+        );
+        if (!connector) {
+          return res
+            .status(404)
+            .json({ error: `Conector desconhecido: ${connectorId}` });
+        }
+        if (!flowRunner) {
+          return res.status(409).json({
+            error: 'Executor de agentes indisponível neste servidor.',
+          });
+        }
+        try {
+          const task = connectorTasks.start({
+            connector,
+            // validado acima contra as listas de especialistas/ações
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            agentId: agentId as SpecialistId,
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+            kind: kind as ConnectorActionKind,
+            title: objective.trim().slice(0, 120),
+            objective: objective.trim(),
+          });
+          persistConnectorTasks();
+          // Agente prepara em segundo plano; painel acompanha.
+          connectorTaskInBackground(prepareConnectorTask(task.id));
+          return res.status(201).json({ task });
+        } catch (error) {
+          return res.status(409).json({
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      },
+    );
+
+    expressApp.post(
+      '/panel/connectors/task/authorize',
+      panelPostLimiter,
+      async (req, res) => {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const { id, approved } = req.body ?? {};
+        if (typeof id !== 'string' || typeof approved !== 'boolean') {
+          return res
+            .status(400)
+            .json({ error: 'Expected { id, approved: boolean }.' });
+        }
+        try {
+          const task = connectorTasks.authorize(id, approved);
+          persistConnectorTasks();
+          if (approved) {
+            // Autorizou: agente executa em segundo plano e registra
+            // evidência; aprovações de ferramentas seguem no painel.
+            connectorTaskInBackground(executeConnectorTask(id));
+          }
+          return res.status(200).json({ task });
+        } catch (error) {
+          return res.status(409).json({
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      },
+    );
+
+    expressApp.post(
+      '/panel/connectors/task/retry',
+      panelPostLimiter,
+      async (req, res) => {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const { id } = req.body ?? {};
+        if (typeof id !== 'string') {
+          return res.status(400).json({ error: 'Expected { id }.' });
+        }
+        try {
+          const task = connectorTasks.retry(id);
+          persistConnectorTasks();
+          connectorTaskInBackground(prepareConnectorTask(id));
+          return res.status(200).json({ task });
+        } catch (error) {
+          return res.status(409).json({
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
       },
     );
 

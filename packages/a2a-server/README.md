@@ -149,15 +149,35 @@ O painel mostra o sistema de conectores do core
 (`packages/core/src/agents/connectors.ts`): catálogo único de serviços que os
 agentes podem cuidar — GitHub, VS Code (companion local já existente), Microsoft
 365, Google Workspace, Notion, Canva, LinkedIn, Facebook, Instagram, Kwai,
-TikTok, YouTube, WhatsApp, Telegram, Discord, Slack, Vercel, Stripe, bancos via
-Open Finance e bancos de dados (PostgreSQL, MySQL, MongoDB, Redis, Supabase,
-SQLite). Cada conector tem categoria, estado (conectado/desligado), agentes
-permitidos por menor privilégio e ações (ler/escrever/publicar/pagar).
+TikTok, YouTube, WhatsApp, Telegram, Discord, Slack, Stripe, bancos via Open
+Finance, bancos de dados (PostgreSQL, MySQL, MongoDB, Redis, Supabase, SQLite),
+nuvem/hospedagem (AWS S3, AWS, Google Cloud, Azure, Cloudflare, Hostinger,
+Vercel, Netlify, Railway, Render, DigitalOcean, Firebase), domínios
+(Registro.br, Cloudflare Registrar, Namecheap, GoDaddy), WordPress e e-mail
+(Gmail, Outlook). Cada conector tem categoria, estado (conectado/desligado),
+agentes permitidos por menor privilégio e ações
+(ler/escrever/publicar/pagar/cadastrar/contratar/enviar mensagem).
+
+**Sem trabalho manual:** na seção Conectores do painel você pede o objetivo
+(ex.: "contratar hospedagem e registrar domínio") e o agente prepara tudo —
+pesquisa disponibilidade, pede orçamento, monta o formulário de cadastro e o
+rascunho da mensagem/e-mail. O painel mostra orçamento/rascunho/formulário e
+você só autoriza; aí o agente executa e registra a evidência na agenda/memória.
+API autenticada: `POST /panel/connectors/task/start`
+(`{ connectorId, agentId, kind, objective }`),
+`POST /panel/connectors/task/authorize` (`{ id, approved }`) e
+`POST /panel/connectors/task/retry` (`{ id }`). Checkpoint em disco
+(`panel-connector-tasks.json`); autorização não sobrevive a restart como
+execução liberada — volta a pedir o usuário.
 
 Credencial só vive no cofre/variável de ambiente ou no servidor MCP que o
 usuário configurar — o catálogo conhece apenas o nome da variável, e o painel
 mostra só o estado, nunca valor de segredo. Conector sem credencial é adaptador
-pronto pra ligar, sem fingir conexão. **Publicar, pagar e escrever em serviço
-externo sempre pedem autorização explícita do usuário** (trava dura, nenhuma
-política desliga), quem revisa/aprova nunca publica nem paga, e a integração é
-só por API oficial/MCP do usuário, sem contornar termos das plataformas.
+pronto pra ligar, sem fingir conexão. **Cadastrar conta, contratar, pagar,
+publicar, enviar mensagem/e-mail e escrever em serviço externo sempre pedem
+autorização explícita do usuário** (trava dura, nenhuma política desliga), quem
+revisa/aprova nunca executa essas ações, campo sensível
+(senha/documento/captcha/pagamento) é só do usuário, e a integração é só por API
+oficial/MCP do usuário, sem contornar captcha nem termos das plataformas — se a
+plataforma exigir passo humano, a tarefa para e reporta esse passo em vez de
+fingir conclusão.

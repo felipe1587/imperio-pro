@@ -1668,6 +1668,9 @@ describe('Panel routes', () => {
     // drop any flow checkpoint from a previous run so boot does
     // not restore a stale active flow into these tests.
     fs.rmSync(path.join(os.tmpdir(), 'panel-flow.json'), { force: true });
+    fs.rmSync(path.join(os.tmpdir(), 'panel-connector-tasks.json'), {
+      force: true,
+    });
     app = await createApp({
       flowAgentRunner: {
         runSpecialist: async (owner) => {
@@ -1884,5 +1887,114 @@ describe('Panel routes', () => {
       .expect(200);
     flow = await waitFor((f) => f.state === 'cancelled');
     expect(flow.steps.find((s) => s.id === 'publish')?.state).toBe('blocked');
+  });
+  it('connector task: agent prepares, user authorizes, agent executes', async () => {
+    const agent = authedAgent(app);
+    await request(app)
+      .post('/panel/connectors/task/start')
+      .send({})
+      .expect(401);
+    await agent
+      .post('/panel/connectors/task/start')
+      .send({
+        connectorId: 'nope',
+        agentId: 'programmer',
+        kind: 'contract',
+        objective: 'x',
+      })
+      .expect(404);
+    await agent
+      .post('/panel/connectors/task/start')
+      .send({
+        connectorId: 'hostinger',
+        agentId: 'supervisor',
+        kind: 'contract',
+        objective: 'x',
+      })
+      .expect(409);
+
+    const started = await agent
+      .post('/panel/connectors/task/start')
+      .send({
+        connectorId: 'registro-br',
+        agentId: 'programmer',
+        kind: 'register',
+        objective: 'Registrar domínio exemplo.com.br',
+      })
+      .expect(201);
+    const taskId = started.body.task.id as string;
+    expect(started.body.task.status).toBe('preparing');
+
+    const waitTask = async (status: string) => {
+      for (let i = 0; i < 100; i++) {
+        const res = await agent.get('/panel/state').expect(200);
+        const task = (
+          res.body.connectorTasks as Array<{
+            id: string;
+            status: string;
+            evidence?: string;
+          }>
+        ).find((t) => t.id === taskId);
+        if (task?.status === status) return task;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error(`connector task did not reach ${status}`);
+    };
+
+    // Agente prepara sozinho e para aguardando o usuário.
+    const prepared = await waitTask('awaiting-authorization');
+    expect(prepared).toBeTruthy();
+    expect(flowCalls.at(-1)).toBe('programmer');
+
+    // Autorizar executa (cadastro pode rodar com conector desligado:
+    // criar a conta é o objetivo) e fecha com evidência.
+    await agent
+      .post('/panel/connectors/task/authorize')
+      .send({ id: taskId, approved: true })
+      .expect(200);
+    const done = await waitTask('done');
+    expect(done.evidence).toContain('relatório de programmer');
+
+    // Negar cancela sem executar.
+    const second = await agent
+      .post('/panel/connectors/task/start')
+      .send({
+        connectorId: 'gmail',
+        agentId: 'documentation_writer',
+        kind: 'message',
+        objective: 'Enviar e-mail pedindo orçamento',
+      })
+      .expect(201);
+    const secondId = second.body.task.id as string;
+    for (let i = 0; i < 100; i++) {
+      const res = await agent.get('/panel/state').expect(200);
+      const task = (
+        res.body.connectorTasks as Array<{ id: string; status: string }>
+      ).find((t) => t.id === secondId);
+      if (task?.status === 'awaiting-authorization') break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await agent
+      .post('/panel/connectors/task/authorize')
+      .send({ id: secondId, approved: false })
+      .expect(200);
+    const state = await agent.get('/panel/state').expect(200);
+    const denied = (
+      state.body.connectorTasks as Array<{ id: string; status: string }>
+    ).find((t) => t.id === secondId);
+    expect(denied?.status).toBe('denied');
+    // Catálogo expandido aparece no estado.
+    const ids = (state.body.connectors as Array<{ id: string }>).map(
+      (c) => c.id,
+    );
+    for (const id of [
+      'aws-s3',
+      'hostinger',
+      'registro-br',
+      'wordpress',
+      'gmail',
+    ]) {
+      expect(ids).toContain(id);
+    }
   });
 });

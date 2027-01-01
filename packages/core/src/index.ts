@@ -239,6 +239,7 @@ export * from './agents/projectIntelligence.js';
 export * from './agents/autonomousFlow.js';
 export * from './agents/coordinatorRuntime.js';
 export * from './agents/connectors.js';
+export * from './agents/connectorTasks.js';
 
 // Export browser session management
 export { resetBrowserSession } from './agents/browser/browserAgentFactory.js';

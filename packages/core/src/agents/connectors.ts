@@ -35,11 +35,29 @@ export type ConnectorCategory =
   | 'video'
   | 'design'
   | 'deploy'
+  | 'nuvem'
+  | 'hospedagem'
+  | 'dominios'
+  | 'site'
+  | 'email'
   | 'financeiro'
   | 'dados'
   | 'mensageria';
 
-export type ConnectorActionKind = 'read' | 'write' | 'publish' | 'pay';
+/**
+ * Ações de conector. Além de ler/escrever/publicar/pagar, o agente
+ * pode PREPARAR cadastro, contratação/orçamento e mensagem — mas
+ * executar qualquer uma delas em nome do usuário sempre pede
+ * autorização explícita dele no painel (trava dura).
+ */
+export type ConnectorActionKind =
+  | 'read'
+  | 'write'
+  | 'publish'
+  | 'pay'
+  | 'register'
+  | 'contract'
+  | 'message';
 
 export interface ConnectorDefinition {
   id: string;
@@ -372,6 +390,206 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     actions: ['read', 'write'],
     note: 'Banco local em arquivo; sem credencial.',
   }),
+  // Nuvem e hospedagem — contratar/cadastrar sempre com autorização
+  def({
+    id: 'aws-s3',
+    name: 'AWS S3',
+    category: 'nuvem',
+    auth: 'env',
+    credentialEnvVars: ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'],
+    mcpServerNames: ['aws-s3', 's3', 'aws'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'contract'],
+    note: 'Buckets/objetos via API oficial da AWS ou MCP. Criar bucket/contratar pede sua autorização.',
+  }),
+  def({
+    id: 'aws',
+    name: 'AWS (EC2, Lambda, RDS…)',
+    category: 'nuvem',
+    auth: 'env',
+    credentialEnvVars: ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'],
+    mcpServerNames: ['aws'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract', 'register'],
+    note: 'Serviços AWS via API oficial/MCP. Provisionar/contratar sempre pede sua autorização e orçamento antes.',
+  }),
+  def({
+    id: 'google-cloud',
+    name: 'Google Cloud',
+    category: 'nuvem',
+    auth: 'oauth',
+    credentialEnvVars: [
+      'GOOGLE_CLOUD_PROJECT',
+      'GOOGLE_APPLICATION_CREDENTIALS',
+    ],
+    mcpServerNames: ['google-cloud', 'gcp'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract', 'register'],
+    note: 'GCP via API oficial/MCP. Provisionar/contratar sempre pede sua autorização.',
+  }),
+  def({
+    id: 'azure',
+    name: 'Microsoft Azure',
+    category: 'nuvem',
+    auth: 'oauth',
+    credentialEnvVars: [
+      'AZURE_CLIENT_ID',
+      'AZURE_CLIENT_SECRET',
+      'AZURE_TENANT_ID',
+    ],
+    mcpServerNames: ['azure'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract', 'register'],
+    note: 'Azure via API oficial/MCP. Provisionar/contratar sempre pede sua autorização.',
+  }),
+  def({
+    id: 'cloudflare',
+    name: 'Cloudflare',
+    category: 'hospedagem',
+    auth: 'env',
+    credentialEnvVars: ['CLOUDFLARE_API_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract', 'register'],
+    note: 'DNS, CDN, Workers e Pages via API oficial/MCP. Publicar/contratar pede sua autorização.',
+  }),
+  def({
+    id: 'hostinger',
+    name: 'Hostinger',
+    category: 'hospedagem',
+    auth: 'env',
+    credentialEnvVars: ['HOSTINGER_API_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract', 'register'],
+    note: 'Hospedagem e domínios via API oficial quando disponível/MCP. Contratar/cadastrar sempre pede sua autorização com orçamento antes.',
+  }),
+  def({
+    id: 'netlify',
+    name: 'Netlify',
+    category: 'hospedagem',
+    auth: 'env',
+    credentialEnvVars: ['NETLIFY_AUTH_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'publish', 'contract'],
+    note: 'Deploys via API oficial/MCP. Publicar pede sua autorização.',
+  }),
+  def({
+    id: 'railway',
+    name: 'Railway',
+    category: 'hospedagem',
+    auth: 'env',
+    credentialEnvVars: ['RAILWAY_TOKEN'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'publish', 'contract'],
+    note: 'Apps/bancos via API oficial/MCP. Publicar/contratar pede sua autorização.',
+  }),
+  def({
+    id: 'render',
+    name: 'Render',
+    category: 'hospedagem',
+    auth: 'env',
+    credentialEnvVars: ['RENDER_API_KEY'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'publish', 'contract'],
+    note: 'Serviços via API oficial/MCP. Publicar/contratar pede sua autorização.',
+  }),
+  def({
+    id: 'digitalocean',
+    name: 'DigitalOcean',
+    category: 'hospedagem',
+    auth: 'env',
+    credentialEnvVars: ['DIGITALOCEAN_TOKEN'],
+    mcpServerNames: ['digitalocean', 'do'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract', 'register'],
+    note: 'Droplets/Apps via API oficial/MCP. Provisionar/contratar pede sua autorização.',
+  }),
+  def({
+    id: 'firebase',
+    name: 'Firebase',
+    category: 'nuvem',
+    auth: 'oauth',
+    credentialEnvVars: ['FIREBASE_PROJECT_ID'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write', 'publish', 'contract'],
+    note: 'Hosting/Firestore/Auth via API oficial/MCP. Publicar pede sua autorização.',
+  }),
+  // Domínios — registrar/renovar sempre com autorização e orçamento
+  def({
+    id: 'registro-br',
+    name: 'Registro.br (.br)',
+    category: 'dominios',
+    auth: 'oauth',
+    credentialEnvVars: ['REGISTRO_BR_TOKEN'],
+    mcpServerNames: ['registro-br', 'registrobr'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'contract', 'register'],
+    note: 'Domínios .br: agente pesquisa disponibilidade e preço e prepara o cadastro; registrar/renovar só com sua autorização (conta e documento são seus, captcha/termos sem contorno).',
+  }),
+  def({
+    id: 'cloudflare-registrar',
+    name: 'Cloudflare Registrar (.com…)',
+    category: 'dominios',
+    auth: 'env',
+    credentialEnvVars: ['CLOUDFLARE_API_TOKEN'],
+    mcpServerNames: ['cloudflare-registrar'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'contract', 'register'],
+    note: 'Registro .com e outros via Cloudflare. Registrar/transferir pede sua autorização com orçamento antes.',
+  }),
+  def({
+    id: 'namecheap',
+    name: 'Namecheap (.com…)',
+    category: 'dominios',
+    auth: 'env',
+    credentialEnvVars: ['NAMECHEAP_API_KEY', 'NAMECHEAP_API_USER'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'contract', 'register'],
+    note: 'Domínios via API oficial. Registrar/renovar pede sua autorização.',
+  }),
+  def({
+    id: 'godaddy',
+    name: 'GoDaddy (.com…)',
+    category: 'dominios',
+    auth: 'env',
+    credentialEnvVars: ['GODADDY_API_KEY', 'GODADDY_API_SECRET'],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'contract', 'register'],
+    note: 'Domínios/hospedagem via API oficial. Registrar/contratar pede sua autorização.',
+  }),
+  // Site e e-mail
+  def({
+    id: 'wordpress',
+    name: 'WordPress',
+    category: 'site',
+    auth: 'env',
+    credentialEnvVars: ['WORDPRESS_URL', 'WORDPRESS_APP_PASSWORD'],
+    mcpServerNames: ['wordpress', 'wp'],
+    allowedAgents: CONTENT,
+    actions: ['read', 'write', 'publish', 'register'],
+    note: 'Site/posts via REST API oficial (senha de aplicativo no cofre). Publicar pede sua autorização.',
+  }),
+  def({
+    id: 'gmail',
+    name: 'Gmail',
+    category: 'email',
+    auth: 'oauth',
+    credentialEnvVars: ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET'],
+    mcpServerNames: ['gmail'],
+    allowedAgents: CONTENT,
+    actions: ['read', 'write', 'message'],
+    note: 'Agente lê, prepara rascunho/orçamento e só envia e-mail em seu nome com sua autorização no painel.',
+  }),
+  def({
+    id: 'outlook',
+    name: 'Outlook (e-mail)',
+    category: 'email',
+    auth: 'oauth',
+    credentialEnvVars: ['MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET'],
+    mcpServerNames: ['outlook', 'ms-graph'],
+    allowedAgents: CONTENT,
+    actions: ['read', 'write', 'message'],
+    note: 'E-mail via Microsoft Graph (OAuth). Enviar em seu nome pede sua autorização.',
+  }),
 ];
 
 export interface ConnectorDetection {
@@ -398,7 +616,7 @@ export function resolveConnectorStates(
   const local = new Set(detection.localAvailable ?? ['vscode', 'sqlite']);
   return CONNECTOR_CATALOG.map((connector) => {
     const configuredCredentials = connector.credentialEnvVars.filter(
-      (name) => typeof env[name] === 'string' && env[name]!.length > 0,
+      (name) => typeof env[name] === 'string' && env[name].length > 0,
     );
     let detectedVia: ConnectorState['detectedVia'] = null;
     if (connector.auth === 'local' && local.has(connector.id)) {
@@ -461,13 +679,15 @@ export function authorizeConnectorAction(
     };
   }
   if (
-    (action === 'publish' || action === 'pay') &&
+    action !== 'read' &&
+    action !== 'write' &&
     (agentId === 'security_reviewer' || agentId === 'supervisor')
   ) {
     return {
       allowed: false,
       requiresUserApproval: true,
-      reason: 'Quem revisa/aprova não publica nem paga.',
+      reason:
+        'Quem revisa/aprova não publica, paga, cadastra, contrata nem envia mensagem.',
     };
   }
   return {

@@ -31,6 +31,22 @@ describe('connectors', () => {
       'open-finance',
       'postgresql',
       'whatsapp',
+      'aws-s3',
+      'aws',
+      'google-cloud',
+      'azure',
+      'cloudflare',
+      'hostinger',
+      'netlify',
+      'railway',
+      'render',
+      'digitalocean',
+      'registro-br',
+      'cloudflare-registrar',
+      'namecheap',
+      'godaddy',
+      'wordpress',
+      'gmail',
     ]) {
       expect(ids).toContain(id);
     }

@@ -186,6 +186,30 @@ export interface PanelState {
     actions: string[];
     note: string;
   }>;
+  /** Tarefas de conector: agente prepara, usuário autoriza, agente executa. */
+  connectorTasks: Array<{
+    id: string;
+    connectorId: string;
+    connectorName: string;
+    agentId: string;
+    kind: string;
+    title: string;
+    objective: string;
+    status: string;
+    preparation?: string;
+    quote?: {
+      provider: string;
+      amount?: number;
+      currency?: string;
+      period?: string;
+      notes?: string;
+      url?: string;
+    };
+    draft?: { to?: string; subject?: string; body: string };
+    form?: Array<{ label: string; value?: string; userOnly?: boolean }>;
+    evidence?: string;
+    error?: string;
+  }>;
   environment: {
     nodeVersion: string;
     platform: string;
@@ -216,6 +240,7 @@ export interface PanelDeps {
   intelligence?: PanelState['intelligence'];
   flow?: PanelState['flow'];
   connectors?: PanelState['connectors'];
+  connectorTasks?: PanelState['connectorTasks'];
   /** Section isolation: one broken section never blanks the panel. */
   onSectionError?: (section: string, error: unknown) => void;
 }
@@ -461,6 +486,27 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
           note: capText(connector.note, 300),
         })),
       [] as PanelState['connectors'],
+    ),
+    connectorTasks: section(
+      deps,
+      'connectorTasks',
+      () =>
+        (deps.connectorTasks ?? []).slice(-20).map((task) => ({
+          ...task,
+          title: capText(task.title, 200),
+          objective: capText(task.objective, 500),
+          preparation: task.preparation
+            ? capText(task.preparation, 2000)
+            : task.preparation,
+          draft: task.draft
+            ? { ...task.draft, body: capText(task.draft.body, 2000) }
+            : task.draft,
+          evidence: task.evidence
+            ? capText(task.evidence, 1000)
+            : task.evidence,
+          error: task.error ? capText(task.error, 500) : task.error,
+        })),
+      [] as PanelState['connectorTasks'],
     ),
     environment: {
       nodeVersion: process.version,

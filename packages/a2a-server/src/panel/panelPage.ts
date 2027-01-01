@@ -81,7 +81,7 @@ export const PANEL_HTML = `<!doctype html>
     font-size:11px; border:1px solid #1e3a5f; margin:2px 4px 2px 0; }
   .badge.apoio { border-color:#a78bfa; color:#c4b5fd; }
   .badge.travado { border-color:#f59e0b; color:#fbbf24; }
-  input[type="text"] { background:#0a1424; color:#e6edf7; border:1px solid #1e3a5f;
+  input[type="text"], select { background:#0a1424; color:#e6edf7; border:1px solid #1e3a5f;
     border-radius:8px; padding:8px 10px; flex:1 1 220px; min-width:0; }
   .flow-controls { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
   pre.summary { white-space:pre-wrap; word-break:break-word; background:#0a1424;
@@ -126,6 +126,7 @@ const list = (items, empty) => items.length
   ? '<ul>' + items.join('') + '</ul>'
   : '<p class="muted">' + empty + '</p>';
 const flowInputs = { objective: '', evidence: '' };
+const connectorInputs = { objective: '', connectorId: 'hostinger', kind: 'contract', agentId: 'programmer' };
 function render(s) {
   const active = document.activeElement;
   const activeId = active && active.id ? active.id : '';
@@ -200,7 +201,7 @@ function render(s) {
   ].join('');
   updated.textContent = 'atualizado às ' +
     new Date(s.generatedAt).toLocaleTimeString('pt-BR');
-  if (activeId === 'flow-objective' || activeId === 'flow-evidence') {
+  if (['flow-objective','flow-evidence','connector-objective'].includes(activeId)) {
     const el = document.getElementById(activeId);
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
   }
@@ -296,11 +297,62 @@ function connectorsSection(s) {
         ? ' · <span class="warn">publicar/pagar sempre pede sua autorização</span>'
         : '') +
       '<br>' + esc(c.note) + '</span></div>').join('') + '</div>').join('');
+  const tasks = s.connectorTasks || [];
+  const taskLabel = { preparing:'agente preparando…',
+    'awaiting-authorization':'aguardando sua autorização',
+    authorized:'autorizado', executing:'agente executando…',
+    done:'concluído', failed:'falhou', denied:'negado por você',
+    cancelled:'cancelado' };
+  const taskCards = tasks.slice().reverse().map(t =>
+    '<div class="approval"><strong>' + esc(t.title) + '</strong> ' +
+    '<span class="muted">' + esc(t.connectorName) + ' · ' + esc(t.kind) +
+    ' · agente ' + esc(t.agentId) + ' · ' +
+    esc(taskLabel[t.status] || t.status) + '</span>' +
+    (t.quote ? '<br><span class="ok">Orçamento: ' + esc(t.quote.provider) +
+      (t.quote.amount != null ? ' — ' + esc(t.quote.currency || '') + ' ' +
+        esc(t.quote.amount) + (t.quote.period ? '/' + esc(t.quote.period) : '') : '') +
+      '</span>' : '') +
+    (t.preparation ? '<pre class="summary">' + esc(t.preparation) + '</pre>' : '') +
+    (t.draft ? '<pre class="summary">Rascunho' +
+      (t.draft.to ? ' para ' + esc(t.draft.to) : '') +
+      (t.draft.subject ? '\nAssunto: ' + esc(t.draft.subject) : '') +
+      '\n' + esc(t.draft.body) + '</pre>' : '') +
+    (t.form && t.form.length ? '<br><span class="muted">Formulário: ' +
+      t.form.map(f => esc(f.label) + (f.userOnly ? ' (você preenche)' :
+        f.value ? ': ' + esc(f.value) : '')).join(' · ') + '</span>' : '') +
+    (t.evidence ? '<br><span class="ok">Evidência: ' + esc(t.evidence) + '</span>' : '') +
+    (t.error ? '<br><span class="bad">' + esc(t.error) + '</span>' : '') +
+    (t.status === 'awaiting-authorization'
+      ? '<div class="actions">' +
+        '<button data-connector-authorize="' + esc(t.id) + '">Autorizar execução</button>' +
+        '<button class="reject" data-connector-reject="' + esc(t.id) + '">Negar</button></div>'
+      : '') +
+    (t.status === 'failed'
+      ? '<div class="actions"><button data-connector-retry="' + esc(t.id) +
+        '">Preparar de novo</button></div>'
+      : '') +
+    '</div>').join('');
+  const options = (items, current) => items.map(([v, l]) =>
+    '<option value="' + esc(v) + '"' + (v === current ? ' selected' : '') +
+    '>' + esc(l) + '</option>').join('');
+  const startForm = '<h3>Agente trabalha pra você (sem manual)</h3>' +
+    '<p class="muted">O agente pesquisa, pede orçamento, prepara cadastro e ' +
+    'rascunho de mensagem/e-mail. Você só autoriza aqui — cadastrar, contratar, ' +
+    'pagar, publicar e enviar sempre param na sua autorização.</p>' +
+    '<div class="flow-controls">' +
+    '<select id="connector-id">' + options(connectors.map(c => [c.id, c.name]), connectorInputs.connectorId) + '</select>' +
+    '<select id="connector-kind">' + options([['contract','contratar/orçamento'],['register','cadastrar conta/domínio'],['message','enviar mensagem/e-mail'],['publish','publicar'],['pay','pagar'],['write','escrever'],['read','consultar']], connectorInputs.kind) + '</select>' +
+    '<select id="connector-agent">' + options([['programmer','programador'],['documentation_writer','documentação'],['architect','arquiteto'],['test_engineer','testes'],['optimizer','otimização']], connectorInputs.agentId) + '</select>' +
+    '<input type="text" id="connector-objective" maxlength="500" ' +
+    'placeholder="Objetivo (ex.: contratar hospedagem e registrar domínio)" value="' +
+    esc(connectorInputs.objective) + '">' +
+    '<button data-connector-start="1">Agente, prepara pra mim</button></div>' +
+    (taskCards || '<p class="muted">Nenhuma tarefa de conector ainda.</p>');
   return '<section class="wide"><h2>Conectores — ' + connected + '/' +
     connectors.length + ' conectados</h2>' +
     '<p class="muted">Credenciais só no cofre/env, nunca no painel. ' +
     'Desligado é adaptador pronto pra ligar, sem fingir conexão.</p>' +
-    groups + '</section>';
+    startForm + groups + '</section>';
 }
 function intelligenceSection(s) {
   const it = s.intelligence;
@@ -548,6 +600,38 @@ async function flowComplete(btn) {
     load();
   } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
 }
+async function connectorStart(btn) {
+  const objective = connectorInputs.objective.trim();
+  if (!objective) { alert('Informe o objetivo da tarefa.'); return; }
+  btn.disabled = true;
+  try {
+    await panelPost('/panel/connectors/task/start', {
+      connectorId: connectorInputs.connectorId,
+      kind: connectorInputs.kind,
+      agentId: connectorInputs.agentId,
+      objective,
+    });
+    connectorInputs.objective = '';
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
+async function connectorDecide(id, approved, btn) {
+  if (!confirm(approved
+      ? 'Autorizar o agente a executar esta tarefa em seu nome?'
+      : 'Negar e cancelar esta tarefa?')) return;
+  btn.disabled = true;
+  try {
+    await panelPost('/panel/connectors/task/authorize', { id, approved });
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
+async function connectorRetry(id, btn) {
+  btn.disabled = true;
+  try {
+    await panelPost('/panel/connectors/task/retry', { id });
+    load();
+  } catch (e) { alert('Erro: ' + e.message); btn.disabled = false; }
+}
 async function flowRetry(btn) {
   btn.disabled = true;
   try {
@@ -563,6 +647,10 @@ grid.addEventListener('click', (ev) => {
   const fs = ev.target.closest('[data-flow-start]');
   const fc = ev.target.closest('[data-flow-complete]');
   const ft = ev.target.closest('[data-flow-retry]');
+  const cs = ev.target.closest('[data-connector-start]');
+  const ca = ev.target.closest('[data-connector-authorize]');
+  const cr = ev.target.closest('[data-connector-reject]');
+  const ct = ev.target.closest('[data-connector-retry]');
   if (a) { const [t, c] = a.dataset.approve.split('|'); decide(t, c, 'proceed_once', a); }
   if (r) { const [t, c] = r.dataset.reject.split('|'); decide(t, c, 'cancel', r); }
   if (fa) flowDecide(fa.dataset.flowAuthorize, true, fa);
@@ -570,10 +658,20 @@ grid.addEventListener('click', (ev) => {
   if (fs) flowStart(fs);
   if (fc) flowComplete(fc);
   if (ft) flowRetry(ft);
+  if (cs) connectorStart(cs);
+  if (ca) connectorDecide(ca.dataset.connectorAuthorize, true, ca);
+  if (cr) connectorDecide(cr.dataset.connectorReject, false, cr);
+  if (ct) connectorRetry(ct.dataset.connectorRetry, ct);
+});
+grid.addEventListener('change', (ev) => {
+  if (ev.target.id === 'connector-id') connectorInputs.connectorId = ev.target.value;
+  if (ev.target.id === 'connector-kind') connectorInputs.kind = ev.target.value;
+  if (ev.target.id === 'connector-agent') connectorInputs.agentId = ev.target.value;
 });
 grid.addEventListener('input', (ev) => {
   if (ev.target.id === 'flow-objective') flowInputs.objective = ev.target.value;
   if (ev.target.id === 'flow-evidence') flowInputs.evidence = ev.target.value;
+  if (ev.target.id === 'connector-objective') connectorInputs.objective = ev.target.value;
 });
 async function load() {
   if (authFailed) return;
