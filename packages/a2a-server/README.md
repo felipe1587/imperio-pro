@@ -71,3 +71,15 @@ quem revisa/aprova é somente leitura. O coordenador
 (`SpecialistCoordinator`) distribui o objetivo pelo pipeline e só libera
 o supervisor depois de segurança + testes; trust, sandbox, policies e
 aprovações do usuário continuam valendo, sem atalho pelo painel.
+
+### Império Project Intelligence
+
+O painel mostra o mapa arquitetural persistente do workspace: grafo de
+dependências entre módulos, mapa de módulos, funcionalidade → arquivos,
+riscos (ciclos, arquivos gigantes, acoplamento, código morto),
+duplicações, histórico de decisões (da memória dos agentes) e saúde
+arquitetural (score/nota). O índice (`project-intelligence.json` na
+pasta global) sobrevive entre sessões e atualiza de forma incremental —
+só relê arquivo que mudou. O briefing de cada especialista inclui esse
+conhecimento antes de tarefa pesada, para o agente conhecer a
+arquitetura antes de mexer nela.

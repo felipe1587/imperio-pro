@@ -235,6 +235,7 @@ export * from './agents/local-executor.js';
 export * from './agents/agent-scheduler.js';
 export * from './agents/specialists.js';
 export * from './agents/agentMemory.js';
+export * from './agents/projectIntelligence.js';
 
 // Export browser session management
 export { resetBrowserSession } from './agents/browser/browserAgentFactory.js';

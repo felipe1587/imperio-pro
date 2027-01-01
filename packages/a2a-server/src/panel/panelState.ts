@@ -91,6 +91,22 @@ export interface PanelState {
     mode: string;
     pending: PanelApproval[];
   };
+  /** Império Project Intelligence: mapa arquitetural persistente. */
+  intelligence: {
+    health: { score: number; grade: string };
+    totals: { files: number; lines: number; functions: number; links: number };
+    modules: Array<{
+      name: string;
+      files: number;
+      lines: number;
+      dependsOn: string[];
+      usedBy: string[];
+    }>;
+    features: Array<{ name: string; files: number }>;
+    issues: Array<{ kind: string; severity: string; message: string }>;
+    decisions: string[];
+    scannedAt: string;
+  } | null;
   environment: {
     nodeVersion: string;
     platform: string;
@@ -118,6 +134,7 @@ export interface PanelDeps {
   listPendingApprovals?: () => PanelApproval[];
   specialists?: PanelState['specialists'];
   resourceHistory?: ResourceHistory;
+  intelligence?: PanelState['intelligence'];
 }
 
 const RUNNING_STATES = new Set(['submitted', 'working', 'input-required']);
@@ -210,6 +227,7 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
     tools: deps.tools,
     specialists: deps.specialists ?? null,
     approvals: { mode: deps.approvalMode, pending },
+    intelligence: deps.intelligence ?? null,
     environment: {
       nodeVersion: process.version,
       platform: os.platform(),

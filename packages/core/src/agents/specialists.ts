@@ -24,6 +24,7 @@
 
 import { z } from 'zod';
 import { AgentMemoryStore } from './agentMemory.js';
+import type { ProjectIntelligence } from './projectIntelligence.js';
 import type { LocalAgentDefinition } from './types.js';
 import {
   EDIT_TOOL_NAME,
@@ -271,6 +272,8 @@ export class SpecialistCoordinator {
     readonly objective: string,
     readonly maxAttempts: number = 3,
     memory: AgentMemoryStore = new AgentMemoryStore(),
+    /** Project Intelligence: arquitetura conhecida antes da tarefa. */
+    private readonly intelligence?: ProjectIntelligence,
   ) {
     this.memory = memory;
     for (const meta of SPECIALIST_AGENTS) {
@@ -297,6 +300,15 @@ export class SpecialistCoordinator {
       `Agenda: ${summary.resolved.length} resolvidos, ${summary.done.length} feitos aguardando conferência, ${summary.pending.length} faltando, ${summary.blocked.length} bloqueados.`,
     ];
     if (recall) lines.push(recall);
+    // Conhecimento arquitetural persistente antes de tarefa pesada:
+    // mapa de módulos/dependências, riscos e decisões do projeto.
+    if (this.intelligence) {
+      try {
+        lines.push(this.intelligence.briefing(this.objective));
+      } catch {
+        // Intelligence é apoio; nunca bloqueia o especialista.
+      }
+    }
     return lines.join('\n');
   }
 

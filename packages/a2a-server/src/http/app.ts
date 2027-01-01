@@ -40,6 +40,7 @@ import {
   isHeadlessMode,
   SpecialistCoordinator,
   AgentMemoryStore,
+  ProjectIntelligence,
   Storage,
 } from '@imperio-pro/imperio-pro-core';
 import type { Command, CommandArgument } from '../commands/types.js';
@@ -281,13 +282,25 @@ export async function createApp() {
     const resourceHistory = new ResourceHistory();
     // Central de agentes especializados: mesmo coordenador do core,
     // exibido no painel unificado (sem tela nova).
+    const agentMemory = new AgentMemoryStore(
+      `${Storage.getGlobalImperioProDir()}/agent-memory.json`,
+    );
+    // Project Intelligence: mapa arquitetural persistente do workspace,
+    // decisões vêm da memória dos agentes (sem duplicar histórico).
+    const projectIntelligence = new ProjectIntelligence(
+      workspaceRoot,
+      `${Storage.getGlobalImperioProDir()}/project-intelligence.json`,
+      () =>
+        agentMemory
+          .snapshot()
+          .entries.filter((e) => e.kind === 'decision')
+          .map((e) => e.text),
+    );
     const specialistCoordinator = new SpecialistCoordinator(
       'Aguardando objetivo — invoque os especialistas pela sessão principal.',
       3,
-      // Memória/agenda persistentes dos agentes (sobrevive a restart).
-      new AgentMemoryStore(
-        `${Storage.getGlobalImperioProDir()}/agent-memory.json`,
-      ),
+      agentMemory,
+      projectIntelligence,
     );
     resourceHistory.maybeSample();
     operationLog.record('server', 'Servidor A2A iniciado');
@@ -401,6 +414,35 @@ export async function createApp() {
         trusted: isTrusted ?? false,
         sandboxEnabled: config.getSandboxEnabled(),
         resourceHistory,
+        intelligence: (() => {
+          try {
+            const snap = projectIntelligence.scan(60_000);
+            return {
+              health: snap.health,
+              totals: snap.totals,
+              modules: snap.modules.map((m) => ({
+                name: m.name,
+                files: m.files,
+                lines: m.lines,
+                dependsOn: m.dependsOn,
+                usedBy: m.usedBy,
+              })),
+              features: snap.features.map((f) => ({
+                name: f.name,
+                files: f.files.length,
+              })),
+              issues: snap.issues.map((i) => ({
+                kind: i.kind,
+                severity: i.severity,
+                message: i.message,
+              })),
+              decisions: snap.decisions,
+              scannedAt: snap.scannedAt,
+            };
+          } catch {
+            return null;
+          }
+        })(),
         specialists: (() => {
           const snap = specialistCoordinator.snapshot();
           return {

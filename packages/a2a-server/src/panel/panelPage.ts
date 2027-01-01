@@ -76,6 +76,7 @@ function render(s) {
       (a.state === 'working' ? 'warn' : 'ok') + '">' +
       (a.state === 'working' ? 'trabalhando' : 'ocioso') + '</span></p></section>',
     specialistsSection(s),
+    intelligenceSection(s),
     '<section><h2>Tarefas em execução</h2>' + list(
       s.tasks.running.map(t => '<li><code>' + esc(t.id.slice(0,8)) + '</code> ' +
         esc(t.state) + ' · ' + esc(t.model) + '</li>'),
@@ -136,6 +137,62 @@ function render(s) {
   ].join('');
   updated.textContent = 'atualizado às ' +
     new Date(s.generatedAt).toLocaleTimeString('pt-BR');
+}
+function intelligenceSection(s) {
+  const it = s.intelligence;
+  if (!it) return '';
+  const sev = { high:'bad', medium:'warn', low:'muted' };
+  // Grafo de módulos: nós em círculo, arestas de dependência.
+  const mods = it.modules.slice(0, 14);
+  const pos = {};
+  mods.forEach((m, i) => {
+    const ang = i / Math.max(mods.length, 1) * Math.PI * 2;
+    pos[m.name] = [50 + 42 * Math.cos(ang), 50 + 42 * Math.sin(ang)];
+  });
+  let edges = '', nodes = '';
+  mods.forEach((m) => {
+    (m.dependsOn || []).forEach((d) => {
+      if (pos[d]) edges += '<line x1="' + pos[m.name][0] + '" y1="' + pos[m.name][1] +
+        '" x2="' + pos[d][0] + '" y2="' + pos[d][1] +
+        '" stroke="#2563eb" stroke-opacity=".45" stroke-width=".5"/>';
+    });
+  });
+  mods.forEach((m) => {
+    const r = Math.min(7, 2 + Math.sqrt(m.files) / 3);
+    nodes += '<circle cx="' + pos[m.name][0] + '" cy="' + pos[m.name][1] + '" r="' + r +
+      '" fill="#0d1626" stroke="#60a5fa" stroke-width=".7"><title>' +
+      esc(m.name) + ' · ' + m.files + ' arquivos</title></circle>' +
+      '<text x="' + pos[m.name][0] + '" y="' + (pos[m.name][1] - r - 1.5) +
+      '" fill="#93c5fd" font-size="3.2" text-anchor="middle">' +
+      esc(m.name.replace('packages/', '')) + '</text>';
+  });
+  return '<section class="wide"><h2>Império Project Intelligence — saúde ' +
+    it.health.score + '/100 (' + esc(it.health.grade) + ')</h2>' +
+    '<p class="muted">' + it.totals.files + ' arquivos · ' + it.totals.lines +
+    ' linhas · ' + it.totals.functions + ' funções · ' + it.totals.links +
+    ' ligações · mapa atualizado às ' +
+    esc(new Date(it.scannedAt).toLocaleTimeString('pt-BR')) +
+    ' (persistente, incremental)</p>' +
+    '<svg viewBox="0 0 100 100" style="width:100%;max-height:340px;background:#050b16;border:1px solid #1e3a5f;border-radius:10px">' +
+    edges + nodes + '</svg>' +
+    '<h3>Módulos</h3>' + list(mods.map(m =>
+      '<li><code>' + esc(m.name) + '</code> ' + m.files + ' arq · ' + m.lines +
+      ' linhas' + (m.dependsOn.length
+        ? ' <span class="muted">depende de ' + esc(m.dependsOn.join(', ')) + '</span>' : '') +
+      '</li>'), 'Sem módulos mapeados.') +
+    '<h3>Funcionalidades → arquivos</h3>' + list(it.features.slice(0, 12).map(f =>
+      '<li><code>' + esc(f.name) + '</code> <span class="muted">' + f.files +
+      ' arquivos</span></li>'), 'Sem funcionalidades mapeadas.') +
+    '<h3>Riscos e duplicações (' + it.issues.length + ')</h3>' + list(
+      it.issues.slice(0, 15).map(i =>
+        '<li><span class="' + (sev[i.severity] || 'muted') + '">' +
+        esc(i.severity) + '</span> ' + esc(i.message) + '</li>'),
+      'Nenhum risco arquitetural detectado.') +
+    (it.decisions.length
+      ? '<h3>Histórico de decisões</h3>' + list(it.decisions.slice(-8).map(d =>
+          '<li>' + esc(d) + '</li>'), '')
+      : '') +
+    '</section>';
 }
 function specialistsSection(s) {
   if (!s.specialists) return '';
