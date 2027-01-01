@@ -107,4 +107,39 @@ describe('central de agentes especializados', () => {
     expect(coordinator.ready()).toEqual([]);
     expect(coordinator.canSupervisorApprove()).toBe(false);
   });
+
+  it('retry recupera falha, desbloqueia dependentes e respeita o teto', () => {
+    const c = new SpecialistCoordinator('entrega Z', 2);
+    c.start('architect');
+    c.fail('architect', 'timeout');
+    expect(c.retry('architect')).toBe(true);
+    expect(c.ready()).toEqual(['architect']);
+    c.start('architect');
+    c.fail('architect', 'timeout de novo');
+    expect(c.retry('architect')).toBe(false);
+    expect(c.snapshot().agents[0].attempts).toBe(2);
+  });
+
+  it('checkpoint restaura entrega longa e quem rodava volta retomável', () => {
+    const c = new SpecialistCoordinator('entrega longa');
+    c.start('architect');
+    c.complete('architect', 'desenho');
+    c.start('programmer');
+    const restored = SpecialistCoordinator.restore(
+      JSON.parse(JSON.stringify(c.checkpoint())),
+    );
+    expect(restored.snapshot().agents[0].state).toBe('done');
+    expect(restored.ready()).toEqual(['programmer']);
+    expect(restored.consolidate()).toContain('desenho');
+  });
+
+  it('orçamento de projeto complexo por papel e detecção de travado', () => {
+    const defs = specialistAgentDefinitions();
+    const programmer = defs.find((d) => d.name === 'programmer')!;
+    expect(programmer.runConfig.maxTimeMinutes).toBeGreaterThanOrEqual(45);
+    expect(programmer.runConfig.maxTurns).toBeGreaterThanOrEqual(120);
+    const c = new SpecialistCoordinator('entrega W');
+    c.start('architect');
+    expect(c.stale(0, new Date(Date.now() + 60_000))).toEqual(['architect']);
+  });
 });

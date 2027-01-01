@@ -40,6 +40,7 @@ export interface PanelSpecialist {
   state: string;
   progress: number;
   summary?: string;
+  attempts?: number;
 }
 
 export interface PanelState {

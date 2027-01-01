@@ -147,6 +147,7 @@ function specialistsSection(s) {
     '<h3>' + esc(a.displayName) + '</h3>' +
     '<div class="muted">Etapa ' + a.stage + ' · ' +
     esc(stateLabel[a.state] || a.state) +
+    (a.attempts > 1 ? ' · tentativa ' + a.attempts : '') +
     (a.readOnly ? ' · somente leitura' : '') + '</div>' +
     '<p class="muted">' + esc(a.responsibility) + '</p>' +
     '<div class="bar"><div style="width:' + a.progress +

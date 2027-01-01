@@ -55,6 +55,8 @@ export interface SpecialistMeta {
   color: string;
   tools: string[];
   readOnly: boolean;
+  /** Orçamento p/ projeto complexo: tempo e turnos por execução. */
+  budget: { maxTimeMinutes: number; maxTurns: number };
   systemPrompt: string;
 }
 
@@ -83,6 +85,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     color: '#4ade80',
     tools: READ_TOOLS,
     readOnly: true,
+    budget: { maxTimeMinutes: 20, maxTurns: 60 },
     systemPrompt: `${COMMON_RULES}\nVocê é o Arquiteto. Analise o objetivo e o código existente (reaproveite o que já existe, nada duplicado) e entregue: desenho da solução, arquivos a criar/alterar, contratos entre módulos, riscos e ordem de implementação para o programador. Você NÃO escreve código.`,
   },
   {
@@ -100,6 +103,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
       WRITE_TODOS_TOOL_NAME,
     ],
     readOnly: false,
+    budget: { maxTimeMinutes: 45, maxTurns: 120 },
     systemPrompt: `${COMMON_RULES}\nVocê é o Programador. Implemente o desenho recebido reaproveitando o que já existe no projeto, sem duplicar caminho, definição ou tela. Menor diff possível, padrões existentes, e reporte o que mudou arquivo a arquivo. Segurança, testes e documentação têm agentes próprios: não pule a revisão deles.`,
   },
   {
@@ -111,6 +115,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     color: '#f87171',
     tools: READ_TOOLS,
     readOnly: true,
+    budget: { maxTimeMinutes: 30, maxTurns: 80 },
     systemPrompt: `${COMMON_RULES}\nVocê é o agente de Segurança. Revise a entrega como adversário: autenticação, autorização, injeção, vazamento de segredo, sandbox, trust e policies. Liste achados por severidade com arquivo e linha. Você NÃO corrige código — quem corrige é o programador. Sem achado crítico/alto, diga explicitamente que aprovou na revisão de segurança.`,
   },
   {
@@ -127,6 +132,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
       SHELL_TOOL_NAME,
     ],
     readOnly: false,
+    budget: { maxTimeMinutes: 45, maxTurns: 120 },
     systemPrompt: `${COMMON_RULES}\nVocê é o agente de Testes. Cubra o comportamento novo/alterado com testes no padrão existente do projeto e rode a suíte da área. Reporte números reais: o que passou, o que falhou e o que não rodou (e por quê). Nunca afirme validação além do que executou.`,
   },
   {
@@ -138,6 +144,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     color: '#a78bfa',
     tools: [...READ_TOOLS, EDIT_TOOL_NAME, WRITE_FILE_TOOL_NAME],
     readOnly: false,
+    budget: { maxTimeMinutes: 20, maxTurns: 60 },
     systemPrompt: `${COMMON_RULES}\nVocê é o agente de Documentação. Atualize a documentação existente para refletir exatamente o que foi entregue (como usar, limites, o que não faz). Nada de promessa que o código não cumpre e nada de documento duplicado: estenda o que já existe.`,
   },
   {
@@ -149,6 +156,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     color: '#34d399',
     tools: [...READ_TOOLS, SHELL_TOOL_NAME],
     readOnly: true,
+    budget: { maxTimeMinutes: 30, maxTurns: 80 },
     systemPrompt: `${COMMON_RULES}\nVocê é o agente de Otimização. Meça antes de opinar: rode o que for seguro no sandbox para obter números de tempo/memória e aponte gargalos com evidência. Sugira otimizações priorizadas por impacto; você NÃO altera código — a alteração volta para o programador com a medição junto.`,
   },
   {
@@ -160,6 +168,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     color: '#fb923c',
     tools: READ_TOOLS,
     readOnly: true,
+    budget: { maxTimeMinutes: 20, maxTurns: 60 },
     systemPrompt: `${COMMON_RULES}\nVocê é o Supervisor. Confira a entrega completa contra o objetivo original: desenho seguido, revisão de segurança aprovada, testes verdes com números reais, documentação coerente. Aprove só com evidência; se faltar algo, devolva com a lista exata do que falta e para qual especialista. Você NÃO escreve código nem aprova no lugar do usuário: aprovações do usuário continuam sendo dele.`,
   },
 ];
@@ -208,7 +217,7 @@ export function specialistAgentDefinitions(): Array<
       systemPrompt: meta.systemPrompt,
       query: 'Objetivo da entrega:\n<objective>\n${objective}\n</objective>',
     },
-    runConfig: { maxTimeMinutes: 15, maxTurns: 40 },
+    runConfig: { ...meta.budget },
   }));
 }
 
@@ -224,6 +233,18 @@ export interface SpecialistRun {
   state: SpecialistRunState;
   progress: number;
   summary?: string;
+  /** Tentativas executadas (retry de falha conta aqui). */
+  attempts: number;
+  startedAt?: string;
+  updatedAt?: string;
+}
+
+/** Checkpoint serializável do coordenador (retomada após queda). */
+export interface SpecialistCheckpoint {
+  version: 1;
+  objective: string;
+  maxAttempts: number;
+  runs: SpecialistRun[];
 }
 
 /**
@@ -237,9 +258,12 @@ export interface SpecialistRun {
 export class SpecialistCoordinator {
   private readonly runs = new Map<SpecialistId, SpecialistRun>();
 
-  constructor(readonly objective: string) {
+  constructor(
+    readonly objective: string,
+    readonly maxAttempts: number = 3,
+  ) {
     for (const meta of SPECIALIST_AGENTS) {
-      this.runs.set(meta.id, { id: meta.id, state: 'pending', progress: 0 });
+      this.runs.set(meta.id, { id: meta.id, state: 'pending', progress: 0, attempts: 0 });
     }
   }
 
@@ -262,6 +286,9 @@ export class SpecialistCoordinator {
     }
     const run = this.runs.get(id)!;
     run.state = 'running';
+    run.attempts += 1;
+    run.startedAt = new Date().toISOString();
+    run.updatedAt = run.startedAt;
     run.progress = Math.max(run.progress, 10);
   }
 
@@ -269,6 +296,7 @@ export class SpecialistCoordinator {
     const run = this.runs.get(id)!;
     if (run.state === 'running') {
       run.progress = Math.min(99, Math.max(run.progress, percent));
+      run.updatedAt = new Date().toISOString();
     }
   }
 
@@ -277,12 +305,14 @@ export class SpecialistCoordinator {
     run.state = 'done';
     run.progress = 100;
     run.summary = summary;
+    run.updatedAt = new Date().toISOString();
   }
 
   fail(id: SpecialistId, summary: string): void {
     const run = this.runs.get(id)!;
     run.state = 'failed';
     run.summary = summary;
+    run.updatedAt = new Date().toISOString();
     // Quem dependia dele fica bloqueado, não roda por cima de falha.
     for (const meta of SPECIALIST_AGENTS) {
       const other = this.runs.get(meta.id)!;
@@ -293,6 +323,61 @@ export class SpecialistCoordinator {
         other.state = 'blocked';
       }
     }
+  }
+
+  /**
+   * Recuperação de falha: devolve especialista falho p/ pending (até
+   * maxAttempts) e desbloqueia dependentes. Retorna false se esgotou.
+   */
+  retry(id: SpecialistId): boolean {
+    const run = this.runs.get(id)!;
+    if (run.state !== 'failed' || run.attempts >= this.maxAttempts) {
+      return false;
+    }
+    run.state = 'pending';
+    run.progress = 0;
+    run.updatedAt = new Date().toISOString();
+    for (const other of this.runs.values()) {
+      if (other.state === 'blocked') other.state = 'pending';
+    }
+    return true;
+  }
+
+  /** Agentes rodando sem atualização há mais de staleMinutes. */
+  stale(staleMinutes: number, now: Date = new Date()): SpecialistId[] {
+    return [...this.runs.values()]
+      .filter(
+        (r) =>
+          r.state === 'running' &&
+          r.updatedAt &&
+          now.getTime() - Date.parse(r.updatedAt) > staleMinutes * 60_000,
+      )
+      .map((r) => r.id);
+  }
+
+  /** Checkpoint JSON p/ persistir e retomar entrega longa após queda. */
+  checkpoint(): SpecialistCheckpoint {
+    return {
+      version: 1,
+      objective: this.objective,
+      maxAttempts: this.maxAttempts,
+      runs: [...this.runs.values()].map((r) => ({ ...r })),
+    };
+  }
+
+  static restore(cp: SpecialistCheckpoint): SpecialistCoordinator {
+    if (cp.version !== 1) throw new Error('Checkpoint incompatível.');
+    const c = new SpecialistCoordinator(cp.objective, cp.maxAttempts);
+    for (const run of cp.runs) {
+      if (!c.runs.has(run.id)) continue;
+      // Quem estava rodando na queda volta p/ pending (retomável).
+      c.runs.set(run.id, {
+        ...run,
+        state: run.state === 'running' ? 'pending' : run.state,
+        progress: run.state === 'running' ? 0 : run.progress,
+      });
+    }
+    return c;
   }
 
   /** Supervisor só aprova com segurança + testes concluídos. */
