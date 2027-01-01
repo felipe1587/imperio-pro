@@ -133,6 +133,78 @@ describe('central de agentes especializados', () => {
     expect(restored.consolidate()).toContain('desenho');
   });
 
+  it('catraca: heartbeat diz onde está e confirma o giro', () => {
+    const c = new SpecialistCoordinator('entrega catraca');
+    expect(c.turnstile().spinning).toBe(false);
+    c.start('architect');
+    c.heartbeat('architect', {
+      module: 'packages/core',
+      file: 'packages/core/src/agents/specialists.ts',
+      activity: 'desenhando a central',
+    });
+    const t = c.turnstile();
+    expect(t.spinning).toBe(true);
+    expect(t.activeAgents).toEqual(['architect']);
+    expect(t.lastHeartbeatAt).toBeTruthy();
+    const agent = c.snapshot().agents[0];
+    expect(agent.currentModule).toBe('packages/core');
+    expect(agent.currentFile).toContain('specialists.ts');
+    expect(agent.activity).toContain('desenhando');
+    // arquivo entra na memória uma vez, sem duplicar a cada heartbeat
+    c.heartbeat('architect', { file: agent.currentFile });
+    expect(
+      c.memory.entriesFor('architect').filter((e) => e.kind === 'file'),
+    ).toHaveLength(1);
+    expect(c.snapshot().turnstile.spinning).toBe(true);
+  });
+
+  it('travado busca apoio de outro especialista e resolve em tempo real', () => {
+    const c = new SpecialistCoordinator('entrega travada');
+    c.start('architect');
+    c.complete('architect', 'desenho');
+    c.start('programmer');
+    c.heartbeat('programmer', { module: 'packages/a2a-server' });
+    const future = new Date(Date.now() + 10 * 60_000);
+    const events = c.autoSupport(5, future);
+    expect(events).toHaveLength(1);
+    expect(events[0].id).toBe('programmer');
+    expect(events[0].supporter).toBe('architect');
+    // segunda varredura não duplica o pedido de apoio
+    expect(c.autoSupport(5, future)).toEqual([]);
+    const t = c.turnstile(5, future);
+    expect(t.stuckAgents).toEqual(['programmer']);
+    expect(t.spinning).toBe(false);
+    expect(t.energy).toContainEqual({
+      from: 'architect',
+      to: 'programmer',
+      kind: 'support',
+      active: true,
+    });
+    // apoio registrado na agenda e na memória dos dois lados
+    expect(
+      c.memory.agendaSummary().pending.some((i) => i.owner === 'architect'),
+    ).toBe(true);
+    expect(c.memory.recall('programmer')).toBeDefined();
+    // resolve: catraca volta a girar e vira lição
+    expect(c.resolveSupport('programmer', 'arquiteto passou o contrato')).toBe(
+      true,
+    );
+    expect(c.turnstile().spinning).toBe(true);
+    expect(c.turnstile().stuckAgents).toEqual([]);
+    expect(
+      c.memory
+        .entriesFor('programmer')
+        .some((e) => e.kind === 'lesson' && e.text.includes('apoio')),
+    ).toBe(true);
+    // checkpoint preserva onde estava e o apoio resolvido
+    const restored = SpecialistCoordinator.restore(
+      JSON.parse(JSON.stringify(c.checkpoint())),
+    );
+    const prog = restored.snapshot().agents.find((a) => a.id === 'programmer')!;
+    expect(prog.currentModule).toBe('packages/a2a-server');
+    expect(prog.support?.resolvedAt).toBeTruthy();
+  });
+
   it('orçamento de projeto complexo por papel e detecção de travado', () => {
     const defs = specialistAgentDefinitions();
     const programmer = defs.find((d) => d.name === 'programmer')!;

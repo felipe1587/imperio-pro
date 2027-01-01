@@ -444,6 +444,14 @@ export async function createApp() {
           }
         })(),
         specialists: (() => {
+          // Catraca: travamento vira pedido de apoio em tempo real,
+          // registrado no histórico de operações do painel.
+          for (const event of specialistCoordinator.autoSupport()) {
+            operationLog.record(
+              'support',
+              `Agente ${event.id} travado — ${event.supporter} entrou apoiando: ${event.reason}`,
+            );
+          }
           const snap = specialistCoordinator.snapshot();
           return {
             objective: snap.objective,
@@ -472,6 +480,7 @@ export async function createApp() {
                 .entries.filter((e) => e.kind === 'lesson').length,
               entries: specialistCoordinator.memory.snapshot().entries.length,
             },
+            turnstile: snap.turnstile,
             agents: snap.agents.map((a) => ({
               id: a.id,
               displayName: a.displayName,
@@ -482,6 +491,12 @@ export async function createApp() {
               state: a.state,
               progress: a.progress,
               summary: a.summary,
+              currentModule: a.currentModule,
+              currentFile: a.currentFile,
+              activity: a.activity,
+              heartbeatAt: a.heartbeatAt,
+              stuckSince: a.stuckSince,
+              support: a.support,
             })),
           };
         })(),

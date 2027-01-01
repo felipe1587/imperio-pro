@@ -152,6 +152,9 @@ describe('central de agentes especializados no painel', () => {
       }),
     );
     expect(state.specialists?.overallProgress).toBe(42);
+    expect(PANEL_HTML).toContain('catraca girando');
+    expect(PANEL_HTML).toContain('confirmação de giro');
+    expect(PANEL_HTML).toContain('recebendo energia de');
     expect(state.specialists?.agents[0].displayName).toBe('Agente Arquiteto');
     expect(PANEL_HTML).toContain('Central de agentes especializados');
     expect(PANEL_HTML).toContain('agent-card');

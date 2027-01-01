@@ -43,6 +43,42 @@ export const PANEL_HTML = `<!doctype html>
   .bar { height:8px; background:#16263f; border-radius:4px; overflow:hidden; margin:8px 0 4px; }
   .bar > div { height:100%; background:#2563eb; transition:width .4s; }
   .arrow { align-self:center; color:#60a5fa; font-size:18px; }
+  /* Catraca girando: sinal de que os agentes estão rodando. */
+  .catraca-wrap { display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    background:#0a1424; border:1px solid #1e3a5f; border-radius:10px;
+    padding:10px 14px; margin:10px 0; }
+  .catraca { width:54px; height:54px; border-radius:50%; flex:0 0 auto;
+    background:conic-gradient(from 0deg, #2563eb 0 40deg, transparent 40deg 90deg,
+      #60a5fa 90deg 130deg, transparent 130deg 180deg,
+      #2563eb 180deg 220deg, transparent 220deg 270deg,
+      #60a5fa 270deg 310deg, transparent 310deg 360deg);
+    -webkit-mask:radial-gradient(circle, transparent 52%, #000 54%);
+            mask:radial-gradient(circle, transparent 52%, #000 54%);
+    filter:drop-shadow(0 0 8px rgba(37,99,235,.8)); }
+  .catraca.girando { animation:catraca-gira 2.4s linear infinite; }
+  .catraca.travada { animation:catraca-gira 2.4s linear infinite;
+    background:conic-gradient(from 0deg, #f59e0b 0 40deg, transparent 40deg 90deg,
+      #f87171 90deg 130deg, transparent 130deg 180deg,
+      #f59e0b 180deg 220deg, transparent 220deg 270deg,
+      #f87171 270deg 310deg, transparent 310deg 360deg);
+    filter:drop-shadow(0 0 8px rgba(245,158,11,.8)); }
+  .catraca.parada { opacity:.35; filter:none; }
+  @keyframes catraca-gira { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .catraca { animation:none !important; } }
+  .pulse { display:inline-block; width:9px; height:9px; border-radius:50%;
+    background:#4ade80; box-shadow:0 0 8px #4ade80; margin-right:6px;
+    animation:pulso 1.2s ease-in-out infinite; }
+  .pulse.travado { background:#f59e0b; box-shadow:0 0 8px #f59e0b; }
+  @keyframes pulso { 50% { opacity:.35; } }
+  .agent-card.trabalhando { box-shadow:0 0 18px rgba(74,222,128,.45); }
+  .agent-card.travado { border-color:#f59e0b; box-shadow:0 0 18px rgba(245,158,11,.55); }
+  .agent-card.apoiando { border-color:#a78bfa; box-shadow:0 0 18px rgba(167,139,250,.55); }
+  .arrow.energia { color:#4ade80; text-shadow:0 0 10px #4ade80;
+    animation:pulso 1s ease-in-out infinite; }
+  .badge { display:inline-block; border-radius:999px; padding:1px 8px;
+    font-size:11px; border:1px solid #1e3a5f; margin:2px 4px 2px 0; }
+  .badge.apoio { border-color:#a78bfa; color:#c4b5fd; }
+  .badge.travado { border-color:#f59e0b; color:#fbbf24; }
 </style>
 </head>
 <body>
@@ -198,28 +234,98 @@ function specialistsSection(s) {
   if (!s.specialists) return '';
   const stateLabel = { pending:'aguardando', running:'trabalhando',
     done:'concluído', failed:'falhou', blocked:'bloqueado' };
-  const cards = s.specialists.agents.map((a, i) =>
-    (i ? '<div class="arrow">→</div>' : '') +
-    '<div class="agent-card" style="border-top-color:' + esc(a.color) + '">' +
-    '<h3>' + esc(a.displayName) + '</h3>' +
-    '<div class="muted">Etapa ' + a.stage + ' · ' +
-    esc(stateLabel[a.state] || a.state) +
-    (a.readOnly ? ' · somente leitura' : '') + '</div>' +
-    '<p class="muted">' + esc(a.responsibility) + '</p>' +
-    '<div class="bar"><div style="width:' + a.progress +
-    '%;background:' + esc(a.color) + '"></div></div>' +
-    '<div class="muted">' + a.progress + '%</div>' +
-    (a.summary ? '<p>' + esc(a.summary) + '</p>' : '') +
-    '</div>').join('');
+  const sp = s.specialists;
+  const t = sp.turnstile || { spinning:false, activeAgents:[],
+    stuckAgents:[], waitingAgents:[], energy:[] };
+  const byId = {};
+  sp.agents.forEach(a => { byId[a.id] = a; });
+  const nameOf = (id) => (byId[id] ? byId[id].displayName : id);
+  const ago = (iso) => {
+    if (!iso) return 'sem heartbeat';
+    const sec = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+    return sec < 60 ? 'há ' + sec + 's'
+      : 'há ' + Math.round(sec / 60) + 'min';
+  };
+  // Confirmação de giro: animação contínua entre atualizações do SSE
+  // (delay negativo pela hora atual, a catraca não reinicia a cada render).
+  const delay = '-' + ((Date.now() / 1000) % 2.4).toFixed(2) + 's';
+  const catracaClass = t.stuckAgents.length ? 'travada'
+    : t.spinning ? 'girando' : 'parada';
+  const catracaLabel = t.stuckAgents.length
+    ? '<span class="warn">catraca com travamento — apoio em andamento</span>'
+    : t.spinning
+      ? '<span class="ok">catraca girando — agentes trabalhando</span>'
+      : '<span class="muted">catraca parada — nenhum agente rodando</span>';
+  const catraca = '<div class="catraca-wrap">' +
+    '<div class="catraca ' + catracaClass + '" style="animation-delay:' +
+    delay + '" role="img" aria-label="Catraca ' + catracaClass + '"></div>' +
+    '<div><strong>' + catracaLabel + '</strong><br>' +
+    '<span class="pulse' + (t.stuckAgents.length ? ' travado' : '') +
+    '"></span>confirmação de giro: último heartbeat ' +
+    esc(ago(t.lastHeartbeatAt)) +
+    '<br><span class="muted">ativos: ' +
+    esc(t.activeAgents.map(nameOf).join(', ') || 'nenhum') +
+    ' · travados: ' + esc(t.stuckAgents.map(nameOf).join(', ') || 'nenhum') +
+    ' · aguardando: ' + esc(t.waitingAgents.map(nameOf).join(', ') || 'nenhum') +
+    '</span></div></div>';
+  const energyTo = {};
+  (t.energy || []).forEach(e => {
+    if (e.active) energyTo[e.to] = e;
+  });
+  const cards = sp.agents.map((a, i) => {
+    const stuck = t.stuckAgents.includes(a.id);
+    const support = a.support && !a.support.resolvedAt ? a.support : null;
+    const resolved = a.support && a.support.resolvedAt ? a.support : null;
+    const cls = stuck ? ' travado'
+      : support ? ' apoiando'
+      : a.state === 'running' ? ' trabalhando' : '';
+    const where = a.state === 'running' || a.currentModule || a.currentFile
+      ? '<div><span class="badge">' + esc(a.currentModule || 'módulo —') +
+        '</span>' +
+        (a.currentFile ? '<span class="badge"><code>' + esc(a.currentFile) +
+          '</code></span>' : '') + '</div>' +
+        (a.activity ? '<div class="muted">' + esc(a.activity) + '</div>' : '')
+      : '<div class="muted">parado em: ' +
+        esc(stateLabel[a.state] || a.state) + '</div>';
+    return (i ? '<div class="arrow' + (energyTo[a.id] ? ' energia' : '') +
+        '" title="' + (energyTo[a.id]
+          ? 'energia de ' + esc(nameOf(energyTo[a.id].from)) : '') +
+        '">→</div>' : '') +
+      '<div class="agent-card' + cls + '" style="border-top-color:' +
+      esc(a.color) + '">' +
+      '<h3>' + esc(a.displayName) + '</h3>' +
+      '<div class="muted">Etapa ' + a.stage + ' · ' +
+      esc(stateLabel[a.state] || a.state) +
+      (a.readOnly ? ' · somente leitura' : '') + '</div>' +
+      where +
+      '<div class="muted">heartbeat ' + esc(ago(a.heartbeatAt)) + '</div>' +
+      (stuck ? '<span class="badge travado">travado ' +
+        esc(ago(a.stuckSince)) + ' — buscando informação com os outros</span>' : '') +
+      (support ? '<span class="badge apoio">recebendo energia de ' +
+        esc(nameOf(support.from)) + '</span><div class="muted">' +
+        esc(support.reason) + '</div>' : '') +
+      (resolved ? '<span class="badge apoio">apoio de ' +
+        esc(nameOf(resolved.from)) + ' resolveu</span><div class="muted">' +
+        esc(resolved.resolution || '') + '</div>' : '') +
+      '<p class="muted">' + esc(a.responsibility) + '</p>' +
+      '<div class="bar"><div style="width:' + a.progress +
+      '%;background:' + esc(a.color) + '"></div></div>' +
+      '<div class="muted">' + a.progress + '%</div>' +
+      (a.summary ? '<p>' + esc(a.summary) + '</p>' : '') +
+      '</div>';
+  }).join('');
   return '<section class="wide"><h2>Central de agentes especializados — ' +
-    s.specialists.overallProgress + '%</h2>' +
-    '<p class="muted">' + esc(s.specialists.objective) + '</p>' +
+    sp.overallProgress + '%</h2>' +
+    '<p class="muted">' + esc(sp.objective) + '</p>' +
+    catraca +
     '<div class="flow">' + cards + '</div>' +
-    agendaHtml(s.specialists) +
+    agendaHtml(sp) +
     '<p class="muted">Fluxo: arquiteto → programador → segurança, testes, ' +
-    'documentação e otimização → supervisor. O supervisor só aprova ' +
-    'depois de segurança + testes; aprovações do usuário continuam ' +
-    'sendo suas, na seção de aprovações.</p></section>';
+    'documentação e otimização → supervisor. A catraca gira com o ' +
+    'heartbeat de cada agente; se um travar, outro especialista entra ' +
+    'apoiando em tempo real (energia roxa) até resolver. O supervisor ' +
+    'só aprova depois de segurança + testes; aprovações do usuário ' +
+    'continuam sendo suas, na seção de aprovações.</p></section>';
 }
 function agendaHtml(sp) {
   if (!sp.agenda) return '';

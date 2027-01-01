@@ -40,6 +40,34 @@ export interface PanelSpecialist {
   state: string;
   progress: number;
   summary?: string;
+  /** Catraca: onde o agente está e o último sinal de vida. */
+  currentModule?: string;
+  currentFile?: string;
+  activity?: string;
+  heartbeatAt?: string;
+  stuckSince?: string;
+  support?: {
+    from: string;
+    reason: string;
+    requestedAt: string;
+    resolvedAt?: string;
+    resolution?: string;
+  };
+}
+
+/** Catraca girando: confirmação de giro e energia entre agentes. */
+export interface PanelTurnstile {
+  spinning: boolean;
+  lastHeartbeatAt?: string;
+  activeAgents: string[];
+  stuckAgents: string[];
+  waitingAgents: string[];
+  energy: Array<{
+    from: string;
+    to: string;
+    kind: 'handoff' | 'support';
+    active: boolean;
+  }>;
 }
 
 export interface PanelState {
@@ -86,6 +114,8 @@ export interface PanelState {
     };
     /** Memória dos agentes: erros abertos e lições aprendidas. */
     memory?: { openErrors: number; lessons: number; entries: number };
+    /** Catraca: giro, travamentos e energia entre especialistas. */
+    turnstile?: PanelTurnstile;
   } | null;
   approvals: {
     mode: string;

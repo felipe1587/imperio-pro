@@ -77,6 +77,7 @@ const COMMON_RULES = [
   'Responda em português brasileiro, direto, com evidência (arquivos, comandos, resultados).',
   'Consulte sua memória e a agenda da entrega antes de agir: não repita erro registrado, aplique as lições aprendidas e feche seu item da agenda só com evidência.',
   'Quem fez não confere: seu trabalho será verificado por outro especialista; deixe evidência suficiente para essa conferência.',
+  'Mantenha a catraca girando: reporte heartbeat com módulo/arquivo/atividade ao avançar; se travar, peça apoio de outro especialista em vez de ficar parado — o apoio resolve em tempo real e fica registrado.',
 ].join('\n');
 
 export const SPECIALIST_AGENTS: SpecialistMeta[] = [
@@ -232,6 +233,15 @@ export type SpecialistRunState =
   | 'failed'
   | 'blocked';
 
+export interface SpecialistSupport {
+  /** Especialista que veio apoiar (passando energia). */
+  from: SpecialistId;
+  reason: string;
+  requestedAt: string;
+  resolvedAt?: string;
+  resolution?: string;
+}
+
 export interface SpecialistRun {
   id: SpecialistId;
   state: SpecialistRunState;
@@ -241,6 +251,41 @@ export interface SpecialistRun {
   attempts: number;
   startedAt?: string;
   updatedAt?: string;
+  /** Catraca: onde o agente está trabalhando agora. */
+  currentModule?: string;
+  currentFile?: string;
+  activity?: string;
+  /** Último sinal de vida (confirmação de que a catraca gira). */
+  heartbeatAt?: string;
+  /** Travado desde (sem heartbeat além do limite), se travado. */
+  stuckSince?: string;
+  /** Apoio de outro especialista em andamento/resolvido. */
+  support?: SpecialistSupport;
+}
+
+/** Onde o agente está: módulo, arquivo e o que está fazendo. */
+export interface SpecialistLocation {
+  module?: string;
+  file?: string;
+  activity?: string;
+}
+
+/** Estado da catraca: giro, energia entre agentes e travamentos. */
+export interface TurnstileState {
+  /** Girando = tem agente ativo com heartbeat fresco. */
+  spinning: boolean;
+  /** Confirmação do giro: último heartbeat de qualquer agente. */
+  lastHeartbeatAt?: string;
+  activeAgents: SpecialistId[];
+  stuckAgents: SpecialistId[];
+  waitingAgents: SpecialistId[];
+  /** Energia fluindo: handoff do pipeline e apoio entre especialistas. */
+  energy: Array<{
+    from: SpecialistId;
+    to: SpecialistId;
+    kind: 'handoff' | 'support';
+    active: boolean;
+  }>;
 }
 
 /** Checkpoint serializável do coordenador (retomada após queda). */
@@ -267,6 +312,18 @@ export class SpecialistCoordinator {
   /** Memória por agente + agenda compartilhada (blindagem). */
   readonly memory: AgentMemoryStore;
   private readonly agendaIds = new Map<SpecialistId, string>();
+  private readonly supportAgendaIds = new Map<SpecialistId, string>();
+
+  /** Quem apoia quem quando trava (especialista da área vizinha). */
+  private static readonly SUPPORTERS: Record<SpecialistId, SpecialistId[]> = {
+    architect: ['supervisor', 'programmer'],
+    programmer: ['architect', 'test_engineer'],
+    security_reviewer: ['programmer', 'architect'],
+    test_engineer: ['programmer', 'optimizer'],
+    documentation_writer: ['architect', 'programmer'],
+    optimizer: ['programmer', 'test_engineer'],
+    supervisor: ['architect', 'security_reviewer'],
+  };
 
   constructor(
     readonly objective: string,
@@ -334,15 +391,41 @@ export class SpecialistCoordinator {
     run.attempts += 1;
     run.startedAt = new Date().toISOString();
     run.updatedAt = run.startedAt;
+    run.heartbeatAt = run.startedAt;
+    run.stuckSince = undefined;
     run.progress = Math.max(run.progress, 10);
     this.memory.startAgenda(this.agendaIds.get(id)!);
   }
 
-  progress(id: SpecialistId, percent: number): void {
+  progress(
+    id: SpecialistId,
+    percent: number,
+    location?: SpecialistLocation,
+  ): void {
     const run = this.runs.get(id)!;
     if (run.state === 'running') {
       run.progress = Math.min(99, Math.max(run.progress, percent));
-      run.updatedAt = new Date().toISOString();
+      this.heartbeat(id, location);
+    }
+  }
+
+  /**
+   * Sinal de vida da catraca: o agente confirma que está girando e
+   * diz onde está (módulo/arquivo/atividade). Arquivo novo entra na
+   * memória do agente (sem repetir o mesmo arquivo).
+   */
+  heartbeat(id: SpecialistId, location?: SpecialistLocation): void {
+    const run = this.runs.get(id)!;
+    if (run.state !== 'running') return;
+    const now = new Date().toISOString();
+    run.heartbeatAt = now;
+    run.updatedAt = now;
+    run.stuckSince = undefined;
+    if (location?.module) run.currentModule = location.module;
+    if (location?.activity) run.activity = location.activity;
+    if (location?.file && location.file !== run.currentFile) {
+      run.currentFile = location.file;
+      this.memory.remember(id, 'file', location.file);
     }
   }
 
@@ -352,6 +435,8 @@ export class SpecialistCoordinator {
     run.progress = 100;
     run.summary = summary;
     run.updatedAt = new Date().toISOString();
+    run.heartbeatAt = run.updatedAt;
+    run.stuckSince = undefined;
     // Agenda só fecha com evidência (o resumo é a evidência).
     this.memory.completeAgenda(this.agendaIds.get(id)!, summary);
     this.memory.remember(id, 'decision', summary);
@@ -362,6 +447,7 @@ export class SpecialistCoordinator {
     run.state = 'failed';
     run.summary = summary;
     run.updatedAt = new Date().toISOString();
+    run.stuckSince = undefined;
     // Erro entra na memória do agente p/ não repetir na próxima.
     this.memory.remember(id, 'error', summary);
     this.memory.blockAgenda(this.agendaIds.get(id)!, summary);
@@ -406,6 +492,146 @@ export class SpecialistCoordinator {
           now.getTime() - Date.parse(r.updatedAt) > staleMinutes * 60_000,
       )
       .map((r) => r.id);
+  }
+
+  /**
+   * Travamento: agente rodando sem heartbeat além do limite pede
+   * apoio automaticamente — continua buscando informação entre os
+   * outros em vez de ficar parado sozinho. Retorna quem travou
+   * agora (p/ registrar no histórico/painel), uma vez por travamento.
+   */
+  autoSupport(
+    staleMinutes = 5,
+    now: Date = new Date(),
+  ): Array<{ id: SpecialistId; supporter: SpecialistId; reason: string }> {
+    const events: Array<{
+      id: SpecialistId;
+      supporter: SpecialistId;
+      reason: string;
+    }> = [];
+    for (const id of this.stale(staleMinutes, now)) {
+      const run = this.runs.get(id)!;
+      if (run.support && !run.support.resolvedAt) continue;
+      run.stuckSince = run.heartbeatAt ?? run.updatedAt;
+      const reason = `Sem heartbeat há mais de ${staleMinutes} min${run.currentModule ? ` em ${run.currentModule}` : ''}${run.currentFile ? ` (${run.currentFile})` : ''}: buscando apoio de outro especialista.`;
+      const supporter = this.requestSupport(id, reason);
+      if (supporter) events.push({ id, supporter, reason });
+    }
+    return events;
+  }
+
+  /**
+   * Pede apoio de outro especialista: agenda item pro apoiador,
+   * memória dos dois lados e energia fluindo no painel. Quem apoia
+   * não aprova o próprio apoio nem contorna o usuário.
+   */
+  requestSupport(id: SpecialistId, reason: string): SpecialistId | null {
+    const run = this.runs.get(id)!;
+    if (run.support && !run.support.resolvedAt) return run.support.from;
+    const supporter =
+      SpecialistCoordinator.SUPPORTERS[id].find(
+        (candidate) => this.runs.get(candidate)!.state !== 'failed',
+      ) ?? null;
+    if (!supporter) return null;
+    run.support = {
+      from: supporter,
+      reason,
+      requestedAt: new Date().toISOString(),
+    };
+    const helperName = SPECIALIST_AGENTS.find(
+      (m) => m.id === supporter,
+    )!.displayName;
+    const myName = SPECIALIST_AGENTS.find((m) => m.id === id)!.displayName;
+    const item = this.memory.addAgenda(
+      `${helperName} apoia ${myName}: ${reason}`,
+      supporter,
+    );
+    this.supportAgendaIds.set(id, item.id);
+    this.memory.startAgenda(item.id);
+    this.memory.remember(id, 'note', `Pediu apoio de ${helperName}: ${reason}`);
+    this.memory.remember(
+      supporter,
+      'note',
+      `Apoiando ${myName} em tempo real: ${reason}`,
+    );
+    return supporter;
+  }
+
+  /**
+   * Apoio resolveu: fecha o item de apoio com evidência, vira lição
+   * na memória de quem travou e a catraca volta a girar (heartbeat).
+   */
+  resolveSupport(id: SpecialistId, resolution: string): boolean {
+    const run = this.runs.get(id)!;
+    if (!run.support || run.support.resolvedAt) return false;
+    run.support.resolvedAt = new Date().toISOString();
+    run.support.resolution = resolution;
+    run.stuckSince = undefined;
+    const agendaId = this.supportAgendaIds.get(id);
+    if (agendaId) {
+      try {
+        this.memory.completeAgenda(agendaId, resolution);
+      } catch {
+        // Item já fechado/restaurado: resolução fica na memória.
+      }
+    }
+    this.memory.remember(
+      id,
+      'lesson',
+      `Travamento resolvido com apoio de ${run.support.from}: ${resolution}`,
+    );
+    if (run.state === 'running') this.heartbeat(id);
+    return true;
+  }
+
+  /**
+   * Catraca: giro confirmado por heartbeat fresco, onde cada agente
+   * está parado/trabalhando e a energia fluindo entre eles (handoff
+   * do pipeline + apoio). É o que o painel anima.
+   */
+  turnstile(staleMinutes = 5, now: Date = new Date()): TurnstileState {
+    const stuck = new Set(this.stale(staleMinutes, now));
+    const active = [...this.runs.values()]
+      .filter((r) => r.state === 'running' && !stuck.has(r.id))
+      .map((r) => r.id);
+    const heartbeats = [...this.runs.values()]
+      .map((r) => r.heartbeatAt)
+      .filter((h): h is string => !!h)
+      .sort();
+    const energy: TurnstileState['energy'] = [];
+    for (const meta of SPECIALIST_AGENTS) {
+      for (const next of SPECIALIST_AGENTS.filter(
+        (m) => m.stage === meta.stage + 1,
+      )) {
+        energy.push({
+          from: meta.id,
+          to: next.id,
+          kind: 'handoff',
+          active:
+            this.runs.get(meta.id)!.state === 'done' &&
+            this.runs.get(next.id)!.state === 'running',
+        });
+      }
+      const run = this.runs.get(meta.id)!;
+      if (run.support && !run.support.resolvedAt) {
+        energy.push({
+          from: run.support.from,
+          to: meta.id,
+          kind: 'support',
+          active: true,
+        });
+      }
+    }
+    return {
+      spinning: active.length > 0,
+      lastHeartbeatAt: heartbeats[heartbeats.length - 1],
+      activeAgents: active,
+      stuckAgents: [...stuck],
+      waitingAgents: [...this.runs.values()]
+        .filter((r) => r.state === 'pending' || r.state === 'blocked')
+        .map((r) => r.id),
+      energy,
+    };
   }
 
   /** Checkpoint JSON p/ persistir e retomar entrega longa após queda. */
@@ -472,6 +698,7 @@ export class SpecialistCoordinator {
     objective: string;
     overallProgress: number;
     agents: Array<SpecialistMeta & SpecialistRun>;
+    turnstile: TurnstileState;
   } {
     const agents = SPECIALIST_AGENTS.map((meta) => ({
       ...meta,
@@ -480,7 +707,12 @@ export class SpecialistCoordinator {
     const overallProgress = Math.round(
       agents.reduce((sum, a) => sum + a.progress, 0) / agents.length,
     );
-    return { objective: this.objective, overallProgress, agents };
+    return {
+      objective: this.objective,
+      overallProgress,
+      agents,
+      turnstile: this.turnstile(),
+    };
   }
 
   /** Entrega consolidada para o usuário/coordenador da sessão. */
@@ -495,6 +727,10 @@ export class SpecialistCoordinator {
     const agenda = this.memory.agendaSummary();
     lines.push(
       `Agenda: ${agenda.resolved.length} resolvidos (conferidos), ${agenda.done.length} feitos aguardando conferência, ${agenda.pending.length} faltando, ${agenda.blocked.length} bloqueados. Erros abertos na memória: ${this.memory.openErrors().length}.`,
+    );
+    const catraca = this.turnstile();
+    lines.push(
+      `Catraca: ${catraca.spinning ? 'girando' : 'parada'} · ativos: ${catraca.activeAgents.join(', ') || 'nenhum'} · travados: ${catraca.stuckAgents.join(', ') || 'nenhum'} · último heartbeat: ${catraca.lastHeartbeatAt ?? '—'}.`,
     );
     lines.push(
       this.canSupervisorApprove()
