@@ -188,7 +188,7 @@ const baseConfigParams: ConfigParameters = {
   cwd: '/tmp',
   model: 'test-model',
   embeddingModel: 'test-embedding-model',
-  sandbox: undefined,
+  sandbox: { enabled: false },
   targetDir: '/test/dir',
   debugMode: false,
   userMemory: '',
