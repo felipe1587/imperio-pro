@@ -58,3 +58,16 @@ mensagem de confirmação de cliente A2A (`{ callId, outcome }`), sob o
 mesmo token e rate limit. Por segurança, o painel só aceita
 `proceed_once` (aprovar uma vez) e `cancel` (rejeitar) — nada de
 "aprovar sempre" pela interface web.
+
+### Central de agentes especializados
+
+O painel também mostra a central de agentes especializados do core
+(arquiteto, programador, segurança, testes, documentação, otimização e
+supervisor) em cards ligados pelo fluxo do pipeline, com status e
+progresso de cada um. Os especialistas são definições locais registradas
+no mesmo `AgentRegistry` dos agentes embutidos (invocáveis pela sessão
+principal via `invoke_agent`), com ferramentas por responsabilidade —
+quem revisa/aprova é somente leitura. O coordenador
+(`SpecialistCoordinator`) distribui o objetivo pelo pipeline e só libera
+o supervisor depois de segurança + testes; trust, sandbox, policies e
+aprovações do usuário continuam valendo, sem atalho pelo painel.

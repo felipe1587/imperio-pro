@@ -34,6 +34,15 @@ export const PANEL_HTML = `<!doctype html>
   .approval .actions { display:flex; gap:8px; margin-top:8px; }
   svg.chart { width:100%; height:56px; display:block; margin:6px 0; }
   code { color:#93c5fd; }
+  section.wide { grid-column:1 / -1; }
+  .flow { display:flex; flex-wrap:wrap; gap:10px; align-items:stretch; }
+  .agent-card { flex:1 1 180px; background:#0a1424; border:1px solid #1e3a5f;
+    border-top:3px solid #2563eb; border-radius:10px; padding:10px;
+    box-shadow:0 0 14px rgba(37,99,235,.25); }
+  .agent-card h3 { margin:0 0 4px; font-size:14px; }
+  .bar { height:8px; background:#16263f; border-radius:4px; overflow:hidden; margin:8px 0 4px; }
+  .bar > div { height:100%; background:#2563eb; transition:width .4s; }
+  .arrow { align-self:center; color:#60a5fa; font-size:18px; }
 </style>
 </head>
 <body>
@@ -66,6 +75,7 @@ function render(s) {
       '</div><p>' + esc(a.name) + ' — <span class="' +
       (a.state === 'working' ? 'warn' : 'ok') + '">' +
       (a.state === 'working' ? 'trabalhando' : 'ocioso') + '</span></p></section>',
+    specialistsSection(s),
     '<section><h2>Tarefas em execução</h2>' + list(
       s.tasks.running.map(t => '<li><code>' + esc(t.id.slice(0,8)) + '</code> ' +
         esc(t.state) + ' · ' + esc(t.model) + '</li>'),
@@ -126,6 +136,32 @@ function render(s) {
   ].join('');
   updated.textContent = 'atualizado às ' +
     new Date(s.generatedAt).toLocaleTimeString('pt-BR');
+}
+function specialistsSection(s) {
+  if (!s.specialists) return '';
+  const stateLabel = { pending:'aguardando', running:'trabalhando',
+    done:'concluído', failed:'falhou', blocked:'bloqueado' };
+  const cards = s.specialists.agents.map((a, i) =>
+    (i ? '<div class="arrow">→</div>' : '') +
+    '<div class="agent-card" style="border-top-color:' + esc(a.color) + '">' +
+    '<h3>' + esc(a.displayName) + '</h3>' +
+    '<div class="muted">Etapa ' + a.stage + ' · ' +
+    esc(stateLabel[a.state] || a.state) +
+    (a.readOnly ? ' · somente leitura' : '') + '</div>' +
+    '<p class="muted">' + esc(a.responsibility) + '</p>' +
+    '<div class="bar"><div style="width:' + a.progress +
+    '%;background:' + esc(a.color) + '"></div></div>' +
+    '<div class="muted">' + a.progress + '%</div>' +
+    (a.summary ? '<p>' + esc(a.summary) + '</p>' : '') +
+    '</div>').join('');
+  return '<section class="wide"><h2>Central de agentes especializados — ' +
+    s.specialists.overallProgress + '%</h2>' +
+    '<p class="muted">' + esc(s.specialists.objective) + '</p>' +
+    '<div class="flow">' + cards + '</div>' +
+    '<p class="muted">Fluxo: arquiteto → programador → segurança, testes, ' +
+    'documentação e otimização → supervisor. O supervisor só aprova ' +
+    'depois de segurança + testes; aprovações do usuário continuam ' +
+    'sendo suas, na seção de aprovações.</p></section>';
 }
 function chart(values, color, label) {
   if (!values || values.length < 2)

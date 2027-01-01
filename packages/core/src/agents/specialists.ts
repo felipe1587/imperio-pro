@@ -1,0 +1,337 @@
+/**
+ * @license
+ * Copyright 2026 Google LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * Central de agentes especializados do Império Pro.
+ *
+ * Reaproveita a infraestrutura existente de subagentes (AgentRegistry,
+ * invoke_agent, LocalAgentDefinition) — nenhum caminho novo de execução
+ * é criado. Cada especialista é uma definição local registrada no mesmo
+ * registry dos agentes embutidos (codebase_investigator, generalist,
+ * cli_help), com responsabilidade, prompt e ferramentas próprias
+ * (princípio do menor privilégio: quem revisa não escreve, quem escreve
+ * não aprova).
+ *
+ * O coordenador (SpecialistCoordinator) distribui o objetivo pelo
+ * pipeline, acompanha progresso e consolida a entrega. Ele NÃO executa
+ * ferramentas nem contorna aprovações: trust, sandbox e policies
+ * existentes continuam valendo para cada agente, o agente de segurança
+ * revisa antes e o supervisor só aprova depois de segurança + testes.
+ */
+
+import { z } from 'zod';
+import type { LocalAgentDefinition } from './types.js';
+import {
+  EDIT_TOOL_NAME,
+  GLOB_TOOL_NAME,
+  GREP_TOOL_NAME,
+  LS_TOOL_NAME,
+  READ_FILE_TOOL_NAME,
+  READ_MANY_FILES_TOOL_NAME,
+  SHELL_TOOL_NAME,
+  WRITE_FILE_TOOL_NAME,
+  WRITE_TODOS_TOOL_NAME,
+} from '../tools/tool-names.js';
+
+export type SpecialistId =
+  | 'architect'
+  | 'programmer'
+  | 'security_reviewer'
+  | 'test_engineer'
+  | 'documentation_writer'
+  | 'optimizer'
+  | 'supervisor';
+
+export interface SpecialistMeta {
+  id: SpecialistId;
+  displayName: string;
+  responsibility: string;
+  /** Etapa no pipeline do coordenador (menor roda antes). */
+  stage: number;
+  /** Cor do card no painel unificado. */
+  color: string;
+  tools: string[];
+  readOnly: boolean;
+  systemPrompt: string;
+}
+
+const READ_TOOLS = [
+  LS_TOOL_NAME,
+  READ_FILE_TOOL_NAME,
+  READ_MANY_FILES_TOOL_NAME,
+  GLOB_TOOL_NAME,
+  GREP_TOOL_NAME,
+];
+
+const COMMON_RULES = [
+  'Você é um subagente especializado do Império Pro, trabalhando numa entrega coordenada.',
+  'Respeite trust, sandbox e policies do ambiente: nunca tente contornar aprovações do usuário.',
+  'Trabalhe só na sua responsabilidade; o que for de outro especialista, reporte em vez de fazer.',
+  'Responda em português brasileiro, direto, com evidência (arquivos, comandos, resultados).',
+].join('\n');
+
+export const SPECIALIST_AGENTS: SpecialistMeta[] = [
+  {
+    id: 'architect',
+    displayName: 'Agente Arquiteto',
+    responsibility:
+      'Desenha a solução: estrutura, módulos, contratos e ordem de implementação, sem escrever código.',
+    stage: 1,
+    color: '#4ade80',
+    tools: READ_TOOLS,
+    readOnly: true,
+    systemPrompt: `${COMMON_RULES}\nVocê é o Arquiteto. Analise o objetivo e o código existente (reaproveite o que já existe, nada duplicado) e entregue: desenho da solução, arquivos a criar/alterar, contratos entre módulos, riscos e ordem de implementação para o programador. Você NÃO escreve código.`,
+  },
+  {
+    id: 'programmer',
+    displayName: 'Agente Programador',
+    responsibility:
+      'Implementa o desenho do arquiteto com o menor diff possível, seguindo os padrões do projeto.',
+    stage: 2,
+    color: '#fbbf24',
+    tools: [
+      ...READ_TOOLS,
+      EDIT_TOOL_NAME,
+      WRITE_FILE_TOOL_NAME,
+      SHELL_TOOL_NAME,
+      WRITE_TODOS_TOOL_NAME,
+    ],
+    readOnly: false,
+    systemPrompt: `${COMMON_RULES}\nVocê é o Programador. Implemente o desenho recebido reaproveitando o que já existe no projeto, sem duplicar caminho, definição ou tela. Menor diff possível, padrões existentes, e reporte o que mudou arquivo a arquivo. Segurança, testes e documentação têm agentes próprios: não pule a revisão deles.`,
+  },
+  {
+    id: 'security_reviewer',
+    displayName: 'Agente de Segurança',
+    responsibility:
+      'Revisa a entrega procurando vulnerabilidade, vazamento e quebra de trust/sandbox/policy. Não escreve código.',
+    stage: 3,
+    color: '#f87171',
+    tools: READ_TOOLS,
+    readOnly: true,
+    systemPrompt: `${COMMON_RULES}\nVocê é o agente de Segurança. Revise a entrega como adversário: autenticação, autorização, injeção, vazamento de segredo, sandbox, trust e policies. Liste achados por severidade com arquivo e linha. Você NÃO corrige código — quem corrige é o programador. Sem achado crítico/alto, diga explicitamente que aprovou na revisão de segurança.`,
+  },
+  {
+    id: 'test_engineer',
+    displayName: 'Agente de Testes',
+    responsibility:
+      'Escreve e roda testes da área alterada, reportando o que passou, falhou e não rodou.',
+    stage: 3,
+    color: '#60a5fa',
+    tools: [
+      ...READ_TOOLS,
+      EDIT_TOOL_NAME,
+      WRITE_FILE_TOOL_NAME,
+      SHELL_TOOL_NAME,
+    ],
+    readOnly: false,
+    systemPrompt: `${COMMON_RULES}\nVocê é o agente de Testes. Cubra o comportamento novo/alterado com testes no padrão existente do projeto e rode a suíte da área. Reporte números reais: o que passou, o que falhou e o que não rodou (e por quê). Nunca afirme validação além do que executou.`,
+  },
+  {
+    id: 'documentation_writer',
+    displayName: 'Agente de Documentação',
+    responsibility:
+      'Atualiza README/docs/changelog para refletir a entrega, sem inventar comportamento.',
+    stage: 3,
+    color: '#a78bfa',
+    tools: [...READ_TOOLS, EDIT_TOOL_NAME, WRITE_FILE_TOOL_NAME],
+    readOnly: false,
+    systemPrompt: `${COMMON_RULES}\nVocê é o agente de Documentação. Atualize a documentação existente para refletir exatamente o que foi entregue (como usar, limites, o que não faz). Nada de promessa que o código não cumpre e nada de documento duplicado: estenda o que já existe.`,
+  },
+  {
+    id: 'optimizer',
+    displayName: 'Agente de Otimização',
+    responsibility:
+      'Mede desempenho e consumo, aponta gargalos com evidência e sugere otimização sem regredir.',
+    stage: 3,
+    color: '#34d399',
+    tools: [...READ_TOOLS, SHELL_TOOL_NAME],
+    readOnly: true,
+    systemPrompt: `${COMMON_RULES}\nVocê é o agente de Otimização. Meça antes de opinar: rode o que for seguro no sandbox para obter números de tempo/memória e aponte gargalos com evidência. Sugira otimizações priorizadas por impacto; você NÃO altera código — a alteração volta para o programador com a medição junto.`,
+  },
+  {
+    id: 'supervisor',
+    displayName: 'Agente Supervisor',
+    responsibility:
+      'Confere a entrega completa (desenho, código, segurança, testes, docs) e aprova ou devolve com motivos.',
+    stage: 4,
+    color: '#fb923c',
+    tools: READ_TOOLS,
+    readOnly: true,
+    systemPrompt: `${COMMON_RULES}\nVocê é o Supervisor. Confira a entrega completa contra o objetivo original: desenho seguido, revisão de segurança aprovada, testes verdes com números reais, documentação coerente. Aprove só com evidência; se faltar algo, devolva com a lista exata do que falta e para qual especialista. Você NÃO escreve código nem aprova no lugar do usuário: aprovações do usuário continuam sendo dele.`,
+  },
+];
+
+const SpecialistOutputSchema = z.object({
+  report: z
+    .string()
+    .describe('Relatório do especialista para o coordenador, em pt-BR.'),
+});
+
+/**
+ * Definições locais dos 7 especialistas para registrar no AgentRegistry
+ * existente. Modelo herdado da sessão (respeita o provider local).
+ */
+export function specialistAgentDefinitions(): Array<
+  LocalAgentDefinition<typeof SpecialistOutputSchema>
+> {
+  return SPECIALIST_AGENTS.map((meta) => ({
+    kind: 'local' as const,
+    name: meta.id,
+    displayName: meta.displayName,
+    description: `${meta.responsibility} Etapa ${meta.stage} do pipeline da central de agentes especializados.`,
+    inputConfig: {
+      inputSchema: {
+        type: 'object',
+        properties: {
+          objective: {
+            type: 'string',
+            description:
+              'Objetivo da entrega e contexto recebido do coordenador.',
+          },
+        },
+        required: ['objective'],
+      },
+    },
+    outputConfig: {
+      outputName: 'result',
+      description: 'Relatório do especialista.',
+      schema: SpecialistOutputSchema,
+    },
+    processOutput: (output: z.infer<typeof SpecialistOutputSchema>) =>
+      output.report,
+    modelConfig: { model: 'inherit' },
+    toolConfig: { tools: meta.tools },
+    promptConfig: {
+      systemPrompt: meta.systemPrompt,
+      query: 'Objetivo da entrega:\n<objective>\n${objective}\n</objective>',
+    },
+    runConfig: { maxTimeMinutes: 15, maxTurns: 40 },
+  }));
+}
+
+export type SpecialistRunState =
+  | 'pending'
+  | 'running'
+  | 'done'
+  | 'failed'
+  | 'blocked';
+
+export interface SpecialistRun {
+  id: SpecialistId;
+  state: SpecialistRunState;
+  progress: number;
+  summary?: string;
+}
+
+/**
+ * Coordenador da central: distribui o objetivo pelo pipeline
+ * (arquiteto → programador → segurança/testes/docs/otimização em
+ * paralelo → supervisor), acompanha progresso e consolida a entrega.
+ * Trava de segurança: o supervisor só pode aprovar depois que o agente
+ * de segurança e o de testes concluírem — e a aprovação final do
+ * usuário continua fora daqui, nas policies/painel existentes.
+ */
+export class SpecialistCoordinator {
+  private readonly runs = new Map<SpecialistId, SpecialistRun>();
+
+  constructor(readonly objective: string) {
+    for (const meta of SPECIALIST_AGENTS) {
+      this.runs.set(meta.id, { id: meta.id, state: 'pending', progress: 0 });
+    }
+  }
+
+  /** Especialistas liberados para rodar agora (dependências concluídas). */
+  ready(): SpecialistId[] {
+    return SPECIALIST_AGENTS.filter((meta) => {
+      const run = this.runs.get(meta.id)!;
+      if (run.state !== 'pending') return false;
+      return SPECIALIST_AGENTS.filter((m) => m.stage < meta.stage).every(
+        (m) => this.runs.get(m.id)!.state === 'done',
+      );
+    }).map((m) => m.id);
+  }
+
+  start(id: SpecialistId): void {
+    if (!this.ready().includes(id)) {
+      throw new Error(
+        `Especialista ${id} bloqueado: etapas anteriores não concluíram.`,
+      );
+    }
+    const run = this.runs.get(id)!;
+    run.state = 'running';
+    run.progress = Math.max(run.progress, 10);
+  }
+
+  progress(id: SpecialistId, percent: number): void {
+    const run = this.runs.get(id)!;
+    if (run.state === 'running') {
+      run.progress = Math.min(99, Math.max(run.progress, percent));
+    }
+  }
+
+  complete(id: SpecialistId, summary: string): void {
+    const run = this.runs.get(id)!;
+    run.state = 'done';
+    run.progress = 100;
+    run.summary = summary;
+  }
+
+  fail(id: SpecialistId, summary: string): void {
+    const run = this.runs.get(id)!;
+    run.state = 'failed';
+    run.summary = summary;
+    // Quem dependia dele fica bloqueado, não roda por cima de falha.
+    for (const meta of SPECIALIST_AGENTS) {
+      const other = this.runs.get(meta.id)!;
+      if (
+        other.state === 'pending' &&
+        meta.stage > SPECIALIST_AGENTS.find((m) => m.id === id)!.stage
+      ) {
+        other.state = 'blocked';
+      }
+    }
+  }
+
+  /** Supervisor só aprova com segurança + testes concluídos. */
+  canSupervisorApprove(): boolean {
+    return (
+      this.runs.get('security_reviewer')!.state === 'done' &&
+      this.runs.get('test_engineer')!.state === 'done'
+    );
+  }
+
+  snapshot(): {
+    objective: string;
+    overallProgress: number;
+    agents: Array<SpecialistMeta & SpecialistRun>;
+  } {
+    const agents = SPECIALIST_AGENTS.map((meta) => ({
+      ...meta,
+      ...this.runs.get(meta.id)!,
+    }));
+    const overallProgress = Math.round(
+      agents.reduce((sum, a) => sum + a.progress, 0) / agents.length,
+    );
+    return { objective: this.objective, overallProgress, agents };
+  }
+
+  /** Entrega consolidada para o usuário/coordenador da sessão. */
+  consolidate(): string {
+    const lines = [`Entrega coordenada: ${this.objective}`];
+    for (const meta of SPECIALIST_AGENTS) {
+      const run = this.runs.get(meta.id)!;
+      lines.push(
+        `- ${meta.displayName} [${run.state} ${run.progress}%]${run.summary ? `: ${run.summary}` : ''}`,
+      );
+    }
+    lines.push(
+      this.canSupervisorApprove()
+        ? 'Segurança e testes concluídos: supervisor pode aprovar (aprovação do usuário continua nas policies existentes).'
+        : 'Supervisor ainda NÃO pode aprovar: falta segurança e/ou testes.',
+    );
+    return lines.join('\n');
+  }
+}

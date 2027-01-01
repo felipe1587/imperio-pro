@@ -38,6 +38,7 @@ import {
   GitService,
   checkPathTrust,
   isHeadlessMode,
+  SpecialistCoordinator,
 } from '@imperio-pro/imperio-pro-core';
 import type { Command, CommandArgument } from '../commands/types.js';
 import { OperationLog } from '../panel/operationLog.js';
@@ -276,6 +277,11 @@ export async function createApp() {
     const agentExecutor = new CoderAgentExecutor(taskStoreForExecutor);
     const operationLog = new OperationLog();
     const resourceHistory = new ResourceHistory();
+    // Central de agentes especializados: mesmo coordenador do core,
+    // exibido no painel unificado (sem tela nova).
+    const specialistCoordinator = new SpecialistCoordinator(
+      'Aguardando objetivo — invoque os especialistas pela sessão principal.',
+    );
     resourceHistory.maybeSample();
     operationLog.record('server', 'Servidor A2A iniciado');
 
@@ -388,6 +394,24 @@ export async function createApp() {
         trusted: isTrusted ?? false,
         sandboxEnabled: config.getSandboxEnabled(),
         resourceHistory,
+        specialists: (() => {
+          const snap = specialistCoordinator.snapshot();
+          return {
+            objective: snap.objective,
+            overallProgress: snap.overallProgress,
+            agents: snap.agents.map((a) => ({
+              id: a.id,
+              displayName: a.displayName,
+              responsibility: a.responsibility,
+              stage: a.stage,
+              color: a.color,
+              readOnly: a.readOnly,
+              state: a.state,
+              progress: a.progress,
+              summary: a.summary,
+            })),
+          };
+        })(),
         listPendingApprovals: () =>
           agentExecutor.getAllTasks().flatMap((wrapper) =>
             [...wrapper.task.pendingToolConfirmationDetails.entries()].map(

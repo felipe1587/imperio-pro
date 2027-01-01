@@ -128,3 +128,37 @@ describe('PANEL_HTML', () => {
     expect(PANEL_HTML).toContain('/panel/events');
   });
 });
+
+describe('central de agentes especializados no painel', () => {
+  it('repassa o snapshot dos especialistas e a página tem os cards', async () => {
+    const state = await buildPanelState(
+      deps({
+        specialists: {
+          objective: 'entrega X',
+          overallProgress: 42,
+          agents: [
+            {
+              id: 'architect',
+              displayName: 'Agente Arquiteto',
+              responsibility: 'Desenha a solução',
+              stage: 1,
+              color: '#4ade80',
+              readOnly: true,
+              state: 'done',
+              progress: 100,
+            },
+          ],
+        },
+      }),
+    );
+    expect(state.specialists?.overallProgress).toBe(42);
+    expect(state.specialists?.agents[0].displayName).toBe('Agente Arquiteto');
+    expect(PANEL_HTML).toContain('Central de agentes especializados');
+    expect(PANEL_HTML).toContain('agent-card');
+  });
+
+  it('sem snapshot, specialists é null (nada duplicado)', async () => {
+    const state = await buildPanelState(deps());
+    expect(state.specialists).toBeNull();
+  });
+});

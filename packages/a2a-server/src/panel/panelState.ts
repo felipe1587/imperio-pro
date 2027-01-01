@@ -30,6 +30,18 @@ export interface PanelApproval {
   title: string;
 }
 
+export interface PanelSpecialist {
+  id: string;
+  displayName: string;
+  responsibility: string;
+  stage: number;
+  color: string;
+  readOnly: boolean;
+  state: string;
+  progress: number;
+  summary?: string;
+}
+
 export interface PanelState {
   generatedAt: string;
   agents: Array<{
@@ -61,6 +73,11 @@ export interface PanelState {
     history: ResourceSample[];
   };
   tools: Array<{ name: string; description: string }>;
+  specialists: {
+    objective: string;
+    overallProgress: number;
+    agents: PanelSpecialist[];
+  } | null;
   approvals: {
     mode: string;
     pending: PanelApproval[];
@@ -90,6 +107,7 @@ export interface PanelDeps {
   trusted: boolean;
   sandboxEnabled: boolean;
   listPendingApprovals?: () => PanelApproval[];
+  specialists?: PanelState['specialists'];
   resourceHistory?: ResourceHistory;
 }
 
@@ -181,6 +199,7 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
       history: deps.resourceHistory?.maybeSample() ?? [],
     },
     tools: deps.tools,
+    specialists: deps.specialists ?? null,
     approvals: { mode: deps.approvalMode, pending },
     environment: {
       nodeVersion: process.version,
