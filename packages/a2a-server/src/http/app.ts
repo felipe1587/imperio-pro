@@ -5,6 +5,7 @@
  */
 
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 
 import type { AgentCard, Message } from '@a2a-js/sdk';
 import {
@@ -180,6 +181,20 @@ async function handleExecuteCommand(
   }
 }
 
+/**
+ * Rate limiter for every HTTP route of the A2A server, including the
+ * public agent card. Generous enough for legitimate agent polling while
+ * still bounding abuse of the authenticated task/command endpoints.
+ */
+export function createRateLimiter(limit = 300) {
+  return rateLimit({
+    windowMs: 60 * 1000,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+  });
+}
+
 export async function createApp() {
   try {
     // Fail closed before doing any other startup work: without a
@@ -269,6 +284,7 @@ export async function createApp() {
       requestStorage.run({ req }, next);
     });
     expressApp.use(express.json());
+    expressApp.use(createRateLimiter());
 
     // Authenticate everything except the public agent card, including the
     // SDK's JSON-RPC routes and the custom /tasks and /executeCommand

@@ -30,14 +30,12 @@ vi.mock('./headless.js', async (importOriginal) => {
 });
 
 describe('Trust Utility (Core)', () => {
-  const tempDir = path.join(
-    os.tmpdir(),
-    'gemini-trust-test-' + Math.random().toString(36).slice(2),
-  );
-  const trustedFoldersPath = path.join(tempDir, 'trustedFolders.json');
+  let tempDir: string;
+  let trustedFoldersPath: string;
 
   beforeEach(() => {
-    fs.mkdirSync(tempDir, { recursive: true });
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemini-trust-test-'));
+    trustedFoldersPath = path.join(tempDir, 'trustedFolders.json');
     vi.spyOn(Storage, 'getTrustedFoldersPath').mockReturnValue(
       trustedFoldersPath,
     );

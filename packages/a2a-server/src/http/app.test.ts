@@ -27,7 +27,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import { createApp, main } from './app.js';
+import { createApp, createRateLimiter, main } from './app.js';
 import { commandRegistry } from '../commands/command-registry.js';
 import {
   assertUniqueFinalEventIsLast,
@@ -1650,5 +1650,19 @@ describe('E2E Tests', () => {
         setupRoutesSpy.mockRestore();
       }
     });
+  });
+});
+
+describe('createRateLimiter', () => {
+  it('returns 429 after the configured limit', async () => {
+    const app = express();
+    app.use(createRateLimiter(2));
+    app.get('/ping', (_req, res) => {
+      res.status(200).send('ok');
+    });
+
+    await request(app).get('/ping').expect(200);
+    await request(app).get('/ping').expect(200);
+    await request(app).get('/ping').expect(429);
   });
 });
