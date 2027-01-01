@@ -147,7 +147,6 @@ function specialistsSection(s) {
     '<h3>' + esc(a.displayName) + '</h3>' +
     '<div class="muted">Etapa ' + a.stage + ' · ' +
     esc(stateLabel[a.state] || a.state) +
-    (a.attempts > 1 ? ' · tentativa ' + a.attempts : '') +
     (a.readOnly ? ' · somente leitura' : '') + '</div>' +
     '<p class="muted">' + esc(a.responsibility) + '</p>' +
     '<div class="bar"><div style="width:' + a.progress +
@@ -159,10 +158,31 @@ function specialistsSection(s) {
     s.specialists.overallProgress + '%</h2>' +
     '<p class="muted">' + esc(s.specialists.objective) + '</p>' +
     '<div class="flow">' + cards + '</div>' +
+    agendaHtml(s.specialists) +
     '<p class="muted">Fluxo: arquiteto → programador → segurança, testes, ' +
     'documentação e otimização → supervisor. O supervisor só aprova ' +
     'depois de segurança + testes; aprovações do usuário continuam ' +
     'sendo suas, na seção de aprovações.</p></section>';
+}
+function agendaHtml(sp) {
+  if (!sp.agenda) return '';
+  const list = (title, items, fmt) => items.length
+    ? '<h3>' + title + ' (' + items.length + ')</h3><ul>' +
+      items.map(fmt).join('') + '</ul>' : '';
+  const item = (i, extra) => '<li>' + esc(i.title) +
+    ' <span class="muted">[' + esc(i.owner) + ']' +
+    (extra ? ' ' + esc(extra) : '') + '</span></li>';
+  return '<h3>Agenda da entrega e memória dos agentes</h3>' +
+    (sp.memory ? '<p class="muted">Memória: ' + sp.memory.entries +
+      ' registros · ' + sp.memory.lessons + ' lições aprendidas · ' +
+      sp.memory.openErrors + ' erros abertos (não repetir)</p>' : '') +
+    list('Resolvido e conferido', sp.agenda.resolved,
+      (i) => item(i, 'conferido por ' + (i.verifiedBy || '?'))) +
+    list('Feito, aguardando conferência', sp.agenda.done,
+      (i) => item(i, i.evidence || '')) +
+    list('Falta', sp.agenda.pending, (i) => item(i, i.status)) +
+    list('Bloqueado', sp.agenda.blocked,
+      (i) => item(i, i.evidence || ''));
 }
 function chart(values, color, label) {
   if (!values || values.length < 2)

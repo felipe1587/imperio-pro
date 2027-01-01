@@ -23,6 +23,7 @@
  */
 
 import { z } from 'zod';
+import { AgentMemoryStore } from './agentMemory.js';
 import type { LocalAgentDefinition } from './types.js';
 import {
   EDIT_TOOL_NAME,
@@ -73,6 +74,8 @@ const COMMON_RULES = [
   'Respeite trust, sandbox e policies do ambiente: nunca tente contornar aprovações do usuário.',
   'Trabalhe só na sua responsabilidade; o que for de outro especialista, reporte em vez de fazer.',
   'Responda em português brasileiro, direto, com evidência (arquivos, comandos, resultados).',
+  'Consulte sua memória e a agenda da entrega antes de agir: não repita erro registrado, aplique as lições aprendidas e feche seu item da agenda só com evidência.',
+  'Quem fez não confere: seu trabalho será verificado por outro especialista; deixe evidência suficiente para essa conferência.',
 ].join('\n');
 
 export const SPECIALIST_AGENTS: SpecialistMeta[] = [
@@ -241,10 +244,12 @@ export interface SpecialistRun {
 
 /** Checkpoint serializável do coordenador (retomada após queda). */
 export interface SpecialistCheckpoint {
-  version: 1;
+  version: 1 | 2;
   objective: string;
   maxAttempts: number;
   runs: SpecialistRun[];
+  /** Memória + agenda (v2): nada se perde na retomada. */
+  memory?: ReturnType<AgentMemoryStore['snapshot']>;
 }
 
 /**
@@ -258,13 +263,41 @@ export interface SpecialistCheckpoint {
 export class SpecialistCoordinator {
   private readonly runs = new Map<SpecialistId, SpecialistRun>();
 
+  /** Memória por agente + agenda compartilhada (blindagem). */
+  readonly memory: AgentMemoryStore;
+  private readonly agendaIds = new Map<SpecialistId, string>();
+
   constructor(
     readonly objective: string,
     readonly maxAttempts: number = 3,
+    memory: AgentMemoryStore = new AgentMemoryStore(),
   ) {
+    this.memory = memory;
     for (const meta of SPECIALIST_AGENTS) {
-      this.runs.set(meta.id, { id: meta.id, state: 'pending', progress: 0, attempts: 0 });
+      this.runs.set(meta.id, {
+        id: meta.id,
+        state: 'pending',
+        progress: 0,
+        attempts: 0,
+      });
+      const item = this.memory.addAgenda(
+        `${meta.displayName}: ${meta.responsibility}`,
+        meta.id,
+      );
+      this.agendaIds.set(meta.id, item.id);
     }
+  }
+
+  /** Briefing de memória+agenda p/ entrar no prompt do especialista. */
+  briefingFor(id: SpecialistId): string {
+    const recall = this.memory.recall(id);
+    const summary = this.memory.agendaSummary();
+    const lines = [
+      `Objetivo: ${this.objective}`,
+      `Agenda: ${summary.resolved.length} resolvidos, ${summary.done.length} feitos aguardando conferência, ${summary.pending.length} faltando, ${summary.blocked.length} bloqueados.`,
+    ];
+    if (recall) lines.push(recall);
+    return lines.join('\n');
   }
 
   /** Especialistas liberados para rodar agora (dependências concluídas). */
@@ -290,6 +323,7 @@ export class SpecialistCoordinator {
     run.startedAt = new Date().toISOString();
     run.updatedAt = run.startedAt;
     run.progress = Math.max(run.progress, 10);
+    this.memory.startAgenda(this.agendaIds.get(id)!);
   }
 
   progress(id: SpecialistId, percent: number): void {
@@ -306,6 +340,9 @@ export class SpecialistCoordinator {
     run.progress = 100;
     run.summary = summary;
     run.updatedAt = new Date().toISOString();
+    // Agenda só fecha com evidência (o resumo é a evidência).
+    this.memory.completeAgenda(this.agendaIds.get(id)!, summary);
+    this.memory.remember(id, 'decision', summary);
   }
 
   fail(id: SpecialistId, summary: string): void {
@@ -313,6 +350,9 @@ export class SpecialistCoordinator {
     run.state = 'failed';
     run.summary = summary;
     run.updatedAt = new Date().toISOString();
+    // Erro entra na memória do agente p/ não repetir na próxima.
+    this.memory.remember(id, 'error', summary);
+    this.memory.blockAgenda(this.agendaIds.get(id)!, summary);
     // Quem dependia dele fica bloqueado, não roda por cima de falha.
     for (const meta of SPECIALIST_AGENTS) {
       const other = this.runs.get(meta.id)!;
@@ -337,6 +377,7 @@ export class SpecialistCoordinator {
     run.state = 'pending';
     run.progress = 0;
     run.updatedAt = new Date().toISOString();
+    this.memory.startAgenda(this.agendaIds.get(id)!);
     for (const other of this.runs.values()) {
       if (other.state === 'blocked') other.state = 'pending';
     }
@@ -358,16 +399,29 @@ export class SpecialistCoordinator {
   /** Checkpoint JSON p/ persistir e retomar entrega longa após queda. */
   checkpoint(): SpecialistCheckpoint {
     return {
-      version: 1,
+      version: 2,
       objective: this.objective,
       maxAttempts: this.maxAttempts,
       runs: [...this.runs.values()].map((r) => ({ ...r })),
+      memory: this.memory.snapshot(),
     };
   }
 
   static restore(cp: SpecialistCheckpoint): SpecialistCoordinator {
-    if (cp.version !== 1) throw new Error('Checkpoint incompatível.');
-    const c = new SpecialistCoordinator(cp.objective, cp.maxAttempts);
+    if (cp.version !== 1 && cp.version !== 2) {
+      throw new Error('Checkpoint incompatível.');
+    }
+    const c = new SpecialistCoordinator(
+      cp.objective,
+      cp.maxAttempts,
+      cp.memory ? AgentMemoryStore.fromSnapshot(cp.memory) : undefined,
+    );
+    // Agenda restaurada manda: remapeia dono -> item restaurado.
+    for (const item of c.memory.agendaItems()) {
+      if (c.agendaIds.has(item.owner as SpecialistId)) {
+        c.agendaIds.set(item.owner as SpecialistId, item.id);
+      }
+    }
     for (const run of cp.runs) {
       if (!c.runs.has(run.id)) continue;
       // Quem estava rodando na queda volta p/ pending (retomável).
@@ -378,6 +432,20 @@ export class SpecialistCoordinator {
       });
     }
     return c;
+  }
+
+  /**
+   * Verificação cruzada da agenda: supervisor confere itens feitos
+   * por outros (nunca o próprio). Retorna quantos resolveu.
+   */
+  verifyAgendaAsSupervisor(): number {
+    let resolved = 0;
+    for (const item of this.memory.agendaSummary().done) {
+      if (item.owner === 'supervisor') continue;
+      this.memory.verifyAgenda(item.id, 'supervisor');
+      resolved += 1;
+    }
+    return resolved;
   }
 
   /** Supervisor só aprova com segurança + testes concluídos. */
@@ -412,6 +480,10 @@ export class SpecialistCoordinator {
         `- ${meta.displayName} [${run.state} ${run.progress}%]${run.summary ? `: ${run.summary}` : ''}`,
       );
     }
+    const agenda = this.memory.agendaSummary();
+    lines.push(
+      `Agenda: ${agenda.resolved.length} resolvidos (conferidos), ${agenda.done.length} feitos aguardando conferência, ${agenda.pending.length} faltando, ${agenda.blocked.length} bloqueados. Erros abertos na memória: ${this.memory.openErrors().length}.`,
+    );
     lines.push(
       this.canSupervisorApprove()
         ? 'Segurança e testes concluídos: supervisor pode aprovar (aprovação do usuário continua nas policies existentes).'

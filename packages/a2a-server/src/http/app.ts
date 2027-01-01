@@ -39,6 +39,8 @@ import {
   checkPathTrust,
   isHeadlessMode,
   SpecialistCoordinator,
+  AgentMemoryStore,
+  Storage,
 } from '@imperio-pro/imperio-pro-core';
 import type { Command, CommandArgument } from '../commands/types.js';
 import { OperationLog } from '../panel/operationLog.js';
@@ -281,6 +283,11 @@ export async function createApp() {
     // exibido no painel unificado (sem tela nova).
     const specialistCoordinator = new SpecialistCoordinator(
       'Aguardando objetivo — invoque os especialistas pela sessão principal.',
+      3,
+      // Memória/agenda persistentes dos agentes (sobrevive a restart).
+      new AgentMemoryStore(
+        `${Storage.getGlobalImperioProDir()}/agent-memory.json`,
+      ),
     );
     resourceHistory.maybeSample();
     operationLog.record('server', 'Servidor A2A iniciado');
@@ -399,6 +406,30 @@ export async function createApp() {
           return {
             objective: snap.objective,
             overallProgress: snap.overallProgress,
+            agenda: (() => {
+              const sum = specialistCoordinator.memory.agendaSummary();
+              const pick = (items: typeof sum.done) =>
+                items.map((i) => ({
+                  title: i.title,
+                  owner: i.owner,
+                  status: i.status,
+                  evidence: i.evidence,
+                  verifiedBy: i.verifiedBy,
+                }));
+              return {
+                done: pick(sum.done),
+                pending: pick(sum.pending),
+                resolved: pick(sum.resolved),
+                blocked: pick(sum.blocked),
+              };
+            })(),
+            memory: {
+              openErrors: specialistCoordinator.memory.openErrors().length,
+              lessons: specialistCoordinator.memory
+                .snapshot()
+                .entries.filter((e) => e.kind === 'lesson').length,
+              entries: specialistCoordinator.memory.snapshot().entries.length,
+            },
             agents: snap.agents.map((a) => ({
               id: a.id,
               displayName: a.displayName,

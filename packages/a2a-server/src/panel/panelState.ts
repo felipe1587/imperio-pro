@@ -40,7 +40,6 @@ export interface PanelSpecialist {
   state: string;
   progress: number;
   summary?: string;
-  attempts?: number;
 }
 
 export interface PanelState {
@@ -78,6 +77,15 @@ export interface PanelState {
     objective: string;
     overallProgress: number;
     agents: PanelSpecialist[];
+    /** Agenda compartilhada: feito / falta / resolvido / bloqueado. */
+    agenda?: {
+      done: Array<{ title: string; owner: string; evidence?: string }>;
+      pending: Array<{ title: string; owner: string; status: string }>;
+      resolved: Array<{ title: string; owner: string; verifiedBy?: string }>;
+      blocked: Array<{ title: string; owner: string; evidence?: string }>;
+    };
+    /** Memória dos agentes: erros abertos e lições aprendidas. */
+    memory?: { openErrors: number; lessons: number; entries: number };
   } | null;
   approvals: {
     mode: string;
