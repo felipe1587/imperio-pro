@@ -175,6 +175,17 @@ export interface PanelState {
     decisionsTotal?: number;
     scannedAt: string;
   } | null;
+  /** Conectores pros agentes cuidarem (sem segredo, só estado). */
+  connectors: Array<{
+    id: string;
+    name: string;
+    category: string;
+    state: string;
+    detectedVia: string | null;
+    allowedAgents: string[];
+    actions: string[];
+    note: string;
+  }>;
   environment: {
     nodeVersion: string;
     platform: string;
@@ -204,6 +215,7 @@ export interface PanelDeps {
   resourceHistory?: ResourceHistory;
   intelligence?: PanelState['intelligence'];
   flow?: PanelState['flow'];
+  connectors?: PanelState['connectors'];
   /** Section isolation: one broken section never blanks the panel. */
   onSectionError?: (section: string, error: unknown) => void;
 }
@@ -439,6 +451,16 @@ export async function buildPanelState(deps: PanelDeps): Promise<PanelState> {
       'intelligence',
       () => capIntelligence(deps.intelligence ?? null),
       null,
+    ),
+    connectors: section(
+      deps,
+      'connectors',
+      () =>
+        (deps.connectors ?? []).map((connector) => ({
+          ...connector,
+          note: capText(connector.note, 300),
+        })),
+      [] as PanelState['connectors'],
     ),
     environment: {
       nodeVersion: process.version,

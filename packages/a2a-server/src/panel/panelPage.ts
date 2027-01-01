@@ -43,6 +43,8 @@ export const PANEL_HTML = `<!doctype html>
   .bar { height:8px; background:#16263f; border-radius:4px; overflow:hidden; margin:8px 0 4px; }
   .bar > div { height:100%; background:#2563eb; transition:width .4s; }
   .arrow { align-self:center; color:#60a5fa; font-size:18px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; }
+  .card { background:#0a1424; border:1px solid #1e3a5f; border-radius:10px; padding:10px; }
   /* Catraca girando: sinal de que os agentes estão rodando. */
   .catraca-wrap { display:flex; align-items:center; gap:14px; flex-wrap:wrap;
     background:#0a1424; border:1px solid #1e3a5f; border-radius:10px;
@@ -135,6 +137,7 @@ function render(s) {
       (a.state === 'working' ? 'trabalhando' : 'ocioso') + '</span></p></section>',
     flowSection(s),
     specialistsSection(s),
+    connectorsSection(s),
     intelligenceSection(s),
     '<section><h2>Tarefas em execução</h2>' + list(
       s.tasks.running.map(t => '<li><code>' + esc(t.id.slice(0,8)) + '</code> ' +
@@ -271,6 +274,33 @@ function flowSection(s) {
     '<h3>Output</h3><pre style="white-space:pre-wrap">' +
     esc(f.output.slice(-8).join('\n') || '—') + '</pre></div></div>' +
     '<p class="muted">Etapas automáticas rodam sob política; publicar/merge sempre pede sua autorização.</p></section>';
+}
+function connectorsSection(s) {
+  const connectors = s.connectors || [];
+  if (!connectors.length) return '';
+  const connected = connectors.filter(c => c.state === 'connected').length;
+  const byCategory = {};
+  connectors.forEach(c => {
+    (byCategory[c.category] = byCategory[c.category] || []).push(c);
+  });
+  const groups = Object.entries(byCategory).map(([category, items]) =>
+    '<h3>' + esc(category) + '</h3><div class="cards">' + items.map(c =>
+      '<div class="card"><strong>' + esc(c.name) + '</strong> ' +
+      (c.state === 'connected'
+        ? '<span class="ok">conectado</span> <span class="muted">via ' +
+          esc(c.detectedVia || '') + '</span>'
+        : '<span class="muted">desligado — adaptador pronto pra ligar</span>') +
+      '<br><span class="muted">agentes: ' + esc(c.allowedAgents.join(', ')) +
+      '<br>ações: ' + esc(c.actions.join(', ')) +
+      (c.actions.some(a => a === 'publish' || a === 'pay')
+        ? ' · <span class="warn">publicar/pagar sempre pede sua autorização</span>'
+        : '') +
+      '<br>' + esc(c.note) + '</span></div>').join('') + '</div>').join('');
+  return '<section class="wide"><h2>Conectores — ' + connected + '/' +
+    connectors.length + ' conectados</h2>' +
+    '<p class="muted">Credenciais só no cofre/env, nunca no painel. ' +
+    'Desligado é adaptador pronto pra ligar, sem fingir conexão.</p>' +
+    groups + '</section>';
 }
 function intelligenceSection(s) {
   const it = s.intelligence;

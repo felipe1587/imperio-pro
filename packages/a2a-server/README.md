@@ -142,3 +142,22 @@ etapa estacionada aguardando executor, só fecha com evidência não vazia de at
 teto do motor) e `POST /panel/flow/authorize` (`{ step, approved }`). Cada etapa
 entra na agenda compartilhada e na memória do especialista dono; falha registra
 erro pra não repetir e permite nova tentativa.
+
+### Conectores
+
+O painel mostra o sistema de conectores do core
+(`packages/core/src/agents/connectors.ts`): catálogo único de serviços que os
+agentes podem cuidar — GitHub, VS Code (companion local já existente), Microsoft
+365, Google Workspace, Notion, Canva, LinkedIn, Facebook, Instagram, Kwai,
+TikTok, YouTube, WhatsApp, Telegram, Discord, Slack, Vercel, Stripe, bancos via
+Open Finance e bancos de dados (PostgreSQL, MySQL, MongoDB, Redis, Supabase,
+SQLite). Cada conector tem categoria, estado (conectado/desligado), agentes
+permitidos por menor privilégio e ações (ler/escrever/publicar/pagar).
+
+Credencial só vive no cofre/variável de ambiente ou no servidor MCP que o
+usuário configurar — o catálogo conhece apenas o nome da variável, e o painel
+mostra só o estado, nunca valor de segredo. Conector sem credencial é adaptador
+pronto pra ligar, sem fingir conexão. **Publicar, pagar e escrever em serviço
+externo sempre pedem autorização explícita do usuário** (trava dura, nenhuma
+política desliga), quem revisa/aprova nunca publica nem paga, e a integração é
+só por API oficial/MCP do usuário, sem contornar termos das plataformas.

@@ -44,6 +44,7 @@ import {
   FLOW_STEPS,
   getSharedCoordinator,
   saveCoordinatorCheckpoint,
+  resolveConnectorStates,
   tmpdir,
   type FlowCheckpoint,
   type FlowPolicy,
@@ -685,6 +686,26 @@ export async function createApp(options: CreateAppOptions = {}) {
           'flow',
           () => (autonomousFlow ? autonomousFlow.snapshot() : null),
           null,
+        ),
+        // Conectores: só estado e permissões — credencial nunca
+        // sai do cofre/env nem aparece no painel.
+        connectors: safeSection(
+          'connectors',
+          () =>
+            resolveConnectorStates({
+              env: process.env,
+              mcpServerNames: Object.keys(config.getMcpServers() ?? {}),
+            }).map((connector) => ({
+              id: connector.id,
+              name: connector.name,
+              category: connector.category,
+              state: connector.state,
+              detectedVia: connector.detectedVia,
+              allowedAgents: connector.allowedAgents,
+              actions: connector.actions,
+              note: connector.note,
+            })),
+          [],
         ),
         listPendingApprovals: () =>
           agentExecutor.getAllTasks().flatMap((wrapper) =>
