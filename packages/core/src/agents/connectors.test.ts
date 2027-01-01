@@ -92,6 +92,24 @@ describe('connectors', () => {
       'hostgator',
       'serverspace',
       'cloudways',
+      // GPU / renderização / placa de vídeo
+      'runpod',
+      'vast-ai',
+      'lambda-labs',
+      'paperspace',
+      'coreweave',
+      'modal',
+      'fal-ai',
+      'banana',
+      'saladcloud',
+      'tensordock',
+      'fluidstack',
+      'render-network',
+      'octanerender-otoy',
+      'sheepit',
+      'garagefarm',
+      'fox-renderfarm',
+      'gpu-local',
     ]) {
       expect(ids).toContain(id);
     }
@@ -120,10 +138,11 @@ describe('connectors', () => {
       'observabilidade',
       'crm-marketing',
       'ia',
+      'gpu',
     ]) {
       expect(categories.has(category as never)).toBe(true);
     }
-    expect(CONNECTOR_CATALOG.length).toBeGreaterThanOrEqual(180);
+    expect(CONNECTOR_CATALOG.length).toBeGreaterThanOrEqual(195);
     // Servidor dedicado/colocation/data center tem categoria própria
     expect(
       CONNECTOR_CATALOG.filter((c) => c.category === 'servidores').length,

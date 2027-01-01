@@ -57,7 +57,8 @@ export type ConnectorCategory =
   | 'analytics'
   | 'observabilidade'
   | 'crm-marketing'
-  | 'ia';
+  | 'ia'
+  | 'gpu';
 
 /**
  * Ações de conector. Além de ler/escrever/publicar/pagar, o agente
@@ -1568,6 +1569,135 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     'write',
     'contract',
   ]),
+  // GPU / renderização / placa de vídeo: alugar GPU, rodar modelo
+  // e renderizar — contratar/pagar sempre com autorização, e só
+  // depois da confirmação da conexão os agentes acessam.
+  ext('runpod', 'RunPod (GPU)', 'gpu', ['RUNPOD_API_KEY'], TECHNICAL, [
+    'read',
+    'write',
+    'contract',
+    'register',
+  ]),
+  ext('vast-ai', 'Vast.ai (GPU)', 'gpu', ['VAST_API_KEY'], TECHNICAL, [
+    'read',
+    'write',
+    'contract',
+    'register',
+  ]),
+  ext(
+    'lambda-labs',
+    'Lambda Labs (GPU)',
+    'gpu',
+    ['LAMBDA_API_KEY'],
+    TECHNICAL,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext(
+    'paperspace',
+    'Paperspace (GPU)',
+    'gpu',
+    ['PAPERSPACE_API_KEY'],
+    TECHNICAL,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext(
+    'coreweave',
+    'CoreWeave (GPU)',
+    'gpu',
+    ['COREWEAVE_API_TOKEN'],
+    TECHNICAL,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext('modal', 'Modal (GPU serverless)', 'gpu', ['MODAL_TOKEN_ID'], TECHNICAL, [
+    'read',
+    'write',
+    'contract',
+    'register',
+  ]),
+  ext('fal-ai', 'fal.ai (GPU/IA)', 'gpu', ['FAL_KEY'], TECHNICAL, [
+    'read',
+    'write',
+    'contract',
+    'register',
+  ]),
+  ext('banana', 'Banana (GPU)', 'gpu', ['BANANA_API_KEY'], TECHNICAL, [
+    'read',
+    'write',
+    'contract',
+    'register',
+  ]),
+  ext('saladcloud', 'SaladCloud (GPU)', 'gpu', ['SALAD_API_KEY'], TECHNICAL, [
+    'read',
+    'write',
+    'contract',
+    'register',
+  ]),
+  ext(
+    'tensordock',
+    'TensorDock (GPU)',
+    'gpu',
+    ['TENSORDOCK_API_KEY'],
+    TECHNICAL,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext(
+    'fluidstack',
+    'FluidStack (GPU)',
+    'gpu',
+    ['FLUIDSTACK_API_KEY'],
+    TECHNICAL,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext(
+    'render-network',
+    'Render Network (renderização)',
+    'gpu',
+    ['RENDER_NETWORK_API_KEY'],
+    CONTENT,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext(
+    'octanerender-otoy',
+    'OctaneRender / OTOY',
+    'gpu',
+    ['OTOY_API_KEY'],
+    CONTENT,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext(
+    'sheepit',
+    'SheepIt (Blender render farm)',
+    'gpu',
+    ['SHEEPIT_API_KEY'],
+    CONTENT,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext(
+    'garagefarm',
+    'GarageFarm (render farm)',
+    'gpu',
+    ['GARAGEFARM_API_KEY'],
+    CONTENT,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  ext(
+    'fox-renderfarm',
+    'Fox Renderfarm',
+    'gpu',
+    ['FOX_RENDERFARM_API_KEY'],
+    CONTENT,
+    ['read', 'write', 'contract', 'register'],
+  ),
+  def({
+    id: 'gpu-local',
+    name: 'GPU local (NVIDIA CUDA / AMD ROCm)',
+    category: 'gpu',
+    auth: 'local',
+    credentialEnvVars: [],
+    allowedAgents: TECHNICAL,
+    actions: ['read', 'write'],
+    note: 'Placa de vídeo da própria máquina (CUDA/ROCm) pros agentes rodarem modelo/render local; só libera depois da sua confirmação no painel.',
+  }),
 ];
 
 export interface ConnectorDetection {
