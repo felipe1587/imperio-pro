@@ -9,6 +9,7 @@ import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import * as crypto from 'node:crypto';
+import { lock } from 'proper-lockfile';
 import { FileKeychain } from './fileKeychain.js';
 
 describe('AES-GCM Tag Length Verification', () => {
@@ -16,7 +17,9 @@ describe('AES-GCM Tag Length Verification', () => {
 
   beforeEach(async () => {
     // Create a unique temporary directory for test isolation
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'gemini-test-keychain-'));
+    tempDir = await fs.mkdtemp(
+      path.join(os.tmpdir(), 'imperio-pro-test-keychain-'),
+    );
     vi.stubEnv('IMPERIO_PRO_HOME', tempDir);
   });
 
@@ -42,6 +45,10 @@ describe('AES-GCM Tag Length Verification', () => {
       'gemini-credentials.json',
     );
     const rawEncryptedData = await fs.readFile(credentialsFilePath, 'utf-8');
+
+    if (process.platform !== 'win32') {
+      expect((await fs.stat(credentialsFilePath)).mode & 0o777).toBe(0o600);
+    }
 
     // 3. Parse the encrypted data format (iv:authTag:encrypted)
     const parts = rawEncryptedData.split(':');
@@ -69,6 +76,108 @@ describe('AES-GCM Tag Length Verification', () => {
     // 5. Verify that decryption works correctly with the 16-byte tag
     const decryptedPassword = await keychain.getPassword(service, account);
     expect(decryptedPassword).toBe(password);
+  });
+
+  it('waits for another process holding the credential directory lock', async () => {
+    const keychain = new FileKeychain();
+    await keychain.setPassword('lock-service', 'initial', 'initial-password');
+
+    const configDir = path.join(tempDir, '.imperio');
+    const releaseExternalLock = await lock(configDir, {
+      realpath: false,
+      stale: 10_000,
+      update: 5_000,
+    });
+
+    let writeFinished = false;
+    const pendingWrite = keychain
+      .setPassword('lock-service', 'after-lock', 'after-lock-password')
+      .then(() => {
+        writeFinished = true;
+      });
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(writeFinished).toBe(false);
+    } finally {
+      await releaseExternalLock();
+    }
+
+    await pendingWrite;
+    await expect(
+      keychain.getPassword('lock-service', 'after-lock'),
+    ).resolves.toBe('after-lock-password');
+  });
+
+  it('preserves concurrent credential updates from separate keychain instances', async () => {
+    const first = new FileKeychain();
+    const second = new FileKeychain();
+
+    await Promise.all([
+      first.setPassword('parallel-service', 'account-a', 'password-a'),
+      second.setPassword('parallel-service', 'account-b', 'password-b'),
+    ]);
+
+    await expect(
+      first.getPassword('parallel-service', 'account-a'),
+    ).resolves.toBe('password-a');
+    await expect(
+      second.getPassword('parallel-service', 'account-b'),
+    ).resolves.toBe('password-b');
+  });
+
+  it('reads legacy credential files and writes updates to the canonical filename', async () => {
+    const keychain = new FileKeychain();
+    const service = 'test-service';
+    const account = 'legacy-account';
+    const password = 'legacy-password';
+    const configDir = path.join(tempDir, '.imperio');
+    const canonicalPath = path.join(configDir, 'gemini-credentials.json');
+    const legacyDir = path.join(tempDir, '.gemini');
+    const legacyPath = path.join(legacyDir, 'gemini-credentials.json');
+
+    await keychain.setPassword(service, account, password);
+    await fs.mkdir(legacyDir, { recursive: true });
+    await fs.rename(canonicalPath, legacyPath);
+
+    await expect(keychain.getPassword(service, account)).resolves.toBe(
+      password,
+    );
+
+    await keychain.setPassword(service, account, 'updated-password');
+    await expect(fs.readFile(canonicalPath, 'utf-8')).resolves.toBeTruthy();
+    // Keep the old home-directory file as a recovery copy after migration.
+    await expect(fs.readFile(legacyPath, 'utf-8')).resolves.toBeTruthy();
+    await expect(keychain.getPassword(service, account)).resolves.toBe(
+      'updated-password',
+    );
+  });
+
+  it('does not delete legacy recovery files or resurrect deleted credentials', async () => {
+    const keychain = new FileKeychain();
+    const service = 'test-service';
+    const account = 'legacy-account';
+    const password = 'legacy-password';
+    const canonicalPath = path.join(
+      tempDir,
+      '.imperio',
+      'gemini-credentials.json',
+    );
+    const legacyPath = path.join(tempDir, '.gemini', 'gemini-credentials.json');
+
+    await keychain.setPassword(service, account, password);
+    await fs.mkdir(path.dirname(legacyPath), { recursive: true });
+    await fs.rename(canonicalPath, legacyPath);
+
+    await expect(keychain.getPassword(service, account)).resolves.toBe(
+      password,
+    );
+    await expect(keychain.deletePassword(service, account)).resolves.toBe(true);
+
+    // The canonical empty file shadows legacy copies, preventing resurrection.
+    await expect(keychain.getPassword(service, account)).resolves.toBeNull();
+    await expect(fs.readFile(legacyPath, 'utf-8')).resolves.toBeTruthy();
+    await expect(fs.readFile(canonicalPath, 'utf-8')).resolves.toBeTruthy();
   });
 
   it('should support both 12-byte and 16-byte IVs for backward compatibility', async () => {
