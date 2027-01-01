@@ -25,6 +25,7 @@ vi.mock('node:fs/promises');
 vi.mock('../config/storage.js');
 vi.mock('../utils/shell-utils.js', () => ({
   getCommandRoots: vi.fn(),
+  parseCommandDetails: vi.fn(),
   stripShellWrapper: vi.fn(),
   hasRedirection: vi.fn(),
 }));
@@ -267,6 +268,18 @@ describe('ShellToolInvocation Policy Update', () => {
       (c: string) => c,
     );
     vi.mocked(shellUtils.hasRedirection).mockReturnValue(false);
+    vi.mocked(shellUtils.parseCommandDetails).mockImplementation((command) => ({
+      details: command.split(/\\s*&&\\s*/).map((part) => {
+        const text = part.trim();
+        return {
+          name: text.split(/\\s+/)[0] ?? '',
+          text,
+          startIndex: command.indexOf(text),
+        };
+      }),
+      hasError: false,
+      hasRedirection: false,
+    }));
   });
 
   it('should extract multiple root commands for chained commands', () => {
@@ -284,8 +297,8 @@ describe('ShellToolInvocation Policy Update', () => {
     const options = (
       invocation as unknown as TestableShellToolInvocation
     ).getPolicyUpdateOptions(ToolConfirmationOutcome.ProceedAlways);
-    expect(options!.commandPrefix).toEqual(['git', 'npm']);
-    expect(shellUtils.getCommandRoots).toHaveBeenCalledWith(
+    expect(options!.commandPrefix).toEqual(['git status', 'npm test']);
+    expect(shellUtils.parseCommandDetails).toHaveBeenCalledWith(
       'git status && npm test',
     );
   });
@@ -306,7 +319,7 @@ describe('ShellToolInvocation Policy Update', () => {
       invocation as unknown as TestableShellToolInvocation
     ).getPolicyUpdateOptions(ToolConfirmationOutcome.ProceedAlways);
     expect(options!.commandPrefix).toEqual(['ls']);
-    expect(shellUtils.getCommandRoots).toHaveBeenCalledWith('ls -la /tmp');
+    expect(shellUtils.parseCommandDetails).toHaveBeenCalledWith('ls -la /tmp');
   });
 
   it('should include allowRedirection if command has redirection', () => {
