@@ -1879,6 +1879,12 @@ files are still accepted (canonical wins when both are present).
     shell command. Defaults to 5 minutes.
   - **Default:** `300`
 
+- **`tools.shell.totalTimeout`** (number):
+
+  - **Description:** The maximum total time in seconds a shell command may run,
+    regardless of output. Defaults to 30 minutes. Set to 0 to disable.
+  - **Default:** `1800`
+
 - **`tools.shell.enableShellOutputEfficiency`** (boolean):
 
   - **Description:** Enable shell output efficiency optimizations for better
@@ -1979,8 +1985,9 @@ files are still accepted (canonical wins when both are present).
 - **`security.toolSandboxing`** (boolean):
 
   - **Description:** Tool-level sandboxing. Isolates individual tools instead of
-    the entire CLI process.
-  - **Default:** `false`
+    the entire CLI process. Enabled by default; requires bubblewrap (bwrap) on
+    Linux.
+  - **Default:** `true`
   - **Requires restart:** Yes
 
 - **`security.disableYoloMode`** (boolean):
@@ -2044,7 +2051,7 @@ files are still accepted (canonical wins when both are present).
 
   - **Description:** Enable redaction of environment variables that may contain
     secrets.
-  - **Default:** `false`
+  - **Default:** `true`
   - **Requires restart:** Yes
 
 - **`security.auth.selectedType`** (string):

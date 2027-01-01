@@ -329,6 +329,17 @@ function isSafeToCallWithExec(
       '__read',
     ]);
 
+    if (cmd === 'uniq') {
+      // `uniq input output` writes to the second positional argument;
+      // known-safe must stay read-only.
+      const positional = args
+        .slice(1)
+        .filter((arg) => arg === '-' || !arg.startsWith('-'));
+      if (positional.length > 1) {
+        return false;
+      }
+    }
+
     if (fileReadingCommands.has(cmd)) {
       let passedDoubleDash = false;
       for (let i = 1; i < args.length; i++) {
@@ -372,6 +383,17 @@ function isSafeToCallWithExec(
     }
 
     if (cmd === 'grep') {
+      // -R/--dereference-recursive follows symlinks out of the workspace;
+      // plain -r does not follow symlinks found during recursion.
+      if (
+        args.some(
+          (arg) =>
+            arg === '--dereference-recursive' ||
+            (/^-[a-zA-Z]*R/.test(arg) && !arg.startsWith('--')),
+        )
+      ) {
+        return false;
+      }
       let passedDoubleDash = false;
       for (let i = 1; i < args.length; i++) {
         const arg = args[i];
@@ -486,7 +508,7 @@ function isSafeToCallWithExec(
     if (!isTrustedCommandPath(cmd)) return false;
 
     const unsafeWithArgs = new Set(['--pre', '--hostname-bin']);
-    const unsafeWithoutArgs = new Set(['--search-zip', '-z']);
+    const unsafeWithoutArgs = new Set(['--search-zip', '-z', '--follow', '-L']);
 
     for (let i = 1; i < args.length; i++) {
       const arg = args[i];
@@ -826,7 +848,7 @@ export function isDangerousCommand(
 
   if (isRipgrepCommand(cmd)) {
     const unsafeWithArgs = new Set(['--pre', '--hostname-bin']);
-    const unsafeWithoutArgs = new Set(['--search-zip', '-z']);
+    const unsafeWithoutArgs = new Set(['--search-zip', '-z', '--follow', '-L']);
 
     return args.some((arg) => {
       if (unsafeWithoutArgs.has(arg)) return true;

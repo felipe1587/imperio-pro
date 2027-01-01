@@ -24,7 +24,10 @@ import {
   type AnyToolInvocation,
   type PolicyUpdateOptions,
 } from '../tools/tools.js';
-import { buildFilePathArgsPattern } from '../policy/utils.js';
+import {
+  buildAlwaysAllowCommandPrefixes,
+  buildFilePathArgsPattern,
+} from '../policy/utils.js';
 import { makeRelative } from '../utils/paths.js';
 import { DiscoveredMCPTool, formatMcpToolName } from '../tools/mcp-tool.js';
 import { EDIT_TOOL_NAMES } from '../tools/tool-names.js';
@@ -222,7 +225,17 @@ async function handleStandardPolicyUpdate(
       toolInvocation?.getPolicyUpdateOptions?.(outcome) || {};
 
     if (!options.commandPrefix && confirmationDetails?.type === 'exec') {
-      options.commandPrefix = confirmationDetails.rootCommands;
+      // Fallback for exec tools without their own policy options: apply
+      // the same always-allow ceiling instead of persisting root names.
+      // When no safe prefix exists, do not publish an update at all --
+      // the one-time approval still stands, it just is not remembered.
+      const commandPrefix = buildAlwaysAllowCommandPrefixes([
+        confirmationDetails.command,
+      ]);
+      if (!commandPrefix) {
+        return;
+      }
+      options.commandPrefix = commandPrefix;
     } else if (!options.argsPattern && confirmationDetails?.type === 'edit') {
       const filePath = config
         ? makeRelative(confirmationDetails.filePath, config.getTargetDir())

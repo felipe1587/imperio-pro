@@ -132,6 +132,7 @@ describe('Background Tools Integration', () => {
         getTargetDir: () => tempRootDir,
         validatePathAccess: () => null,
         getShellToolInactivityTimeout: () => 5000,
+        getShellToolTotalTimeout: () => 0,
         isInteractiveShellEnabled: () => false,
         getEnableShellOutputEfficiency: () => true,
         getSandboxEnabled: () => false,

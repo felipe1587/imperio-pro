@@ -16,9 +16,13 @@ import {
   hammingDistance,
   signatureDistance,
 } from './ffmpeg.js';
-import { continuityBrief, type ProductionLibrary } from './library.js';
+import {
+  continuityBrief,
+  validateProductionContinuity,
+  type ProductionLibrary,
+} from './library.js';
 import { requireUsableModel, type LocalModel } from './models.js';
-import type { Character, FilmProject, Scene } from './types.js';
+import type { Character, FilmProject, Scene, ShotSize } from './types.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -28,6 +32,15 @@ const execFileAsync = promisify(execFile);
  * registered local model command. Fail-closed: no registered model, no
  * weights, no generation — and the engine never downloads or picks one.
  */
+function inferShotSize(scene: Scene): ShotSize {
+  if (scene.shotSize) return scene.shotSize;
+  if (scene.characterIds.length > 1) return 'two-shot';
+  if (scene.characterIds.length === 1) {
+    return scene.dialogue.length > 0 ? 'medium' : 'wide';
+  }
+  return 'establishing';
+}
+
 export interface GenerationBrief {
   prompt: string;
   scene: Scene;
@@ -35,7 +48,15 @@ export interface GenerationBrief {
     id: string;
     brief: string;
     referenceImages: string[];
+    referenceHashes: Array<string | null>;
   }>;
+  setting: {
+    id: string;
+    name: string;
+    description: string;
+    references: string[];
+    referenceHashes: Array<string | null>;
+  } | null;
   continuity: string;
   rules: string[];
   width: number;
@@ -52,21 +73,48 @@ export function buildGenerationBrief(
   const characters: Character[] = project.characters.filter((character) =>
     scene.characterIds.includes(character.id),
   );
+  const shotSize = inferShotSize(scene);
+  const setting = library?.settings.find((entry) =>
+    [entry.id, entry.name].some(
+      (value) => value.trim().toLowerCase() === scene.location.trim().toLowerCase(),
+    ),
+  );
+  const canonicalCharacters = characters.map((character) => {
+    const canonical = library?.characters.find((entry) => entry.id === character.id) ?? character;
+    const wardrobes = library?.wardrobes.filter((entry) => entry.characterId === character.id) ?? [];
+    const wardrobeBrief = wardrobes.map((entry) =>
+      `Registered wardrobe ${entry.name}: ${entry.description}`,
+    );
+    return {
+      id: character.id,
+      brief: [characterBrief(canonical), ...wardrobeBrief].join('\n'),
+      referenceImages: canonical.references.map((reference) => reference.path),
+      referenceHashes: canonical.references.map((reference) => reference.sha256 ?? null),
+    };
+  });
   return {
     prompt:
       `${scene.location}. ${scene.action}. ` +
-      `Camera: ${scene.camera ?? scene.cameraMove ?? project.cinema.cameraMove}.`,
-    scene,
-    characters: characters.map((character) => ({
-      id: character.id,
-      brief: characterBrief(character),
-      referenceImages: character.references.map((reference) => reference.path),
-    })),
+      `Shot: ${shotSize}. Camera: ${scene.camera ?? scene.cameraMove ?? project.cinema.cameraMove}. ` +
+      (setting ? `Canonical setting: ${setting.name}. ${setting.description}. ` : ''),
+    scene: { ...scene, shotSize },
+    characters: canonicalCharacters,
+    setting: setting
+      ? {
+          id: setting.id,
+          name: setting.name,
+          description: setting.description,
+          references: setting.references.map((reference) => reference.path),
+          referenceHashes: setting.references.map((reference) => reference.sha256 ?? null),
+        }
+      : null,
     continuity: library ? continuityBrief(library) : '',
     rules: [
       'No overlay text, titles, season or episode labels in the image.',
       'Dialogue must not speak the project title, season or episode.',
-      'Keep the same face, hair, build and wardrobe as the references.',
+      'Preserve canonical face, hair, build, wardrobe and registered visual references.',
+      'Preserve the canonical setting, its layout and registered environmental references.',
+      'Respect the character state and continuity facts supplied by the production library.',
       'This scene must be visually distinct from every other scene.',
     ],
     width: project.width,
@@ -100,6 +148,15 @@ export async function generateSceneWithModel(
     signal?: AbortSignal;
   },
 ): Promise<GeneratedScene> {
+  if (options.library) {
+    const continuityIssues = await validateProductionContinuity(project, options.library);
+    if (continuityIssues.length > 0) {
+      throw new Error(
+        'Scene generation blocked by production continuity rules: ' +
+          continuityIssues.map((issue) => issue.message).join('; '),
+      );
+    }
+  }
   const model: LocalModel = await requireUsableModel(
     options.registryPath,
     options.modelId,

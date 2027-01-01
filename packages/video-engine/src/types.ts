@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { SpatialSceneDefinition } from './spatial3d.js';
+
 export interface CharacterReference {
   path: string;
   sha256?: string;
@@ -44,11 +46,18 @@ export interface Character {
   voice?: CharacterVoiceProfile;
 }
 
+export type VisemeName = 'sil'|'aa'|'ee'|'ih'|'oh'|'ou'|'fv'|'th'|'l'|'mbp'|'rest';
+export interface VisemeCue { timeSeconds:number; viseme:VisemeName; weight?:number }
 export interface DialogueLine {
   characterId: string;
   text: string;
   /** Local audio file with this line already recorded/synthesized. */
   audioPath?: string;
+  /** Scene-relative timing for deterministic dialogue synchronization. */
+  startSeconds?:number;
+  endSeconds?:number;
+  /** Authored or locally analyzed mouth cues for a compatible face rig. */
+  visemes?:VisemeCue[];
 }
 
 export interface SceneVisual {
@@ -57,18 +66,55 @@ export interface SceneVisual {
   sha256?: string;
 }
 
+export type VisualAnchorKind = 'face' | 'wardrobe' | 'lighting' | 'setting' | 'object';
+
+export interface VisualAnchorRegion {
+  /** Normalized horizontal position and size, each in the inclusive range 0..1. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SceneVisualAnchor {
+  id: string;
+  kind: VisualAnchorKind;
+  /** Canonical local reference image for this visual element. */
+  referencePath: string;
+  /** Optional normalized crop shared by the scene frame and reference image. */
+  region?: VisualAnchorRegion;
+  /** Character owning this anchor; required to bind wardrobe continuity to one character. */
+  characterId?: string;
+  /** Distinguishes clothing from accessories for wardrobe continuity reports. */
+  wardrobeElement?: 'garment' | 'accessory';
+  /** Stable production-library identity for a tracked prop/object. */
+  objectId?: string;
+  /** Minimum pixel-signature similarity in the range 0..1. */
+  threshold?: number;
+}
+
 export interface Scene {
   id: string;
   location: string;
   action: string;
   durationSeconds: number;
   characterIds: string[];
+  /** Stable IDs of props/objects visibly present in this scene. */
+  objectIds?: string[];
   dialogue: DialogueLine[];
   visual?: SceneVisual;
+  /** Fully authored native 3D scene; rendered locally by the Império spatial engine. */
+  spatialScene?: SpatialSceneDefinition;
+  /** Explicit visual regions to compare against canonical local reference images. */
+  visualAnchors?: SceneVisualAnchor[];
   /** Whole-scene local audio track; takes precedence over line audio. */
   audioPath?: string;
   camera?: string;
+  /** Framing intent carried consistently into scene generation and rendering. */
+  shotSize?: ShotSize;
   cameraMove?: CameraMove;
+  /** Optional camera/framing identity for continuity reporting across cuts. */
+  cameraId?: string;
   transition?: TransitionKind;
   colorGrade?: ColorGradePreset;
   /** Forbidden by default rules; present only so validation can reject it. */
@@ -122,6 +168,8 @@ export function createProject(
     cinema: { ...DEFAULT_CINEMA, ...(partial.cinema ?? {}) },
   };
 }
+
+export type ShotSize = 'establishing' | 'wide' | 'medium' | 'close-up' | 'two-shot';
 
 export type CameraMove =
   | 'static'

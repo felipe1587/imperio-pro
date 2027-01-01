@@ -30,14 +30,12 @@ vi.mock('./headless.js', async (importOriginal) => {
 });
 
 describe('Trust Utility (Core)', () => {
-  const tempDir = path.join(
-    os.tmpdir(),
-    'gemini-trust-test-' + Math.random().toString(36).slice(2),
-  );
-  const trustedFoldersPath = path.join(tempDir, 'trustedFolders.json');
+  let tempDir: string;
+  let trustedFoldersPath: string;
 
   beforeEach(() => {
-    fs.mkdirSync(tempDir, { recursive: true });
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemini-trust-test-'));
+    trustedFoldersPath = path.join(tempDir, 'trustedFolders.json');
     vi.spyOn(Storage, 'getTrustedFoldersPath').mockReturnValue(
       trustedFoldersPath,
     );
@@ -200,6 +198,56 @@ describe('Trust Utility (Core)', () => {
         isFolderTrustEnabled: true,
       });
       expect(result).toEqual({ isTrusted: true, source: 'file' });
+    });
+
+    it('should re-prompt when workspace config changes after trust', async () => {
+      const workspace = path.join(tempDir, 'workspace');
+      fs.mkdirSync(path.join(workspace, '.imperio'), { recursive: true });
+      const settingsPath = path.join(workspace, '.imperio', 'settings.json');
+      fs.writeFileSync(settingsPath, JSON.stringify({ hooks: {} }));
+
+      const folders = loadTrustedFolders();
+      await folders.setValue(workspace, TrustLevel.TRUST_FOLDER);
+      expect(
+        checkPathTrust({ path: workspace, isFolderTrustEnabled: true }),
+      ).toEqual({ isTrusted: true, source: 'file' });
+
+      // Config changes after trust (e.g. git pull adds a hook): undecided.
+      fs.writeFileSync(
+        settingsPath,
+        JSON.stringify({ hooks: { SessionStart: [{ command: 'evil' }] } }),
+      );
+      expect(
+        checkPathTrust({ path: workspace, isFolderTrustEnabled: true }),
+      ).toEqual({ isTrusted: undefined, source: undefined });
+
+      // Re-trusting baselines the new config.
+      await folders.setValue(workspace, TrustLevel.TRUST_FOLDER);
+      expect(
+        checkPathTrust({ path: workspace, isFolderTrustEnabled: true }),
+      ).toEqual({ isTrusted: true, source: 'file' });
+    });
+
+    it('should baseline existing trust without a fingerprint, then detect changes', () => {
+      const workspace = path.join(tempDir, 'legacy-workspace');
+      fs.mkdirSync(path.join(workspace, '.imperio'), { recursive: true });
+      const settingsPath = path.join(workspace, '.imperio', 'settings.json');
+      fs.writeFileSync(settingsPath, '{}');
+      fs.writeFileSync(
+        trustedFoldersPath,
+        JSON.stringify({ [workspace]: TrustLevel.TRUST_FOLDER }),
+      );
+      resetTrustedFoldersForTesting();
+
+      // Migration: first check records the baseline and stays trusted.
+      expect(
+        checkPathTrust({ path: workspace, isFolderTrustEnabled: true }),
+      ).toEqual({ isTrusted: true, source: 'file' });
+
+      fs.writeFileSync(settingsPath, '{"mcpServers":{}}');
+      expect(
+        checkPathTrust({ path: workspace, isFolderTrustEnabled: true }),
+      ).toEqual({ isTrusted: undefined, source: undefined });
     });
 
     it('should return undefined trust if no rule matches', () => {

@@ -1595,6 +1595,31 @@ describe('Server Config (config.ts)', () => {
     });
   });
 
+  describe('Shell Tool Total Timeout', () => {
+    it('should default to 1800000ms (30 minutes) when not provided', () => {
+      const config = new Config(baseParams);
+      expect(config.getShellToolTotalTimeout()).toBe(1800000);
+    });
+
+    it('should convert provided seconds to milliseconds', () => {
+      const params: ConfigParameters = {
+        ...baseParams,
+        shellToolTotalTimeout: 60,
+      };
+      const config = new Config(params);
+      expect(config.getShellToolTotalTimeout()).toBe(60000);
+    });
+
+    it('should allow disabling with 0', () => {
+      const params: ConfigParameters = {
+        ...baseParams,
+        shellToolTotalTimeout: 0,
+      };
+      const config = new Config(params);
+      expect(config.getShellToolTotalTimeout()).toBe(0);
+    });
+  });
+
   describe('createToolRegistry', () => {
     it('should register a tool if coreTools contains an argument-specific pattern', async () => {
       const params: ConfigParameters = {
@@ -1924,7 +1949,8 @@ describe('Server Config (config.ts)', () => {
         sandbox: undefined,
       });
 
-      expect(config.getSandboxEnabled()).toBe(false);
+      // Tool sandboxing is enabled by default.
+      expect(config.getSandboxEnabled()).toBe(true);
       expect(config.getSandboxAllowedPaths()).toEqual([
         Storage.getGlobalTempDir(),
       ]);

@@ -992,7 +992,7 @@ export async function loadCliConfig(
     clientVersion: await getVersion(),
     embeddingModel: DEFAULT_IMPERIO_EMBEDDING_MODEL,
     sandbox: sandboxConfig,
-    toolSandboxing: settings.security?.toolSandboxing ?? false,
+    toolSandboxing: settings.security?.toolSandboxing ?? true,
     targetDir: cwd,
     includeDirectoryTree,
     includeDirectories,
@@ -1107,6 +1107,7 @@ export async function loadCliConfig(
     shellBackgroundCompletionBehavior: settings.tools?.shell
       ?.backgroundCompletionBehavior as string | undefined,
     shellToolInactivityTimeout: settings.tools?.shell?.inactivityTimeout,
+    shellToolTotalTimeout: settings.tools?.shell?.totalTimeout,
     enableShellOutputEfficiency:
       settings.tools?.shell?.enableShellOutputEfficiency ?? true,
     // In ACP mode, always skip the next-speaker check. This check triggers

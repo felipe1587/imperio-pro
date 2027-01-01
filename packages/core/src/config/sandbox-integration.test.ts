@@ -51,7 +51,7 @@ vi.mock('./models.js', async (importOriginal) => {
 });
 
 describe('Sandbox Integration', () => {
-  it('should have a NoopSandboxManager by default in Config', () => {
+  it('should enable tool sandboxing by default in Config', () => {
     const config = new Config({
       sessionId: 'test-session',
       targetDir: '.',
@@ -60,7 +60,21 @@ describe('Sandbox Integration', () => {
       debugMode: false,
     });
 
+    expect(config.getSandboxEnabled()).toBe(true);
     expect(config.sandboxManager).toBeDefined();
+  });
+
+  it('should have a NoopSandboxManager when tool sandboxing is opted out', () => {
+    const config = new Config({
+      sessionId: 'test-session',
+      targetDir: '.',
+      model: 'test-model',
+      cwd: '.',
+      debugMode: false,
+      toolSandboxing: false,
+    });
+
+    expect(config.getSandboxEnabled()).toBe(false);
     expect(config.sandboxManager).toBeInstanceOf(NoopSandboxManager);
   });
 });

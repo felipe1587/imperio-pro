@@ -43,10 +43,12 @@ import {
   detectCommandSubstitution,
   normalizeCommand,
   escapeShellArg,
+  REDIRECTION_NAMES,
 } from '../utils/shell-utils.js';
 import { SHELL_TOOL_NAME } from './tool-names.js';
 import { PARAM_ADDITIONAL_PERMISSIONS } from './definitions/base-declarations.js';
 import { ApprovalMode } from '../policy/types.js';
+import { buildAlwaysAllowCommandPrefixes } from '../policy/utils.js';
 import type { MessageBus } from '../confirmation-bus/message-bus.js';
 import {
   acknowledgeUntrustedFlags,
@@ -325,13 +327,20 @@ export class ShellToolInvocation extends BaseToolInvocation<
       if (this.hasTaintedOrBuildFileRisk()) {
         return undefined;
       }
-      const rootCommands = [...new Set(getCommandRoots(command))];
       const allowRedirection = hasRedirection(command) ? true : undefined;
 
-      if (rootCommands.length > 0) {
-        return { commandPrefix: rootCommands, allowRedirection };
+      // Apply the always-allow ceiling: multi-command tools are approved
+      // per subcommand (`git status`, not `git`), and shells, wrappers,
+      // destructive and network tools cannot be always-allowed by root.
+      const parsed = parseCommandDetails(command);
+      const subCommands = (parsed?.details ?? [])
+        .filter((detail) => detail.name && !REDIRECTION_NAMES.has(detail.name))
+        .map((detail) => detail.text);
+      const commandPrefix = buildAlwaysAllowCommandPrefixes(subCommands);
+      if (!commandPrefix) {
+        return undefined;
       }
-      return { commandPrefix: this.params.command, allowRedirection };
+      return { commandPrefix, allowRedirection };
     }
     return undefined;
   }
@@ -603,8 +612,11 @@ export class ShellToolInvocation extends BaseToolInvocation<
     let isBackgrounded = false;
 
     const timeoutMs = this.context.config.getShellToolInactivityTimeout();
+    const totalTimeoutMs = this.context.config.getShellToolTotalTimeout();
     const timeoutController = new AbortController();
     let timeoutTimer: NodeJS.Timeout | undefined;
+    let totalTimeoutTimer: NodeJS.Timeout | undefined;
+    let totalTimeoutExceeded = false;
     let trailingFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
     // Handle signal combination manually to avoid TS issues or runtime missing features
@@ -710,6 +722,15 @@ export class ShellToolInvocation extends BaseToolInvocation<
 
       // Start timeout
       resetTimeout();
+
+      // Hard ceiling: output resets the inactivity timer, so without this
+      // a command that prints periodically runs forever.
+      if (totalTimeoutMs > 0) {
+        totalTimeoutTimer = setTimeout(() => {
+          totalTimeoutExceeded = true;
+          timeoutController.abort();
+        }, totalTimeoutMs);
+      }
 
       const { result: resultPromise, pid } =
         await ShellExecutionService.execute(
@@ -927,9 +948,13 @@ export class ShellToolInvocation extends BaseToolInvocation<
       let timeoutMessage = '';
       if (result.aborted) {
         if (timeoutController.signal.aborted) {
-          timeoutMessage = `Command was automatically cancelled because it exceeded the timeout of ${(
-            timeoutMs / 60000
-          ).toFixed(1)} minutes without output.`;
+          timeoutMessage = totalTimeoutExceeded
+            ? `Command was automatically cancelled because it exceeded the total timeout of ${(
+                totalTimeoutMs / 60000
+              ).toFixed(1)} minutes.`
+            : `Command was automatically cancelled because it exceeded the timeout of ${(
+                timeoutMs / 60000
+              ).toFixed(1)} minutes without output.`;
           llmContent = timeoutMessage;
         } else {
           llmContent =
@@ -1211,6 +1236,7 @@ export class ShellToolInvocation extends BaseToolInvocation<
       };
     } finally {
       if (timeoutTimer) clearTimeout(timeoutTimer);
+      if (totalTimeoutTimer) clearTimeout(totalTimeoutTimer);
       if (trailingFlushTimer) {
         clearTimeout(trailingFlushTimer);
         trailingFlushTimer = null;

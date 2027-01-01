@@ -84,7 +84,7 @@ Commands:
   validate <project.json>
   characters list <project.json>
   characters add <project.json> --id <id> --name <name> --description <text> [--wardrobe <text>] [--reference <image>]
-  render <project.json> --output <film.mp4> [--work-dir <dir>] [--concurrency 1-8]
+  render <project.json> --output <film.mp4> [--work-dir <dir>] [--concurrency 1-8] [--library <library.json>] [--series <id> --season <n> --episode <n>] [--require-approval]
   check-frames <frame.jpg> [more frames...]
   projects list <directory>
   projects create <project.json> --title <title> [--minutes 3|5|10|15|30|60]
@@ -101,12 +101,14 @@ Commands:
   score generate --output <score.wav> --seconds <n> [--mood cinematico|tensao|vitoria|melancolia|acao]
   generate <project.json> <scene-id> --registry <models.json> --model <id> --output <scene.mp4> [--library <library.json>]
   library show <library.json>
+  library episodes <library.json> [--series <id>] [--season <n>]
+  library episodes <library.json> [--series <id>] [--season <n>]
   library add-character <library.json> --id <id> --name <name> --description <text> [--wardrobe <text>] [--reference <image>]
   library add-setting <library.json> --id <id> --name <name> --description <text> [--reference <image>]
   library add-wardrobe <library.json> --id <id> --name <name> --description <text> [--character <id>]
   library set-voice <library.json> <character-id> --engine piper|kokoro|command [--model <voice.onnx>] [--voice-id <id>] [--language <code>] [--speaker <n>]
   library approve|reject|pending <library.json> <project.json> <scene-id>
-  library continuity <library.json> [--fact <text>] [--character-state <id=state>]
+  library continuity <library.json> [--fact <text>] [--character-state <id=state>] [--object-state <id=state>] [--setting-state <id=state>]
   preview <project.json> --output <preview.mp4> [--work-dir <dir>]
   mcp
 `;
@@ -178,17 +180,38 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       const output = flag(args, '--output');
       if (!path || !output) throw new Error(USAGE);
       const project = await loadProject(path);
+      const libraryPath = flag(args, '--library');
+      const seriesId = flag(args, '--series');
+      const seasonValue = flag(args, '--season');
+      const episodeValue = flag(args, '--episode');
+      const seasonNumber = seasonValue === undefined ? undefined : Number(seasonValue);
+      const episodeNumber = episodeValue === undefined ? undefined : Number(episodeValue);
+      if ((seriesId || seasonValue !== undefined || episodeValue !== undefined) && !libraryPath) {
+        throw new Error('Series/season/episode metadata requires --library.');
+      }
+      if ((seasonNumber !== undefined && (!Number.isInteger(seasonNumber) || seasonNumber <= 0)) ||
+          (episodeNumber !== undefined && (!Number.isInteger(episodeNumber) || episodeNumber <= 0)) ||
+          ((seasonNumber !== undefined || episodeNumber !== undefined) && !seriesId)) {
+        throw new Error('--series, --season and --episode must be supplied together; season and episode must be positive integers.');
+      }
       const result = await renderProject(project, {
         outputPath: output,
         workDir:
           flag(args, '--work-dir') ?? join(dirname(output), '.video-work'),
         concurrency: Number(flag(args, '--concurrency') ?? '4'),
+        library: libraryPath ? await loadLibrary(libraryPath) : undefined,
+        requireSceneApproval: args.includes('--require-approval') || Boolean(libraryPath),
       });
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
-      const libraryPath = flag(args, '--library');
       if (libraryPath) {
         await recordEpisode(libraryPath, {
+          seriesId,
+          seasonNumber,
+          episodeNumber,
+          episodeId: seasonNumber !== undefined && episodeNumber !== undefined
+            ? `s${String(seasonNumber).padStart(2, '0')}e${String(episodeNumber).padStart(2, '0')}`
+            : undefined,
           projectTitle: project.title,
           projectPath: path,
           outputPath: result.outputPath,
@@ -365,6 +388,21 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         );
         return 0;
       }
+      if (subcommand === 'episodes') {
+        const library = await loadLibrary(libraryPath);
+        const seriesId = flag(args, '--series');
+        const seasonValue = flag(args, '--season');
+        const season = seasonValue === undefined ? undefined : Number(seasonValue);
+        if (season !== undefined && (!Number.isInteger(season) || season <= 0)) {
+          throw new Error('--season must be a positive integer.');
+        }
+        const episodes = library.episodes.filter((episode) =>
+          (!seriesId || episode.seriesId === seriesId) &&
+          (season === undefined || episode.seasonNumber === season)
+        );
+        process.stdout.write(JSON.stringify(episodes, null, 2) + '\n');
+        return 0;
+      }
       if (subcommand === 'add-character') {
         const id = flag(args, '--id');
         const name = flag(args, '--name');
@@ -464,15 +502,17 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       }
       if (subcommand === 'continuity') {
         const fact = flag(args, '--fact');
-        const state = flag(args, '--character-state');
-        const characterState: Record<string, string> = {};
-        if (state) {
-          const [id, ...rest] = state.split('=');
-          characterState[id] = rest.join('=');
-        }
+        const parseState = (value: string | undefined): Record<string, string> => {
+          if (!value) return {};
+          const [id, ...rest] = value.split('=');
+          if (!id || rest.length === 0) throw new Error('Continuity state must use id=value.');
+          return { [id]: rest.join('=') };
+        };
         const continuity = await updateContinuity(libraryPath, {
           facts: fact ? [fact] : undefined,
-          characterState,
+          characterState: parseState(flag(args, '--character-state')),
+          objectState: parseState(flag(args, '--object-state')),
+          settingState: parseState(flag(args, '--setting-state')),
         });
         process.stdout.write(JSON.stringify(continuity, null, 2) + '\n');
         return 0;

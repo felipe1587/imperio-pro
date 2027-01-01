@@ -28,6 +28,8 @@ import { createMockConfig } from '../utils/testing_utils.js';
 import { debugLogger, type Config } from '@imperio-pro/imperio-pro-core';
 import { logger } from '../utils/logger.js';
 
+const TEST_AUTH_TOKEN = 'test-auth-token-0123456789';
+
 // Mock the logger to avoid polluting test output
 // Comment out to help debug
 vi.mock('../utils/logger.js', () => ({
@@ -97,6 +99,7 @@ describe('Agent Server Endpoints', () => {
   let app: express.Express;
   let server: Server;
   let testWorkspace: string;
+  let originalAuthToken: string | undefined;
 
   const createTask = (contextId: string) =>
     request(app)
@@ -108,9 +111,12 @@ describe('Agent Server Endpoints', () => {
           workspacePath: testWorkspace,
         },
       })
-      .set('Content-Type', 'application/json');
+      .set('Content-Type', 'application/json')
+      .set('Authorization', `Bearer ${TEST_AUTH_TOKEN}`);
 
   beforeAll(async () => {
+    originalAuthToken = process.env['CODER_AGENT_AUTH_TOKEN'];
+    process.env['CODER_AGENT_AUTH_TOKEN'] = TEST_AUTH_TOKEN;
     // Create a unique temporary directory for the workspace to avoid conflicts
     testWorkspace = fs.mkdtempSync(
       path.join(os.tmpdir(), 'gemini-agent-test-'),
@@ -142,6 +148,11 @@ describe('Agent Server Endpoints', () => {
         debugLogger.warn(`Could not remove temp dir '${testWorkspace}':`, e);
       }
     }
+    if (originalAuthToken === undefined) {
+      delete process.env['CODER_AGENT_AUTH_TOKEN'];
+    } else {
+      process.env['CODER_AGENT_AUTH_TOKEN'] = originalAuthToken;
+    }
   });
 
   it('should create a new task via POST /tasks', async () => {
@@ -151,7 +162,7 @@ describe('Agent Server Endpoints', () => {
   }, 7000);
 
   it('should create a new task via POST /tasks when request body is empty', async () => {
-    const response = await request(app).post('/tasks');
+    const response = await request(app).post('/tasks').set('Authorization', `Bearer ${TEST_AUTH_TOKEN}`);
     expect(response.status).toBe(201);
     expect(response.body).toBeTypeOf('string');
   }, 7000);
@@ -159,7 +170,7 @@ describe('Agent Server Endpoints', () => {
   it('should get metadata for a specific task via GET /tasks/:taskId/metadata', async () => {
     const createResponse = await createTask('test-context-2');
     const taskId = createResponse.body;
-    const response = await request(app).get(`/tasks/${taskId}/metadata`);
+    const response = await request(app).get(`/tasks/${taskId}/metadata`).set('Authorization', `Bearer ${TEST_AUTH_TOKEN}`);
     expect(response.status).toBe(200);
     expect(response.body.metadata.id).toBe(taskId);
   }, 6000);
@@ -167,7 +178,7 @@ describe('Agent Server Endpoints', () => {
   it('should get metadata for all tasks via GET /tasks/metadata', async () => {
     const createResponse = await createTask('test-context-3');
     const taskId = createResponse.body;
-    const response = await request(app).get('/tasks/metadata');
+    const response = await request(app).get('/tasks/metadata').set('Authorization', `Bearer ${TEST_AUTH_TOKEN}`);
     expect(response.status).toBe(200);
     expect(Array.isArray(response.body)).toBe(true);
     expect(response.body.length).toBeGreaterThan(0);
@@ -178,7 +189,7 @@ describe('Agent Server Endpoints', () => {
   });
 
   it('should return 404 for a non-existent task', async () => {
-    const response = await request(app).get('/tasks/fake-task/metadata');
+    const response = await request(app).get('/tasks/fake-task/metadata').set('Authorization', `Bearer ${TEST_AUTH_TOKEN}`);
     expect(response.status).toBe(404);
   });
 
@@ -238,7 +249,7 @@ describe('Agent Server Endpoints', () => {
 
     it('should return 501 and not fall through to send a second response', async () => {
       vi.mocked(logger.error).mockClear();
-      const response = await request(nonInMemoryApp).get('/tasks/metadata');
+      const response = await request(nonInMemoryApp).get('/tasks/metadata').set('Authorization', `Bearer ${TEST_AUTH_TOKEN}`);
       expect(response.status).toBe(501);
       expect(response.body).toEqual({
         error:

@@ -212,6 +212,25 @@ describe('createPolicyEngineConfig', () => {
     expect(rule?.priority).toBeCloseTo(4.3, 5); // Command line allow
   });
 
+  it('should not apply tools.allowed in plan mode', async () => {
+    vi.mocked(
+      fs.readdir as (path: PathLike) => Promise<string[]>,
+    ).mockResolvedValue([]);
+    const config = await createPolicyEngineConfig(
+      { tools: { allowed: ['run_shell_command'] } },
+      ApprovalMode.PLAN,
+      MOCK_DEFAULT_DIR,
+    );
+    const rule = config.rules?.find(
+      (r) =>
+        r.toolName === 'run_shell_command' &&
+        r.decision === PolicyDecision.ALLOW,
+    );
+    expect(rule).toBeDefined();
+    expect(rule?.modes).not.toContain(ApprovalMode.PLAN);
+    expect(rule?.modes).toContain(ApprovalMode.DEFAULT);
+  });
+
   it('should deny tools in tools.exclude', async () => {
     const config = await createPolicyEngineConfig(
       { tools: { exclude: ['run_shell_command'] } },

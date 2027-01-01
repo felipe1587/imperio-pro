@@ -1664,6 +1664,16 @@ const SETTINGS_SCHEMA = {
               'The maximum time in seconds allowed without output from the shell command. Defaults to 5 minutes.',
             showInDialog: false,
           },
+          totalTimeout: {
+            type: 'number',
+            label: 'Total Timeout',
+            category: 'Tools',
+            requiresRestart: false,
+            default: 1800,
+            description:
+              'The maximum total time in seconds a shell command may run, regardless of output. Defaults to 30 minutes. Set to 0 to disable.',
+            showInDialog: false,
+          },
           enableShellOutputEfficiency: {
             type: 'boolean',
             label: 'Enable Shell Output Efficiency',
@@ -1848,9 +1858,9 @@ const SETTINGS_SCHEMA = {
         label: 'Tool Sandboxing',
         category: 'Security',
         requiresRestart: true,
-        default: false,
+        default: true,
         description:
-          'Tool-level sandboxing. Isolates individual tools instead of the entire CLI process.',
+          'Tool-level sandboxing. Isolates individual tools instead of the entire CLI process. Enabled by default; requires bubblewrap (bwrap) on Linux.',
         showInDialog: true,
       },
       disableYoloMode: {
@@ -1969,7 +1979,7 @@ const SETTINGS_SCHEMA = {
             label: 'Enable Environment Variable Redaction',
             category: 'Security',
             requiresRestart: true,
-            default: false,
+            default: true,
             description:
               'Enable redaction of environment variables that may contain secrets.',
             showInDialog: true,

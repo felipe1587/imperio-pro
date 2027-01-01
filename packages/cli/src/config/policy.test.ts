@@ -17,6 +17,10 @@ import {
 } from './policy.js';
 import { writeToStderr } from '@imperio-pro/imperio-pro-core';
 
+// Capture module defaults before tests mutate them via the setters.
+const initialAutoAcceptWorkspacePolicies = autoAcceptWorkspacePolicies;
+const initialDisableWorkspacePolicies = disableWorkspacePolicies;
+
 // Mock debugLogger to avoid noise in test output
 vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   const actual =
@@ -49,6 +53,8 @@ describe('resolveWorkspacePolicyState', () => {
 
     // Enable policies for these tests to verify loading logic
     setDisableWorkspacePolicies(false);
+    // Most flow tests exercise the auto-accept path explicitly.
+    setAutoAcceptWorkspacePolicies(true);
 
     vi.clearAllMocks();
   });
@@ -72,11 +78,9 @@ describe('resolveWorkspacePolicyState', () => {
     });
   });
 
-  it('should have disableWorkspacePolicies set to true by default', () => {
-    // We explicitly set it to false in beforeEach for other tests,
-    // so here we test that setting it to true works.
-    setDisableWorkspacePolicies(true);
-    expect(disableWorkspacePolicies).toBe(true);
+  it('should enable workspace policies without auto-accept by default', () => {
+    expect(initialDisableWorkspacePolicies).toBe(false);
+    expect(initialAutoAcceptWorkspacePolicies).toBe(false);
   });
 
   it('should return policy directory if integrity matches', async () => {
@@ -106,14 +110,16 @@ describe('resolveWorkspacePolicyState', () => {
     expect(result.policyUpdateConfirmationRequest).toBeUndefined();
   });
 
-  it('should return undefined if integrity is NEW but fileCount is 0', async () => {
+  it('should return the policy dir if integrity is NEW but fileCount is 0', async () => {
+    // No policies yet, but the dir is returned so always-allow approvals
+    // persist at workspace scope instead of the global user scope.
     const result = await resolveWorkspacePolicyState({
       cwd: workspaceDir,
       trustedFolder: true,
       interactive: true,
     });
 
-    expect(result.workspacePoliciesDir).toBeUndefined();
+    expect(result.workspacePoliciesDir).toBe(policiesDir);
     expect(result.policyUpdateConfirmationRequest).toBeUndefined();
   });
 
@@ -160,7 +166,7 @@ describe('resolveWorkspacePolicyState', () => {
     );
   });
 
-  it('should warn and auto-accept if changed in non-interactive mode when AUTO_ACCEPT is false', async () => {
+  it('should warn and not load if changed in non-interactive mode when AUTO_ACCEPT is false', async () => {
     const originalValue = autoAcceptWorkspacePolicies;
     setAutoAcceptWorkspacePolicies(false);
 
@@ -174,10 +180,10 @@ describe('resolveWorkspacePolicyState', () => {
         interactive: false,
       });
 
-      expect(result.workspacePoliciesDir).toBe(policiesDir);
+      expect(result.workspacePoliciesDir).toBeUndefined();
       expect(result.policyUpdateConfirmationRequest).toBeUndefined();
       expect(writeToStderr).toHaveBeenCalledWith(
-        expect.stringContaining('Automatically accepting and loading'),
+        expect.stringContaining('were not loaded'),
       );
     } finally {
       setAutoAcceptWorkspacePolicies(originalValue);

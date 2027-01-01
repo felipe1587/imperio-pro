@@ -50,6 +50,8 @@ describe('Workspace-Level Policy CLI Integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Policy.setDisableWorkspacePolicies(false);
+    // Flow tests below exercise auto-accept unless they opt out explicitly.
+    Policy.setAutoAcceptWorkspacePolicies(true);
     // Default to MATCH for existing tests
     mockCheckIntegrity.mockResolvedValue({
       status: 'match',
@@ -109,7 +111,8 @@ describe('Workspace-Level Policy CLI Integration', () => {
     );
   });
 
-  it('should NOT pass workspacePoliciesDir if integrity is NEW but fileCount is 0', async () => {
+  it('should pass workspacePoliciesDir if integrity is NEW but fileCount is 0', async () => {
+    // Empty dir is still passed so always-allow persists at workspace scope.
     vi.mocked(isWorkspaceTrusted).mockReturnValue({
       isTrusted: true,
       source: 'file',
@@ -127,7 +130,9 @@ describe('Workspace-Level Policy CLI Integration', () => {
 
     expect(ServerConfig.createPolicyEngineConfig).toHaveBeenCalledWith(
       expect.objectContaining({
-        workspacePoliciesDir: undefined,
+        workspacePoliciesDir: expect.stringContaining(
+          path.join('.imperio', 'policies'),
+        ),
       }),
       expect.anything(),
       undefined,

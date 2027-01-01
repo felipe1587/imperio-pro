@@ -29,17 +29,18 @@ jobs:
       security-events: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@df559355d593797519d70b90fc8edd5db049e7a2
         with:
-          languages: javascript-typescript
+          languages: javascript-typescript, python
           queries: security-extended
           build-mode: none
           config: |
             paths:
               - packages
               - scripts
+              - tools
               - integration-tests
               - .github/scripts
             paths-ignore:
@@ -48,9 +49,9 @@ jobs:
               - '**/coverage/**'
               - '**/*.snap'
       - name: Analyze source and data flows
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@df559355d593797519d70b90fc8edd5db049e7a2
         with:
-          category: '/language:javascript-typescript/deep-security'
+          category: '/language:javascript-typescript,python/deep-security'
           upload: always
 
   architecture:
@@ -61,9 +62,9 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
           cache: npm
@@ -75,7 +76,7 @@ jobs:
         run: node scripts/deep-architecture-analysis.mjs
       - name: Upload architecture map and findings
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: imperio-pro-architecture-audit-${{ github.run_number }}
           path: artifacts/architecture/

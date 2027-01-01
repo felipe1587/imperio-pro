@@ -24,7 +24,18 @@ import { escapeRegex } from './utils.js';
 vi.mock('node:fs/promises');
 vi.mock('../config/storage.js');
 vi.mock('../utils/shell-utils.js', () => ({
+  REDIRECTION_NAMES: new Set([
+    'redirection (<)',
+    'redirection (>)',
+    'heredoc (<<)',
+    'herestring (<<<)',
+    'command substitution',
+    'backtick substitution',
+    'process substitution',
+    'subshell',
+  ]),
   getCommandRoots: vi.fn(),
+  parseCommandDetails: vi.fn(),
   stripShellWrapper: vi.fn(),
   hasRedirection: vi.fn(),
 }));
@@ -267,6 +278,18 @@ describe('ShellToolInvocation Policy Update', () => {
       (c: string) => c,
     );
     vi.mocked(shellUtils.hasRedirection).mockReturnValue(false);
+    vi.mocked(shellUtils.parseCommandDetails).mockImplementation((command) => ({
+      details: command.split(/\s*&&\s*/).map((part) => {
+        const text = part.trim();
+        return {
+          name: text.split(/\s+/)[0] ?? '',
+          text,
+          startIndex: command.indexOf(text),
+        };
+      }),
+      hasError: false,
+      hasRedirection: false,
+    }));
   });
 
   it('should extract multiple root commands for chained commands', () => {
@@ -274,7 +297,7 @@ describe('ShellToolInvocation Policy Update', () => {
 
     const invocation = new ShellToolInvocation(
       mockConfig,
-      { command: 'git status && npm test' },
+      { command: 'git status && npm config list' },
       mockMessageBus,
       'run_shell_command',
       'Shell',
@@ -284,9 +307,9 @@ describe('ShellToolInvocation Policy Update', () => {
     const options = (
       invocation as unknown as TestableShellToolInvocation
     ).getPolicyUpdateOptions(ToolConfirmationOutcome.ProceedAlways);
-    expect(options!.commandPrefix).toEqual(['git', 'npm']);
-    expect(shellUtils.getCommandRoots).toHaveBeenCalledWith(
-      'git status && npm test',
+    expect(options!.commandPrefix).toEqual(['git status', 'npm config']);
+    expect(shellUtils.parseCommandDetails).toHaveBeenCalledWith(
+      'git status && npm config list',
     );
   });
 
@@ -306,7 +329,7 @@ describe('ShellToolInvocation Policy Update', () => {
       invocation as unknown as TestableShellToolInvocation
     ).getPolicyUpdateOptions(ToolConfirmationOutcome.ProceedAlways);
     expect(options!.commandPrefix).toEqual(['ls']);
-    expect(shellUtils.getCommandRoots).toHaveBeenCalledWith('ls -la /tmp');
+    expect(shellUtils.parseCommandDetails).toHaveBeenCalledWith('ls -la /tmp');
   });
 
   it('should include allowRedirection if command has redirection', () => {

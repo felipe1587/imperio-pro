@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import express, { type Request } from 'express';
+import express from 'express';
+import rateLimit from 'express-rate-limit';
 
 import type { AgentCard, Message } from '@a2a-js/sdk';
 import {
@@ -22,6 +23,11 @@ import type { AgentSettings } from '../types.js';
 import { GCSTaskStore, NoOpTaskStore } from '../persistence/gcs.js';
 import { CoderAgentExecutor } from '../agent/executor.js';
 import { requestStorage } from './requestStorage.js';
+import {
+  getConfiguredAuthToken,
+  isAuthorizedRequest,
+  requireAuth,
+} from './auth.js';
 import { loadConfig, loadEnvironment, setTargetDir } from '../config/config.js';
 import { loadSettings } from '../config/settings.js';
 import { loadExtensions } from '../config/extension.js';
@@ -63,12 +69,8 @@ const coderAgentCard: AgentCard = {
       type: 'http',
       scheme: 'bearer',
     },
-    basicAuth: {
-      type: 'http',
-      scheme: 'basic',
-    },
   },
-  security: [{ bearerAuth: [] }, { basicAuth: [] }],
+  security: [{ bearerAuth: [] }],
   defaultInputModes: ['text'],
   defaultOutputModes: ['text'],
   skills: [
@@ -93,34 +95,19 @@ export function updateCoderAgentCardUrl(port: number) {
   coderAgentCard.url = `http://localhost:${port}/`;
 }
 
-const customUserBuilder: UserBuilder = async (req: Request) => {
-  const auth = req.headers['authorization'];
-  if (auth) {
-    const scheme = auth.split(' ')[0];
-    logger.info(
-      `[customUserBuilder] Received Authorization header with scheme: ${scheme}`,
-    );
-  }
-  if (!auth) return new UnauthenticatedUser();
-
-  // 1. Bearer Auth
-  if (auth.startsWith('Bearer ')) {
-    const token = auth.substring(7);
-    if (token === 'valid-token') {
-      return { userName: 'bearer-user', isAuthenticated: true };
-    }
-  }
-
-  // 2. Basic Auth
-  if (auth.startsWith('Basic ')) {
-    const credentials = Buffer.from(auth.substring(6), 'base64').toString();
-    if (credentials === 'admin:password') {
-      return { userName: 'basic-user', isAuthenticated: true };
-    }
-  }
-
-  return new UnauthenticatedUser();
-};
+/**
+ * Builds the A2A SDK user from the configured bearer token. The
+ * requireAuth middleware below already rejects unauthenticated requests
+ * before they reach the SDK routes; this keeps the SDK's own view of the
+ * caller consistent with that check instead of trusting example
+ * credentials.
+ */
+function createUserBuilder(authToken: string): UserBuilder {
+  return async (req) =>
+    isAuthorizedRequest(req, authToken)
+      ? { userName: 'bearer-user', isAuthenticated: true }
+      : new UnauthenticatedUser();
+}
 
 async function handleExecuteCommand(
   req: express.Request,
@@ -194,8 +181,27 @@ async function handleExecuteCommand(
   }
 }
 
+/**
+ * Rate limiter for every HTTP route of the A2A server, including the
+ * public agent card. Generous enough for legitimate agent polling while
+ * still bounding abuse of the authenticated task/command endpoints.
+ */
+export function createRateLimiter(limit = 300) {
+  return rateLimit({
+    windowMs: 60 * 1000,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+  });
+}
+
 export async function createApp() {
   try {
+    // Fail closed before doing any other startup work: without a
+    // configured token this server would accept tasks and commands from
+    // anyone able to reach the port.
+    const authToken = getConfiguredAuthToken();
+
     // Load the server configuration once on startup.
     const workspaceRoot = await setTargetDir(undefined);
 
@@ -278,8 +284,24 @@ export async function createApp() {
       requestStorage.run({ req }, next);
     });
     expressApp.use(express.json());
+    expressApp.use(createRateLimiter());
 
-    const appBuilder = new A2AExpressApp(requestHandler, customUserBuilder);
+    // Authenticate everything except the public agent card, including the
+    // SDK's JSON-RPC routes and the custom /tasks and /executeCommand
+    // routes registered below.
+    const authMiddleware = requireAuth(authToken);
+    expressApp.use((req, res, next) => {
+      if (req.method === 'GET' && req.path === '/.well-known/agent-card.json') {
+        next();
+        return;
+      }
+      authMiddleware(req, res, next);
+    });
+
+    const appBuilder = new A2AExpressApp(
+      requestHandler,
+      createUserBuilder(authToken),
+    );
     expressApp = appBuilder.setupRoutes(expressApp, '');
 
     expressApp.post('/tasks', async (req, res) => {

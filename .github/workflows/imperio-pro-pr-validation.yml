@@ -1,6 +1,9 @@
 name: Imperio Pro PR Validation
 
 on:
+  push:
+    branches:
+      - 'integration/consolidate-open-prs-2026-12-31'
   pull_request:
     branches:
       - main
@@ -84,7 +87,7 @@ jobs:
         run: node scripts/deep-architecture-analysis.mjs
       - name: Upload architecture map and findings
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: imperio-pro-architecture-audit-${{ github.run_number }}
           path: artifacts/architecture/
@@ -105,15 +108,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@df559355d593797519d70b90fc8edd5db049e7a2
         with:
-          languages: javascript-typescript
+          languages: javascript-typescript, python
           queries: security-extended
           build-mode: none
           config: |
             paths:
               - packages
               - scripts
+              - tools
               - integration-tests
               - .github/scripts
             paths-ignore:
@@ -122,7 +126,7 @@ jobs:
               - '**/coverage/**'
               - '**/*.snap'
       - name: Analyze source and data flows
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@df559355d593797519d70b90fc8edd5db049e7a2
         with:
-          category: '/language:javascript-typescript/deep-security'
+          category: '/language:javascript-typescript,python/deep-security'
           upload: always

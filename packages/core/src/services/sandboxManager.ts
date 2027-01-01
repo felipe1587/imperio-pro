@@ -380,12 +380,23 @@ export async function resolveSandboxPaths(
    */
   const expand = (paths?: string[] | null): string[] => {
     if (!paths || paths.length === 0) return [];
-    const expanded = paths.flatMap((p) => {
+    // Optional sandbox path providers can yield sparse arrays when a
+    // platform-specific directory is unavailable. Never pass undefined to
+    // path.isAbsolute; retain only non-empty path strings before resolution.
+    const validPaths = paths.filter(
+      (candidate): candidate is string =>
+        typeof candidate === 'string' && candidate.trim().length > 0,
+    );
+    const expanded = validPaths.flatMap((candidate) => {
       try {
-        const resolved = resolveToRealPath(p);
-        return resolved === p ? [p] : [p, resolved];
+        const resolved = resolveToRealPath(candidate);
+        return typeof resolved === 'string' &&
+          resolved.length > 0 &&
+          resolved !== candidate
+          ? [candidate, resolved]
+          : [candidate];
       } catch {
-        return [p];
+        return [candidate];
       }
     });
     return deduplicateAbsolutePaths(expanded);
@@ -399,7 +410,18 @@ export async function resolveSandboxPaths(
   const policyRead = expand(overridePermissions?.fileSystem?.read);
   const policyWrite = expand(overridePermissions?.fileSystem?.write);
 
-  const resolvedWorkspace = resolveToRealPath(options.workspace);
+  let resolvedWorkspace = options.workspace;
+  try {
+    const resolvedWorkspaceCandidate = resolveToRealPath(options.workspace);
+    if (
+      typeof resolvedWorkspaceCandidate === 'string' &&
+      resolvedWorkspaceCandidate.length > 0
+    ) {
+      resolvedWorkspace = resolvedWorkspaceCandidate;
+    }
+  } catch {
+    // Keep the configured workspace when realpath cannot be resolved.
+  }
 
   const workspaceIdentities = new Set(
     [options.workspace, resolvedWorkspace].map(toPathKey),

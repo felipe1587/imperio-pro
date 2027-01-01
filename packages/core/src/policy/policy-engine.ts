@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
 import type { ImperioFunctionCall as FunctionCall } from '../providers/contracts/conversation.js';
 import {
@@ -347,12 +348,13 @@ export class PolicyEngine {
       return true;
     }
 
-    // Do not downgrade (do not ask user) if in AUTO_EDIT or YOLO mode.
-    // These modes trust the agent's actions (YOLO) or specific task (AUTO_EDIT).
-    if (
-      this.approvalMode === ApprovalMode.AUTO_EDIT ||
-      this.approvalMode === ApprovalMode.YOLO
-    ) {
+    // YOLO trusts the agent's actions entirely, so redirection does not
+    // downgrade there. AUTO_EDIT does not get the same exemption: it
+    // auto-approves edits through the edit tools, but a shell redirection
+    // can write anywhere (e.g. `echo payload >> ~/.ssh/authorized_keys`)
+    // and must still ask, exactly as in DEFAULT mode. Rules that
+    // explicitly set allowRedirection are handled above.
+    if (this.approvalMode === ApprovalMode.YOLO) {
       return false;
     }
 
@@ -878,6 +880,14 @@ export class PolicyEngine {
         | SandboxPermissions
         | undefined;
 
+      // Sandbox expansion is never auto-approved, in any mode including
+      // YOLO: network access and out-of-workspace paths are exactly the
+      // boundaries the sandbox exists to enforce, so a model-requested
+      // expansion always asks.
+      if (additionalPermissions?.network === true) {
+        decision = PolicyDecision.ASK_USER;
+      }
+
       const fsPerms = additionalPermissions?.fileSystem;
       if (fsPerms) {
         const workspace = this.sandboxManager.getWorkspace();
@@ -886,10 +896,25 @@ export class PolicyEngine {
         const allPaths = [...readPaths, ...writePaths];
 
         for (const p of allPaths) {
+          if (typeof p !== 'string') continue;
+          // Resolve symlinks: a path inside the workspace that links
+          // outside it is still an out-of-workspace expansion.
+          let resolved = p;
+          try {
+            resolved = fs.realpathSync(p);
+          } catch {
+            // Path may not exist yet (write target); lexical check applies.
+          }
+          let resolvedWorkspace = workspace;
+          try {
+            resolvedWorkspace = fs.realpathSync(workspace);
+          } catch {
+            // Keep lexical workspace.
+          }
           if (
-            typeof p === 'string' &&
-            !isSubpath(workspace, p) &&
-            workspace !== p
+            (!isSubpath(workspace, p) && workspace !== p) ||
+            (!isSubpath(resolvedWorkspace, resolved) &&
+              resolvedWorkspace !== resolved)
           ) {
             debugLogger.debug(
               `[PolicyEngine.check] Additional permission path '${p}' is outside workspace '${workspace}'. Downgrading to ASK_USER.`,
