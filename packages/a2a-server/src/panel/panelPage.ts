@@ -87,6 +87,31 @@ export const PANEL_HTML = `<!doctype html>
   pre.summary { white-space:pre-wrap; word-break:break-word; background:#0a1424;
     border:1px solid #1e3a5f; border-radius:8px; padding:8px; margin:8px 0 0;
     font-size:12px; max-height:180px; overflow:auto; }
+
+  /* Visão IDE: explorador + editor + terminal + agentes/resultados. */
+  .ide-grid { display:grid; grid-template-columns:230px 1fr 260px; gap:10px; }
+  @media (max-width: 1100px) { .ide-grid { grid-template-columns:1fr; } }
+  .ide-box { background:#0a1424; border:1px solid #1e3a5f; border-radius:10px;
+    padding:10px; min-height:220px; box-shadow:0 0 14px rgba(37,99,235,.18); }
+  .ide-box h3 { margin:0 0 8px; font-size:13px; color:#93c5fd; }
+  .ide-tree { list-style:none; margin:0; padding:0; font-size:13px;
+    max-height:340px; overflow:auto; }
+  .ide-tree li { margin:2px 0; }
+  .ide-tree button { background:none; color:#e6edf7; padding:2px 6px;
+    border-radius:6px; text-align:left; width:100%; font-size:13px; }
+  .ide-tree button:hover { background:#16263f; }
+  .ide-tree button.open { background:#1d4ed8; }
+  textarea.ide-editor { width:100%; box-sizing:border-box; min-height:300px;
+    background:#050b16; color:#e6edf7; border:1px solid #1e3a5f;
+    border-radius:8px; padding:10px; font-family:ui-monospace, monospace;
+    font-size:12.5px; line-height:1.5; resize:vertical; }
+  pre.ide-terminal { background:#020617; border:1px solid #1e3a5f;
+    border-radius:8px; padding:10px; font-size:12px; max-height:220px;
+    overflow:auto; white-space:pre-wrap; word-break:break-word; margin:8px 0 0; }
+  pre.ide-diff { background:#050b16; border:1px solid #1e3a5f; border-radius:8px;
+    padding:8px; font-size:12px; max-height:200px; overflow:auto;
+    white-space:pre-wrap; word-break:break-word; }
+  .diff-add { color:#4ade80; } .diff-del { color:#f87171; }
 </style>
 </head>
 <body>
@@ -126,6 +151,7 @@ const list = (items, empty) => items.length
   ? '<ul>' + items.join('') + '</ul>'
   : '<p class="muted">' + empty + '</p>';
 const flowInputs = { objective: '', evidence: '' };
+let ideCursor = 0;
 const connectorInputs = { objective: '', connectorId: 'hostinger', kind: 'contract', agentId: 'programmer' };
 function render(s) {
   const active = document.activeElement;
@@ -136,6 +162,7 @@ function render(s) {
       '</div><p>' + esc(a.name) + ' — <span class="' +
       (a.state === 'working' ? 'warn' : 'ok') + '">' +
       (a.state === 'working' ? 'trabalhando' : 'ocioso') + '</span></p></section>',
+    ideSection(s),
     flowSection(s),
     specialistsSection(s),
     connectorsSection(s),
@@ -201,6 +228,11 @@ function render(s) {
   ].join('');
   updated.textContent = 'atualizado às ' +
     new Date(s.generatedAt).toLocaleTimeString('pt-BR');
+  if (activeId === 'ide-editor') {
+    const el = document.getElementById(activeId);
+    if (el) { el.focus(); const pos = Math.min(ideCursor, el.value.length);
+      el.setSelectionRange(pos, pos); }
+  }
   if (['flow-objective','flow-evidence','connector-objective'].includes(activeId)) {
     const el = document.getElementById(activeId);
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
@@ -211,6 +243,151 @@ const flowStateLabel = { idle:'ocioso', running:'rodando',
   'waiting-executor':'aguardando executor', failed:'falhou',
   done:'concluído', cancelled:'cancelado', pending:'pendente',
   blocked:'bloqueado' };
+
+const ideState = { loaded:false, dir:'', entries:[], truncated:false,
+  file:'', content:'', hash:'', dirty:false, diff:null, scripts:[],
+  script:'', output:'', result:null, running:false, error:'' };
+async function ideGet(path) {
+  const res = await fetch(path, { headers:{ Authorization:'Bearer ' + token() } });
+  if (res.status === 401 || res.status === 429) noteAuthFailure(res.status);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('Erro: ' + res.status));
+  return data;
+}
+async function ideLoadTree(dir) {
+  try {
+    const data = await ideGet('/panel/ide/tree?dir=' + encodeURIComponent(dir || ''));
+    ideState.dir = data.dir; ideState.entries = data.entries;
+    ideState.truncated = data.truncated; ideState.error = '';
+  } catch (e) { ideState.error = e.message; }
+  load();
+}
+async function ideInit() {
+  if (ideState.loaded) return;
+  ideState.loaded = true;
+  try {
+    const tree = await ideGet('/panel/ide/tree');
+    ideState.dir = tree.dir; ideState.entries = tree.entries;
+    ideState.truncated = tree.truncated;
+    const sc = await ideGet('/panel/ide/scripts');
+    ideState.scripts = sc.scripts;
+    ideState.script = sc.scripts.includes('test') ? 'test' : (sc.scripts[0] || '');
+  } catch (e) { ideState.error = e.message; }
+  load();
+}
+async function ideOpen(file) {
+  if (ideState.dirty && !confirm('Descartar alterações não salvas?')) return;
+  try {
+    const data = await ideGet('/panel/ide/file?path=' + encodeURIComponent(file));
+    ideState.file = data.path; ideState.content = data.content;
+    ideState.hash = data.hash; ideState.dirty = false; ideState.diff = null;
+    ideState.error = '';
+  } catch (e) { ideState.error = e.message; }
+  load();
+}
+async function ideDiff() {
+  try {
+    ideState.diff = await panelPost('/panel/ide/diff',
+      { path: ideState.file, content: ideState.content });
+  } catch (e) { ideState.error = e.message; }
+  load();
+}
+async function ideSave(btn) {
+  if (!confirm('Salvar ' + ideState.file + ' no workspace?')) return;
+  btn.disabled = true;
+  try {
+    const saved = await panelPost('/panel/ide/save', { path: ideState.file,
+      content: ideState.content, expectedHash: ideState.hash });
+    ideState.hash = saved.hash; ideState.dirty = false; ideState.diff = null;
+    ideState.error = '';
+  } catch (e) { ideState.error = e.message; }
+  load();
+}
+async function ideRun(btn) {
+  if (!ideState.script) return;
+  ideState.running = true; ideState.output = 'executando ' + ideState.script + '…';
+  load();
+  try {
+    const r = await panelPost('/panel/ide/run', { script: ideState.script });
+    ideState.result = r;
+    ideState.output = '$ npm run ' + r.script + '\n' + (r.output || '(sem saída)') +
+      '\n[exit ' + (r.exitCode === null ? '—' : r.exitCode) + ' · ' +
+      r.durationMs + 'ms' + (r.timedOut ? ' · timeout' : '') + ']';
+  } catch (e) { ideState.output = 'erro: ' + e.message; }
+  ideState.running = false;
+  load();
+}
+function ideSection(s) {
+  ideInit();
+  const parent = ideState.dir.includes('/')
+    ? ideState.dir.split('/').slice(0, -1).join('/') : '';
+  const tree = '<ul class="ide-tree">' +
+    (ideState.dir ? '<li><button data-ide-dir="' + esc(parent) +
+      '">⬆ ..</button></li>' : '') +
+    ideState.entries.map(e => '<li><button class="' +
+      (ideState.file === e.path ? 'open' : '') + '" ' +
+      (e.kind === 'dir' ? 'data-ide-dir="' : 'data-ide-file="') + esc(e.path) +
+      '">' + (e.kind === 'dir' ? '📁 ' : '📄 ') + esc(e.name) +
+      '</button></li>').join('') + '</ul>' +
+    (ideState.truncated ? '<p class="muted">lista cortada</p>' : '');
+  const diffHtml = ideState.diff
+    ? '<pre class="ide-diff">' + ideState.diff.lines.map(l =>
+        '<span class="' + (l.startsWith('+') ? 'diff-add'
+          : l.startsWith('-') ? 'diff-del' : '') + '">' + esc(l) +
+        '</span>').join('\n') + '</pre><p class="muted">+' +
+        ideState.diff.added + ' / −' + ideState.diff.removed + ' linhas</p>'
+    : '';
+  const editor = ideState.file
+    ? '<p><code>' + esc(ideState.file) + '</code>' +
+      (ideState.dirty ? ' <span class="warn">● não salvo</span>' : '') + '</p>' +
+      '<textarea class="ide-editor" id="ide-editor" spellcheck="false">' +
+      esc(ideState.content) + '</textarea>' +
+      '<div class="flow-controls"><button data-ide-diff="1">Ver diff</button>' +
+      '<button data-ide-save="1">Salvar</button></div>' + diffHtml
+    : '<p class="muted">Escolha um arquivo no explorador para editar. ' +
+      'Arquivos protegidos (.env, chaves) não aparecem aqui.</p>';
+  const agents = s.specialists && s.specialists.agents
+    ? s.specialists.agents.map(a => '<li><span style="color:' + esc(a.color) +
+        '">●</span> ' + esc(a.displayName) + ' <span class="muted">' +
+        esc(a.state) + (a.currentFile ? ' · ' + esc(a.currentFile) : '') +
+        '</span></li>').join('')
+    : '';
+  const health = s.intelligence
+    ? '<p>Saúde arquitetural: <strong>' + s.intelligence.health.score +
+      '/100 (' + esc(s.intelligence.health.grade) + ')</strong><br>' +
+      '<span class="muted">' + s.intelligence.totals.files + ' arquivos · ' +
+      s.intelligence.totals.lines + ' linhas · ' +
+      s.intelligence.totals.links + ' ligações</span></p>'
+    : '';
+  const result = ideState.result
+    ? '<p>Última execução: <code>' + esc(ideState.result.script) + '</code> ' +
+      (ideState.result.exitCode === 0
+        ? '<span class="ok">✓ passou</span>'
+        : '<span class="bad">✕ exit ' + esc(ideState.result.exitCode) + '</span>') +
+      ' <span class="muted">' + ideState.result.durationMs + 'ms</span></p>'
+    : '<p class="muted">Nenhuma execução ainda.</p>';
+  return '<section class="wide"><h2>💻 IDE — ambiente integrado de desenvolvimento</h2>' +
+    (ideState.error ? '<p class="bad">' + esc(ideState.error) + '</p>' : '') +
+    '<div class="ide-grid">' +
+    '<div class="ide-box"><h3>📂 Arquivos' +
+      (ideState.dir ? ' · ' + esc(ideState.dir) : '') + '</h3>' + tree + '</div>' +
+    '<div class="ide-box"><h3>✏️ Editor</h3>' + editor + '</div>' +
+    '<div class="ide-box"><h3>🤖 Agentes</h3><ul>' + agents + '</ul>' +
+      '<h3>📊 Resultados</h3>' + health + result + '</div>' +
+    '</div>' +
+    '<div class="ide-box" style="margin-top:10px"><h3>⌨️ Terminal — execução e testes</h3>' +
+    '<div class="flow-controls"><select id="ide-script">' +
+    ideState.scripts.map(sc => '<option value="' + esc(sc) + '"' +
+      (sc === ideState.script ? ' selected' : '') + '>npm run ' + esc(sc) +
+      '</option>').join('') + '</select>' +
+    '<button data-ide-run="1"' + (ideState.running ? ' disabled' : '') + '>' +
+    (ideState.running ? 'Rodando…' : 'Executar') + '</button></div>' +
+    '<p class="muted">Só scripts declarados no package.json do workspace, ' +
+    'com timeout e saída limitada — sem shell livre pela web.</p>' +
+    '<pre class="ide-terminal">' + esc(ideState.output || 'pronto.') + '</pre></div>' +
+    '</section>';
+}
+
 function flowSection(s) {
   const f = s.flow;
   const startControls = '<div class="flow-controls">' +
@@ -680,6 +857,11 @@ grid.addEventListener('click', (ev) => {
   const ct = ev.target.closest('[data-connector-retry]');
   const cc = ev.target.closest('[data-connector-confirm]');
   const cv = ev.target.closest('[data-connector-revoke]');
+  const idir = ev.target.closest('[data-ide-dir]');
+  const ifile = ev.target.closest('[data-ide-file]');
+  const idiff = ev.target.closest('[data-ide-diff]');
+  const isave = ev.target.closest('[data-ide-save]');
+  const irun = ev.target.closest('[data-ide-run]');
   if (a) { const [t, c] = a.dataset.approve.split('|'); decide(t, c, 'proceed_once', a); }
   if (r) { const [t, c] = r.dataset.reject.split('|'); decide(t, c, 'cancel', r); }
   if (fa) flowDecide(fa.dataset.flowAuthorize, true, fa);
@@ -693,16 +875,27 @@ grid.addEventListener('click', (ev) => {
   if (ct) connectorRetry(ct.dataset.connectorRetry, ct);
   if (cc) connectorConfirm(cc.dataset.connectorConfirm, true, cc);
   if (cv) connectorConfirm(cv.dataset.connectorRevoke, false, cv);
+  if (idir) ideLoadTree(idir.dataset.ideDir);
+  if (ifile) ideOpen(ifile.dataset.ideFile);
+  if (idiff) ideDiff();
+  if (isave) ideSave(isave);
+  if (irun) ideRun(irun);
 });
 grid.addEventListener('change', (ev) => {
   if (ev.target.id === 'connector-id') connectorInputs.connectorId = ev.target.value;
   if (ev.target.id === 'connector-kind') connectorInputs.kind = ev.target.value;
   if (ev.target.id === 'connector-agent') connectorInputs.agentId = ev.target.value;
+  if (ev.target.id === 'ide-script') ideState.script = ev.target.value;
 });
 grid.addEventListener('input', (ev) => {
   if (ev.target.id === 'flow-objective') flowInputs.objective = ev.target.value;
   if (ev.target.id === 'flow-evidence') flowInputs.evidence = ev.target.value;
   if (ev.target.id === 'connector-objective') connectorInputs.objective = ev.target.value;
+  if (ev.target.id === 'ide-editor') {
+    ideState.content = ev.target.value;
+    ideState.dirty = true;
+    ideCursor = ev.target.selectionStart || 0;
+  }
 });
 async function load() {
   if (authFailed) return;

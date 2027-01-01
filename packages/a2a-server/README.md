@@ -71,6 +71,23 @@ decisão passa pelo mesmo caminho de uma mensagem de confirmação de cliente A2
 só aceita `proceed_once` (aprovar uma vez) e `cancel` (rejeitar) — nada de
 "aprovar sempre" pela interface web.
 
+### Visão IDE — ambiente integrado de desenvolvimento
+
+No topo do mesmo painel (mesma tela, mesmo estado via SSE, sem página
+nova), a visão IDE junta explorador de arquivos do workspace, editor com
+prévia de diff antes de salvar, agentes especializados, resultados (saúde
+arquitetural do Project Intelligence + última execução) e terminal de
+execução/testes lado a lado. Leitura e escrita ficam confinadas ao
+workspace: caminho fora da pasta, symlink escapando e arquivos protegidos
+(`.env`, chaves, credenciais) são recusados e nem aparecem no explorador;
+salvar usa o hash do conteúdo aberto, então edição concorrente de um
+agente gera `409` em vez de sobrescrever. O terminal não é shell livre:
+só roda scripts declarados no `package.json` do workspace (testes, build,
+lint...), um por vez, com timeout de 120s e saída limitada. Rotas
+autenticadas: `GET /panel/ide/tree`, `GET /panel/ide/file`,
+`GET /panel/ide/scripts`, `POST /panel/ide/diff`, `POST /panel/ide/save`
+e `POST /panel/ide/run`, sob o mesmo token e rate limit do painel.
+
 ### Central de agentes especializados
 
 O painel também mostra a central de agentes especializados do core (arquiteto,

@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import * as path from 'node:path';
-import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import * as path from "node:path";
+import express from "express";
+import { rateLimit } from "express-rate-limit";
 
-import type { AgentCard, Message } from '@a2a-js/sdk';
+import type { AgentCard, Message } from "@a2a-js/sdk";
 import {
   type TaskStore,
   DefaultRequestHandler,
@@ -16,23 +16,23 @@ import {
   DefaultExecutionEventBus,
   type AgentExecutionEvent,
   UnauthenticatedUser,
-} from '@a2a-js/sdk/server';
-import { A2AExpressApp, type UserBuilder } from '@a2a-js/sdk/server/express'; // Import server components
-import { v4 as uuidv4 } from 'uuid';
-import { logger } from '../utils/logger.js';
-import type { AgentSettings } from '../types.js';
-import { GCSTaskStore, NoOpTaskStore } from '../persistence/gcs.js';
-import { CoderAgentExecutor } from '../agent/executor.js';
-import { requestStorage } from './requestStorage.js';
+} from "@a2a-js/sdk/server";
+import { A2AExpressApp, type UserBuilder } from "@a2a-js/sdk/server/express"; // Import server components
+import { v4 as uuidv4 } from "uuid";
+import { logger } from "../utils/logger.js";
+import type { AgentSettings } from "../types.js";
+import { GCSTaskStore, NoOpTaskStore } from "../persistence/gcs.js";
+import { CoderAgentExecutor } from "../agent/executor.js";
+import { requestStorage } from "./requestStorage.js";
 import {
   getConfiguredAuthToken,
   isAuthorizedRequest,
   requireAuth,
-} from './auth.js';
-import { loadConfig, loadEnvironment, setTargetDir } from '../config/config.js';
-import { loadSettings } from '../config/settings.js';
-import { loadExtensions } from '../config/extension.js';
-import { commandRegistry } from '../commands/command-registry.js';
+} from "./auth.js";
+import { loadConfig, loadEnvironment, setTargetDir } from "../config/config.js";
+import { loadSettings } from "../config/settings.js";
+import { loadExtensions } from "../config/extension.js";
+import { commandRegistry } from "../commands/command-registry.js";
 import {
   debugLogger,
   SimpleExtensionLoader,
@@ -54,24 +54,33 @@ import {
   type SpecialistId,
   type FlowCheckpoint,
   type FlowPolicy,
-} from '@imperio-pro/imperio-pro-core';
-import type { Command, CommandArgument } from '../commands/types.js';
-import { OperationLog } from '../panel/operationLog.js';
-import { buildPanelState, probeOllamaModels } from '../panel/panelState.js';
-import { PANEL_HTML } from '../panel/panelPage.js';
+} from "@imperio-pro/imperio-pro-core";
+import type { Command, CommandArgument } from "../commands/types.js";
+import { OperationLog } from "../panel/operationLog.js";
+import { buildPanelState, probeOllamaModels } from "../panel/panelState.js";
+import { PANEL_HTML } from "../panel/panelPage.js";
+import {
+  diffIdeContent,
+  IdeError,
+  listIdeScripts,
+  listIdeTree,
+  readIdeFile,
+  runIdeScript,
+  writeIdeFile,
+} from "../panel/ideWorkspace.js";
 import {
   capText,
   memoizePanelState,
   readJsonSafe,
   summarizeApproval,
   writeJsonAtomic,
-} from '../panel/panelRuntime.js';
-import { ResourceHistory } from '../panel/resourceHistory.js';
+} from "../panel/panelRuntime.js";
+import { ResourceHistory } from "../panel/resourceHistory.js";
 import {
   createFlowHandlers,
   TaskFlowAgentRunner,
   type FlowAgentRunner,
-} from '../panel/flowExecutor.js';
+} from "../panel/flowExecutor.js";
 
 /** Panel input caps: bounded payloads in both directions. */
 const MAX_FLOW_OBJECTIVE_LENGTH = 500;
@@ -86,16 +95,16 @@ type CommandResponse = {
 };
 
 const coderAgentCard: AgentCard = {
-  name: 'Imperio Pro SDLC Agent',
+  name: "Imperio Pro SDLC Agent",
   description:
-    'An agent that generates code based on natural language instructions and streams file outputs.',
-  url: 'http://localhost:41242/',
+    "An agent that generates code based on natural language instructions and streams file outputs.",
+  url: "http://localhost:41242/",
   provider: {
-    organization: 'Imperio Pro',
-    url: 'https://github.com/imperio-pro/imperio-pro',
+    organization: "Imperio Pro",
+    url: "https://github.com/imperio-pro/imperio-pro",
   },
-  protocolVersion: '0.3.0',
-  version: '0.0.2', // Incremented version
+  protocolVersion: "0.3.0",
+  version: "0.0.2", // Incremented version
   capabilities: {
     streaming: true,
     pushNotifications: false,
@@ -103,26 +112,26 @@ const coderAgentCard: AgentCard = {
   },
   securitySchemes: {
     bearerAuth: {
-      type: 'http',
-      scheme: 'bearer',
+      type: "http",
+      scheme: "bearer",
     },
   },
   security: [{ bearerAuth: [] }],
-  defaultInputModes: ['text'],
-  defaultOutputModes: ['text'],
+  defaultInputModes: ["text"],
+  defaultOutputModes: ["text"],
   skills: [
     {
-      id: 'code_generation',
-      name: 'Code Generation',
+      id: "code_generation",
+      name: "Code Generation",
       description:
-        'Generates code snippets or complete files based on user requests, streaming the results.',
-      tags: ['code', 'development', 'programming'],
+        "Generates code snippets or complete files based on user requests, streaming the results.",
+      tags: ["code", "development", "programming"],
       examples: [
-        'Write a python function to calculate fibonacci numbers.',
+        "Write a python function to calculate fibonacci numbers.",
         'Create an HTML file with a basic button that alerts "Hello!" when clicked.',
       ],
-      inputModes: ['text'],
-      outputModes: ['text'],
+      inputModes: ["text"],
+      outputModes: ["text"],
     },
   ],
   supportsAuthenticatedExtendedCard: false,
@@ -142,7 +151,7 @@ export function updateCoderAgentCardUrl(port: number) {
 function createUserBuilder(authToken: string): UserBuilder {
   return async (req) =>
     isAuthorizedRequest(req, authToken)
-      ? { userName: 'bearer-user', isAuthenticated: true }
+      ? { userName: "bearer-user", isAuthenticated: true }
       : new UnauthenticatedUser();
 }
 
@@ -155,11 +164,11 @@ async function handleExecuteCommand(
     agentExecutor: CoderAgentExecutor;
   },
 ) {
-  logger.info('[CoreAgent] Received /executeCommand request: ', req.body);
+  logger.info("[CoreAgent] Received /executeCommand request: ", req.body);
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
   const { command, args } = req.body ?? {};
   try {
-    if (typeof command !== 'string') {
+    if (typeof command !== "string") {
       return res.status(400).json({ error: 'Invalid "command" field.' });
     }
 
@@ -170,7 +179,7 @@ async function handleExecuteCommand(
     const commandToExecute = commandRegistry.get(command);
 
     if (commandToExecute?.requiresWorkspace) {
-      if (!process.env['CODER_AGENT_WORKSPACE_PATH']) {
+      if (!process.env["CODER_AGENT_WORKSPACE_PATH"]) {
         return res.status(400).json({
           error: `Command "${command}" requires a workspace, but CODER_AGENT_WORKSPACE_PATH is not set.`,
         });
@@ -183,26 +192,26 @@ async function handleExecuteCommand(
 
     if (commandToExecute.streaming) {
       const eventBus = new DefaultExecutionEventBus();
-      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader("Content-Type", "text/event-stream");
       const eventHandler = (event: AgentExecutionEvent) => {
         const jsonRpcResponse = {
-          jsonrpc: '2.0',
+          jsonrpc: "2.0",
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          id: 'taskId' in event ? event.taskId : (event as Message).messageId,
+          id: "taskId" in event ? event.taskId : (event as Message).messageId,
           result: event,
         };
         res.write(`data: ${JSON.stringify(jsonRpcResponse)}\n`);
       };
-      eventBus.on('event', eventHandler);
+      eventBus.on("event", eventHandler);
 
       await commandToExecute.execute({ ...context, eventBus }, args ?? []);
 
-      eventBus.off('event', eventHandler);
+      eventBus.off("event", eventHandler);
       eventBus.finished();
       return res.end(); // Explicit return for streaming path
     } else {
       const result = await commandToExecute.execute(context, args ?? []);
-      logger.info('[CoreAgent] Sending /executeCommand response: ', result);
+      logger.info("[CoreAgent] Sending /executeCommand response: ", result);
       return res.status(200).json(result);
     }
   } catch (e) {
@@ -213,7 +222,7 @@ async function handleExecuteCommand(
       e,
     );
     const errorMessage =
-      e instanceof Error ? e.message : 'Unknown error executing command';
+      e instanceof Error ? e.message : "Unknown error executing command";
     return res.status(500).json({ error: errorMessage });
   }
 }
@@ -227,7 +236,7 @@ export function createRateLimiter(limit = 300) {
   return rateLimit({
     windowMs: 60 * 1000,
     limit,
-    standardHeaders: 'draft-8',
+    standardHeaders: "draft-8",
     legacyHeaders: false,
   });
 }
@@ -269,13 +278,13 @@ export async function createApp(options: CreateAppOptions = {}) {
     const globalEnv = await loadEnvironment(isTrusted ?? false, workspaceRoot);
     // Only assign safe server-config variables to process.env to prevent credential leakage
     const allowedServerKeys = [
-      'CODER_AGENT_PORT',
-      'CODER_AGENT_WORKSPACE_PATH',
-      'GCS_BUCKET_NAME',
-      'LOG_LEVEL',
-      'GOOGLE_APPLICATION_CREDENTIALS',
-      'GOOGLE_CLOUD_PROJECT',
-      'IMPERIO_PRO_USE_COMPUTE_ADC',
+      "CODER_AGENT_PORT",
+      "CODER_AGENT_WORKSPACE_PATH",
+      "GCS_BUCKET_NAME",
+      "LOG_LEVEL",
+      "GOOGLE_APPLICATION_CREDENTIALS",
+      "GOOGLE_CLOUD_PROJECT",
+      "IMPERIO_PRO_USE_COMPUTE_ADC",
     ];
     for (const key of allowedServerKeys) {
       if (globalEnv[key] !== undefined) {
@@ -288,7 +297,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     const config = await loadConfig(
       settings,
       new SimpleExtensionLoader(extensions),
-      'a2a-server',
+      "a2a-server",
       isTrusted ?? false,
       workspaceRoot,
     );
@@ -300,7 +309,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
 
     // loadEnvironment() is called within getConfig now
-    const bucketName = process.env['GCS_BUCKET_NAME'];
+    const bucketName = process.env["GCS_BUCKET_NAME"];
     let taskStoreForExecutor: TaskStore;
     let taskStoreForHandler: TaskStore;
 
@@ -310,7 +319,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       taskStoreForExecutor = gcsTaskStore;
       taskStoreForHandler = new NoOpTaskStore(gcsTaskStore);
     } else {
-      logger.info('Using InMemoryTaskStore');
+      logger.info("Using InMemoryTaskStore");
       const inMemoryTaskStore = new InMemoryTaskStore();
       taskStoreForExecutor = inMemoryTaskStore;
       taskStoreForHandler = inMemoryTaskStore;
@@ -325,8 +334,8 @@ export async function createApp(options: CreateAppOptions = {}) {
       try {
         return config.storage.getProjectTempDir();
       } catch (error) {
-        logger.error('[Panel] Failed to resolve project temp dir:', error);
-        return path.join(tmpdir(), 'imperio-pro-panel');
+        logger.error("[Panel] Failed to resolve project temp dir:", error);
+        return path.join(tmpdir(), "imperio-pro-panel");
       }
     })();
     // Central de agentes especializados: o MESMO coordenador
@@ -335,7 +344,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     // isolada placeholder só para o painel.
     const specialistCoordinator = getSharedCoordinator({
       objective:
-        'Aguardando objetivo — invoque os especialistas pela sessão principal.',
+        "Aguardando objetivo — invoque os especialistas pela sessão principal.",
       workspaceRoot,
       stateDir,
     });
@@ -345,11 +354,11 @@ export async function createApp(options: CreateAppOptions = {}) {
     // runtime compartilhado); decisões vêm da memória dos agentes.
     const projectIntelligence = new ProjectIntelligence(
       workspaceRoot,
-      path.join(stateDir, 'project-intelligence.json'),
+      path.join(stateDir, "project-intelligence.json"),
       () =>
         agentMemory
           .snapshot()
-          .entries.filter((e) => e.kind === 'decision')
+          .entries.filter((e) => e.kind === "decision")
           .slice(-50)
           .map((e) => e.text),
     );
@@ -357,7 +366,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       try {
         saveCoordinatorCheckpoint(specialistCoordinator, stateDir);
       } catch (error) {
-        logger.error('[Panel] Failed to persist coordinator:', error);
+        logger.error("[Panel] Failed to persist coordinator:", error);
       }
     };
     // Fluxo autônomo sob políticas: pipeline executor exibido no
@@ -368,7 +377,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     // transição e restauração no boot (tmp+rename). Execução em
     // segundo plano: os endpoints respondem na hora e o painel
     // acompanha pelo estado/SSE.
-    const flowCheckpointFile = path.join(stateDir, 'panel-flow.json');
+    const flowCheckpointFile = path.join(stateDir, "panel-flow.json");
     let autonomousFlow: AutonomousFlow | null = null;
     // Invalidação do estado memoizado é ligada depois que o memo
     // existe (mais abaixo); até lá, evento só registra/persiste.
@@ -378,7 +387,7 @@ export async function createApp(options: CreateAppOptions = {}) {
         autonomousFlow &&
         !writeJsonAtomic(flowCheckpointFile, autonomousFlow.checkpoint())
       ) {
-        logger.error('[Panel] Failed to persist flow checkpoint.');
+        logger.error("[Panel] Failed to persist flow checkpoint.");
       }
       // Transição do fluxo mexe na agenda/memória do coordenador.
       persistCoordinator();
@@ -409,7 +418,7 @@ export async function createApp(options: CreateAppOptions = {}) {
           invalidatePanelState();
         })
         .catch((error: unknown) =>
-          logger.error('[Panel] Flow execution failed:', error),
+          logger.error("[Panel] Flow execution failed:", error),
         );
     };
     const savedFlow = readJsonSafe<FlowCheckpoint>(flowCheckpointFile);
@@ -421,16 +430,16 @@ export async function createApp(options: CreateAppOptions = {}) {
           handlers: flowHandlers,
         });
         operationLog.record(
-          'flow',
+          "flow",
           `Fluxo restaurado do checkpoint: ${capText(autonomousFlow.objective, 200)}`,
         );
-        if (autonomousFlow.snapshot().state === 'idle') {
+        if (autonomousFlow.snapshot().state === "idle") {
           // Estava executando/aguardando quando caiu: retoma sozinho
           // até o próximo gate de autorização ou o fim.
           kickFlow();
         }
       } catch (error) {
-        logger.error('[Panel] Failed to restore flow checkpoint:', error);
+        logger.error("[Panel] Failed to restore flow checkpoint:", error);
         autonomousFlow = null;
       }
     }
@@ -440,7 +449,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     // sobrevive a restart como execução liberada.
     const connectorTasksFile = path.join(
       stateDir,
-      'panel-connector-tasks.json',
+      "panel-connector-tasks.json",
     );
     const connectorTaskEvents = (kind: string, detail: string) => {
       operationLog.record(kind, detail);
@@ -459,7 +468,7 @@ export async function createApp(options: CreateAppOptions = {}) {
         });
     const persistConnectorTasks = () => {
       if (!writeJsonAtomic(connectorTasksFile, connectorTasks.checkpoint())) {
-        logger.error('[Panel] Failed to persist connector tasks.');
+        logger.error("[Panel] Failed to persist connector tasks.");
       }
       persistCoordinator();
       invalidatePanelState();
@@ -478,7 +487,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       });
     };
     resourceHistory.maybeSample();
-    operationLog.record('server', 'Servidor A2A iniciado');
+    operationLog.record("server", "Servidor A2A iniciado");
 
     const context = { config, git, agentExecutor };
 
@@ -505,8 +514,8 @@ export async function createApp(options: CreateAppOptions = {}) {
     const authMiddleware = requireAuth(authToken);
     expressApp.use((req, res, next) => {
       if (
-        req.method === 'GET' &&
-        (req.path === '/.well-known/agent-card.json' || req.path === '/panel')
+        req.method === "GET" &&
+        (req.path === "/.well-known/agent-card.json" || req.path === "/panel")
       ) {
         next();
         return;
@@ -518,9 +527,9 @@ export async function createApp(options: CreateAppOptions = {}) {
       requestHandler,
       createUserBuilder(authToken),
     );
-    expressApp = appBuilder.setupRoutes(expressApp, '');
+    expressApp = appBuilder.setupRoutes(expressApp, "");
 
-    expressApp.post('/tasks', async (req, res) => {
+    expressApp.post("/tasks", async (req, res) => {
       try {
         const taskId = uuidv4();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
@@ -535,22 +544,22 @@ export async function createApp(options: CreateAppOptions = {}) {
           agentSettings,
         );
         await taskStoreForExecutor.save(wrapper.toSDKTask());
-        operationLog.record('task', `Tarefa criada: ${taskId}`);
+        operationLog.record("task", `Tarefa criada: ${taskId}`);
         res.status(201).json(wrapper.id);
       } catch (error) {
-        logger.error('[CoreAgent] Error creating task:', error);
+        logger.error("[CoreAgent] Error creating task:", error);
         const errorMessage =
           error instanceof Error
             ? error.message
-            : 'Unknown error creating task';
+            : "Unknown error creating task";
         res.status(500).send({ error: errorMessage });
       }
     });
 
-    expressApp.post('/executeCommand', (req, res) => {
+    expressApp.post("/executeCommand", (req, res) => {
       operationLog.record(
-        'command',
-        `Comando executado: ${String(req.body?.command ?? '?')}`,
+        "command",
+        `Comando executado: ${String(req.body?.command ?? "?")}`,
       );
       void handleExecuteCommand(req, res, context);
     });
@@ -562,18 +571,18 @@ export async function createApp(options: CreateAppOptions = {}) {
     // keep the same bearer auth and rate limit as every other route,
     // with a tighter limit on panel POSTs.
     const panelPostLimiter = createRateLimiter(60);
-    expressApp.get('/panel', (req, res) => {
+    expressApp.get("/panel", (req, res) => {
       res.set({
-        'Content-Security-Policy':
+        "Content-Security-Policy":
           "default-src 'none'; script-src 'unsafe-inline'; " +
           "style-src 'unsafe-inline'; connect-src 'self'; img-src data:; " +
           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-        'X-Content-Type-Options': 'nosniff',
-        'X-Frame-Options': 'DENY',
-        'Referrer-Policy': 'no-referrer',
-        'Cache-Control': 'no-store',
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-store",
       });
-      res.type('html').send(PANEL_HTML);
+      res.type("html").send(PANEL_HTML);
     });
 
     /** One broken panel section degrades alone, never blanks the page. */
@@ -603,14 +612,14 @@ export async function createApp(options: CreateAppOptions = {}) {
           ),
         operationLog,
         configuredModel:
-          process.env['IMPERIO_LOCAL_MODEL'] ??
-          safeSection('models', () => config.getModel(), ''),
-        provider: process.env['IMPERIO_PROVIDER'] ?? 'legacy-google',
+          process.env["IMPERIO_LOCAL_MODEL"] ??
+          safeSection("models", () => config.getModel(), ""),
+        provider: process.env["IMPERIO_PROVIDER"] ?? "legacy-google",
         localEndpoint:
-          process.env['IMPERIO_LOCAL_BASE_URL'] ?? 'http://127.0.0.1:11434',
+          process.env["IMPERIO_LOCAL_BASE_URL"] ?? "http://127.0.0.1:11434",
         probeLocalModels: probeOllamaModels,
         tools: safeSection(
-          'tools',
+          "tools",
           () =>
             config
               .getToolRegistry()
@@ -622,14 +631,14 @@ export async function createApp(options: CreateAppOptions = {}) {
           [],
         ),
         approvalMode: safeSection(
-          'approvals',
+          "approvals",
           () => String(config.getApprovalMode()),
-          'default',
+          "default",
         ),
         workspace: workspaceRoot,
         trusted: isTrusted ?? false,
         sandboxEnabled: safeSection(
-          'environment',
+          "environment",
           () => config.getSandboxEnabled(),
           false,
         ),
@@ -637,7 +646,7 @@ export async function createApp(options: CreateAppOptions = {}) {
         onSectionError: (section, error) =>
           logger.error(`[Panel] Section ${section} failed:`, error),
         intelligence: safeSection(
-          'intelligence',
+          "intelligence",
           () => {
             const snap = projectIntelligence.scan(60_000);
             return {
@@ -666,7 +675,7 @@ export async function createApp(options: CreateAppOptions = {}) {
           null,
         ),
         specialists: safeSection(
-          'specialists',
+          "specialists",
           () => {
             // Catraca: travamento vira pedido de apoio em tempo real,
             // registrado no histórico de operações do painel e no
@@ -674,7 +683,7 @@ export async function createApp(options: CreateAppOptions = {}) {
             const supportEvents = specialistCoordinator.autoSupport();
             for (const event of supportEvents) {
               operationLog.record(
-                'support',
+                "support",
                 `Agente ${event.id} travado — ${event.supporter} entrou apoiando: ${event.reason}`,
               );
             }
@@ -706,7 +715,7 @@ export async function createApp(options: CreateAppOptions = {}) {
                 openErrors: specialistCoordinator.memory.openErrors().length,
                 lessons: specialistCoordinator.memory
                   .snapshot()
-                  .entries.filter((e) => e.kind === 'lesson').length,
+                  .entries.filter((e) => e.kind === "lesson").length,
                 entries: specialistCoordinator.memory.snapshot().entries.length,
               },
               turnstile: snap.turnstile,
@@ -732,14 +741,14 @@ export async function createApp(options: CreateAppOptions = {}) {
           null,
         ),
         flow: safeSection(
-          'flow',
+          "flow",
           () => (autonomousFlow ? autonomousFlow.snapshot() : null),
           null,
         ),
         // Conectores: só estado e permissões — credencial nunca
         // sai do cofre/env nem aparece no painel.
         connectors: safeSection(
-          'connectors',
+          "connectors",
           () =>
             connectorStatesNow().map((connector) => ({
               id: connector.id,
@@ -756,7 +765,7 @@ export async function createApp(options: CreateAppOptions = {}) {
           [],
         ),
         connectorTasks: safeSection(
-          'connectorTasks',
+          "connectorTasks",
           () => connectorTasks.list(),
           [],
         ),
@@ -791,16 +800,16 @@ export async function createApp(options: CreateAppOptions = {}) {
     // estado memoizado para o painel/SSE refletirem na hora.
     invalidatePanelState = () => panelStateMemo.invalidate();
 
-    expressApp.get('/panel/state', async (req, res) => {
+    expressApp.get("/panel/state", async (req, res) => {
       try {
         res.set({
-          'Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
         });
         res.status(200).json(await panelState());
       } catch (error) {
-        logger.error('[Panel] Error building panel state:', error);
-        res.status(500).json({ error: 'Failed to build panel state' });
+        logger.error("[Panel] Error building panel state:", error);
+        res.status(500).json({ error: "Failed to build panel state" });
       }
     });
 
@@ -809,11 +818,11 @@ export async function createApp(options: CreateAppOptions = {}) {
     // other route (EventSource cannot); if the stream drops, the
     // page falls back to polling /panel/state.
     let sseConnections = 0;
-    expressApp.get('/panel/events', async (req, res) => {
+    expressApp.get("/panel/events", async (req, res) => {
       if (sseConnections >= MAX_PANEL_SSE_CONNECTIONS) {
         return res
           .status(429)
-          .json({ error: 'Muitas conexões de tempo real abertas.' });
+          .json({ error: "Muitas conexões de tempo real abertas." });
       }
       sseConnections += 1;
       let closed = false;
@@ -831,7 +840,7 @@ export async function createApp(options: CreateAppOptions = {}) {
           }
         } catch (error) {
           failures += 1;
-          logger.error('[Panel] Error streaming panel state:', error);
+          logger.error("[Panel] Error streaming panel state:", error);
           if (failures >= 3) {
             cleanup();
             res.end();
@@ -850,18 +859,115 @@ export async function createApp(options: CreateAppOptions = {}) {
       }
       // Close/error handlers go in before the first send, so a
       // client that drops immediately never leaks the interval.
-      req.on('close', cleanup);
-      req.on('error', cleanup);
-      res.on('close', cleanup);
-      res.on('error', cleanup);
+      req.on("close", cleanup);
+      req.on("error", cleanup);
+      res.on("close", cleanup);
+      res.on("error", cleanup);
       res.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-store',
-        Connection: 'keep-alive',
-        'X-Content-Type-Options': 'nosniff',
-        'X-Accel-Buffering': 'no',
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store",
+        Connection: "keep-alive",
+        "X-Content-Type-Options": "nosniff",
+        "X-Accel-Buffering": "no",
       });
       await send();
+    });
+
+    // IDE view: explorer, editor with diff, project-script terminal
+    // and results, all confined to the workspace. Same bearer auth
+    // as every route; POSTs under the tighter panel limiter. No
+    // free-form shell: only package.json scripts run, with timeout.
+    const ideFail = (res: express.Response, error: unknown) => {
+      if (error instanceof IdeError) {
+        res.status(error.status).json({ error: error.message });
+      } else {
+        logger.error("[Panel] IDE error:", error);
+        res.status(500).json({ error: "Erro na visão IDE do painel" });
+      }
+    };
+    expressApp.get("/panel/ide/tree", (req, res) => {
+      try {
+        res.json(listIdeTree(workspaceRoot, String(req.query["dir"] ?? "")));
+      } catch (error) {
+        ideFail(res, error);
+      }
+    });
+    expressApp.get("/panel/ide/file", (req, res) => {
+      try {
+        res.json(readIdeFile(workspaceRoot, String(req.query["path"] ?? "")));
+      } catch (error) {
+        ideFail(res, error);
+      }
+    });
+    expressApp.get("/panel/ide/scripts", (_req, res) => {
+      res.json({ scripts: listIdeScripts(workspaceRoot) });
+    });
+    expressApp.post("/panel/ide/diff", panelPostLimiter, (req, res) => {
+      try {
+        const { path: filePath, content } = req.body ?? {};
+        if (typeof filePath !== "string" || typeof content !== "string") {
+          res.status(400).json({ error: "path e content obrigatórios" });
+          return;
+        }
+        const current = readIdeFile(workspaceRoot, filePath);
+        res.json(diffIdeContent(current.content, content));
+      } catch (error) {
+        ideFail(res, error);
+      }
+    });
+    expressApp.post("/panel/ide/save", panelPostLimiter, (req, res) => {
+      try {
+        const { path: filePath, content, expectedHash } = req.body ?? {};
+        if (
+          typeof filePath !== "string" ||
+          typeof content !== "string" ||
+          typeof expectedHash !== "string"
+        ) {
+          res
+            .status(400)
+            .json({ error: "path, content e expectedHash obrigatórios" });
+          return;
+        }
+        const saved = writeIdeFile(
+          workspaceRoot,
+          filePath,
+          content,
+          expectedHash,
+        );
+        operationLog.record("ide", `Arquivo salvo pelo painel: ${saved.path}`);
+        panelStateMemo.invalidate();
+        res.json(saved);
+      } catch (error) {
+        ideFail(res, error);
+      }
+    });
+    let ideRunInFlight = false;
+    expressApp.post("/panel/ide/run", panelPostLimiter, async (req, res) => {
+      const { script } = req.body ?? {};
+      if (typeof script !== "string" || !script) {
+        res.status(400).json({ error: "script obrigatório" });
+        return;
+      }
+      if (ideRunInFlight) {
+        res
+          .status(409)
+          .json({ error: "Já existe uma execução rodando no terminal." });
+        return;
+      }
+      ideRunInFlight = true;
+      try {
+        const result = await runIdeScript(workspaceRoot, script);
+        operationLog.record(
+          "ide",
+          `Script ${script}: exit ${result.exitCode ?? "—"} em ${result.durationMs}ms`,
+        );
+        panelStateMemo.invalidate();
+        res.json(result);
+      } catch (error) {
+        ideFail(res, error);
+      } finally {
+        ideRunInFlight = false;
+      }
     });
 
     // Approve/reject a pending tool call from the panel. This goes
@@ -871,17 +977,17 @@ export async function createApp(options: CreateAppOptions = {}) {
     // accepted here (least privilege: no "always" from the panel),
     // under the same bearer auth and rate limit as every route.
     const approvalsInFlight = new Set<string>();
-    expressApp.post('/panel/approvals', panelPostLimiter, async (req, res) => {
+    expressApp.post("/panel/approvals", panelPostLimiter, async (req, res) => {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const { taskId, callId, outcome } = req.body ?? {};
       if (
-        typeof taskId !== 'string' ||
+        typeof taskId !== "string" ||
         !taskId ||
         taskId.length > 256 ||
-        typeof callId !== 'string' ||
+        typeof callId !== "string" ||
         !callId ||
         callId.length > 256 ||
-        (outcome !== 'proceed_once' && outcome !== 'cancel')
+        (outcome !== "proceed_once" && outcome !== "cancel")
       ) {
         return res.status(400).json({
           error:
@@ -890,18 +996,18 @@ export async function createApp(options: CreateAppOptions = {}) {
       }
       const wrapper = agentExecutor.getTask(taskId);
       if (!wrapper) {
-        return res.status(404).json({ error: 'Task not found' });
+        return res.status(404).json({ error: "Task not found" });
       }
       if (!wrapper.task.pendingToolConfirmationDetails.has(callId)) {
         return res
           .status(409)
-          .json({ error: 'Approval not pending for this callId' });
+          .json({ error: "Approval not pending for this callId" });
       }
       // Trava contra aprovar+rejeitar concorrentes na mesma chamada.
       const decisionKey = `${taskId}:${callId}`;
       if (approvalsInFlight.has(decisionKey)) {
         return res.status(409).json({
-          error: 'Decisão já em andamento para esta aprovação.',
+          error: "Decisão já em andamento para esta aprovação.",
         });
       }
       approvalsInFlight.add(decisionKey);
@@ -910,19 +1016,19 @@ export async function createApp(options: CreateAppOptions = {}) {
         .execute(
           {
             userMessage: {
-              kind: 'message',
+              kind: "message",
               messageId: uuidv4(),
-              role: 'user',
+              role: "user",
               taskId,
               contextId: wrapper.task.contextId,
-              parts: [{ kind: 'data', data: { callId, outcome } }],
+              parts: [{ kind: "data", data: { callId, outcome } }],
             },
             task: wrapper.toSDKTask(),
           },
           eventBus,
         )
         .catch((error: unknown) => {
-          logger.error('[Panel] Error executing approval:', error);
+          logger.error("[Panel] Error executing approval:", error);
         })
         .finally(() => {
           approvalsInFlight.delete(decisionKey);
@@ -930,8 +1036,8 @@ export async function createApp(options: CreateAppOptions = {}) {
         });
       // Log só depois de a decisão ser aceita.
       operationLog.record(
-        'approval',
-        `${outcome === 'cancel' ? 'Rejeitado' : 'Aprovado'} pelo painel: ${callId} (tarefa ${taskId})`,
+        "approval",
+        `${outcome === "cancel" ? "Rejeitado" : "Aprovado"} pelo painel: ${callId} (tarefa ${taskId})`,
       );
       panelStateMemo.invalidate();
       return res.status(202).json({ accepted: true });
@@ -945,7 +1051,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     const flowStepIds = new Set<string>(FLOW_STEPS.map((s) => s.id));
     const flowIsActive = () =>
       autonomousFlow !== null &&
-      !['done', 'cancelled', 'failed'].includes(
+      !["done", "cancelled", "failed"].includes(
         autonomousFlow.snapshot().state,
       );
     const afterFlowTransition = () => {
@@ -959,15 +1065,15 @@ export async function createApp(options: CreateAppOptions = {}) {
       void transition
         .then(() => afterFlowTransition())
         .catch((error: unknown) =>
-          logger.error('[Panel] Flow transition failed:', error),
+          logger.error("[Panel] Flow transition failed:", error),
         );
     };
 
-    expressApp.post('/panel/flow/start', panelPostLimiter, async (req, res) => {
+    expressApp.post("/panel/flow/start", panelPostLimiter, async (req, res) => {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const objective = req.body?.objective;
       if (
-        typeof objective !== 'string' ||
+        typeof objective !== "string" ||
         !objective.trim() ||
         objective.trim().length > MAX_FLOW_OBJECTIVE_LENGTH
       ) {
@@ -978,18 +1084,18 @@ export async function createApp(options: CreateAppOptions = {}) {
       let policy: FlowPolicy | undefined;
       if (req.body?.policy !== undefined) {
         const raw: unknown = req.body.policy;
-        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
           return res.status(400).json({
-            error: 'Expected { policy } como objeto etapa → auto|approval.',
+            error: "Expected { policy } como objeto etapa → auto|approval.",
           });
         }
         for (const [step, value] of Object.entries(raw)) {
           if (
             !flowStepIds.has(step) ||
-            (value !== 'auto' && value !== 'approval')
+            (value !== "auto" && value !== "approval")
           ) {
             return res.status(400).json({
-              error: `Política inválida: ${step}=${String(value)}. Etapas: ${[...flowStepIds].join(', ')}; valores: auto|approval.`,
+              error: `Política inválida: ${step}=${String(value)}. Etapas: ${[...flowStepIds].join(", ")}; valores: auto|approval.`,
             });
           }
         }
@@ -998,7 +1104,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       if (flowIsActive()) {
         return res.status(409).json({
           error:
-            'Já há um fluxo ativo. Conclua, cancele ou aguarde o atual antes de iniciar outro.',
+            "Já há um fluxo ativo. Conclua, cancele ou aguarde o atual antes de iniciar outro.",
         });
       }
       try {
@@ -1008,7 +1114,7 @@ export async function createApp(options: CreateAppOptions = {}) {
           onEvent: flowOnEvent,
           handlers: flowHandlers,
         });
-        operationLog.record('flow', `Fluxo iniciado: ${objective.trim()}`);
+        operationLog.record("flow", `Fluxo iniciado: ${objective.trim()}`);
         // Execução em segundo plano: especialistas rodam sozinhos
         // etapa a etapa até o gate de publicação; o painel
         // acompanha pelo estado/SSE.
@@ -1019,22 +1125,22 @@ export async function createApp(options: CreateAppOptions = {}) {
           flow: autonomousFlow.snapshot(),
         });
       } catch (error) {
-        logger.error('[Panel] Error starting flow:', error);
-        return res.status(500).json({ error: 'Falha ao iniciar o fluxo.' });
+        logger.error("[Panel] Error starting flow:", error);
+        return res.status(500).json({ error: "Falha ao iniciar o fluxo." });
       }
     });
 
     expressApp.post(
-      '/panel/flow/complete',
+      "/panel/flow/complete",
       panelPostLimiter,
       async (req, res) => {
         if (!autonomousFlow) {
-          return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
+          return res.status(409).json({ error: "Nenhum fluxo ativo." });
         }
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const evidence = req.body?.evidence;
         if (
-          typeof evidence !== 'string' ||
+          typeof evidence !== "string" ||
           !evidence.trim() ||
           evidence.trim().length > MAX_FLOW_EVIDENCE_LENGTH
         ) {
@@ -1046,11 +1152,11 @@ export async function createApp(options: CreateAppOptions = {}) {
         // handlers automáticos nenhuma etapa estaciona aqui.
         const waiting = autonomousFlow
           .snapshot()
-          .steps.find((s) => s.state === 'waiting-executor');
+          .steps.find((s) => s.state === "waiting-executor");
         if (!waiting) {
           return res
             .status(409)
-            .json({ error: 'Nenhuma etapa aguardando o executor.' });
+            .json({ error: "Nenhuma etapa aguardando o executor." });
         }
         flowInBackground(autonomousFlow.completeCurrent(evidence.trim()));
         afterFlowTransition();
@@ -1061,17 +1167,17 @@ export async function createApp(options: CreateAppOptions = {}) {
       },
     );
 
-    expressApp.post('/panel/flow/retry', panelPostLimiter, async (req, res) => {
+    expressApp.post("/panel/flow/retry", panelPostLimiter, async (req, res) => {
       if (!autonomousFlow) {
-        return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
+        return res.status(409).json({ error: "Nenhum fluxo ativo." });
       }
       const failed = autonomousFlow
         .snapshot()
-        .steps.find((s) => s.state === 'failed');
+        .steps.find((s) => s.state === "failed");
       if (!failed) {
         return res
           .status(409)
-          .json({ error: 'Nenhuma etapa falha para tentar de novo.' });
+          .json({ error: "Nenhuma etapa falha para tentar de novo." });
       }
       // Teto padrão do motor (maxAttempts=3, sem override no painel).
       if (failed.attempts >= 3) {
@@ -1088,21 +1194,21 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
 
     expressApp.post(
-      '/panel/flow/authorize',
+      "/panel/flow/authorize",
       panelPostLimiter,
       async (req, res) => {
         if (!autonomousFlow) {
-          return res.status(409).json({ error: 'Nenhum fluxo ativo.' });
+          return res.status(409).json({ error: "Nenhum fluxo ativo." });
         }
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const { step, approved } = req.body ?? {};
         if (
-          typeof step !== 'string' ||
+          typeof step !== "string" ||
           !flowStepIds.has(step) ||
-          typeof approved !== 'boolean'
+          typeof approved !== "boolean"
         ) {
           return res.status(400).json({
-            error: `Expected { step, approved: boolean } com step em: ${[...flowStepIds].join(', ')}.`,
+            error: `Expected { step, approved: boolean } com step em: ${[...flowStepIds].join(", ")}.`,
           });
         }
         if (autonomousFlow.snapshot().waitingApproval !== step) {
@@ -1117,7 +1223,7 @@ export async function createApp(options: CreateAppOptions = {}) {
             // waitingApproval conferido acima: step é uma etapa válida.
             step,
             approved,
-            'usuário (painel)',
+            "usuário (painel)",
           ),
         );
         afterFlowTransition();
@@ -1134,28 +1240,28 @@ export async function createApp(options: CreateAppOptions = {}) {
     // Cadastrar, contratar, pagar, publicar e enviar mensagem em
     // nome do usuário sempre param na autorização dele.
     const connectorKinds = new Set<string>([
-      'read',
-      'write',
-      'publish',
-      'pay',
-      'register',
-      'contract',
-      'message',
+      "read",
+      "write",
+      "publish",
+      "pay",
+      "register",
+      "contract",
+      "message",
     ]);
     const specialistIds = new Set<string>([
-      'architect',
-      'programmer',
-      'security_reviewer',
-      'test_engineer',
-      'documentation_writer',
-      'optimizer',
-      'supervisor',
+      "architect",
+      "programmer",
+      "security_reviewer",
+      "test_engineer",
+      "documentation_writer",
+      "optimizer",
+      "supervisor",
     ]);
     const connectorTaskInBackground = (work: Promise<unknown>) => {
       void work
         .then(() => persistConnectorTasks())
         .catch((error: unknown) =>
-          logger.error('[Panel] Connector task failed:', error),
+          logger.error("[Panel] Connector task failed:", error),
         );
     };
     const prepareConnectorTask = async (taskId: string) => {
@@ -1165,7 +1271,7 @@ export async function createApp(options: CreateAppOptions = {}) {
         const preparation = await flowRunner.runSpecialist(
           task.agentId,
           buildConnectorPreparePrompt(task),
-          (line) => operationLog.record('connector-task', line),
+          (line) => operationLog.record("connector-task", line),
         );
         connectorTasks.prepared(taskId, { summary: preparation });
       } catch (error) {
@@ -1191,31 +1297,31 @@ export async function createApp(options: CreateAppOptions = {}) {
         flowRunner.runSpecialist(
           t.agentId,
           buildConnectorExecutePrompt(t),
-          (line) => operationLog.record('connector-task', line),
+          (line) => operationLog.record("connector-task", line),
         ),
       );
       persistConnectorTasks();
     };
 
     expressApp.post(
-      '/panel/connectors/task/start',
+      "/panel/connectors/task/start",
       panelPostLimiter,
       async (req, res) => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const { connectorId, agentId, kind, objective } = req.body ?? {};
         if (
-          typeof connectorId !== 'string' ||
-          typeof agentId !== 'string' ||
+          typeof connectorId !== "string" ||
+          typeof agentId !== "string" ||
           !specialistIds.has(agentId) ||
-          typeof kind !== 'string' ||
+          typeof kind !== "string" ||
           !connectorKinds.has(kind) ||
-          typeof objective !== 'string' ||
+          typeof objective !== "string" ||
           !objective.trim() ||
           objective.trim().length > MAX_FLOW_OBJECTIVE_LENGTH
         ) {
           return res.status(400).json({
             error:
-              'Expected { connectorId, agentId, kind, objective } com agente e ação válidos.',
+              "Expected { connectorId, agentId, kind, objective } com agente e ação válidos.",
           });
         }
         const connector = connectorStatesNow().find(
@@ -1228,7 +1334,7 @@ export async function createApp(options: CreateAppOptions = {}) {
         }
         if (!flowRunner) {
           return res.status(409).json({
-            error: 'Executor de agentes indisponível neste servidor.',
+            error: "Executor de agentes indisponível neste servidor.",
           });
         }
         try {
@@ -1255,26 +1361,26 @@ export async function createApp(options: CreateAppOptions = {}) {
     );
 
     expressApp.post(
-      '/panel/connectors/task/authorize',
+      "/panel/connectors/task/authorize",
       panelPostLimiter,
       async (req, res) => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const { id, approved, userData } = req.body ?? {};
         if (
-          typeof id !== 'string' ||
-          typeof approved !== 'boolean' ||
+          typeof id !== "string" ||
+          typeof approved !== "boolean" ||
           (userData !== undefined &&
-            (typeof userData !== 'string' || userData.length > 2000))
+            (typeof userData !== "string" || userData.length > 2000))
         ) {
           return res.status(400).json({
-            error: 'Expected { id, approved: boolean, userData?: string }.',
+            error: "Expected { id, approved: boolean, userData?: string }.",
           });
         }
         try {
           const task = connectorTasks.authorize(
             id,
             approved,
-            'usuário (painel)',
+            "usuário (painel)",
             userData,
           );
           persistConnectorTasks();
@@ -1296,15 +1402,15 @@ export async function createApp(options: CreateAppOptions = {}) {
     // conector pros agentes. Antes disso, nenhum agente acessa —
     // mesmo com credencial/MCP presente. Revogar trava de novo.
     expressApp.post(
-      '/panel/connectors/confirm',
+      "/panel/connectors/confirm",
       panelPostLimiter,
       async (req, res) => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const { connectorId, confirmed } = req.body ?? {};
-        if (typeof connectorId !== 'string' || typeof confirmed !== 'boolean') {
+        if (typeof connectorId !== "string" || typeof confirmed !== "boolean") {
           return res
             .status(400)
-            .json({ error: 'Expected { connectorId, confirmed: boolean }.' });
+            .json({ error: "Expected { connectorId, confirmed: boolean }." });
         }
         const connector = connectorStatesNow().find(
           (c) => c.id === connectorId,
@@ -1326,13 +1432,13 @@ export async function createApp(options: CreateAppOptions = {}) {
     );
 
     expressApp.post(
-      '/panel/connectors/task/retry',
+      "/panel/connectors/task/retry",
       panelPostLimiter,
       async (req, res) => {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const { id } = req.body ?? {};
-        if (typeof id !== 'string') {
-          return res.status(400).json({ error: 'Expected { id }.' });
+        if (typeof id !== "string") {
+          return res.status(400).json({ error: "Expected { id }." });
         }
         try {
           const task = connectorTasks.retry(id);
@@ -1347,7 +1453,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       },
     );
 
-    expressApp.get('/listCommands', (req, res) => {
+    expressApp.get("/listCommands", (req, res) => {
       try {
         const transformCommand = (
           command: Command,
@@ -1382,19 +1488,19 @@ export async function createApp(options: CreateAppOptions = {}) {
 
         return res.status(200).json({ commands });
       } catch (e) {
-        logger.error('Error executing /listCommands:', e);
+        logger.error("Error executing /listCommands:", e);
         const errorMessage =
-          e instanceof Error ? e.message : 'Unknown error listing commands';
+          e instanceof Error ? e.message : "Unknown error listing commands";
         return res.status(500).json({ error: errorMessage });
       }
     });
 
-    expressApp.get('/tasks/metadata', async (req, res) => {
+    expressApp.get("/tasks/metadata", async (req, res) => {
       // This endpoint is only meaningful if the task store is in-memory.
       if (!(taskStoreForExecutor instanceof InMemoryTaskStore)) {
         res.status(501).send({
           error:
-            'Listing all task metadata is only supported when using InMemoryTaskStore.',
+            "Listing all task metadata is only supported when using InMemoryTaskStore.",
         });
         return;
       }
@@ -1409,16 +1515,16 @@ export async function createApp(options: CreateAppOptions = {}) {
           res.status(204).send();
         }
       } catch (error) {
-        logger.error('[CoreAgent] Error getting all task metadata:', error);
+        logger.error("[CoreAgent] Error getting all task metadata:", error);
         const errorMessage =
           error instanceof Error
             ? error.message
-            : 'Unknown error getting task metadata';
+            : "Unknown error getting task metadata";
         res.status(500).send({ error: errorMessage });
       }
     });
 
-    expressApp.get('/tasks/:taskId/metadata', async (req, res) => {
+    expressApp.get("/tasks/:taskId/metadata", async (req, res) => {
       const taskId = req.params.taskId;
       let wrapper = agentExecutor.getTask(taskId);
       if (!wrapper) {
@@ -1428,14 +1534,14 @@ export async function createApp(options: CreateAppOptions = {}) {
         }
       }
       if (!wrapper) {
-        res.status(404).send({ error: 'Task not found' });
+        res.status(404).send({ error: "Task not found" });
         return;
       }
       res.json({ metadata: await wrapper.task.getMetadata() });
     });
     return expressApp;
   } catch (error) {
-    logger.error('[CoreAgent] Error during startup:', error);
+    logger.error("[CoreAgent] Error during startup:", error);
     process.exit(1);
   }
 }
@@ -1443,17 +1549,17 @@ export async function createApp(options: CreateAppOptions = {}) {
 export async function main() {
   try {
     const expressApp = await createApp();
-    const port = Number(process.env['CODER_AGENT_PORT'] || 0);
+    const port = Number(process.env["CODER_AGENT_PORT"] || 0);
 
-    const server = expressApp.listen(port, 'localhost', () => {
+    const server = expressApp.listen(port, "localhost", () => {
       const address = server.address();
       let actualPort;
-      if (process.env['CODER_AGENT_PORT']) {
-        actualPort = process.env['CODER_AGENT_PORT'];
-      } else if (address && typeof address !== 'string') {
+      if (process.env["CODER_AGENT_PORT"]) {
+        actualPort = process.env["CODER_AGENT_PORT"];
+      } else if (address && typeof address !== "string") {
         actualPort = address.port;
       } else {
-        throw new Error('[Core Agent] Could not find port number.');
+        throw new Error("[Core Agent] Could not find port number.");
       }
       updateCoderAgentCardUrl(Number(actualPort));
       logger.info(
@@ -1462,10 +1568,10 @@ export async function main() {
       logger.info(
         `[CoreAgent] Agent Card: http://localhost:${actualPort}/.well-known/agent-card.json`,
       );
-      logger.info('[CoreAgent] Press Ctrl+C to stop the server');
+      logger.info("[CoreAgent] Press Ctrl+C to stop the server");
     });
   } catch (error) {
-    logger.error('[CoreAgent] Error during startup:', error);
+    logger.error("[CoreAgent] Error during startup:", error);
     process.exit(1);
   }
 }
