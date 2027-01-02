@@ -289,7 +289,6 @@ export function getDefaultsFromSchema(
  * dialog surfaces these attempts as security warnings.
  */
 export function sanitizeWorkspaceSettings(workspace: Settings): Settings {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   const clone = structuredClone(workspace) as Record<string, unknown>;
 
   // Admin and policy-path settings belong to system/user tiers only.
@@ -344,7 +343,6 @@ export function sanitizeWorkspaceSettings(workspace: Settings): Settings {
     delete general['defaultApprovalMode'];
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   return clone as Settings;
 }
 
@@ -404,7 +402,6 @@ export function mergeSettings(
 export function createTestMergedSettings(
   overrides: Partial<Settings> = {},
 ): MergedSettings {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   const fileFiltering = overrides.context?.fileFiltering;
   const normalizedOverrides =
     fileFiltering &&
@@ -421,6 +418,7 @@ export function createTestMergedSettings(
           },
         }
       : overrides;
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   return customDeepMerge(
     getMergeStrategyForPath,
     getDefaultsFromSchema(),

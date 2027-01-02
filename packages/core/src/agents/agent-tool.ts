@@ -272,7 +272,7 @@ class DelegateInvocation extends BaseToolInvocation<
       coordinator && specialistId && updateOutput
         ? (output: Parameters<NonNullable<typeof updateOutput>>[0]) => {
             try {
-              coordinator!.heartbeat(specialistId);
+              coordinator.heartbeat(specialistId);
             } catch {
               // Heartbeat é apoio; nunca quebra a execução.
             }

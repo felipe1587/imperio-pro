@@ -927,6 +927,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
     expressApp.post('/panel/ide/diff', panelPostLimiter, (req, res) => {
       try {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const { path: filePath, content } = req.body ?? {};
         if (typeof filePath !== 'string' || typeof content !== 'string') {
           res.status(400).json({ error: 'path e content obrigatórios' });
@@ -940,6 +941,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
     expressApp.post('/panel/ide/save', panelPostLimiter, (req, res) => {
       try {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const { path: filePath, content, expectedHash } = req.body ?? {};
         if (
           typeof filePath !== 'string' ||
@@ -966,6 +968,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
     let ideRunInFlight = false;
     expressApp.post('/panel/ide/run', panelPostLimiter, async (req, res) => {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const { script } = req.body ?? {};
       if (typeof script !== 'string' || !script) {
         res.status(400).json({ error: 'script obrigatório' });
@@ -1216,7 +1219,9 @@ export async function createApp(options: CreateAppOptions = {}) {
           });
         }
         const validated: FlowPolicy = {};
-        for (const [step, value] of Object.entries(raw)) {
+        for (const [step, value] of Object.entries(raw) as Array<
+          [string, unknown]
+        >) {
           if (
             !isFlowStepId(step) ||
             (value !== 'auto' && value !== 'approval')

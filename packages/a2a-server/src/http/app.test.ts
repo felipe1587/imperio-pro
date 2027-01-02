@@ -1729,8 +1729,15 @@ describe('Panel routes', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/event-stream');
     const reader = res.body!.getReader();
-    const { value } = await reader.read();
-    const chunk = new TextDecoder().decode(value);
+    // The first SSE event can span several chunks (panel state is large);
+    // accumulate until the terminating blank line before parsing.
+    const decoder = new TextDecoder();
+    let chunk = '';
+    while (!chunk.includes('\n\n')) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      chunk += decoder.decode(value, { stream: true });
+    }
     expect(chunk.startsWith('data: ')).toBe(true);
     expect(JSON.parse(chunk.slice(6).split('\n')[0])).toHaveProperty(
       'specialists',

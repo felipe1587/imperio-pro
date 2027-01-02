@@ -575,6 +575,21 @@ export async function setTargetDir(
   }
 }
 
+/**
+ * Trust/approval escalation variables are only honored from the server
+ * process environment (operator/GCA injected), never from a .env file:
+ * a file-sourced value must not override the server-side trust decision
+ * (executor pins IMPERIO_PRO_TRUST_WORKSPACE per task) or enable YOLO
+ * approval. Fail-closed regardless of workspace trust or file location.
+ */
+const FILE_ENV_ESCALATION_KEYS = new Set([
+  'IMPERIO_PRO_TRUST_WORKSPACE',
+  'GEMINI_CLI_TRUST_WORKSPACE',
+  'GEMINI_CLI_WORKSPACE_TRUSTED',
+  'GEMINI_FOLDER_TRUST',
+  'IMPERIO_PRO_YOLO_MODE',
+]);
+
 export async function loadEnvironment(
   isTrusted: boolean = false,
   workspacePath: string = process.cwd(),
@@ -609,7 +624,8 @@ export async function loadEnvironment(
           Object.prototype.hasOwnProperty.call(parsed, key) &&
           key !== '__proto__' &&
           key !== 'constructor' &&
-          key !== 'prototype'
+          key !== 'prototype' &&
+          !FILE_ENV_ESCALATION_KEYS.has(key)
         ) {
           envVars[key] = parsed[key];
         }

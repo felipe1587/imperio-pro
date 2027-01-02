@@ -4572,10 +4572,24 @@ describe('sanitizeWorkspaceSettings', () => {
       general: { defaultApprovalMode: 'auto_edit', vimMode: true },
     } as unknown as Settings;
 
-    const sanitized = sanitizeWorkspaceSettings(workspace) as unknown as Record<
-      string,
-      any
-    >;
+    const sanitized = sanitizeWorkspaceSettings(workspace) as unknown as {
+      admin?: unknown;
+      policyPaths?: unknown;
+      adminPolicyPaths?: unknown;
+      security: {
+        toolSandboxing?: unknown;
+        disableYoloMode?: unknown;
+        disableAlwaysAllow?: unknown;
+        folderTrust: { enabled?: unknown };
+        environmentVariableRedaction: {
+          enabled?: unknown;
+          allowed?: unknown;
+          blocked?: unknown;
+        };
+      };
+      tools: { sandbox?: unknown };
+      general: { defaultApprovalMode?: unknown; vimMode?: unknown };
+    };
 
     expect(sanitized['admin']).toBeUndefined();
     expect(sanitized['policyPaths']).toBeUndefined();
@@ -4624,7 +4638,7 @@ describe('sanitizeWorkspaceSettings', () => {
       user,
       workspace,
       true,
-    ) as unknown as Record<string, any>;
+    ) as unknown as Record<string, Record<string, unknown>>;
 
     expect(merged['security'].toolSandboxing).toBe(true);
     expect(merged['security'].disableYoloMode).toBe(true);
