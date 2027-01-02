@@ -1,8 +1,8 @@
 This file contains third-party software notices and license terms.
 
 ============================================================
-@modelcontextprotocol/sdk@1.23.0
-(git+https://github.com/modelcontextprotocol/typescript-sdk.git)
+@modelcontextprotocol/sdk@1.32.3
+(https://github.com/modelcontextprotocol/typescript-sdk)
 
 MIT License
 
@@ -28,12 +28,66 @@ SOFTWARE.
 
 
 ============================================================
-ajv@6.14.0
-(https://github.com/ajv-validator/ajv.git)
+@hono/node-server@2.1.13
+(https://github.com/honojs/node-server)
+
+MIT License
+
+Copyright (c) 2022 - present, Yusuke Wada and Hono contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+============================================================
+hono@4.13.27
+(https://github.com/honojs/hono)
+
+MIT License
+
+Copyright (c) 2021 - present, Yusuke Wada and Hono contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+============================================================
+ajv@8.18.0
+(https://github.com/ajv-validator/ajv)
 
 The MIT License (MIT)
 
-Copyright (c) 2015-2017 Evgeny Poberezkin
+Copyright (c) 2015-2021 Evgeny Poberezkin
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -57,7 +111,7 @@ SOFTWARE.
 
 ============================================================
 fast-deep-equal@3.1.3
-(git+https://github.com/epoberezkin/fast-deep-equal.git)
+(https://github.com/epoberezkin/fast-deep-equal)
 
 MIT License
 
@@ -83,35 +137,43 @@ SOFTWARE.
 
 
 ============================================================
-fast-json-stable-stringify@2.1.0
-(git://github.com/epoberezkin/fast-json-stable-stringify.git)
+fast-uri@3.1.9
+(https://github.com/fastify/fast-uri)
 
-This software is released under the MIT license:
+Copyright (c) 2011-2021, Gary Court until https://github.com/garycourt/uri-js/commit/a1acf730b4bba3f1097c9f52e7d9d3aba8cdcaae
+Copyright (c) 2021-present The Fastify team <https://github.com/fastify/fastify#team>
+All rights reserved.
 
-Copyright (c) 2017 Evgeny Poberezkin
-Copyright (c) 2013 James Halliday
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * The names of any contributors may not be used to endorse or promote
+      products derived from this software without specific prior written
+      permission.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the "Software"), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS AND CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+                                  *   *   *
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
+The complete list of contributors can be found at:
+- https://github.com/garycourt/uri-js/graphs/contributors
 
 ============================================================
-json-schema-traverse@0.4.1
-(git+https://github.com/epoberezkin/json-schema-traverse.git)
+json-schema-traverse@1.0.0
+(https://github.com/epoberezkin/json-schema-traverse)
 
 MIT License
 
@@ -137,51 +199,35 @@ SOFTWARE.
 
 
 ============================================================
-uri-js@4.4.1
-(http://github.com/garycourt/uri-js)
+require-from-string@2.0.2
+(https://github.com/floatdrop/require-from-string)
 
-Copyright 2011 Gary Court. All rights reserved.
+The MIT License (MIT)
 
-Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+Copyright (c) Vsevolod Strukchinsky <floatdrop@gmail.com> (github.com/floatdrop)
 
-1.	Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-2.	Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
-THIS SOFTWARE IS PROVIDED BY GARY COURT "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL GARY COURT OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-The views and conclusions contained in the software and documentation are those of the authors and should not be interpreted as representing official policies, either expressed or implied, of Gary Court.
-
-
-============================================================
-punycode@2.3.1
-(https://github.com/mathiasbynens/punycode.js.git)
-
-Copyright Mathias Bynens <https://mathiasbynens.be/>
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 
 ============================================================
 ajv-formats@3.0.1
-(git+https://github.com/ajv-validator/ajv-formats.git)
+(https://github.com/ajv-validator/ajv-formats)
 
 MIT License
 
@@ -208,7 +254,7 @@ SOFTWARE.
 
 ============================================================
 content-type@1.0.5
-(No repository found)
+(https://github.com/jshttp/content-type)
 
 (The MIT License)
 
@@ -236,7 +282,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 cors@2.8.5
-(No repository found)
+(https://github.com/expressjs/cors)
 
 (The MIT License)
 
@@ -264,7 +310,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 object-assign@4.1.1
-(No repository found)
+(https://github.com/sindresorhus/object-assign)
 
 The MIT License (MIT)
 
@@ -291,7 +337,7 @@ THE SOFTWARE.
 
 ============================================================
 vary@1.1.2
-(No repository found)
+(https://github.com/jshttp/vary)
 
 (The MIT License)
 
@@ -318,8 +364,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-cross-spawn@7.0.6
-(git@github.com:moxystudio/node-cross-spawn.git)
+cross-spawn@7.1.2
+(https://github.com/moxystudio/node-cross-spawn)
 
 The MIT License (MIT)
 
@@ -346,7 +392,7 @@ THE SOFTWARE.
 
 ============================================================
 path-key@3.1.1
-(No repository found)
+(https://github.com/sindresorhus/path-key)
 
 MIT License
 
@@ -361,7 +407,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ============================================================
 shebang-command@2.0.0
-(No repository found)
+(https://github.com/kevva/shebang-command)
 
 MIT License
 
@@ -376,7 +422,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ============================================================
 shebang-regex@3.0.0
-(No repository found)
+(https://github.com/sindresorhus/shebang-regex)
 
 MIT License
 
@@ -390,8 +436,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 
 ============================================================
-which@5.0.0
-(git+https://github.com/npm/node-which.git)
+which@2.0.2
+(https://github.com/isaacs/node-which)
 
 The ISC License
 
@@ -411,69 +457,29 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
 ============================================================
-isexe@3.1.5
-(No repository found)
+isexe@2.0.0
+(https://github.com/isaacs/isexe)
 
-# Blue Oak Model License
+The ISC License
 
-Version 1.0.0
+Copyright (c) Isaac Z. Schlueter and Contributors
 
-## Purpose
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
 
-This license gives everyone as much permission to work with
-this software as possible, while protecting contributors
-from liability.
-
-## Acceptance
-
-In order to receive this license, you must agree to its
-rules.  The rules of this license are both obligations
-under that agreement and conditions to your license.
-You must not do anything with this software that triggers
-a rule that you cannot or will not follow.
-
-## Copyright
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe that contributor's
-copyright in it.
-
-## Notices
-
-You must ensure that everyone who gets a copy of
-any part of this software from you, with or without
-changes, also gets the text of this license or a link to
-<https://blueoakcouncil.org/license/1.0.0>.
-
-## Excuse
-
-If anyone notifies you in writing that you have not
-complied with [Notices](#notices), you can keep your
-license by taking all practical steps to comply within 30
-days after the notice.  If you do not do so, your license
-ends immediately.
-
-## Patent
-
-Each contributor licenses you to do everything with this
-software that would otherwise infringe any patent claims
-they can license or become able to license.
-
-## Reliability
-
-No contributor can revoke this license.
-
-## No Liability
-
-***As far as the law allows, this software comes as is,
-without any warranty or condition, and no contributor
-will be liable to anyone for any damages related to this
-software or this license, under any kind of legal claim.***
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
+IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
 ============================================================
 eventsource@3.0.7
-(git://git@github.com/EventSource/eventsource.git)
+(https://github.com/EventSource/eventsource)
 
 The MIT License
 
@@ -500,12 +506,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-eventsource-parser@3.0.3
-(git+ssh://git@github.com/rexxars/eventsource-parser.git)
+eventsource-parser@3.1.1
+(https://github.com/rexxars/eventsource-parser)
 
 MIT License
 
-Copyright (c) 2025 Espen Hovlandsdal <espen@hovlandsdal.com>
+Copyright (c) 2026 Espen Hovlandsdal <espen@hovlandsdal.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -527,8 +533,8 @@ SOFTWARE.
 
 
 ============================================================
-express@5.1.0
-(No repository found)
+express@5.3.0
+(https://github.com/expressjs/express)
 
 (The MIT License)
 
@@ -558,7 +564,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 accepts@2.0.0
-(No repository found)
+(https://github.com/jshttp/accepts)
 
 (The MIT License)
 
@@ -587,7 +593,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 mime-types@3.0.2
-(No repository found)
+(https://github.com/jshttp/mime-types)
 
 (The MIT License)
 
@@ -616,7 +622,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 mime-db@1.54.0
-(No repository found)
+(https://github.com/jshttp/mime-db)
 
 (The MIT License)
 
@@ -644,8 +650,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-negotiator@1.0.0
-(No repository found)
+negotiator@1.1.0
+(https://github.com/jshttp/negotiator)
 
 (The MIT License)
 
@@ -674,8 +680,36 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-body-parser@2.2.2
-(No repository found)
+content-type@2.1.0
+(https://github.com/jshttp/content-type)
+
+(The MIT License)
+
+Copyright (c) 2015 Douglas Christopher Wilson
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+============================================================
+body-parser@2.4.0
+(https://github.com/expressjs/body-parser)
 
 (The MIT License)
 
@@ -704,7 +738,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 bytes@3.1.2
-(No repository found)
+(https://github.com/visionmedia/bytes.js)
 
 (The MIT License)
 
@@ -733,7 +767,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 debug@4.4.3
-(git://github.com/debug-js/debug.git)
+(https://github.com/debug-js/debug)
 
 (The MIT License)
 
@@ -759,7 +793,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 ms@2.1.3
-(No repository found)
+(https://github.com/vercel/ms)
 
 The MIT License (MIT)
 
@@ -786,7 +820,7 @@ SOFTWARE.
 
 ============================================================
 http-errors@2.0.1
-(No repository found)
+(https://github.com/jshttp/http-errors)
 
 
 The MIT License (MIT)
@@ -815,7 +849,7 @@ THE SOFTWARE.
 
 ============================================================
 depd@2.0.0
-(No repository found)
+(https://github.com/dougwilson/nodejs-depd)
 
 (The MIT License)
 
@@ -843,7 +877,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 inherits@2.0.4
-(No repository found)
+(https://github.com/isaacs/inherits)
 
 The ISC License
 
@@ -865,7 +899,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ============================================================
 setprototypeof@1.2.0
-(https://github.com/wesleytodd/setprototypeof.git)
+(https://github.com/wesleytodd/setprototypeof)
 
 Copyright (c) 2015, Wes Todd
 
@@ -884,7 +918,7 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ============================================================
 statuses@2.0.2
-(No repository found)
+(https://github.com/jshttp/statuses)
 
 
 The MIT License (MIT)
@@ -913,7 +947,7 @@ THE SOFTWARE.
 
 ============================================================
 toidentifier@1.0.1
-(No repository found)
+(https://github.com/component/toidentifier)
 
 MIT License
 
@@ -939,8 +973,8 @@ SOFTWARE.
 
 
 ============================================================
-iconv-lite@0.6.3
-(git://github.com/ashtuchkin/iconv-lite.git)
+iconv-lite@0.7.3
+(https://github.com/pillarjs/iconv-lite)
 
 Copyright (c) 2011 Alexander Shtuchkin
 
@@ -967,7 +1001,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 safer-buffer@2.1.2
-(git+https://github.com/ChALkeR/safer-buffer.git)
+(https://github.com/ChALkeR/safer-buffer)
 
 MIT License
 
@@ -993,8 +1027,8 @@ SOFTWARE.
 
 
 ============================================================
-on-finished@2.4.1
-(No repository found)
+on-finished@2.4.2
+(https://github.com/jshttp/on-finished)
 
 (The MIT License)
 
@@ -1023,7 +1057,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 ee-first@1.1.1
-(No repository found)
+(https://github.com/jonathanong/ee-first)
 
 
 The MIT License (MIT)
@@ -1050,8 +1084,8 @@ THE SOFTWARE.
 
 
 ============================================================
-qs@6.14.2
-(https://github.com/ljharb/qs.git)
+qs@6.17.2
+(https://github.com/ljharb/qs)
 
 BSD 3-Clause License
 
@@ -1085,8 +1119,35 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ============================================================
-side-channel@1.1.0
-(git+https://github.com/ljharb/side-channel.git)
+es-define-property@1.0.1
+(https://github.com/ljharb/es-define-property)
+
+MIT License
+
+Copyright (c) 2024 Jordan Harband
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+============================================================
+side-channel@1.1.1
+(https://github.com/ljharb/side-channel)
 
 MIT License
 
@@ -1113,7 +1174,7 @@ SOFTWARE.
 
 ============================================================
 es-errors@1.3.0
-(git+https://github.com/ljharb/es-errors.git)
+(https://github.com/ljharb/es-errors)
 
 MIT License
 
@@ -1139,8 +1200,8 @@ SOFTWARE.
 
 
 ============================================================
-object-inspect@1.13.4
-(git://github.com/inspect-js/object-inspect.git)
+object-inspect@1.14.0
+(https://github.com/inspect-js/object-inspect)
 
 MIT License
 
@@ -1166,8 +1227,8 @@ SOFTWARE.
 
 
 ============================================================
-side-channel-list@1.0.0
-(git+https://github.com/ljharb/side-channel-list.git)
+side-channel-list@1.0.1
+(https://github.com/ljharb/side-channel-list)
 
 MIT License
 
@@ -1194,7 +1255,7 @@ SOFTWARE.
 
 ============================================================
 side-channel-map@1.0.1
-(git+https://github.com/ljharb/side-channel-map.git)
+(https://github.com/ljharb/side-channel-map)
 
 MIT License
 
@@ -1221,7 +1282,7 @@ SOFTWARE.
 
 ============================================================
 call-bound@1.0.4
-(git+https://github.com/ljharb/call-bound.git)
+(https://github.com/ljharb/call-bound)
 
 MIT License
 
@@ -1248,7 +1309,7 @@ SOFTWARE.
 
 ============================================================
 call-bind-apply-helpers@1.0.2
-(git+https://github.com/ljharb/call-bind-apply-helpers.git)
+(https://github.com/ljharb/call-bind-apply-helpers)
 
 MIT License
 
@@ -1275,7 +1336,7 @@ SOFTWARE.
 
 ============================================================
 function-bind@1.1.2
-(https://github.com/Raynos/function-bind.git)
+(https://github.com/Raynos/function-bind)
 
 Copyright (c) 2013 Raynos.
 
@@ -1301,7 +1362,7 @@ THE SOFTWARE.
 
 ============================================================
 get-intrinsic@1.3.0
-(git+https://github.com/ljharb/get-intrinsic.git)
+(https://github.com/ljharb/get-intrinsic)
 
 MIT License
 
@@ -1327,35 +1388,8 @@ SOFTWARE.
 
 
 ============================================================
-es-define-property@1.0.1
-(git+https://github.com/ljharb/es-define-property.git)
-
-MIT License
-
-Copyright (c) 2024 Jordan Harband
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-============================================================
-es-object-atoms@1.1.1
-(git+https://github.com/ljharb/es-object-atoms.git)
+es-object-atoms@1.1.2
+(https://github.com/ljharb/es-object-atoms)
 
 MIT License
 
@@ -1382,7 +1416,7 @@ SOFTWARE.
 
 ============================================================
 get-proto@1.0.1
-(git+https://github.com/ljharb/get-proto.git)
+(https://github.com/ljharb/get-proto)
 
 MIT License
 
@@ -1409,7 +1443,7 @@ SOFTWARE.
 
 ============================================================
 dunder-proto@1.0.1
-(git+https://github.com/es-shims/dunder-proto.git)
+(https://github.com/es-shims/dunder-proto)
 
 MIT License
 
@@ -1436,7 +1470,7 @@ SOFTWARE.
 
 ============================================================
 gopd@1.2.0
-(git+https://github.com/ljharb/gopd.git)
+(https://github.com/ljharb/gopd)
 
 MIT License
 
@@ -1463,7 +1497,7 @@ SOFTWARE.
 
 ============================================================
 has-symbols@1.1.0
-(git://github.com/inspect-js/has-symbols.git)
+(https://github.com/inspect-js/has-symbols)
 
 MIT License
 
@@ -1489,8 +1523,8 @@ SOFTWARE.
 
 
 ============================================================
-hasown@2.0.2
-(git+https://github.com/inspect-js/hasOwn.git)
+hasown@2.0.4
+(https://github.com/inspect-js/hasOwn)
 
 MIT License
 
@@ -1517,7 +1551,7 @@ SOFTWARE.
 
 ============================================================
 math-intrinsics@1.1.0
-(git+https://github.com/es-shims/math-intrinsics.git)
+(https://github.com/es-shims/math-intrinsics)
 
 MIT License
 
@@ -1544,7 +1578,7 @@ SOFTWARE.
 
 ============================================================
 side-channel-weakmap@1.0.2
-(git+https://github.com/ljharb/side-channel-weakmap.git)
+(https://github.com/ljharb/side-channel-weakmap)
 
 MIT License
 
@@ -1571,7 +1605,7 @@ SOFTWARE.
 
 ============================================================
 raw-body@3.0.2
-(No repository found)
+(https://github.com/stream-utils/raw-body)
 
 The MIT License (MIT)
 
@@ -1599,7 +1633,7 @@ THE SOFTWARE.
 
 ============================================================
 unpipe@1.0.0
-(No repository found)
+(https://github.com/stream-utils/unpipe)
 
 (The MIT License)
 
@@ -1626,8 +1660,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-type-is@2.0.1
-(No repository found)
+type-is@2.1.0
+(https://github.com/jshttp/type-is)
 
 (The MIT License)
 
@@ -1655,8 +1689,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-media-typer@1.1.0
-(No repository found)
+media-typer@1.1.1
+(https://github.com/jshttp/media-typer)
 
 (The MIT License)
 
@@ -1683,8 +1717,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-content-disposition@1.0.1
-(No repository found)
+content-disposition@2.0.1
+(https://github.com/jshttp/content-disposition)
 
 (The MIT License)
 
@@ -1712,7 +1746,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 cookie@0.7.2
-(No repository found)
+(https://github.com/jshttp/cookie)
 
 (The MIT License)
 
@@ -1742,7 +1776,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 cookie-signature@1.2.2
-(https://github.com/visionmedia/node-cookie-signature.git)
+(https://github.com/visionmedia/node-cookie-signature)
 
 (The MIT License)
 
@@ -1769,8 +1803,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-encodeurl@2.0.0
-(No repository found)
+encodeurl@2.0.3
+(https://github.com/pillarjs/encodeurl)
 
 (The MIT License)
 
@@ -1798,7 +1832,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 escape-html@1.0.3
-(No repository found)
+(https://github.com/component/escape-html)
 
 (The MIT License)
 
@@ -1828,7 +1862,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 etag@1.8.1
-(No repository found)
+(https://github.com/jshttp/etag)
 
 (The MIT License)
 
@@ -1856,7 +1890,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 finalhandler@2.1.1
-(No repository found)
+(https://github.com/pillarjs/finalhandler)
 
 (The MIT License)
 
@@ -1884,7 +1918,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 parseurl@1.3.3
-(No repository found)
+(https://github.com/pillarjs/parseurl)
 
 
 (The MIT License)
@@ -1914,7 +1948,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 fresh@2.0.0
-(No repository found)
+(https://github.com/jshttp/fresh)
 
 (The MIT License)
 
@@ -1943,7 +1977,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 merge-descriptors@2.0.0
-(No repository found)
+(https://github.com/sindresorhus/merge-descriptors)
 
 MIT License
 
@@ -1960,7 +1994,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ============================================================
 once@1.4.0
-(git://github.com/isaacs/once)
+(https://github.com/isaacs/once)
 
 The ISC License
 
@@ -2001,8 +2035,8 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
 ============================================================
-proxy-addr@2.0.7
-(No repository found)
+proxy-addr@2.0.8
+(https://github.com/jshttp/proxy-addr)
 
 (The MIT License)
 
@@ -2030,7 +2064,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 forwarded@0.2.0
-(No repository found)
+(https://github.com/jshttp/forwarded)
 
 (The MIT License)
 
@@ -2058,7 +2092,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 ipaddr.js@1.9.1
-(No repository found)
+(https://github.com/whitequark/ipaddr.js)
 
 Copyright (C) 2011-2017 whitequark <whitequark@whitequark.org>
 
@@ -2082,8 +2116,8 @@ THE SOFTWARE.
 
 
 ============================================================
-range-parser@1.2.1
-(No repository found)
+range-parser@1.3.0
+(https://github.com/jshttp/range-parser)
 
 (The MIT License)
 
@@ -2111,8 +2145,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-router@2.2.0
-(No repository found)
+router@2.3.0
+(https://github.com/pillarjs/router)
 
 (The MIT License)
 
@@ -2141,7 +2175,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 is-promise@4.0.0
-(https://github.com/then/is-promise.git)
+(https://github.com/then/is-promise)
 
 Copyright (c) 2014 Forbes Lindesay
 
@@ -2165,7 +2199,7 @@ THE SOFTWARE.
 
 ============================================================
 path-to-regexp@8.4.2
-(https://github.com/pillarjs/path-to-regexp.git)
+(https://github.com/pillarjs/path-to-regexp)
 
 The MIT License (MIT)
 
@@ -2192,7 +2226,7 @@ THE SOFTWARE.
 
 ============================================================
 send@1.2.1
-(No repository found)
+(https://github.com/pillarjs/send)
 
 (The MIT License)
 
@@ -2221,7 +2255,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================
 serve-static@2.2.1
-(No repository found)
+(https://github.com/expressjs/serve-static)
 
 (The MIT License)
 
@@ -2251,10 +2285,10 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ============================================================
-express-rate-limit@7.5.1
-(git+https://github.com/express-rate-limit/express-rate-limit.git)
+express-rate-limit@8.7.6
+(https://github.com/express-rate-limit/express-rate-limit)
 
-﻿# MIT License
+MIT License
 
 Copyright 2023 Nathan Friedly, Vedant K
 
@@ -2269,16 +2303,190 @@ The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 
 ============================================================
-pkce-challenge@5.0.0
-(git+https://github.com/crouchcd/pkce-challenge.git)
+ip-address@10.7.7
+(https://github.com/beaugunderson/ip-address)
+
+Copyright (C) 2011 by Beau Gunderson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+============================================================
+express@5.1.0
+(https://github.com/expressjs/express)
+
+(The MIT License)
+
+Copyright (c) 2009-2014 TJ Holowaychuk <tj@vision-media.ca>
+Copyright (c) 2013-2014 Roman Shtylman <shtylman+expressjs@gmail.com>
+Copyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+============================================================
+content-disposition@1.1.0
+(https://github.com/jshttp/content-disposition)
+
+(The MIT License)
+
+Copyright (c) 2014-2017 Douglas Christopher Wilson
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+============================================================
+jose@6.3.1
+(https://github.com/panva/jose)
+
+The MIT License (MIT)
+
+Copyright (c) 2018 Filip Skokan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+============================================================
+json-schema-typed@8.0.2
+(https://github.com/RemyRylan/json-schema-typed)
+
+BSD 2-Clause License
+
+Original source code is copyright (c) 2019-2025 Remy Rylan
+<https://github.com/RemyRylan>
+
+All JSON Schema documentation and descriptions are copyright (c):
+
+2009 [draft-0] IETF Trust <https://www.ietf.org/>, Kris Zyp <kris@sitepen.com>,
+and SitePen (USA) <https://www.sitepen.com/>.
+
+2009 [draft-1] IETF Trust <https://www.ietf.org/>, Kris Zyp <kris@sitepen.com>,
+and SitePen (USA) <https://www.sitepen.com/>.
+
+2010 [draft-2] IETF Trust <https://www.ietf.org/>, Kris Zyp <kris@sitepen.com>,
+and SitePen (USA) <https://www.sitepen.com/>.
+
+2010 [draft-3] IETF Trust <https://www.ietf.org/>, Kris Zyp <kris@sitepen.com>,
+Gary Court <gary.court@gmail.com>, and SitePen (USA) <https://www.sitepen.com/>.
+
+2013 [draft-4] IETF Trust <https://www.ietf.org/>), Francis Galiegue
+<fgaliegue@gmail.com>, Kris Zyp <kris@sitepen.com>, Gary Court
+<gary.court@gmail.com>, and SitePen (USA) <https://www.sitepen.com/>.
+
+2018 [draft-7] IETF Trust <https://www.ietf.org/>, Austin Wright <aaa@bzfx.net>,
+Henry Andrews <henry@cloudflare.com>, Geraint Luff <luffgd@gmail.com>, and
+Cloudflare, Inc. <https://www.cloudflare.com/>.
+
+2019 [draft-2019-09] IETF Trust <https://www.ietf.org/>, Austin Wright
+<aaa@bzfx.net>, Henry Andrews <andrews_henry@yahoo.com>, Ben Hutton
+<bh7@sanger.ac.uk>, and Greg Dennis <gregsdennis@yahoo.com>.
+
+2020 [draft-2020-12] IETF Trust <https://www.ietf.org/>, Austin Wright
+<aaa@bzfx.net>, Henry Andrews <andrews_henry@yahoo.com>, Ben Hutton
+<ben@jsonschema.dev>, and Greg Dennis <gregsdennis@yahoo.com>.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+============================================================
+pkce-challenge@5.0.2
+(https://github.com/crouchcd/pkce-challenge)
 
 MIT License
 
@@ -2304,8 +2512,8 @@ SOFTWARE.
 
 
 ============================================================
-zod@3.25.76
-(git+https://github.com/colinhacks/zod.git)
+zod@4.6.7
+(https://github.com/colinhacks/zod)
 
 MIT License
 
@@ -2349,4 +2557,31 @@ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+============================================================
+zod@3.25.76
+(https://github.com/colinhacks/zod)
+
+MIT License
+
+Copyright (c) 2025 Colin McDonnell
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 

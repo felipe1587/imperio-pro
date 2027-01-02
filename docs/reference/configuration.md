@@ -535,8 +535,9 @@ their corresponding top-level category object in your `settings.json` file.
 #### `privacy`
 
 - **`privacy.usageStatisticsEnabled`** (boolean):
-  - **Description:** Enable collection of usage statistics
-  - **Default:** `true`
+  - **Description:** Opt-in only: enable collection of usage statistics (sent to
+    Google). Off by default, including with the local provider.
+  - **Default:** `false`
   - **Requires restart:** Yes
 
 #### `billing`
