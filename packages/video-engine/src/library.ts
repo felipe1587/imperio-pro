@@ -99,7 +99,9 @@ function isReference(value: unknown): boolean {
     isRecord(value) &&
     typeof value.path === 'string' &&
     value.path.trim().length > 0 &&
-    (value.sha256 === undefined || (typeof value.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(value.sha256))) &&
+    (value.sha256 === undefined ||
+      (typeof value.sha256 === 'string' &&
+        /^[a-f0-9]{64}$/i.test(value.sha256))) &&
     (value.note === undefined || typeof value.note === 'string')
   );
 }
@@ -108,74 +110,147 @@ function isCharacter(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const voice = value['voice'];
   return (
-    typeof value.id === 'string' && value.id.trim().length > 0 &&
-    typeof value.name === 'string' && value.name.trim().length > 0 &&
+    typeof value.id === 'string' &&
+    value.id.trim().length > 0 &&
+    typeof value.name === 'string' &&
+    value.name.trim().length > 0 &&
     typeof value.description === 'string' &&
     (value.wardrobe === undefined || typeof value.wardrobe === 'string') &&
-    (voice === undefined || (
-      isRecord(voice) &&
-      (voice.engine === 'piper' || voice.engine === 'kokoro' || voice.engine === 'command') &&
-      ['modelPath', 'configPath', 'voiceId', 'language', 'note'].every((key) =>
-        voice[key] === undefined || typeof voice[key] === 'string'
-      ) &&
-      (voice.speaker === undefined || (typeof voice.speaker === 'number' && Number.isInteger(voice.speaker) && voice.speaker >= 0)) &&
-      (voice.speed === undefined || (typeof voice.speed === 'number' && Number.isFinite(voice.speed) && voice.speed > 0))
-    )) &&
-    Array.isArray(value.references) && value.references.every(isReference)
+    (voice === undefined ||
+      (isRecord(voice) &&
+        (voice.engine === 'piper' ||
+          voice.engine === 'kokoro' ||
+          voice.engine === 'command') &&
+        ['modelPath', 'configPath', 'voiceId', 'language', 'note'].every(
+          (key) => voice[key] === undefined || typeof voice[key] === 'string',
+        ) &&
+        (voice.speaker === undefined ||
+          (typeof voice.speaker === 'number' &&
+            Number.isInteger(voice.speaker) &&
+            voice.speaker >= 0)) &&
+        (voice.speed === undefined ||
+          (typeof voice.speed === 'number' &&
+            Number.isFinite(voice.speed) &&
+            voice.speed > 0)))) &&
+    Array.isArray(value.references) &&
+    value.references.every(isReference)
   );
 }
 
 function isProductionLibrary(value: unknown): value is ProductionLibrary {
   if (!isRecord(value) || value.version !== 1) return false;
-  if (!Array.isArray(value.characters) || !value.characters.every(isCharacter)) return false;
-  if (!Array.isArray(value.settings) || !value.settings.every((setting: unknown) =>
-    isRecord(setting) &&
-    typeof setting.id === 'string' && setting.id.trim().length > 0 &&
-    typeof setting.name === 'string' && setting.name.trim().length > 0 &&
-    typeof setting.description === 'string' &&
-    Array.isArray(setting.references) && setting.references.every(isReference)
-  )) return false;
-  if (!Array.isArray(value.wardrobes) || !value.wardrobes.every((wardrobe: unknown) =>
-    isRecord(wardrobe) &&
-    typeof wardrobe.id === 'string' && wardrobe.id.trim().length > 0 &&
-    typeof wardrobe.name === 'string' && wardrobe.name.trim().length > 0 &&
-    typeof wardrobe.description === 'string' &&
-    (wardrobe.characterId === undefined || typeof wardrobe.characterId === 'string')
-  )) return false;
-  if (!Array.isArray(value.episodes) || !value.episodes.every((episode: unknown) =>
-    isRecord(episode) &&
-    typeof episode.projectTitle === 'string' &&
-    typeof episode.projectPath === 'string' &&
-    typeof episode.finishedAt === 'string' && Number.isFinite(Date.parse(episode.finishedAt)) &&
-    (episode.seriesId === undefined || (typeof episode.seriesId === 'string' && episode.seriesId.trim().length > 0)) &&
-    (episode.seasonNumber === undefined || (typeof episode.seasonNumber === 'number' && Number.isInteger(episode.seasonNumber) && episode.seasonNumber > 0)) &&
-    (episode.episodeNumber === undefined || (typeof episode.episodeNumber === 'number' && Number.isInteger(episode.episodeNumber) && episode.episodeNumber > 0)) &&
-    (episode.episodeId === undefined || (typeof episode.episodeId === 'string' && episode.episodeId.trim().length > 0)) &&
-    (episode.outputPath === undefined || typeof episode.outputPath === 'string') &&
-    (episode.durationSeconds === undefined || (typeof episode.durationSeconds === 'number' && Number.isFinite(episode.durationSeconds) && episode.durationSeconds > 0)) &&
-    (episode.note === undefined || typeof episode.note === 'string')
-  )) return false;
-  if (!isRecord(value.continuity) ||
-      !Array.isArray(value.continuity.facts) ||
-      !value.continuity.facts.every((fact) => typeof fact === 'string') ||
-      !isRecord(value.continuity.characterState) ||
-      !Object.values(value.continuity.characterState).every((state) => typeof state === 'string') ||
-      (value.continuity.objectState !== undefined && (!isRecord(value.continuity.objectState) || !Object.values(value.continuity.objectState).every((state) => typeof state === 'string'))) ||
-      (value.continuity.settingState !== undefined && (!isRecord(value.continuity.settingState) || !Object.values(value.continuity.settingState).every((state) => typeof state === 'string'))) ||
-      typeof value.continuity.updatedAt !== 'string' ||
-      !Number.isFinite(Date.parse(value.continuity.updatedAt))) return false;
-  const characterIds = value.characters.map((character) => character.id);
-  const settingIds = value.settings.map((setting) => setting.id);
-  const wardrobeIds = value.wardrobes.map((wardrobe) => wardrobe.id);
+  if (!Array.isArray(value.characters) || !value.characters.every(isCharacter))
+    return false;
+  if (
+    !Array.isArray(value.settings) ||
+    !value.settings.every(
+      (setting: unknown) =>
+        isRecord(setting) &&
+        typeof setting.id === 'string' &&
+        setting.id.trim().length > 0 &&
+        typeof setting.name === 'string' &&
+        setting.name.trim().length > 0 &&
+        typeof setting.description === 'string' &&
+        Array.isArray(setting.references) &&
+        setting.references.every(isReference),
+    )
+  )
+    return false;
+  if (
+    !Array.isArray(value.wardrobes) ||
+    !value.wardrobes.every(
+      (wardrobe: unknown) =>
+        isRecord(wardrobe) &&
+        typeof wardrobe.id === 'string' &&
+        wardrobe.id.trim().length > 0 &&
+        typeof wardrobe.name === 'string' &&
+        wardrobe.name.trim().length > 0 &&
+        typeof wardrobe.description === 'string' &&
+        (wardrobe.characterId === undefined ||
+          typeof wardrobe.characterId === 'string'),
+    )
+  )
+    return false;
+  if (
+    !Array.isArray(value.episodes) ||
+    !value.episodes.every(
+      (episode: unknown) =>
+        isRecord(episode) &&
+        typeof episode.projectTitle === 'string' &&
+        typeof episode.projectPath === 'string' &&
+        typeof episode.finishedAt === 'string' &&
+        Number.isFinite(Date.parse(episode.finishedAt)) &&
+        (episode.seriesId === undefined ||
+          (typeof episode.seriesId === 'string' &&
+            episode.seriesId.trim().length > 0)) &&
+        (episode.seasonNumber === undefined ||
+          (typeof episode.seasonNumber === 'number' &&
+            Number.isInteger(episode.seasonNumber) &&
+            episode.seasonNumber > 0)) &&
+        (episode.episodeNumber === undefined ||
+          (typeof episode.episodeNumber === 'number' &&
+            Number.isInteger(episode.episodeNumber) &&
+            episode.episodeNumber > 0)) &&
+        (episode.episodeId === undefined ||
+          (typeof episode.episodeId === 'string' &&
+            episode.episodeId.trim().length > 0)) &&
+        (episode.outputPath === undefined ||
+          typeof episode.outputPath === 'string') &&
+        (episode.durationSeconds === undefined ||
+          (typeof episode.durationSeconds === 'number' &&
+            Number.isFinite(episode.durationSeconds) &&
+            episode.durationSeconds > 0)) &&
+        (episode.note === undefined || typeof episode.note === 'string'),
+    )
+  )
+    return false;
+  if (
+    !isRecord(value.continuity) ||
+    !Array.isArray(value.continuity.facts) ||
+    !value.continuity.facts.every((fact) => typeof fact === 'string') ||
+    !isRecord(value.continuity.characterState) ||
+    !Object.values(value.continuity.characterState).every(
+      (state) => typeof state === 'string',
+    ) ||
+    (value.continuity.objectState !== undefined &&
+      (!isRecord(value.continuity.objectState) ||
+        !Object.values(value.continuity.objectState).every(
+          (state) => typeof state === 'string',
+        ))) ||
+    (value.continuity.settingState !== undefined &&
+      (!isRecord(value.continuity.settingState) ||
+        !Object.values(value.continuity.settingState).every(
+          (state) => typeof state === 'string',
+        ))) ||
+    typeof value.continuity.updatedAt !== 'string' ||
+    !Number.isFinite(Date.parse(value.continuity.updatedAt))
+  )
+    return false;
+  const characterIds = value.characters.map(
+    (character: Record<string, unknown>) => character.id,
+  );
+  const settingIds = value.settings.map(
+    (setting: Record<string, unknown>) => setting.id,
+  );
+  const wardrobeIds = value.wardrobes.map(
+    (wardrobe: Record<string, unknown>) => wardrobe.id,
+  );
   if (
     new Set(characterIds).size !== characterIds.length ||
     new Set(settingIds).size !== settingIds.length ||
     new Set(wardrobeIds).size !== wardrobeIds.length
-  ) return false;
-  if (!isRecord(value.approvals) ||
-      !Object.values(value.approvals).every((approval) =>
-        approval === 'pending' || approval === 'approved' || approval === 'rejected'
-      )) return false;
+  )
+    return false;
+  if (
+    !isRecord(value.approvals) ||
+    !Object.values(value.approvals).every(
+      (approval) =>
+        approval === 'pending' ||
+        approval === 'approved' ||
+        approval === 'rejected',
+    )
+  )
+    return false;
   return true;
 }
 
@@ -203,7 +278,12 @@ export async function loadLibrary(path: string): Promise<ProductionLibrary> {
       `Production library ${path} has an unsupported or invalid schema; original file was preserved.`,
     );
   }
-  return { ...emptyLibrary(), ...parsed, continuity: { ...emptyLibrary().continuity, ...parsed.continuity }, version: 1 };
+  return {
+    ...emptyLibrary(),
+    ...parsed,
+    continuity: { ...emptyLibrary().continuity, ...parsed.continuity },
+    version: 1,
+  };
 }
 
 export async function saveLibrary(
@@ -213,7 +293,9 @@ export async function saveLibrary(
   await mkdir(dirname(path), { recursive: true });
   const temporary = `${path}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, JSON.stringify(library, null, 2) + '\n', { flag: 'wx' });
+    await writeFile(temporary, JSON.stringify(library, null, 2) + '\n', {
+      flag: 'wx',
+    });
     await rename(temporary, path);
   } finally {
     await rm(temporary, { force: true }).catch(() => undefined);
@@ -322,15 +404,28 @@ export async function recordEpisode(
   const library = await loadLibrary(path);
   const hasSeason = episode.seasonNumber !== undefined;
   const hasEpisode = episode.episodeNumber !== undefined;
-  if (hasSeason !== hasEpisode || ((hasSeason || hasEpisode) && !episode.seriesId?.trim())) {
-    throw new Error('Series episode metadata requires seriesId, seasonNumber and episodeNumber together.');
+  if (
+    hasSeason !== hasEpisode ||
+    ((hasSeason || hasEpisode) && !episode.seriesId?.trim())
+  ) {
+    throw new Error(
+      'Series episode metadata requires seriesId, seasonNumber and episodeNumber together.',
+    );
   }
-  if (episode.seriesId && hasSeason && hasEpisode && library.episodes.some((existing) =>
-    existing.seriesId === episode.seriesId &&
-    existing.seasonNumber === episode.seasonNumber &&
-    existing.episodeNumber === episode.episodeNumber
-  )) {
-    throw new Error(`Episode already recorded: ${episode.seriesId} S${episode.seasonNumber}E${episode.episodeNumber}.`);
+  if (
+    episode.seriesId &&
+    hasSeason &&
+    hasEpisode &&
+    library.episodes.some(
+      (existing) =>
+        existing.seriesId === episode.seriesId &&
+        existing.seasonNumber === episode.seasonNumber &&
+        existing.episodeNumber === episode.episodeNumber,
+    )
+  ) {
+    throw new Error(
+      `Episode already recorded: ${episode.seriesId} S${episode.seasonNumber}E${episode.episodeNumber}.`,
+    );
   }
   library.episodes.push(episode);
   await saveLibrary(path, library);
@@ -338,7 +433,12 @@ export async function recordEpisode(
 
 export async function updateContinuity(
   path: string,
-  update: { facts?: string[]; characterState?: Record<string, string>; objectState?: Record<string, string>; settingState?: Record<string, string> },
+  update: {
+    facts?: string[];
+    characterState?: Record<string, string>;
+    objectState?: Record<string, string>;
+    settingState?: Record<string, string>;
+  },
 ): Promise<ContinuityState> {
   const library = await loadLibrary(path);
   if (update.facts) {
@@ -349,8 +449,8 @@ export async function updateContinuity(
     }
   }
   Object.assign(library.continuity.characterState, update.characterState);
-  Object.assign(library.continuity.objectState ??= {}, update.objectState);
-  Object.assign(library.continuity.settingState ??= {}, update.settingState);
+  Object.assign((library.continuity.objectState ??= {}), update.objectState);
+  Object.assign((library.continuity.settingState ??= {}), update.settingState);
   library.continuity.updatedAt = new Date().toISOString();
   await saveLibrary(path, library);
   return library.continuity;
@@ -394,8 +494,12 @@ export async function validateProductionContinuity(
     expected: Array<{ path: string; sha256?: string }>,
     actual: Array<{ path: string; sha256?: string }>,
   ): Promise<void> => {
-    const expectedByPath = new Map(expected.map((reference) => [reference.path, reference]));
-    const actualByPath = new Map(actual.map((reference) => [reference.path, reference]));
+    const expectedByPath = new Map(
+      expected.map((reference) => [reference.path, reference]),
+    );
+    const actualByPath = new Map(
+      actual.map((reference) => [reference.path, reference]),
+    );
     for (const [path, reference] of expectedByPath) {
       const supplied = actualByPath.get(path);
       if (!supplied) {
@@ -405,7 +509,7 @@ export async function validateProductionContinuity(
         });
         continue;
       }
-      const expectedHash = reference.sha256 ?? await actualHash(path);
+      const expectedHash = reference.sha256 ?? (await actualHash(path));
       const suppliedHash = supplied.sha256 ?? expectedHash;
       const diskHash = await actualHash(path);
       if (!expectedHash || !suppliedHash || !diskHash) {

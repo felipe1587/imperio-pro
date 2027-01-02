@@ -76,27 +76,37 @@ export function buildGenerationBrief(
   const shotSize = inferShotSize(scene);
   const setting = library?.settings.find((entry) =>
     [entry.id, entry.name].some(
-      (value) => value.trim().toLowerCase() === scene.location.trim().toLowerCase(),
+      (value) =>
+        value.trim().toLowerCase() === scene.location.trim().toLowerCase(),
     ),
   );
   const canonicalCharacters = characters.map((character) => {
-    const canonical = library?.characters.find((entry) => entry.id === character.id) ?? character;
-    const wardrobes = library?.wardrobes.filter((entry) => entry.characterId === character.id) ?? [];
-    const wardrobeBrief = wardrobes.map((entry) =>
-      `Registered wardrobe ${entry.name}: ${entry.description}`,
+    const canonical =
+      library?.characters.find((entry) => entry.id === character.id) ??
+      character;
+    const wardrobes =
+      library?.wardrobes.filter(
+        (entry) => entry.characterId === character.id,
+      ) ?? [];
+    const wardrobeBrief = wardrobes.map(
+      (entry) => `Registered wardrobe ${entry.name}: ${entry.description}`,
     );
     return {
       id: character.id,
       brief: [characterBrief(canonical), ...wardrobeBrief].join('\n'),
       referenceImages: canonical.references.map((reference) => reference.path),
-      referenceHashes: canonical.references.map((reference) => reference.sha256 ?? null),
+      referenceHashes: canonical.references.map(
+        (reference) => reference.sha256 ?? null,
+      ),
     };
   });
   return {
     prompt:
       `${scene.location}. ${scene.action}. ` +
       `Shot: ${shotSize}. Camera: ${scene.camera ?? scene.cameraMove ?? project.cinema.cameraMove}. ` +
-      (setting ? `Canonical setting: ${setting.name}. ${setting.description}. ` : ''),
+      (setting
+        ? `Canonical setting: ${setting.name}. ${setting.description}. `
+        : ''),
     scene: { ...scene, shotSize },
     characters: canonicalCharacters,
     setting: setting
@@ -105,7 +115,9 @@ export function buildGenerationBrief(
           name: setting.name,
           description: setting.description,
           references: setting.references.map((reference) => reference.path),
-          referenceHashes: setting.references.map((reference) => reference.sha256 ?? null),
+          referenceHashes: setting.references.map(
+            (reference) => reference.sha256 ?? null,
+          ),
         }
       : null,
     continuity: library ? continuityBrief(library) : '',
@@ -149,7 +161,10 @@ export async function generateSceneWithModel(
   },
 ): Promise<GeneratedScene> {
   if (options.library) {
-    const continuityIssues = await validateProductionContinuity(project, options.library);
+    const continuityIssues = await validateProductionContinuity(
+      project,
+      options.library,
+    );
     if (continuityIssues.length > 0) {
       throw new Error(
         'Scene generation blocked by production continuity rules: ' +
