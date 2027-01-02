@@ -121,7 +121,7 @@ jobs:
           # Pull-request runners intentionally do not import signing certificates.
           # Always build unsigned in PRs, even when repository secrets exist;
           # manual/release runs can sign after their platform keychain is configured.
-          SKIP_SIGNING: '${{ github.event_name == ''pull_request'' || (matrix.os == ''windows-latest'' && steps.check_secrets.outputs.has_win_cert != ''true'') || (startsWith(matrix.os, ''macos'') && steps.check_secrets.outputs.has_mac_cert != ''true'') }}'
+          SKIP_SIGNING: "${{ github.event_name == 'pull_request' || (matrix.os == 'windows-latest' && steps.check_secrets.outputs.has_win_cert != 'true') || (startsWith(matrix.os, 'macos') && steps.check_secrets.outputs.has_mac_cert != 'true') }}"
         run: 'npm run build:binary'
 
       - name: 'Build Core Package'
