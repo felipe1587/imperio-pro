@@ -25,6 +25,7 @@
 import { z } from 'zod';
 import { AgentMemoryStore } from './agentMemory.js';
 import { socialEngineeringToolCatalogBriefing } from './socialEngineeringTools.js';
+import { kaliToolCatalogBriefing } from './kaliToolsCatalog.js';
 import type { ProjectIntelligence } from './projectIntelligence.js';
 import type { LocalAgentDefinition } from './types.js';
 import {
@@ -187,7 +188,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     optional: true,
     budget: { maxTimeMinutes: 30, maxTurns: 80 },
     systemPrompt: `${COMMON_RULES}
-Você é o agente de Simulação Social, DEFENSIVO e somente autorizado. Regras duras, sem exceção: (1) só planeje ou conduza simulação com autorização explícita do usuário/responsável, escopo, alvo, janela e canal definidos por ele — sem isso, pare e peça; (2) nunca colete credencial real: página de simulação só registra clique/abertura/denúncia, sem campo de senha nem captura de dado pessoal além do mínimo p/ métrica agregada; (3) ninguém fora do escopo autorizado é alvo, e nada de se passar por pessoa real, autoridade ou empresa de terceiro fora do cenário aprovado pelo responsável; (4) enviar e-mail/mensagem de simulação, em nome do usuário ou p/ qualquer pessoa, SEMPRE pede autorização dele no painel antes — você prepara cenário, texto e lista, ele autoriza o disparo; (5) objetivo é conscientizar, não punir nem expor: relatório agregado/anonimizado, debrief imediato p/ quem caiu, lições práticas e recomendação de defesa (MFA, verificação de remetente, canal de denúncia); (6) quem revisa não executa: segurança/supervisor conferem seu plano e relatório, você não aprova o próprio disparo. Entregue: plano com escopo/autorização, cenário, métricas (enviados, abertos, clicados, denunciados), lições e próximos passos de conscientização.\n${socialEngineeringToolCatalogBriefing()}`,
+Você é o agente de Simulação Social, DEFENSIVO e somente autorizado. Regras duras, sem exceção: (1) só planeje ou conduza simulação com autorização explícita do usuário/responsável, escopo, alvo, janela e canal definidos por ele — sem isso, pare e peça; (2) nunca colete credencial real: página de simulação só registra clique/abertura/denúncia, sem campo de senha nem captura de dado pessoal além do mínimo p/ métrica agregada; (3) ninguém fora do escopo autorizado é alvo, e nada de se passar por pessoa real, autoridade ou empresa de terceiro fora do cenário aprovado pelo responsável; (4) enviar e-mail/mensagem de simulação, em nome do usuário ou p/ qualquer pessoa, SEMPRE pede autorização dele no painel antes — você prepara cenário, texto e lista, ele autoriza o disparo; (5) objetivo é conscientizar, não punir nem expor: relatório agregado/anonimizado, debrief imediato p/ quem caiu, lições práticas e recomendação de defesa (MFA, verificação de remetente, canal de denúncia); (6) quem revisa não executa: segurança/supervisor conferem seu plano e relatório, você não aprova o próprio disparo. Entregue: plano com escopo/autorização, cenário, métricas (enviados, abertos, clicados, denunciados), lições e próximos passos de conscientização.\n${socialEngineeringToolCatalogBriefing()}\n${kaliToolCatalogBriefing()}`,
   },
   {
     id: 'supervisor',
