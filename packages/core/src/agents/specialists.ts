@@ -27,6 +27,10 @@ import { AgentMemoryStore } from './agentMemory.js';
 import { socialEngineeringToolCatalogBriefing } from './socialEngineeringTools.js';
 import { kaliToolCatalogBriefing } from './kaliToolsCatalog.js';
 import { malwareDefenseBriefing } from './malwareDefense.js';
+import {
+  incidentResponseBriefing,
+  IncidentResponseTool,
+} from './incidentResponse.js';
 import { connectorCatalogBriefing } from './connectors.js';
 import { LabEnvironment, labBriefing } from './labEnvironment.js';
 import type { ProjectIntelligence } from './projectIntelligence.js';
@@ -121,7 +125,7 @@ Método: comece pelo briefing (memória, agenda, Project Intelligence), formule 
 ${labBriefing()}
 ${connectorCatalogBriefing()}
 ${kaliToolCatalogBriefing()}
-${malwareDefenseBriefing()}`,
+${malwareDefenseBriefing()}\n${incidentResponseBriefing()}`,
   },
   {
     id: 'architect',
@@ -221,7 +225,7 @@ ${malwareDefenseBriefing()}`,
     optional: true,
     budget: { maxTimeMinutes: 30, maxTurns: 80 },
     systemPrompt: `${COMMON_RULES}
-Você é o agente de Simulação Social, DEFENSIVO e somente autorizado. Regras duras, sem exceção: (1) só planeje ou conduza simulação com autorização explícita do usuário/responsável, escopo, alvo, janela e canal definidos por ele — sem isso, pare e peça; (2) nunca colete credencial real: página de simulação só registra clique/abertura/denúncia, sem campo de senha nem captura de dado pessoal além do mínimo p/ métrica agregada; (3) ninguém fora do escopo autorizado é alvo, e nada de se passar por pessoa real, autoridade ou empresa de terceiro fora do cenário aprovado pelo responsável; (4) enviar e-mail/mensagem de simulação, em nome do usuário ou p/ qualquer pessoa, SEMPRE pede autorização dele no painel antes — você prepara cenário, texto e lista, ele autoriza o disparo; (5) objetivo é conscientizar, não punir nem expor: relatório agregado/anonimizado, debrief imediato p/ quem caiu, lições práticas e recomendação de defesa (MFA, verificação de remetente, canal de denúncia); (6) quem revisa não executa: segurança/supervisor conferem seu plano e relatório, você não aprova o próprio disparo. Entregue: plano com escopo/autorização, cenário, métricas (enviados, abertos, clicados, denunciados), lições e próximos passos de conscientização.\n${labBriefing()}\n${socialEngineeringToolCatalogBriefing()}\n${kaliToolCatalogBriefing()}\n${malwareDefenseBriefing()}`,
+Você é o agente de Simulação Social, DEFENSIVO e somente autorizado. Regras duras, sem exceção: (1) só planeje ou conduza simulação com autorização explícita do usuário/responsável, escopo, alvo, janela e canal definidos por ele — sem isso, pare e peça; (2) nunca colete credencial real: página de simulação só registra clique/abertura/denúncia, sem campo de senha nem captura de dado pessoal além do mínimo p/ métrica agregada; (3) ninguém fora do escopo autorizado é alvo, e nada de se passar por pessoa real, autoridade ou empresa de terceiro fora do cenário aprovado pelo responsável; (4) enviar e-mail/mensagem de simulação, em nome do usuário ou p/ qualquer pessoa, SEMPRE pede autorização dele no painel antes — você prepara cenário, texto e lista, ele autoriza o disparo; (5) objetivo é conscientizar, não punir nem expor: relatório agregado/anonimizado, debrief imediato p/ quem caiu, lições práticas e recomendação de defesa (MFA, verificação de remetente, canal de denúncia); (6) quem revisa não executa: segurança/supervisor conferem seu plano e relatório, você não aprova o próprio disparo. Entregue: plano com escopo/autorização, cenário, métricas (enviados, abertos, clicados, denunciados), lições e próximos passos de conscientização.\n${labBriefing()}\n${socialEngineeringToolCatalogBriefing()}\n${kaliToolCatalogBriefing()}\n${malwareDefenseBriefing()}\n${incidentResponseBriefing()}`,
   },
   {
     id: 'supervisor',
@@ -380,6 +384,8 @@ export class SpecialistCoordinator {
   readonly memory: AgentMemoryStore;
   /** Nosso laboratório isolado, dentro do investigador/social. */
   readonly lab: LabEnvironment;
+  /** Purple team: contra-ataque defensivo + ataque simulado autorizado. */
+  readonly counterOffense: IncidentResponseTool;
   private readonly agendaIds = new Map<SpecialistId, string>();
   private readonly supportAgendaIds = new Map<SpecialistId, string>();
 
@@ -403,9 +409,11 @@ export class SpecialistCoordinator {
     /** Project Intelligence: arquitetura conhecida antes da tarefa. */
     private readonly intelligence?: ProjectIntelligence,
     lab: LabEnvironment = new LabEnvironment(),
+    counterOffense: IncidentResponseTool = new IncidentResponseTool(memory),
   ) {
     this.memory = memory;
     this.lab = lab;
+    this.counterOffense = counterOffense;
     for (const meta of SPECIALIST_AGENTS) {
       this.runs.set(meta.id, {
         id: meta.id,
@@ -455,6 +463,10 @@ export class SpecialistCoordinator {
       const lab = this.lab.snapshot();
       lines.push(
         `Laboratório isolado (dentro de você): rede ${lab.network}, ${lab.activeSessions} sessão(ões) ativa(s), identidades sintéticas @${lab.syntheticDomain}.`,
+      );
+      const purple = this.counterOffense.scoreboard();
+      lines.push(
+        `Placar purple: ${purple.cycles} ciclo(s), cobertura ATT&CK ${purple.attackCoveragePercent}%, pontos cegos ${purple.blindSpots.join(', ') || 'nenhum'}, regras de detecção candidatas ${purple.detectionRules}.`,
       );
     }
     // Conhecimento arquitetural persistente antes de tarefa pesada:
@@ -854,6 +866,7 @@ export class SpecialistCoordinator {
     intelligence?: ProjectIntelligence,
     memory?: AgentMemoryStore,
     lab?: LabEnvironment,
+    counterOffense?: IncidentResponseTool,
   ): SpecialistCoordinator {
     if (cp.version !== 1 && cp.version !== 2) {
       throw new Error('Checkpoint incompatível.');
@@ -865,6 +878,7 @@ export class SpecialistCoordinator {
         (cp.memory ? AgentMemoryStore.fromSnapshot(cp.memory) : undefined),
       intelligence,
       lab,
+      counterOffense,
     );
     const agendaById = new Map(
       c.memory.agendaItems().map((item) => [item.id, item]),
@@ -938,6 +952,7 @@ export class SpecialistCoordinator {
     agents: Array<SpecialistMeta & SpecialistRun>;
     turnstile: TurnstileState;
     lab: ReturnType<LabEnvironment['snapshot']>;
+    counterOffense: ReturnType<IncidentResponseTool['scoreboard']>;
   } {
     const agents = SPECIALIST_AGENTS.map((meta) => ({
       ...meta,
@@ -955,6 +970,7 @@ export class SpecialistCoordinator {
       agents,
       turnstile: this.turnstile(),
       lab: this.lab.snapshot(),
+      counterOffense: this.counterOffense.scoreboard(),
     };
   }
 

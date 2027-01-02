@@ -21,6 +21,7 @@ import * as path from 'node:path';
 import { AgentMemoryStore } from './agentMemory.js';
 import { ProjectIntelligence } from './projectIntelligence.js';
 import { LabEnvironment } from './labEnvironment.js';
+import { IncidentResponseTool } from './incidentResponse.js';
 import {
   SPECIALIST_AGENTS,
   SpecialistCoordinator,
@@ -122,17 +123,28 @@ export function getSharedCoordinator(
     const lab = new LabEnvironment(
       path.join(options.stateDir, 'agent-lab.json'),
     );
+    const counterOffense = new IncidentResponseTool(
+      memory,
+      path.join(options.stateDir, 'agent-purple-team.json'),
+    );
     const saved = loadCheckpoint(options.stateDir);
     let coordinator: SpecialistCoordinator;
     try {
       coordinator = saved
-        ? SpecialistCoordinator.restore(saved, intelligence, memory, lab)
+        ? SpecialistCoordinator.restore(
+            saved,
+            intelligence,
+            memory,
+            lab,
+            counterOffense,
+          )
         : new SpecialistCoordinator(
             options.objective,
             3,
             memory,
             intelligence,
             lab,
+            counterOffense,
           );
     } catch {
       coordinator = new SpecialistCoordinator(
@@ -141,6 +153,7 @@ export function getSharedCoordinator(
         memory,
         intelligence,
         lab,
+        counterOffense,
       );
     }
     entry = { coordinator, memory, intelligence };

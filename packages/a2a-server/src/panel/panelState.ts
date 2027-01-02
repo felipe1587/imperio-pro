@@ -135,6 +135,16 @@ export interface PanelState {
     memory?: { openErrors: number; lessons: number; entries: number };
     /** Catraca: giro, travamentos e energia entre especialistas. */
     turnstile?: PanelTurnstile;
+    /** Purple team: contra-ataque defensivo + ataque simulado autorizado. */
+    counterOffense?: {
+      cycles: number;
+      incidents: number;
+      simulations: number;
+      attackCoveragePercent: number;
+      blindSpots: string[];
+      averageMinutesToContain: number | null;
+      detectionRules: number;
+    };
   } | null;
   approvals: {
     mode: string;

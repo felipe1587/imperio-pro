@@ -925,6 +925,18 @@ function specialistsSection(s) {
     sp.overallProgress + '%</h2>' +
     '<p class="muted">' + esc(sp.objective) + '</p>' +
     catraca +
+    (sp.counterOffense ? '<p class="muted">Purple team — contra-ataque ' +
+      'defensivo + ataque simulado autorizado: ' + sp.counterOffense.cycles +
+      ' ciclo(s) (' + sp.counterOffense.incidents + ' incidente(s), ' +
+      sp.counterOffense.simulations + ' simulação(ões)) · cobertura ' +
+      'MITRE ATT&CK detectada ' + sp.counterOffense.attackCoveragePercent +
+      '% · pontos cegos: ' +
+      esc(sp.counterOffense.blindSpots.join(', ') || 'nenhum') +
+      ' · tempo médio até conter: ' +
+      (sp.counterOffense.averageMinutesToContain == null ? '—'
+        : sp.counterOffense.averageMinutesToContain + 'min') +
+      ' · regras de detecção candidatas: ' +
+      sp.counterOffense.detectionRules + '</p>' : '') +
     '<div class="flow">' + cards + '</div>' +
     agendaHtml(sp) +
     '<p class="muted">Fluxo: arquiteto → programador → segurança, testes, ' +

@@ -747,6 +747,17 @@ export async function createApp(options: CreateAppOptions = {}) {
                 activeSessions: snap.lab.activeSessions,
                 labTools: snap.lab.labTools,
               },
+              counterOffense: {
+                cycles: snap.counterOffense.cycles,
+                incidents: snap.counterOffense.incidents,
+                simulations: snap.counterOffense.simulations,
+                attackCoveragePercent:
+                  snap.counterOffense.attackCoveragePercent,
+                blindSpots: snap.counterOffense.blindSpots,
+                averageMinutesToContain:
+                  snap.counterOffense.averageMinutesToContain,
+                detectionRules: snap.counterOffense.detectionRules,
+              },
               agents: snap.agents.map((a) => ({
                 id: a.id,
                 displayName: a.displayName,
