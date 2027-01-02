@@ -1,0 +1,143 @@
+--- a/.github/workflows/release-nightly.yml
++++ b/.github/workflows/release-nightly.yml
+@@ -128,7 +128,6 @@
+           echo "PREVIOUS_TAG=${PREVIOUS_TAG}" >> "${GITHUB_OUTPUT}"
+ 
+       - name: 'Publish Release'
+-        if: true
+         uses: './.github/actions/publish-release'
+         with:
+           release-version: '${{ steps.nightly_version.outputs.RELEASE_VERSION }}'
+--- a/.github/workflows/release-rollback.yml
++++ b/.github/workflows/release-rollback.yml
+@@ -106,6 +106,7 @@
+         id: 'cli-token'
+         with:
+           package-name: '${{ vars.CLI_PACKAGE_NAME }}'
++          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
+           github-token: '${{ secrets.GITHUB_TOKEN }}'
+           npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
+           npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
+@@ -126,6 +127,7 @@
+         id: 'core-token'
+         with:
+           package-name: '${{ vars.CLI_PACKAGE_NAME }}'
++          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
+           github-token: '${{ secrets.GITHUB_TOKEN }}'
+           npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
+           npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
+@@ -146,6 +148,7 @@
+         id: 'a2a-token'
+         with:
+           package-name: '${{ vars.A2A_PACKAGE_NAME }}'
++          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
+           github-token: '${{ secrets.GITHUB_TOKEN }}'
+           npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
+           npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
+--- a/.github/workflows/migration-audit-report.yml
++++ b/.github/workflows/migration-audit-report.yml
+@@ -1,16 +1,16 @@
+-name: Migration audit report
++name: 'Migration audit report'
+ 
+ on:
+   push:
+     branches:
+-      - main
++      - 'main'
+     paths:
+       - 'scripts/**'
+       - 'package.json'
+       - '.github/workflows/migration-audit-report.yml'
+   pull_request:
+     branches:
+-      - main
++      - 'main'
+     paths:
+       - 'scripts/**'
+       - 'package.json'
+@@ -18,30 +18,30 @@
+   workflow_dispatch:
+ 
+ permissions:
+-  contents: read
++  contents: 'read'
+ 
+ concurrency:
+-  group: migration-audit-report-${{ github.event.pull_request.number || github.ref }}
++  group: 'migration-audit-report-${{ github.event.pull_request.number || github.ref }}'
+   cancel-in-progress: true
+ 
+ jobs:
+   audit:
+-    name: Generate and verify migration evidence
+-    runs-on: ubuntu-latest
++    name: 'Generate and verify migration evidence'
++    runs-on: 'ubuntu-latest'
+     timeout-minutes: 10
+     steps:
+-      - name: Checkout migration branch
+-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
++      - name: 'Checkout migration branch'
++        uses: 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683'
+         with:
+-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
++          ref: '${{ github.event.pull_request.head.sha || github.sha }}'
+           persist-credentials: false
+ 
+-      - name: Set up Node.js
+-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
++      - name: 'Set up Node.js'
++        uses: 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020'
+         with:
+           node-version: '20'
+ 
+-      - name: Validate JavaScript syntax
++      - name: 'Validate JavaScript syntax'
+         run: |
+           set -euo pipefail
+           node --check scripts/deep-migration-scan.mjs
+@@ -49,20 +49,20 @@
+           node --check scripts/scan-provider-references.mjs
+           node --check scripts/generate-migration-audit-report.mjs
+ 
+-      - name: Run migration scanner self-test
+-        run: node scripts/deep-migration-scan.mjs --json --self-test
++      - name: 'Run migration scanner self-test'
++        run: 'node scripts/deep-migration-scan.mjs --json --self-test'
+ 
+-      - name: Generate complete report
+-        run: node scripts/generate-migration-audit-report.mjs
++      - name: 'Generate complete report'
++        run: 'node scripts/generate-migration-audit-report.mjs'
+ 
+-      - name: Check whitespace errors
+-        run: git diff --check
++      - name: 'Check whitespace errors'
++        run: 'git diff --check'
+ 
+-      - name: Upload report and diagnostics
+-        if: always()
+-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
++      - name: 'Upload report and diagnostics'
++        if: 'always()'
++        uses: 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
+         with:
+-          name: imperio-pro-migration-audit-${{ github.run_id }}
+-          path: docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md
+-          if-no-files-found: error
++          name: 'imperio-pro-migration-audit-${{ github.run_id }}'
++          path: 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md'
++          if-no-files-found: 'error'
+           retention-days: 14
+--- a/.github/workflows/test-build-binary.yml
++++ b/.github/workflows/test-build-binary.yml
+@@ -121,7 +121,7 @@
+           # Pull-request runners intentionally do not import signing certificates.
+           # Always build unsigned in PRs, even when repository secrets exist;
+           # manual/release runs can sign after their platform keychain is configured.
+-          SKIP_SIGNING: ${{ github.event_name == 'pull_request' || (matrix.os == 'windows-latest' && steps.check_secrets.outputs.has_win_cert != 'true') || (startsWith(matrix.os, 'macos') && steps.check_secrets.outputs.has_mac_cert != 'true') }}
++          SKIP_SIGNING: '${{ github.event_name == ''pull_request'' || (matrix.os == ''windows-latest'' && steps.check_secrets.outputs.has_win_cert != ''true'') || (startsWith(matrix.os, ''macos'') && steps.check_secrets.outputs.has_mac_cert != ''true'') }}'
+         run: 'npm run build:binary'
+ 
+       - name: 'Build Core Package'

@@ -554,6 +554,12 @@ for (const entry of readdirSync(join(root, 'packages/a2a-server/dist'), {
   if (entry.isDirectory()) {
     continue;
   }
+  // dist/.last_build is the build system's empty completion marker
+  // (scripts/build_package.js writes it empty on purpose); it is not a
+  // shipped output, so the non-empty rule does not apply to it.
+  if (entry.name === '.last_build') {
+    continue;
+  }
   const entryPath = join(root, 'packages/a2a-server/dist', entry.name);
   let ok = false;
   try {

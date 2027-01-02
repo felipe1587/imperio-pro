@@ -2,7 +2,7 @@
 # Caretaker Agent GCP Deployment Script
 set -euo pipefail
 
-if [ -z "${PROJECT_ID:-}" ]; then
+if [[ -z "${PROJECT_ID:-}" ]]; then
     echo "Error: PROJECT_ID environment variable is required." >&2
     echo "Please export PROJECT_ID before running this script:" >&2
     echo "  export PROJECT_ID=\"your-gcp-project-id\"" >&2
@@ -14,7 +14,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 TARGETS=" $* "
-if [ $# -eq 0 ]; then
+if [[ $# -eq 0 ]]; then
     TARGETS=" all "
 fi
 

@@ -18,6 +18,8 @@ case "${PROJECT_DIR}" in
         echo "Error: project path contains a quote or newline and cannot be aliased safely: ${PROJECT_DIR}" >&2
         exit 1
         ;;
+    *)
+        ;;
 esac
 ALIAS_COMMAND="alias imperio='node $(printf '%q' "${START_SCRIPT}")'"
 

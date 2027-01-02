@@ -6,6 +6,7 @@
 
 /// <reference types="vitest" />
 import { defineConfig } from 'vitest/config';
+import GithubAnnotationsReporter from '../../scripts/vitest-github-annotations.mjs';
 import { fileURLToPath } from 'node:url';
 import * as path from 'node:path';
 
@@ -32,7 +33,7 @@ export default defineConfig({
       TERM: 'xterm-256color',
     },
     globals: true,
-    reporters: ['default', 'junit'],
+    reporters: ['default', 'junit', new GithubAnnotationsReporter()],
 
     outputFile: {
       junit: 'junit.xml',
