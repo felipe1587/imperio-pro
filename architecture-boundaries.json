@@ -2,28 +2,13 @@
   "repository": "felipe1587/imperio-pro",
   "description": "Explicit workspace dependency direction; changes require architecture review.",
   "allowedDependencies": {
-    "cli": [
-      "core",
-      "devtools",
-      "test-utils",
-      "video-engine"
-    ],
-    "core": [
-      "test-utils"
-    ],
-    "sdk": [
-      "core"
-    ],
+    "cli": ["core", "devtools", "test-utils", "video-engine"],
+    "core": ["test-utils"],
+    "sdk": ["core"],
     "devtools": [],
     "video-engine": [],
-    "a2a-server": [
-      "core"
-    ],
-    "test-utils": [
-      "core"
-    ],
-    "vscode-ide-companion": [
-      "core"
-    ]
+    "a2a-server": ["core"],
+    "test-utils": ["core"],
+    "vscode-ide-companion": ["core"]
   }
 }

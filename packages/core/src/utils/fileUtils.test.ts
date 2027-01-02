@@ -83,7 +83,12 @@ describe('fileUtils', () => {
 
   afterEach(() => {
     if (actualNodeFs.existsSync(tempRootDir)) {
-      actualNodeFs.rmSync(tempRootDir, { recursive: true, force: true });
+      actualNodeFs.rmSync(tempRootDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 100,
+      });
     }
     process.cwd = originalProcessCwd;
     vi.restoreAllMocks(); // Restore any spies
@@ -409,7 +414,12 @@ describe('fileUtils', () => {
 
     afterEach(async () => {
       if (testDir) {
-        await fsPromises.rm(testDir, { recursive: true, force: true });
+        await fsPromises.rm(testDir, {
+          recursive: true,
+          force: true,
+          maxRetries: 10,
+          retryDelay: 100,
+        });
       }
     });
 

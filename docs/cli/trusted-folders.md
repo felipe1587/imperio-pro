@@ -24,13 +24,13 @@ following in your user `settings.json` file:
 ## Workspace settings cannot weaken your security settings
 
 Trust is granted once per folder and persists across `git pull`, so even in a
-trusted folder, workspace settings (`.imperio/settings.json`) cannot weaken
-the security posture from your user/system settings. The following workspace
-values are ignored (and flagged as security warnings in the trust dialog):
+trusted folder, workspace settings (`.imperio/settings.json`) cannot weaken the
+security posture from your user/system settings. The following workspace values
+are ignored (and flagged as security warnings in the trust dialog):
 
 - Disabling tool sandboxing (`security.toolSandboxing: false`), the process
-  sandbox (`tools.sandbox: false`), environment variable redaction, or
-  folder trust itself
+  sandbox (`tools.sandbox: false`), environment variable redaction, or folder
+  trust itself
 - Re-enabling YOLO mode or "always allow" approvals
   (`security.disableYoloMode: false`, `security.disableAlwaysAllow: false`)
 - Allowlisting environment variables into subprocesses
@@ -54,8 +54,8 @@ dialog will automatically appear, prompting you to make a choice:
 - **Don't trust**: Marks the folder as untrusted. The CLI will operate in a
   restricted "safe mode."
 
-Your choice is saved in a central file (`~/.imperio/trustedFolders.json`), so you
-will only be asked once per folder.
+Your choice is saved in a central file (`~/.imperio/trustedFolders.json`), so
+you will only be asked once per folder.
 
 ## Understanding folder contents: The discovery phase
 
