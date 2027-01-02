@@ -45,6 +45,11 @@ const bundleDir = join(root, 'bundle');
 function requireAsset(condition, description, hint) {
   if (!condition) {
     console.error(`Error: required bundle asset missing: ${description}.`);
+    // Surface as a GitHub Actions annotation so CI failures are diagnosable
+    // from the public check annotations without admin log access.
+    console.error(
+      `::error title=Bundle asset missing::${description}${hint ? ` ${hint}` : ''}`,
+    );
     if (hint) {
       console.error(hint);
     }
