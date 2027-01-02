@@ -154,6 +154,7 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('uses LOGIN_WITH_GOOGLE if GOOGLE_GENAI_USE_GCA is set', async () => {
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GOOGLE_GENAI_USE_GCA'] = 'true';
     const nonInteractiveConfig = createLocalMockConfig({});
     await validateNonInteractiveAuth(
@@ -167,6 +168,7 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('uses USE_GEMINI if GEMINI_API_KEY is set', async () => {
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GEMINI_API_KEY'] = 'fake-key';
     const nonInteractiveConfig = createLocalMockConfig({});
     await validateNonInteractiveAuth(
@@ -180,6 +182,7 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('uses USE_VERTEX_AI if GOOGLE_GENAI_USE_VERTEXAI is true (with GOOGLE_CLOUD_PROJECT and GOOGLE_CLOUD_LOCATION)', async () => {
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GOOGLE_GENAI_USE_VERTEXAI'] = 'true';
     process.env['GOOGLE_CLOUD_PROJECT'] = 'test-project';
     process.env['GOOGLE_CLOUD_LOCATION'] = 'us-central1';
@@ -195,6 +198,7 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('uses USE_VERTEX_AI if GOOGLE_GENAI_USE_VERTEXAI is true and GOOGLE_API_KEY is set', async () => {
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GOOGLE_GENAI_USE_VERTEXAI'] = 'true';
     process.env['GOOGLE_API_KEY'] = 'vertex-api-key';
     const nonInteractiveConfig = createLocalMockConfig({});
@@ -210,6 +214,7 @@ describe('validateNonInterActiveAuth', () => {
 
   it('uses LOGIN_WITH_GOOGLE if GOOGLE_GENAI_USE_GCA is set, even with other env vars', async () => {
     process.env['GOOGLE_GENAI_USE_GCA'] = 'true';
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GEMINI_API_KEY'] = 'fake-key';
     process.env['GOOGLE_GENAI_USE_VERTEXAI'] = 'true';
     process.env['GOOGLE_CLOUD_PROJECT'] = 'test-project';
@@ -226,6 +231,7 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('uses USE_VERTEX_AI if both GEMINI_API_KEY and GOOGLE_GENAI_USE_VERTEXAI are set', async () => {
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GEMINI_API_KEY'] = 'fake-key';
     process.env['GOOGLE_GENAI_USE_VERTEXAI'] = 'true';
     process.env['GOOGLE_CLOUD_PROJECT'] = 'test-project';
@@ -242,6 +248,7 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('uses USE_GEMINI if GOOGLE_GENAI_USE_VERTEXAI is false, GEMINI_API_KEY is set, and project/location are available', async () => {
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GOOGLE_GENAI_USE_VERTEXAI'] = 'false';
     process.env['GEMINI_API_KEY'] = 'fake-key';
     process.env['GOOGLE_CLOUD_PROJECT'] = 'test-project';
@@ -258,6 +265,7 @@ describe('validateNonInterActiveAuth', () => {
   });
 
   it('uses configuredAuthType over environment variables', async () => {
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GEMINI_API_KEY'] = 'fake-key';
     const nonInteractiveConfig = createLocalMockConfig({});
     await validateNonInteractiveAuth(
@@ -321,6 +329,7 @@ describe('validateNonInterActiveAuth', () => {
 
   it('succeeds if effectiveAuthType matches enforcedType', async () => {
     mockSettings.merged.security.auth.enforcedType = AuthType.LEGACY_API_KEY;
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GEMINI_API_KEY'] = 'fake-key';
     const nonInteractiveConfig = createLocalMockConfig({});
     await validateNonInteractiveAuth(
@@ -363,6 +372,7 @@ describe('validateNonInterActiveAuth', () => {
   it('exits if auth from env var does not match enforcedType', async () => {
     mockSettings.merged.security.auth.enforcedType =
       AuthType.LEGACY_OAUTH_PERSONAL;
+    process.env['IMPERIO_PROVIDER'] = 'legacy-google';
     process.env['GEMINI_API_KEY'] = 'fake-key';
     const nonInteractiveConfig = createLocalMockConfig({
       getOutputFormat: vi.fn().mockReturnValue(OutputFormat.TEXT),

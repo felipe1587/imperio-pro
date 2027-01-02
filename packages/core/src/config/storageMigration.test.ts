@@ -120,10 +120,16 @@ describe('StorageMigration', () => {
     expect(fs.readFileSync(path.join(oldPath, 'settings.json'), 'utf8')).toBe(
       'legacy settings',
     );
-    expect(fs.statSync(path.join(newPath, 'nested')).mode & 0o777).toBe(0o700);
-    expect(
-      fs.statSync(path.join(newPath, 'nested', 'config.json')).mode & 0o777,
-    ).toBe(0o600);
+    // Windows does not expose POSIX permission bits through stat.mode
+    // (directories report 0o666), so mode assertions are POSIX-only.
+    if (process.platform !== 'win32') {
+      expect(fs.statSync(path.join(newPath, 'nested')).mode & 0o777).toBe(
+        0o700,
+      );
+      expect(
+        fs.statSync(path.join(newPath, 'nested', 'config.json')).mode & 0o777,
+      ).toBe(0o600);
+    }
   });
 
   it('creates a private canonical directory and private file copies', async () => {
@@ -136,10 +142,12 @@ describe('StorageMigration', () => {
 
     await StorageMigration.migrateLegacyGlobalConfigDirectory(oldPath, newPath);
 
-    expect(fs.statSync(newPath).mode & 0o777).toBe(0o700);
-    expect(
-      fs.statSync(path.join(newPath, 'oauth_creds.json')).mode & 0o777,
-    ).toBe(0o600);
+    if (process.platform !== 'win32') {
+      expect(fs.statSync(newPath).mode & 0o777).toBe(0o700);
+      expect(
+        fs.statSync(path.join(newPath, 'oauth_creds.json')).mode & 0o777,
+      ).toBe(0o600);
+    }
     expect(
       fs.readFileSync(path.join(oldPath, 'oauth_creds.json'), 'utf8'),
     ).toBe('secret');
