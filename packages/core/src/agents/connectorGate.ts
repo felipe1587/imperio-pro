@@ -40,6 +40,7 @@ const SPECIALIST_IDS: SpecialistId[] = [
   'test_engineer',
   'documentation_writer',
   'optimizer',
+  'social_engineering_simulator',
   'supervisor',
 ];
 

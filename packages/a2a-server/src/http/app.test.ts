@@ -1712,7 +1712,7 @@ describe('Panel routes', () => {
 
     const res = await authedAgent(app).get('/panel/state').expect(200);
     expect(res.headers['cache-control']).toContain('no-store');
-    expect(res.body.specialists.agents).toHaveLength(7);
+    expect(res.body.specialists.agents).toHaveLength(8);
     expect(typeof res.body.specialists.objective).toBe('string');
     expect(res.body).toHaveProperty('flow');
     expect(res.body.approvals.pending).toEqual(expect.arrayContaining([]));

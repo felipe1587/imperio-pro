@@ -248,6 +248,53 @@ describe('connectors', () => {
       authorizeConnectorAction('programmer', disconnected, 'publish').allowed,
     ).toBe(false);
   });
+
+  it('simulação social: só e-mail/mensageria, envio sempre com autorização', () => {
+    const states = resolveConnectorStates({
+      env: {
+        GMAIL_CLIENT_ID: 'x',
+        WHATSAPP_ACCESS_TOKEN: 'x',
+        STRIPE_SECRET_KEY: 'x',
+      },
+      confirmedConnectorIds: ['gmail', 'whatsapp', 'stripe'],
+    });
+    const byId = new Map(states.map((c) => [c.id, c]));
+    // Enviar simulação por e-mail/mensagem para na autorização.
+    expect(
+      authorizeConnectorAction(
+        'social_engineering_simulator',
+        byId.get('gmail')!,
+        'message',
+      ),
+    ).toMatchObject({ allowed: true, requiresUserApproval: true });
+    expect(
+      authorizeConnectorAction(
+        'social_engineering_simulator',
+        byId.get('whatsapp')!,
+        'publish',
+      ),
+    ).toMatchObject({ allowed: true, requiresUserApproval: true });
+    // Menor privilégio: fora de e-mail/mensageria, sem acesso.
+    expect(
+      authorizeConnectorAction(
+        'social_engineering_simulator',
+        byId.get('stripe')!,
+        'read',
+      ).allowed,
+    ).toBe(false);
+    // Quem revisa não executa a simulação.
+    expect(
+      authorizeConnectorAction(
+        'security_reviewer',
+        byId.get('gmail')!,
+        'message',
+      ).allowed,
+    ).toBe(false);
+    expect(
+      authorizeConnectorAction('supervisor', byId.get('whatsapp')!, 'publish')
+        .allowed,
+    ).toBe(false);
+  });
 });
 
 describe('connectors confirmation gate', () => {

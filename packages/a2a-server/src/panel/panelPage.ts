@@ -902,7 +902,8 @@ function specialistsSection(s) {
       '<h3>' + esc(a.displayName) + '</h3>' +
       '<div class="muted">Etapa ' + a.stage + ' · ' +
       esc(stateLabel[a.state] || a.state) +
-      (a.readOnly ? ' · somente leitura' : '') + '</div>' +
+      (a.readOnly ? ' · somente leitura' : '') +
+      (a.optional ? ' · opcional, só com autorização' : '') + '</div>' +
       where +
       '<div class="muted">heartbeat ' + esc(ago(a.heartbeatAt)) + '</div>' +
       (stuck ? '<span class="badge travado">travado ' +
@@ -927,7 +928,9 @@ function specialistsSection(s) {
     '<div class="flow">' + cards + '</div>' +
     agendaHtml(sp) +
     '<p class="muted">Fluxo: arquiteto → programador → segurança, testes, ' +
-    'documentação e otimização → supervisor. A catraca gira com o ' +
+    'documentação e otimização → supervisor. Simulação social é ' +
+    'opcional e defensiva: só com autorização e escopo do usuário, ' +
+    'envio sempre autorizado no painel. A catraca gira com o ' +
     'heartbeat de cada agente; se um travar, outro especialista entra ' +
     'apoiando em tempo real (energia roxa) até resolver. O supervisor ' +
     'só aprova depois de segurança + testes; aprovações do usuário ' +

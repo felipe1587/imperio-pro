@@ -234,6 +234,7 @@ export * from './agents/agentLoader.js';
 export * from './agents/local-executor.js';
 export * from './agents/agent-scheduler.js';
 export * from './agents/specialists.js';
+export * from './agents/socialEngineeringTools.js';
 export * from './agents/agentMemory.js';
 export * from './agents/projectIntelligence.js';
 export * from './agents/autonomousFlow.js';

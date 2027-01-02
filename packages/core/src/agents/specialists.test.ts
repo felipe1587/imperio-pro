@@ -22,7 +22,7 @@ import {
 } from '../tools/tool-names.js';
 
 describe('central de agentes especializados', () => {
-  it('define os 7 especialistas sem duplicar nomes existentes', () => {
+  it('define os especialistas (7 do pipeline + simulação social opcional) sem duplicar nomes existentes', () => {
     expect(SPECIALIST_AGENTS.map((a) => a.id)).toEqual([
       'architect',
       'programmer',
@@ -30,6 +30,7 @@ describe('central de agentes especializados', () => {
       'test_engineer',
       'documentation_writer',
       'optimizer',
+      'social_engineering_simulator',
       'supervisor',
     ]);
     const existing = ['codebase_investigator', 'generalist', 'cli_help'];
@@ -70,7 +71,7 @@ describe('central de agentes especializados', () => {
 
   it('definições locais herdando o modelo da sessão', () => {
     const definitions = specialistAgentDefinitions();
-    expect(definitions).toHaveLength(7);
+    expect(definitions).toHaveLength(8);
     for (const definition of definitions) {
       expect(definition.kind).toBe('local');
       expect(definition.modelConfig.model).toBe('inherit');
@@ -378,5 +379,54 @@ describe('central de agentes especializados', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it('simulação social: opcional, defensiva e fora do pipeline obrigatório', () => {
+    const meta = SPECIALIST_AGENTS.find(
+      (a) => a.id === 'social_engineering_simulator',
+    )!;
+    expect(meta.optional).toBe(true);
+    expect(meta.readOnly).toBe(true);
+    expect(meta.tools).not.toContain(SHELL_TOOL_NAME);
+    expect(meta.tools).not.toContain(WRITE_FILE_TOOL_NAME);
+    // Travas no prompt: autorização, escopo, sem credencial real,
+    // envio só com autorização no painel, quem revisa não executa.
+    expect(meta.systemPrompt).toContain('autorização explícita');
+    expect(meta.systemPrompt).toContain('nunca colete credencial real');
+    expect(meta.systemPrompt).toContain('SEMPRE pede autorização');
+    expect(meta.systemPrompt).toContain('quem revisa não executa');
+    // Não ganha agenda em entrega comum nem segura o progresso.
+    const c = new SpecialistCoordinator('entrega comum');
+    expect(c.memory.agendaItems()).toHaveLength(7);
+    for (const id of [
+      'architect',
+      'programmer',
+      'security_reviewer',
+      'test_engineer',
+      'documentation_writer',
+      'optimizer',
+      'supervisor',
+    ] as const) {
+      c.trackStart(id);
+      c.complete(id, 'ok');
+    }
+    expect(c.snapshot().overallProgress).toBe(100);
+    expect(c.canSupervisorApprove()).toBe(true);
+    // Invocado, ganha agenda e o supervisor confere (não executa).
+    c.trackStart('social_engineering_simulator');
+    expect(c.memory.agendaItems()).toHaveLength(8);
+    c.complete(
+      'social_engineering_simulator',
+      'relatório de conscientização com métricas agregadas',
+    );
+    expect(c.verifyAgendaAsSupervisor()).toBeGreaterThan(0);
+    // Falha do opcional não bloqueia a entrega.
+    const c2 = new SpecialistCoordinator('entrega com simulação');
+    c2.trackStart('social_engineering_simulator');
+    c2.fail('social_engineering_simulator', 'sem autorização do responsável');
+    expect(c2.snapshot().agents.find((a) => a.id === 'supervisor')?.state).toBe(
+      'pending',
+    );
+    expect(c2.ready()).toContain('architect');
   });
 });

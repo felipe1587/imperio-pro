@@ -40,6 +40,8 @@ export interface PanelSpecialist {
   stage: number;
   color: string;
   readOnly: boolean;
+  /** Fora do pipeline obrigatório (ex.: simulação social). */
+  optional?: boolean;
   state: string;
   progress: number;
   summary?: string;

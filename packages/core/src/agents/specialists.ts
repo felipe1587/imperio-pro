@@ -24,6 +24,7 @@
 
 import { z } from 'zod';
 import { AgentMemoryStore } from './agentMemory.js';
+import { socialEngineeringToolCatalogBriefing } from './socialEngineeringTools.js';
 import type { ProjectIntelligence } from './projectIntelligence.js';
 import type { LocalAgentDefinition } from './types.js';
 import {
@@ -45,6 +46,7 @@ export type SpecialistId =
   | 'test_engineer'
   | 'documentation_writer'
   | 'optimizer'
+  | 'social_engineering_simulator'
   | 'supervisor';
 
 export interface SpecialistMeta {
@@ -57,6 +59,11 @@ export interface SpecialistMeta {
   color: string;
   tools: string[];
   readOnly: boolean;
+  /**
+   * Fora do pipeline obrigatório: só roda quando invocado p/ a
+   * tarefa dele, não bloqueia supervisor nem entra no progresso.
+   */
+  optional?: boolean;
   /** Orçamento p/ projeto complexo: tempo e turnos por execução. */
   budget: { maxTimeMinutes: number; maxTurns: number };
   systemPrompt: string;
@@ -169,6 +176,20 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     systemPrompt: `${COMMON_RULES}\nVocê é o agente de Otimização. Meça antes de opinar: use o shell apenas para medição/benchmark seguro no sandbox, obtendo números de tempo/memória, e aponte gargalos com evidência. Sugira otimizações priorizadas por impacto; você NÃO altera código-fonte (nem via shell) — a alteração volta para o programador com a medição junto.`,
   },
   {
+    id: 'social_engineering_simulator',
+    displayName: 'Agente de Simulação Social',
+    responsibility:
+      'Simulação defensiva e autorizada de engenharia social (phishing, pretexting, vishing/smishing) p/ conscientização, com catálogo Kali, relatório e lições. Opcional: só roda quando o usuário pede.',
+    stage: 3,
+    color: '#e879f9',
+    tools: [...READ_TOOLS, WRITE_TODOS_TOOL_NAME],
+    readOnly: true,
+    optional: true,
+    budget: { maxTimeMinutes: 30, maxTurns: 80 },
+    systemPrompt: `${COMMON_RULES}
+Você é o agente de Simulação Social, DEFENSIVO e somente autorizado. Regras duras, sem exceção: (1) só planeje ou conduza simulação com autorização explícita do usuário/responsável, escopo, alvo, janela e canal definidos por ele — sem isso, pare e peça; (2) nunca colete credencial real: página de simulação só registra clique/abertura/denúncia, sem campo de senha nem captura de dado pessoal além do mínimo p/ métrica agregada; (3) ninguém fora do escopo autorizado é alvo, e nada de se passar por pessoa real, autoridade ou empresa de terceiro fora do cenário aprovado pelo responsável; (4) enviar e-mail/mensagem de simulação, em nome do usuário ou p/ qualquer pessoa, SEMPRE pede autorização dele no painel antes — você prepara cenário, texto e lista, ele autoriza o disparo; (5) objetivo é conscientizar, não punir nem expor: relatório agregado/anonimizado, debrief imediato p/ quem caiu, lições práticas e recomendação de defesa (MFA, verificação de remetente, canal de denúncia); (6) quem revisa não executa: segurança/supervisor conferem seu plano e relatório, você não aprova o próprio disparo. Entregue: plano com escopo/autorização, cenário, métricas (enviados, abertos, clicados, denunciados), lições e próximos passos de conscientização.\n${socialEngineeringToolCatalogBriefing()}`,
+  },
+  {
     id: 'supervisor',
     displayName: 'Agente Supervisor',
     responsibility:
@@ -189,7 +210,7 @@ const SpecialistOutputSchema = z.object({
 });
 
 /**
- * Definições locais dos 7 especialistas para registrar no AgentRegistry
+ * Definições locais dos especialistas para registrar no AgentRegistry
  * existente. Modelo herdado da sessão (respeita o provider local).
  */
 export function specialistAgentDefinitions(): Array<
@@ -330,6 +351,7 @@ export class SpecialistCoordinator {
     test_engineer: ['programmer', 'optimizer'],
     documentation_writer: ['architect', 'programmer'],
     optimizer: ['programmer', 'test_engineer'],
+    social_engineering_simulator: ['security_reviewer', 'documentation_writer'],
     supervisor: ['architect', 'security_reviewer'],
   };
 
@@ -348,14 +370,25 @@ export class SpecialistCoordinator {
         progress: 0,
         attempts: 0,
       });
-      // addAgenda é idempotente (dono+título): memória viva/restaurada
-      // reaproveita o item existente em vez de duplicar a agenda.
-      const item = this.memory.addAgenda(
-        `${meta.displayName}: ${meta.responsibility}`,
-        meta.id,
-      );
-      this.agendaIds.set(meta.id, item.id);
+      // Opcional fora do pipeline não ganha item de agenda em toda
+      // entrega: o item nasce quando ele é invocado (ensureAgenda).
+      if (!meta.optional) this.ensureAgenda(meta.id);
     }
+  }
+
+  /** Item principal da agenda, criado sob demanda (opcional). */
+  private ensureAgenda(id: SpecialistId): string {
+    const existing = this.agendaIds.get(id);
+    if (existing) return existing;
+    const meta = SPECIALIST_AGENTS.find((m) => m.id === id)!;
+    // addAgenda é idempotente (dono+título): memória viva/restaurada
+    // reaproveita o item existente em vez de duplicar a agenda.
+    const item = this.memory.addAgenda(
+      `${meta.displayName}: ${meta.responsibility}`,
+      meta.id,
+    );
+    this.agendaIds.set(id, item.id);
+    return item.id;
   }
 
   /** Objetivo real novo substitui placeholder/objetivo antigo. */
@@ -388,15 +421,26 @@ export class SpecialistCoordinator {
   ready(): SpecialistId[] {
     return SPECIALIST_AGENTS.filter((meta) => {
       const run = this.runs.get(meta.id)!;
-      if (run.state !== 'pending') return false;
-      return SPECIALIST_AGENTS.filter((m) => m.stage < meta.stage).every(
-        (m) => this.runs.get(m.id)!.state === 'done',
-      );
+      // ready() é o próximo passo do pipeline obrigatório; opcional
+      // entra por invocação (trackStart/start), não pela fila.
+      if (meta.optional || run.state !== 'pending') return false;
+      // Opcional não é dependência de ninguém: supervisor não
+      // espera simulação social que ninguém pediu.
+      return SPECIALIST_AGENTS.filter(
+        (m) => m.stage < meta.stage && !m.optional,
+      ).every((m) => this.runs.get(m.id)!.state === 'done');
     }).map((m) => m.id);
   }
 
   start(id: SpecialistId): void {
-    if (!this.ready().includes(id)) {
+    const meta = SPECIALIST_AGENTS.find((m) => m.id === id)!;
+    const optionalReady =
+      meta.optional &&
+      this.runs.get(id)!.state === 'pending' &&
+      SPECIALIST_AGENTS.filter(
+        (m) => m.stage < meta.stage && !m.optional,
+      ).every((m) => this.runs.get(m.id)!.state === 'done');
+    if (!this.ready().includes(id) && !optionalReady) {
       throw new Error(
         `Especialista ${id} bloqueado: etapas anteriores não concluíram.`,
       );
@@ -434,7 +478,7 @@ export class SpecialistCoordinator {
       const stage = SPECIALIST_AGENTS.find((m) => m.id === id)!.stage;
       for (const meta of SPECIALIST_AGENTS) {
         const other = this.runs.get(meta.id)!;
-        if (meta.stage > stage && other.state === 'done') {
+        if (meta.stage > stage && !meta.optional && other.state === 'done') {
           other.state = 'pending';
           other.progress = 0;
           other.summary = undefined;
@@ -449,7 +493,7 @@ export class SpecialistCoordinator {
     run.stuckSince = undefined;
     // Reexecução de quem já tinha concluído recomeça o progresso.
     run.progress = wasDone ? 10 : Math.max(run.progress, 10);
-    this.memory.startAgenda(this.agendaIds.get(id)!);
+    this.memory.startAgenda(this.ensureAgenda(id));
   }
 
   progress(
@@ -505,7 +549,7 @@ export class SpecialistCoordinator {
     run.heartbeatAt = run.updatedAt;
     run.stuckSince = undefined;
     // Agenda só fecha com evidência (o resumo é a evidência).
-    this.memory.completeAgenda(this.agendaIds.get(id)!, summary);
+    this.memory.completeAgenda(this.ensureAgenda(id), summary);
     this.memory.remember(id, 'decision', summary);
   }
 
@@ -527,11 +571,16 @@ export class SpecialistCoordinator {
     run.stuckSince = undefined;
     // Erro entra na memória do agente p/ não repetir na próxima.
     this.memory.remember(id, 'error', summary);
-    this.memory.blockAgenda(this.agendaIds.get(id)!, summary);
+    this.memory.blockAgenda(this.ensureAgenda(id), summary);
     // Quem dependia dele fica bloqueado, não roda por cima de falha.
+    // Opcional falhando não bloqueia a entrega; opcional também não
+    // é bloqueado por falha do pipeline (roda avulso quando pedido).
+    const failedOptional = SPECIALIST_AGENTS.find((m) => m.id === id)!.optional;
     for (const meta of SPECIALIST_AGENTS) {
       const other = this.runs.get(meta.id)!;
       if (
+        !failedOptional &&
+        !meta.optional &&
         other.state === 'pending' &&
         meta.stage > SPECIALIST_AGENTS.find((m) => m.id === id)!.stage
       ) {
@@ -552,7 +601,7 @@ export class SpecialistCoordinator {
     run.state = 'pending';
     run.progress = 0;
     run.updatedAt = new Date().toISOString();
-    this.memory.startAgenda(this.agendaIds.get(id)!);
+    this.memory.startAgenda(this.ensureAgenda(id));
     // Desbloqueia dependente só se nenhuma outra falha anterior a
     // ele continua aberta (ex.: segurança e testes falharam; retry
     // de um não libera o supervisor enquanto o outro segue falho).
@@ -561,7 +610,10 @@ export class SpecialistCoordinator {
     for (const other of this.runs.values()) {
       if (other.state !== 'blocked') continue;
       const earlierFailureOpen = [...this.runs.values()].some(
-        (r) => r.state === 'failed' && stageOf(r.id) < stageOf(other.id),
+        (r) =>
+          r.state === 'failed' &&
+          !SPECIALIST_AGENTS.find((m) => m.id === r.id)!.optional &&
+          stageOf(r.id) < stageOf(other.id),
       );
       if (!earlierFailureOpen) other.state = 'pending';
     }
@@ -688,8 +740,9 @@ export class SpecialistCoordinator {
       .sort();
     const energy: TurnstileState['energy'] = [];
     for (const meta of SPECIALIST_AGENTS) {
+      if (meta.optional) continue;
       for (const next of SPECIALIST_AGENTS.filter(
-        (m) => m.stage === meta.stage + 1,
+        (m) => m.stage === meta.stage + 1 && !m.optional,
       )) {
         energy.push({
           from: meta.id,
@@ -832,8 +885,11 @@ export class SpecialistCoordinator {
       ...meta,
       ...this.runs.get(meta.id)!,
     }));
+    // Progresso da entrega conta só o pipeline obrigatório;
+    // opcional parado não segura a entrega em <100%.
+    const mandatory = agents.filter((a) => !a.optional);
     const overallProgress = Math.round(
-      agents.reduce((sum, a) => sum + a.progress, 0) / agents.length,
+      mandatory.reduce((sum, a) => sum + a.progress, 0) / mandatory.length,
     );
     return {
       objective: this.objective,

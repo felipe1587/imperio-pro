@@ -128,6 +128,9 @@ const CONTENT: SpecialistId[] = [
   'supervisor',
 ];
 /** Financeiro/dados: só quem constrói, testa e supervisiona. */
+/** Simulação social defensiva: só e-mail/mensageria, envio sempre
+ * com autorização do usuário no painel (trava dura de message/publish). */
+const SIMULATION: SpecialistId[] = [...CONTENT, 'social_engineering_simulator'];
 const TECHNICAL: SpecialistId[] = [
   'architect',
   'programmer',
@@ -319,7 +322,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     category: 'mensageria',
     auth: 'env',
     credentialEnvVars: ['WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'],
-    allowedAgents: CONTENT,
+    allowedAgents: SIMULATION,
     actions: ['read', 'publish'],
     note: 'WhatsApp Business Platform (API oficial da Meta). Enviar mensagem pede sua autorização.',
   }),
@@ -329,7 +332,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     category: 'mensageria',
     auth: 'env',
     credentialEnvVars: ['TELEGRAM_BOT_TOKEN'],
-    allowedAgents: CONTENT,
+    allowedAgents: SIMULATION,
     actions: ['read', 'publish'],
     note: 'Bot oficial do Telegram. Enviar pede sua autorização.',
   }),
@@ -339,7 +342,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     category: 'mensageria',
     auth: 'env',
     credentialEnvVars: ['DISCORD_BOT_TOKEN'],
-    allowedAgents: CONTENT,
+    allowedAgents: SIMULATION,
     actions: ['read', 'publish'],
     note: 'Bot oficial do Discord. Enviar pede sua autorização.',
   }),
@@ -349,7 +352,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     category: 'mensageria',
     auth: 'env',
     credentialEnvVars: ['SLACK_BOT_TOKEN'],
-    allowedAgents: CONTENT,
+    allowedAgents: SIMULATION,
     actions: ['read', 'publish'],
     note: 'App oficial do Slack. Enviar pede sua autorização.',
   }),
@@ -624,7 +627,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     auth: 'oauth',
     credentialEnvVars: ['GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET'],
     mcpServerNames: ['gmail'],
-    allowedAgents: CONTENT,
+    allowedAgents: SIMULATION,
     actions: ['read', 'write', 'message'],
     note: 'Agente lê, prepara rascunho/orçamento e só envia e-mail em seu nome com sua autorização no painel.',
   }),
@@ -635,7 +638,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     auth: 'oauth',
     credentialEnvVars: ['MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET'],
     mcpServerNames: ['outlook', 'ms-graph'],
-    allowedAgents: CONTENT,
+    allowedAgents: SIMULATION,
     actions: ['read', 'write', 'message'],
     note: 'E-mail via Microsoft Graph (OAuth). Enviar em seu nome pede sua autorização.',
   }),
@@ -1124,27 +1127,30 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     'publish',
   ]),
   // E-mail e mensageria (além de Gmail/Outlook/WhatsApp/etc.)
-  ext('sendgrid', 'SendGrid', 'email', ['SENDGRID_API_KEY'], CONTENT, [
+  ext('sendgrid', 'SendGrid', 'email', ['SENDGRID_API_KEY'], SIMULATION, [
     'read',
     'write',
     'message',
   ]),
-  ext('mailgun', 'Mailgun', 'email', ['MAILGUN_API_KEY'], CONTENT, [
+  ext('mailgun', 'Mailgun', 'email', ['MAILGUN_API_KEY'], SIMULATION, [
     'read',
     'write',
     'message',
   ]),
-  ext('resend', 'Resend', 'email', ['RESEND_API_KEY'], CONTENT, [
+  ext('resend', 'Resend', 'email', ['RESEND_API_KEY'], SIMULATION, [
     'read',
     'write',
     'message',
   ]),
-  ext('amazon-ses', 'Amazon SES', 'email', ['AWS_SES_ACCESS_KEY_ID'], CONTENT, [
-    'read',
-    'write',
-    'message',
-  ]),
-  ext('brevo', 'Brevo', 'email', ['BREVO_API_KEY'], CONTENT, [
+  ext(
+    'amazon-ses',
+    'Amazon SES',
+    'email',
+    ['AWS_SES_ACCESS_KEY_ID'],
+    SIMULATION,
+    ['read', 'write', 'message'],
+  ),
+  ext('brevo', 'Brevo', 'email', ['BREVO_API_KEY'], SIMULATION, [
     'read',
     'write',
     'message',
@@ -1154,7 +1160,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     'Microsoft Teams',
     'mensageria',
     ['TEAMS_CLIENT_ID'],
-    CONTENT,
+    SIMULATION,
     ['read', 'write', 'message'],
     'oauth',
   ),
@@ -1163,7 +1169,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     'Google Chat',
     'mensageria',
     ['GOOGLE_CHAT_CLIENT_ID'],
-    CONTENT,
+    SIMULATION,
     ['read', 'write', 'message'],
     'oauth',
   ),
