@@ -742,21 +742,21 @@ export async function createApp(options: CreateAppOptions = {}) {
               },
               turnstile: snap.turnstile,
               lab: {
-                network: snap.lab.network,
-                syntheticDomain: snap.lab.syntheticDomain,
-                activeSessions: snap.lab.activeSessions,
-                labTools: snap.lab.labTools,
+                network: snap.lab?.network ?? 'off',
+                syntheticDomain: snap.lab?.syntheticDomain ?? '',
+                activeSessions: snap.lab?.activeSessions ?? 0,
+                labTools: snap.lab?.labTools ?? [],
               },
               counterOffense: {
-                cycles: snap.counterOffense.cycles,
-                incidents: snap.counterOffense.incidents,
-                simulations: snap.counterOffense.simulations,
+                cycles: snap.counterOffense?.cycles ?? 0,
+                incidents: snap.counterOffense?.incidents ?? 0,
+                simulations: snap.counterOffense?.simulations ?? 0,
                 attackCoveragePercent:
-                  snap.counterOffense.attackCoveragePercent,
-                blindSpots: snap.counterOffense.blindSpots,
+                  snap.counterOffense?.attackCoveragePercent ?? 0,
+                blindSpots: snap.counterOffense?.blindSpots ?? [],
                 averageMinutesToContain:
-                  snap.counterOffense.averageMinutesToContain,
-                detectionRules: snap.counterOffense.detectionRules,
+                  snap.counterOffense?.averageMinutesToContain ?? null,
+                detectionRules: snap.counterOffense?.detectionRules ?? 0,
               },
               agents: snap.agents.map((a) => ({
                 id: a.id,

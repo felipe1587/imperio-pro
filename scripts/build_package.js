@@ -103,7 +103,16 @@ if (existsSync(distDir)) {
 }
 
 // build typescript files
-execSync('tsc --build', { stdio: 'inherit' });
+// tsc on the core package needs more than Node's default ~4GB heap
+// (CI runners OOM in the build step); give it 8GB unless the caller
+// already configured NODE_OPTIONS.
+execSync('tsc --build', {
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    NODE_OPTIONS: process.env.NODE_OPTIONS ?? '--max-old-space-size=8192',
+  },
+});
 
 // The core package must bundle the chrome devtools MCP server: a missing
 // bundling script would otherwise ship a core dist without it and still
