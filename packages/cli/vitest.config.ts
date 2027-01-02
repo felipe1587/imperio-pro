@@ -44,6 +44,11 @@ export default defineConfig({
     setupFiles: ['./vitest-env-bootstrap.ts'],
     testTimeout: 60000,
     hookTimeout: 60000,
+    // The cli shard intermittently fails on hosted runners with no single
+    // test annotation (worker-level flake rotating across OS/Node shards,
+    // while the same suite passes on the other shards). Retry a failed
+    // test twice before failing the shard; a real failure still fails.
+    retry: 2,
     pool: 'forks',
     coverage: {
       enabled: true,
