@@ -4638,7 +4638,9 @@ describe('sanitizeWorkspaceSettings', () => {
       user,
       workspace,
       true,
-    ) as unknown as Record<string, Record<string, unknown>>;
+    ) as unknown as {
+      security: { toolSandboxing?: unknown; disableYoloMode?: unknown };
+    };
 
     expect(merged['security'].toolSandboxing).toBe(true);
     expect(merged['security'].disableYoloMode).toBe(true);
