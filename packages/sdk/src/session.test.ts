@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ImperioProSession } from './session.js';
+import { getAuthTypeFromEnv } from '@imperio-pro/imperio-pro-core';
 import type { ImperioProAgent } from './agent.js';
 import type { ImperioProAgentOptions } from './types.js';
 
@@ -46,7 +47,7 @@ vi.mock('@imperio-pro/imperio-pro-core', async (importOriginal) => {
   return {
     ...actual,
     Config: vi.fn().mockImplementation(() => mockConfig),
-    getAuthTypeFromEnv: vi.fn().mockReturnValue(null),
+    getAuthTypeFromEnv: vi.fn().mockReturnValue('imperio-local'),
     scheduleAgentTools: (...args: unknown[]) => mockScheduleAgentTools(...args),
     loadSkillsFromDir: vi.fn().mockResolvedValue([]),
     ActivateSkillTool: class {
@@ -138,6 +139,18 @@ describe('ImperioProSession initialize()', () => {
       mockAgent,
     );
     await expect(session.initialize()).resolves.toBeUndefined();
+  });
+
+  it('refuses to fall back to Google with no provider selected', async () => {
+    vi.mocked(getAuthTypeFromEnv).mockReturnValueOnce(undefined);
+    const session = new ImperioProSession(
+      baseOptions,
+      'session-no-provider',
+      mockAgent,
+    );
+    await expect(session.initialize()).rejects.toThrow(
+      'Nenhum provider selecionado',
+    );
   });
 
   it('is idempotent — calling initialize() twice does not throw', async () => {

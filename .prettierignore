@@ -20,6 +20,7 @@ eslint.config.js
 gha-creds-*.json
 junit.xml
 .imperio-linters/
+.gemini-linters/
 Thumbs.db
 .pytest_cache
 **/SKILL.md

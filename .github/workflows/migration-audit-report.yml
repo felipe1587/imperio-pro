@@ -1,16 +1,16 @@
-name: Migration audit report
+name: 'Migration audit report'
 
 on:
   push:
     branches:
-      - main
+      - 'main'
     paths:
       - 'scripts/**'
       - 'package.json'
       - '.github/workflows/migration-audit-report.yml'
   pull_request:
     branches:
-      - main
+      - 'main'
     paths:
       - 'scripts/**'
       - 'package.json'
@@ -18,30 +18,30 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: 'read'
 
 concurrency:
-  group: migration-audit-report-${{ github.event.pull_request.number || github.ref }}
+  group: 'migration-audit-report-${{ github.event.pull_request.number || github.ref }}'
   cancel-in-progress: true
 
 jobs:
   audit:
-    name: Generate and verify migration evidence
-    runs-on: ubuntu-latest
+    name: 'Generate and verify migration evidence'
+    runs-on: 'ubuntu-latest'
     timeout-minutes: 10
     steps:
-      - name: Checkout migration branch
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: 'Checkout migration branch'
+        uses: 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683'
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: '${{ github.event.pull_request.head.sha || github.sha }}'
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - name: 'Set up Node.js'
+        uses: 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020'
         with:
           node-version: '20'
 
-      - name: Validate JavaScript syntax
+      - name: 'Validate JavaScript syntax'
         run: |
           set -euo pipefail
           node --check scripts/deep-migration-scan.mjs
@@ -49,20 +49,20 @@ jobs:
           node --check scripts/scan-provider-references.mjs
           node --check scripts/generate-migration-audit-report.mjs
 
-      - name: Run migration scanner self-test
-        run: node scripts/deep-migration-scan.mjs --json --self-test
+      - name: 'Run migration scanner self-test'
+        run: 'node scripts/deep-migration-scan.mjs --json --self-test'
 
-      - name: Generate complete report
-        run: node scripts/generate-migration-audit-report.mjs
+      - name: 'Generate complete report'
+        run: 'node scripts/generate-migration-audit-report.mjs'
 
-      - name: Check whitespace errors
-        run: git diff --check
+      - name: 'Check whitespace errors'
+        run: 'git diff --check'
 
-      - name: Upload report and diagnostics
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: 'Upload report and diagnostics'
+        if: 'always()'
+        uses: 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02'
         with:
-          name: imperio-pro-migration-audit-${{ github.run_id }}
-          path: docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md
-          if-no-files-found: error
+          name: 'imperio-pro-migration-audit-${{ github.run_id }}'
+          path: 'docs/migration/IMPERIO_PRO_MIGRATION_AUDIT_2026-10-27.md'
+          if-no-files-found: 'error'
           retention-days: 14

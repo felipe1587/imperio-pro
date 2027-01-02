@@ -500,14 +500,14 @@ describe('Core System Prompt (prompts.ts)', () => {
       const prompt = getCoreSystemPrompt(testConfig);
       if (expectCodebaseInvestigator) {
         expect(prompt).toContain(
-          `Utilize specialized sub-agents (e.g., \`codebase_investigator\`) as the primary mechanism for initial discovery`,
+          `Utilize specialized sub-agents (e.g., \`codebase_investigator\`, the general read-only investigator) as the primary mechanism for initial discovery`,
         );
         expect(prompt).not.toContain(
           'Use `grep_search` and `glob` search tools extensively',
         );
       } else {
         expect(prompt).not.toContain(
-          `Utilize specialized sub-agents (e.g., \`codebase_investigator\`) as the primary mechanism for initial discovery`,
+          `Utilize specialized sub-agents (e.g., \`codebase_investigator\`, the general read-only investigator) as the primary mechanism for initial discovery`,
         );
         expect(prompt).toContain(
           'Use `grep_search` and `glob` search tools extensively',

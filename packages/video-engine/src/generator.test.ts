@@ -10,7 +10,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { checkAvSync, evaluateSceneQuality, renderPreview, renderProject } from './ffmpeg.js';
+import {
+  checkAvSync,
+  evaluateSceneQuality,
+  renderPreview,
+  renderProject,
+} from './ffmpeg.js';
 import { cameraFilter, sceneVideoFilter } from './cinema.js';
 import {
   buildGenerationBrief,
@@ -37,7 +42,12 @@ import {
   verifyModel,
 } from './models.js';
 import { createProject, type FilmProject } from './types.js';
-import { compareSignatures, createSignature, evaluateVisualContinuity, validateVisualAnchors } from './visualContinuity.js';
+import {
+  compareSignatures,
+  createSignature,
+  evaluateVisualContinuity,
+  validateVisualAnchors,
+} from './visualContinuity.js';
 import { createProjectFile, doctor, listProjects } from './workspace.js';
 
 const execFileAsync = promisify(execFile);
@@ -228,7 +238,9 @@ describe('job queue cancellation, recovery and monitoring', () => {
     const original = '{ invalid json';
     await writeFile(statePath, original);
     const queue = new JobQueue(statePath);
-    await expect(queue.recover()).rejects.toThrow(/original file was preserved/);
+    await expect(queue.recover()).rejects.toThrow(
+      /original file was preserved/,
+    );
     expect(await readFile(statePath, 'utf8')).toBe(original);
     expect(queue.list()).toEqual([]);
   });
@@ -241,13 +253,18 @@ describe('job queue cancellation, recovery and monitoring', () => {
       'same-id',
       'render',
       'first',
-      () => new Promise<void>((resolve) => { release = resolve; }),
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
     );
     await new Promise((resolve) => setTimeout(resolve, 30));
     await expect(
       queue.run('same-id', 'generation', 'duplicate', async () => undefined),
     ).rejects.toThrow(/already been used/);
-    expect(queue.list().find((job) => job.id === 'same-id')?.label).toBe('first');
+    expect(queue.list().find((job) => job.id === 'same-id')?.label).toBe(
+      'first',
+    );
     release();
     await first;
   });
@@ -261,7 +278,10 @@ describe('job queue cancellation, recovery and monitoring', () => {
       'running',
       'render',
       'holds the only slot',
-      () => new Promise<void>((resolve) => { release = resolve; }),
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
     );
     await new Promise((resolve) => setTimeout(resolve, 30));
     const second = queue.run('waiting', 'render', 'waiting job', async () => {
@@ -273,7 +293,9 @@ describe('job queue cancellation, recovery and monitoring', () => {
     expect(queuedTaskStarted).toBe(false);
     release();
     await first;
-    expect(queue.list().find((job) => job.id === 'waiting')?.status).toBe('cancelled');
+    expect(queue.list().find((job) => job.id === 'waiting')?.status).toBe(
+      'cancelled',
+    );
   });
 
   it('rejects unsupported queue schema without replacing the source file', async () => {
@@ -309,7 +331,9 @@ describe('production library', () => {
     const project = sampleProject();
     project.characters[0].wardrobe = 'red jacket';
     const issues = await validateProductionContinuity(project, library);
-    expect(issues.some((issue) => issue.code === 'continuity-character-drift')).toBe(true);
+    expect(
+      issues.some((issue) => issue.code === 'continuity-character-drift'),
+    ).toBe(true);
   });
 
   it('detects a canonical reference file changed after registration', async () => {
@@ -329,7 +353,9 @@ describe('production library', () => {
     project.characters[0] = structuredClone(library.characters[0]);
     await writeFile(reference, 'changed-reference-bytes');
     const issues = await validateProductionContinuity(project, library);
-    expect(issues.some((issue) => issue.code === 'continuity-reference-hash')).toBe(true);
+    expect(
+      issues.some((issue) => issue.code === 'continuity-reference-hash'),
+    ).toBe(true);
   });
 
   it('requires every scene setting to exist in the canonical library', async () => {
@@ -344,21 +370,35 @@ describe('production library', () => {
     const library = await loadLibrary(libraryPath);
     const project = sampleProject();
     const issues = await validateProductionContinuity(project, library);
-    expect(issues.some((issue) => issue.code === 'continuity-setting-missing' && issue.sceneId === 's2')).toBe(true);
+    expect(
+      issues.some(
+        (issue) =>
+          issue.code === 'continuity-setting-missing' && issue.sceneId === 's2',
+      ),
+    ).toBe(true);
   });
 
   it('persists and filters series, season, episode, object and setting continuity history', async () => {
     const dir = await tempDir();
     const libraryPath = join(dir, 'series-library.json');
     await recordEpisode(libraryPath, {
-      seriesId: 'imperio', seasonNumber: 2, episodeNumber: 4, episodeId: 's02e04',
-      projectTitle: 'O Império', projectPath: '/series/s02e04.json',
-      outputPath: '/series/s02e04.mp4', durationSeconds: 900,
+      seriesId: 'imperio',
+      seasonNumber: 2,
+      episodeNumber: 4,
+      episodeId: 's02e04',
+      projectTitle: 'O Império',
+      projectPath: '/series/s02e04.json',
+      outputPath: '/series/s02e04.mp4',
+      durationSeconds: 900,
       finishedAt: '2026-12-29T00:00:00.000Z',
     });
     await recordEpisode(libraryPath, {
-      seriesId: 'imperio', seasonNumber: 1, episodeNumber: 8, episodeId: 's01e08',
-      projectTitle: 'O Império', projectPath: '/series/s01e08.json',
+      seriesId: 'imperio',
+      seasonNumber: 1,
+      episodeNumber: 8,
+      episodeId: 's01e08',
+      projectTitle: 'O Império',
+      projectPath: '/series/s01e08.json',
       finishedAt: '2026-12-28T00:00:00.000Z',
     });
     await updateContinuity(libraryPath, {
@@ -368,24 +408,41 @@ describe('production library', () => {
       settingState: { garage: 'portão danificado' },
     });
     const library = await loadLibrary(libraryPath);
-    expect(library.episodes.filter((episode) => episode.seriesId === 'imperio' && episode.seasonNumber === 2)).toHaveLength(1);
+    expect(
+      library.episodes.filter(
+        (episode) =>
+          episode.seriesId === 'imperio' && episode.seasonNumber === 2,
+      ),
+    ).toHaveLength(1);
     expect(library.episodes[0].episodeId).toBe('s02e04');
-    expect(library.continuity.objectState?.['watch-01']).toBe('trincado, no pulso esquerdo');
+    expect(library.continuity.objectState?.['watch-01']).toBe(
+      'trincado, no pulso esquerdo',
+    );
     expect(library.continuity.settingState?.garage).toBe('portão danificado');
-    expect(library.continuity.characterState.lead).toBe('ferido no braço esquerdo');
+    expect(library.continuity.characterState.lead).toBe(
+      'ferido no braço esquerdo',
+    );
   });
 
   it('rejects incomplete and duplicate series episode metadata without overwriting history', async () => {
     const dir = await tempDir();
     const libraryPath = join(dir, 'episode-uniqueness.json');
     const episode = {
-      seriesId: 'imperio', seasonNumber: 1, episodeNumber: 1, episodeId: 's01e01',
-      projectTitle: 'O Império', projectPath: '/series/s01e01.json',
+      seriesId: 'imperio',
+      seasonNumber: 1,
+      episodeNumber: 1,
+      episodeId: 's01e01',
+      projectTitle: 'O Império',
+      projectPath: '/series/s01e01.json',
       finishedAt: '2026-12-29T00:00:00.000Z',
     };
-    await expect(recordEpisode(libraryPath, { ...episode, episodeNumber: undefined })).rejects.toThrow(/requires seriesId/);
+    await expect(
+      recordEpisode(libraryPath, { ...episode, episodeNumber: undefined }),
+    ).rejects.toThrow(/requires seriesId/);
     await recordEpisode(libraryPath, episode);
-    await expect(recordEpisode(libraryPath, episode)).rejects.toThrow(/Episode already recorded/);
+    await expect(recordEpisode(libraryPath, episode)).rejects.toThrow(
+      /Episode already recorded/,
+    );
     const library = await loadLibrary(libraryPath);
     expect(library.episodes).toHaveLength(1);
     expect(library.episodes[0].episodeId).toBe('s01e01');
@@ -396,7 +453,9 @@ describe('production library', () => {
     const libraryPath = join(dir, 'library.json');
     const original = '{bad library';
     await writeFile(libraryPath, original);
-    await expect(loadLibrary(libraryPath)).rejects.toThrow(/original file was preserved/);
+    await expect(loadLibrary(libraryPath)).rejects.toThrow(
+      /original file was preserved/,
+    );
     expect(await readFile(libraryPath, 'utf8')).toBe(original);
   });
 
@@ -519,7 +578,11 @@ describe('scene quality and final montage gates', () => {
           settings: [],
           wardrobes: [],
           episodes: [],
-          continuity: { facts: [], characterState: {}, updatedAt: new Date().toISOString() },
+          continuity: {
+            facts: [],
+            characterState: {},
+            updatedAt: new Date().toISOString(),
+          },
           approvals: {},
         },
         requireSceneApproval: true,
@@ -527,7 +590,6 @@ describe('scene quality and final montage gates', () => {
     ).rejects.toThrow(/Final montage blocked/);
   });
 });
-
 
 describe('native visual continuity signatures', () => {
   function solidFrame(red: number, green: number, blue: number): Uint8Array {
@@ -582,20 +644,55 @@ describe('native visual continuity signatures', () => {
     expect(metrics.histogram).toBeLessThan(1);
   });
 
-
   it('evaluates rendered scene artifacts and compares shared anchors across adjacent shots', async () => {
     const dir = await tempDir();
     const reference = join(dir, 'canonical.png');
     const first = join(dir, 'rendered-1.mp4');
     const second = join(dir, 'rendered-2.mp4');
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=176x320:r=12', '-frames:v', '1', reference]);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=red:s=176x320:r=12',
+      '-frames:v',
+      '1',
+      reference,
+    ]);
     for (const output of [first, second]) {
-      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+      await execFileAsync('ffmpeg', [
+        '-y',
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=c=red:s=176x320:r=12:d=1',
+        '-an',
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        output,
+      ]);
     }
     const project = sampleProject();
-    const anchor = { id: 'lead-face', kind: 'face' as const, referencePath: reference, threshold: 0.7 };
-    project.scenes[0].visual = { kind: 'video', path: join(dir, 'source-does-not-exist-1.mp4') };
-    project.scenes[1].visual = { kind: 'video', path: join(dir, 'source-does-not-exist-2.mp4') };
+    const anchor = {
+      id: 'lead-face',
+      kind: 'face' as const,
+      referencePath: reference,
+      threshold: 0.7,
+    };
+    project.scenes[0].visual = {
+      kind: 'video',
+      path: join(dir, 'source-does-not-exist-1.mp4'),
+    };
+    project.scenes[1].visual = {
+      kind: 'video',
+      path: join(dir, 'source-does-not-exist-2.mp4'),
+    };
     project.scenes[0].visualAnchors = [anchor];
     project.scenes[1].visualAnchors = [{ ...anchor }];
     const report = await evaluateVisualContinuity(project, {
@@ -606,7 +703,9 @@ describe('native visual continuity signatures', () => {
     expect(report.transitionsEvaluated).toBe(1);
     expect(report.temporalTracksEvaluated).toBe(2);
     expect(report.temporalTracks[0].steps).toHaveLength(3);
-    expect(report.temporalTracks[0].steps.slice(1).every((step) => step.ok)).toBe(true);
+    expect(
+      report.temporalTracks[0].steps.slice(1).every((step) => step.ok),
+    ).toBe(true);
     expect(report.shotTransitions[0].fromSceneId).toBe('s1');
     expect(report.shotTransitions[0].toSceneId).toBe('s2');
     expect(report.shotTransitions[0].ok).toBe(true);
@@ -618,9 +717,34 @@ describe('native visual continuity signatures', () => {
     const reference = join(dir, 'canonical-wardrobe.png');
     const first = join(dir, 'wardrobe-1.mp4');
     const second = join(dir, 'wardrobe-2.mp4');
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=176x320', '-frames:v', '1', reference]);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=red:s=176x320',
+      '-frames:v',
+      '1',
+      reference,
+    ]);
     for (const output of [first, second]) {
-      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+      await execFileAsync('ffmpeg', [
+        '-y',
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=c=red:s=176x320:r=12:d=1',
+        '-an',
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        output,
+      ]);
     }
     const project = sampleProject();
     const wardrobe = {
@@ -633,11 +757,17 @@ describe('native visual continuity signatures', () => {
     };
     project.scenes[0].visualAnchors = [wardrobe];
     project.scenes[1].visualAnchors = [{ ...wardrobe }];
-    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    const report = await evaluateVisualContinuity(project, {
+      sceneMediaPaths: [first, second],
+    });
     expect(report.wardrobeTransitionsEvaluated).toBe(1);
     expect(report.wardrobeTransitions[0]).toMatchObject({
-      fromSceneId: 's1', toSceneId: 's2', characterId: 'lead',
-      anchorId: 'lead-black-suit', element: 'garment', ok: true,
+      fromSceneId: 's1',
+      toSceneId: 's2',
+      characterId: 'lead',
+      anchorId: 'lead-black-suit',
+      element: 'garment',
+      ok: true,
     });
     expect(report.ok).toBe(true);
   });
@@ -647,17 +777,50 @@ describe('native visual continuity signatures', () => {
     const reference = join(dir, 'canonical-accessory.png');
     const first = join(dir, 'accessory-1.mp4');
     const second = join(dir, 'accessory-2.mp4');
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gold:s=176x320', '-frames:v', '1', reference]);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=gold:s=176x320',
+      '-frames:v',
+      '1',
+      reference,
+    ]);
     for (const output of [first, second]) {
-      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=gold:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+      await execFileAsync('ffmpeg', [
+        '-y',
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=c=gold:s=176x320:r=12:d=1',
+        '-an',
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        output,
+      ]);
     }
     const project = sampleProject();
-    project.scenes[0].visualAnchors = [{
-      id: 'lead-chain', kind: 'wardrobe', referencePath: reference,
-      characterId: 'lead', wardrobeElement: 'accessory', threshold: 0.7,
-    }];
+    project.scenes[0].visualAnchors = [
+      {
+        id: 'lead-chain',
+        kind: 'wardrobe',
+        referencePath: reference,
+        characterId: 'lead',
+        wardrobeElement: 'accessory',
+        threshold: 0.7,
+      },
+    ];
     project.scenes[1].visualAnchors = [];
-    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    const report = await evaluateVisualContinuity(project, {
+      sceneMediaPaths: [first, second],
+    });
     expect(report.wardrobeTransitionsEvaluated).toBe(1);
     expect(report.wardrobeTransitions[0].ok).toBe(false);
     expect(report.wardrobeTransitions[0].issue).toMatch(/missing/i);
@@ -666,12 +829,22 @@ describe('native visual continuity signatures', () => {
 
   it('rejects wardrobe anchors without an owning character and element classification', () => {
     const project = sampleProject();
-    project.scenes[0].visualAnchors = [{
-      id: 'unbound-wardrobe', kind: 'wardrobe', referencePath: 'wardrobe.png',
-    }];
+    project.scenes[0].visualAnchors = [
+      {
+        id: 'unbound-wardrobe',
+        kind: 'wardrobe',
+        referencePath: 'wardrobe.png',
+      },
+    ];
     const issues = validateVisualAnchors(project);
-    expect(issues.some((issue) => issue.includes('must identify its characterId'))).toBe(true);
-    expect(issues.some((issue) => issue.includes('must classify garment or accessory'))).toBe(true);
+    expect(
+      issues.some((issue) => issue.includes('must identify its characterId')),
+    ).toBe(true);
+    expect(
+      issues.some((issue) =>
+        issue.includes('must classify garment or accessory'),
+      ),
+    ).toBe(true);
   });
 
   it('enforces stable object continuity across rendered shots and rejects missing anchors', async () => {
@@ -680,59 +853,137 @@ describe('native visual continuity signatures', () => {
     const first = join(dir, 'object-1.mp4');
     const second = join(dir, 'object-2.mp4');
     for (const output of [first, second]) {
-      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=yellow:s=176x320:r=12:d=1', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+      await execFileAsync('ffmpeg', [
+        '-y',
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=c=yellow:s=176x320:r=12:d=1',
+        '-an',
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        output,
+      ]);
     }
     // Derive the canonical still from the encoded clip so both sides use the
     // same colorspace conversion and compression path.
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-i', first, '-frames:v', '1', reference]);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-i',
+      first,
+      '-frames:v',
+      '1',
+      reference,
+    ]);
     const project = sampleProject();
-    const watch = { id: 'hero-watch', kind: 'object' as const, objectId: 'watch-01', referencePath: reference, threshold: 0.7 };
+    const watch = {
+      id: 'hero-watch',
+      kind: 'object' as const,
+      objectId: 'watch-01',
+      referencePath: reference,
+      threshold: 0.7,
+    };
     project.scenes[0].objectIds = ['watch-01'];
     project.scenes[1].objectIds = ['watch-01'];
     project.scenes[0].visualAnchors = [watch];
     project.scenes[1].visualAnchors = [{ ...watch }];
-    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    const report = await evaluateVisualContinuity(project, {
+      sceneMediaPaths: [first, second],
+    });
     expect(report.objectTransitionsEvaluated).toBe(1);
-    expect(report.objectTransitions[0]).toMatchObject({ objectId: 'watch-01', ok: true });
-    expect(report.ok, JSON.stringify({
-      issues: report.issues,
-      results: report.results.map(({ sceneId, sampleSeconds, score, metrics }) => ({
-        sceneId, sampleSeconds, score, metrics,
-      })),
-    })).toBe(true);
+    expect(report.objectTransitions[0]).toMatchObject({
+      objectId: 'watch-01',
+      ok: true,
+    });
+    expect(report.issues).toEqual([]);
+    expect(report.ok).toBe(true);
 
     project.scenes[1].visualAnchors = [];
-    const missing = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    const missing = await evaluateVisualContinuity(project, {
+      sceneMediaPaths: [first, second],
+    });
     expect(missing.objectTransitionsEvaluated).toBe(1);
     expect(missing.objectTransitions[0].ok).toBe(false);
-    expect(missing.issues.some((issue) => issue.includes('declares object watch-01 without a visual anchor'))).toBe(true);
+    expect(
+      missing.issues.some((issue) =>
+        issue.includes('declares object watch-01 without a visual anchor'),
+      ),
+    ).toBe(true);
   });
 
   it('tracks a registered visual patch as it moves across video frames', async () => {
     const dir = await tempDir();
     const reference = join(dir, 'moving-patch-reference.png');
     const video = join(dir, 'moving-patch.mp4');
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=96x96', '-vf', 'drawbox=x=10:y=20:w=24:h=24:color=red:t=fill', '-frames:v', '1', reference]);
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=96x96:r=12:d=1', '-f', 'lavfi', '-i', 'color=c=black:s=96x96:r=12:d=1', '-filter_complex', '[0:v]drawbox=x=10:y=20:w=24:h=24:color=red:t=fill[first];[1:v]drawbox=x=50:y=20:w=24:h=24:color=red:t=fill[second];[first][second]concat=n=2:v=1:a=0,format=yuv420p[v]', '-map', '[v]', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', video]);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=black:s=96x96',
+      '-vf',
+      'drawbox=x=10:y=20:w=24:h=24:color=red:t=fill',
+      '-frames:v',
+      '1',
+      reference,
+    ]);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=black:s=96x96:r=12:d=1',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=black:s=96x96:r=12:d=1',
+      '-filter_complex',
+      '[0:v]drawbox=x=10:y=20:w=24:h=24:color=red:t=fill[first];[1:v]drawbox=x=50:y=20:w=24:h=24:color=red:t=fill[second];[first][second]concat=n=2:v=1:a=0,format=yuv420p[v]',
+      '-map',
+      '[v]',
+      '-an',
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      video,
+    ]);
     const project = sampleProject();
     project.scenes[0].visual = { kind: 'video', path: video };
-    project.scenes[0].visualAnchors = [{
-      id: 'moving-object',
-      kind: 'object',
-      objectId: 'moving-object-01',
-      referencePath: reference,
-      region: { x: 10 / 96, y: 20 / 96, width: 24 / 96, height: 24 / 96 },
-      threshold: 0.6,
-    }];
-    const report = await evaluateVisualContinuity(project, { sampleFractions: [0.15, 0.5, 0.85] });
-    const track = report.temporalTracks.find((item) => item.anchorId === 'moving-object');
+    project.scenes[0].visualAnchors = [
+      {
+        id: 'moving-object',
+        kind: 'object',
+        objectId: 'moving-object-01',
+        referencePath: reference,
+        region: { x: 10 / 96, y: 20 / 96, width: 24 / 96, height: 24 / 96 },
+        threshold: 0.6,
+      },
+    ];
+    const report = await evaluateVisualContinuity(project, {
+      sampleFractions: [0.15, 0.5, 0.85],
+    });
+    const track = report.temporalTracks.find(
+      (item) => item.anchorId === 'moving-object',
+    );
     expect(track).toBeDefined();
     expect(track?.steps).toHaveLength(3);
+    expect(track?.steps[2].position.x).toBeGreaterThan(
+      track?.steps[0].position.x ?? 0,
+    );
     expect(
-      track?.steps[2].position.x,
-      JSON.stringify(track?.steps.map((step) => step.position)),
-    ).toBeGreaterThan(track?.steps[0].position.x ?? 0);
-    expect(track?.steps.some((step) => (step.displacementFromPrevious ?? 0) > 0)).toBe(true);
+      track?.steps.some((step) => (step.displacementFromPrevious ?? 0) > 0),
+    ).toBe(true);
   });
 
   it('requires stable IDs and visual anchors for declared scene objects', () => {
@@ -740,27 +991,71 @@ describe('native visual continuity signatures', () => {
     project.scenes[0].objectIds = ['watch-01', 'watch-01', ''];
     project.scenes[0].visualAnchors = [];
     const issues = validateVisualAnchors(project);
-    expect(issues.some((issue) => issue.includes('duplicate objectId'))).toBe(true);
-    expect(issues.some((issue) => issue.includes('declares object watch-01 without a visual anchor'))).toBe(true);
+    expect(issues.some((issue) => issue.includes('duplicate objectId'))).toBe(
+      true,
+    );
+    expect(
+      issues.some((issue) =>
+        issue.includes('declares object watch-01 without a visual anchor'),
+      ),
+    ).toBe(true);
   });
 
   it('reports shot composition and camera identity continuity for consecutive scenes', async () => {
     const dir = await tempDir();
     const first = join(dir, 'composition-1.mp4');
     const second = join(dir, 'composition-2.mp4');
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=176x320:r=12:d=1', '-vf', 'drawbox=x=20:y=30:w=60:h=90:color=white:t=fill', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', first]);
-    await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=176x320:r=12:d=1', '-vf', 'drawbox=x=20:y=30:w=60:h=90:color=white:t=fill', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', second]);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=black:s=176x320:r=12:d=1',
+      '-vf',
+      'drawbox=x=20:y=30:w=60:h=90:color=white:t=fill',
+      '-an',
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      first,
+    ]);
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      'color=c=black:s=176x320:r=12:d=1',
+      '-vf',
+      'drawbox=x=20:y=30:w=60:h=90:color=white:t=fill',
+      '-an',
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      second,
+    ]);
     const project = sampleProject();
     project.scenes[0].shotSize = 'medium';
     project.scenes[1].shotSize = 'medium';
     project.scenes[0].cameraId = 'camera-a';
     project.scenes[1].cameraId = 'camera-a';
-    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    const report = await evaluateVisualContinuity(project, {
+      sceneMediaPaths: [first, second],
+    });
     expect(report.compositionsEvaluated).toBe(2);
     expect(report.compositions[0].shotSize).toBe('medium');
     expect(report.compositions[0].visualCenter.x).toBeGreaterThan(0);
     expect(report.compositionTransitions).toHaveLength(1);
-    expect(report.compositionTransitions[0]).toMatchObject({ cameraIdentityMatches: true, framingMatches: true, ok: true });
+    expect(report.compositionTransitions[0]).toMatchObject({
+      cameraIdentityMatches: true,
+      framingMatches: true,
+      ok: true,
+    });
   });
 
   it('blocks explicit camera or framing changes when a character continues across the cut', async () => {
@@ -768,14 +1063,32 @@ describe('native visual continuity signatures', () => {
     const first = join(dir, 'camera-change-1.mp4');
     const second = join(dir, 'camera-change-2.mp4');
     for (const output of [first, second]) {
-      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=176x320:r=12:d=1', '-vf', 'drawbox=x=20:y=30:w=60:h=90:color=white:t=fill', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', output]);
+      await execFileAsync('ffmpeg', [
+        '-y',
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=c=black:s=176x320:r=12:d=1',
+        '-vf',
+        'drawbox=x=20:y=30:w=60:h=90:color=white:t=fill',
+        '-an',
+        '-c:v',
+        'libx264',
+        '-pix_fmt',
+        'yuv420p',
+        output,
+      ]);
     }
     const project = sampleProject();
     project.scenes[0].cameraId = 'camera-a';
     project.scenes[1].cameraId = 'camera-b';
     project.scenes[0].shotSize = 'medium';
     project.scenes[1].shotSize = 'close-up';
-    const report = await evaluateVisualContinuity(project, { sceneMediaPaths: [first, second] });
+    const report = await evaluateVisualContinuity(project, {
+      sceneMediaPaths: [first, second],
+    });
     expect(report.compositionTransitions[0].cameraIdentityMatches).toBe(false);
     expect(report.compositionTransitions[0].framingMatches).toBe(false);
     expect(report.compositionTransitions[0].ok).toBe(false);
@@ -789,10 +1102,16 @@ describe('native visual continuity signatures', () => {
       const value = pixel % 32 < 16 ? 48 : 144;
       for (let channel = 0; channel < 3; channel++) {
         base[pixel * 3 + channel] = value;
-        transformed[pixel * 3 + channel] = Math.min(255, Math.round(value * 1.25 + 24));
+        transformed[pixel * 3 + channel] = Math.min(
+          255,
+          Math.round(value * 1.25 + 24),
+        );
       }
     }
-    const metrics = compareSignatures(createSignature(base), createSignature(transformed));
+    const metrics = compareSignatures(
+      createSignature(base),
+      createSignature(transformed),
+    );
     expect(metrics.normalizedLuminance).toBeGreaterThan(0.9);
     expect(metrics.illuminationInvariant).toBeGreaterThan(0.9);
   });
@@ -806,18 +1125,29 @@ describe('native visual continuity signatures', () => {
   });
 
   it('rejects malformed raw frame sizes', () => {
-    expect(() => createSignature(new Uint8Array(12))).toThrow(/requires exactly/);
+    expect(() => createSignature(new Uint8Array(12))).toThrow(
+      /requires exactly/,
+    );
   });
 
   it('validates unique anchor ids and normalized regions', () => {
     const project = sampleProject();
     project.scenes[0].visualAnchors = [
-      { id: 'face', kind: 'face', referencePath: 'face.png', region: { x: 0.8, y: 0, width: 0.4, height: 0.5 } },
+      {
+        id: 'face',
+        kind: 'face',
+        referencePath: 'face.png',
+        region: { x: 0.8, y: 0, width: 0.4, height: 0.5 },
+      },
       { id: 'face', kind: 'wardrobe', referencePath: 'wardrobe.png' },
     ];
     const issues = validateVisualAnchors(project);
-    expect(issues.some((issue) => issue.includes('duplicate visual anchor id'))).toBe(true);
-    expect(issues.some((issue) => issue.includes('invalid normalized region'))).toBe(true);
+    expect(
+      issues.some((issue) => issue.includes('duplicate visual anchor id')),
+    ).toBe(true);
+    expect(
+      issues.some((issue) => issue.includes('invalid normalized region')),
+    ).toBe(true);
   });
 });
 

@@ -32,6 +32,12 @@ import {
   GEN_AI_AGENT_NAME,
 } from '../telemetry/constants.js';
 import { AGENT_TOOL_NAME } from '../tools/tool-names.js';
+import {
+  getSharedCoordinator,
+  isSpecialistId,
+  saveCoordinatorCheckpoint,
+} from './coordinatorRuntime.js';
+import type { SpecialistCoordinator } from './specialists.js';
 
 /**
  * A unified tool for invoking subagents.
@@ -96,6 +102,21 @@ export class AgentTool extends BaseDeclarativeTool<
       definition.inputConfig.inputSchema,
     );
 
+    // Central de especialistas: briefing de memória/agenda/arquitetura
+    // entra no objetivo antes da tarefa (nada de memória decorativa).
+    if (isSpecialistId(params.agent_name)) {
+      try {
+        const coordinator = this.specialistCoordinator(params.prompt);
+        const objective = mappedInputs['objective'];
+        if (typeof objective === 'string') {
+          mappedInputs['objective'] =
+            `${coordinator.briefingFor(params.agent_name)}\n\n${objective}`;
+        }
+      } catch {
+        // Briefing é apoio; nunca bloqueia a invocação.
+      }
+    }
+
     return new DelegateInvocation(
       params,
       mappedInputs,
@@ -106,6 +127,14 @@ export class AgentTool extends BaseDeclarativeTool<
       _toolDisplayName,
       this.onAgentEvent,
     );
+  }
+
+  private specialistCoordinator(objective: string): SpecialistCoordinator {
+    return getSharedCoordinator({
+      objective,
+      workspaceRoot: this.context.config.getTargetDir(),
+      stateDir: this.context.config.storage.getProjectTempDir(),
+    });
   }
 
   private mapParams(prompt: string, schema: unknown): AgentInputs {
@@ -219,6 +248,38 @@ class DelegateInvocation extends BaseToolInvocation<
     const hintedParams = this.withUserHints(this.mappedInputs);
     const invocation = this.buildChildInvocation(hintedParams);
 
+    // Ciclo de vida real na central: catraca gira com heartbeat,
+    // agenda/memória registram início, conclusão ou falha.
+    const specialistId = isSpecialistId(this.definition.name)
+      ? this.definition.name
+      : null;
+    let coordinator: SpecialistCoordinator | null = null;
+    const stateDir = this.context.config.storage.getProjectTempDir();
+    if (specialistId) {
+      try {
+        coordinator = getSharedCoordinator({
+          objective: this.params.prompt,
+          workspaceRoot: this.context.config.getTargetDir(),
+          stateDir,
+        });
+        coordinator.trackStart(specialistId);
+        saveCoordinatorCheckpoint(coordinator, stateDir);
+      } catch {
+        coordinator = null;
+      }
+    }
+    const heartbeatOutput =
+      coordinator && specialistId && updateOutput
+        ? (output: Parameters<NonNullable<typeof updateOutput>>[0]) => {
+            try {
+              coordinator.heartbeat(specialistId);
+            } catch {
+              // Heartbeat é apoio; nunca quebra a execução.
+            }
+            updateOutput(output);
+          }
+        : updateOutput;
+
     return runInDevTraceSpan(
       {
         operation: ImperioProOperation.AgentCall,
@@ -232,12 +293,42 @@ class DelegateInvocation extends BaseToolInvocation<
       },
       async ({ metadata }) => {
         metadata.input = this.params;
-        const result = await invocation.execute({
-          abortSignal: signal,
-          updateOutput,
-        });
-        metadata.output = result;
-        return result;
+        try {
+          const result = await invocation.execute({
+            abortSignal: signal,
+            updateOutput: heartbeatOutput,
+          });
+          metadata.output = result;
+          if (coordinator && specialistId) {
+            try {
+              const text =
+                typeof result.llmContent === 'string'
+                  ? result.llmContent
+                  : JSON.stringify(result.llmContent);
+              coordinator.complete(
+                specialistId,
+                text.slice(0, 2000) || 'Concluído sem relatório.',
+              );
+              saveCoordinatorCheckpoint(coordinator, stateDir);
+            } catch {
+              // Registro é apoio; resultado do agente manda.
+            }
+          }
+          return result;
+        } catch (error) {
+          if (coordinator && specialistId) {
+            try {
+              coordinator.fail(
+                specialistId,
+                error instanceof Error ? error.message : String(error),
+              );
+              saveCoordinatorCheckpoint(coordinator, stateDir);
+            } catch {
+              // idem
+            }
+          }
+          throw error;
+        }
       },
     );
   }

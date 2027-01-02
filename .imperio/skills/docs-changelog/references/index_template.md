@@ -5,6 +5,6 @@
 <!-- Example entry, multiple entries per highlights
   - **Highlighted Feature:** We've added a new highlighted feature to help
   you generate prompt suggestions
-  ([#nnnnn](https://github.com/imperio-pro/imperio-pro/pull/nnnnn) by
+  ([#nnnnn](https://github.com/felipe1587/imperio-pro/pull/nnnnn) by
   @author).
 -->

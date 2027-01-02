@@ -1,22 +1,18 @@
-# By default, require reviews from the maintainers for all files.
-* @imperio-pro/imperio-pro-maintainers
+# Dono do repositório: revisão dele em tudo.
+* @felipe1587
 
-# Require reviews from the release approvers for critical files.
-# These patterns override the rule above.
-/package.json @imperio-pro/imperio-pro-askmode-approvers
-/package-lock.json @imperio-pro/imperio-pro-askmode-approvers
-/IMPERIO.md @imperio-pro/imperio-pro-askmode-approvers
-/SECURITY.md @imperio-pro/imperio-pro-askmode-approvers
-/LICENSE @imperio-pro/imperio-pro-askmode-approvers
-/.github/workflows/ @imperio-pro/imperio-pro-askmode-approvers
-/packages/cli/package.json @imperio-pro/imperio-pro-askmode-approvers
-/packages/core/package.json @imperio-pro/imperio-pro-askmode-approvers
-
-# Docs have a dedicated approver group in addition to maintainers
-/docs/ @imperio-pro/imperio-pro-maintainers @imperio-pro/imperio-pro-docs
-/README.md @imperio-pro/imperio-pro-maintainers @imperio-pro/imperio-pro-docs
-
-# Prompt contents, tool definitions, and evals require reviews from prompt approvers
-/packages/core/src/prompts/ @imperio-pro/imperio-pro-prompt-approvers
-/packages/core/src/tools/ @imperio-pro/imperio-pro-prompt-approvers
-/evals/ @imperio-pro/imperio-pro-prompt-approvers
+# Arquivos críticos (release, segurança, workflows, prompts e
+# ferramentas): mesma revisão, sem times de organização herdada.
+/package.json @felipe1587
+/package-lock.json @felipe1587
+/IMPERIO.md @felipe1587
+/SECURITY.md @felipe1587
+/LICENSE @felipe1587
+/.github/ @felipe1587
+/packages/cli/package.json @felipe1587
+/packages/core/package.json @felipe1587
+/packages/core/src/prompts/ @felipe1587
+/packages/core/src/tools/ @felipe1587
+/evals/ @felipe1587
+/docs/ @felipe1587
+/README.md @felipe1587

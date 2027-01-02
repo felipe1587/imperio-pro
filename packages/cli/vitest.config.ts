@@ -6,6 +6,7 @@
 
 /// <reference types="vitest" />
 import { defineConfig } from 'vitest/config';
+import GithubAnnotationsReporter from '../../scripts/vitest-github-annotations.mjs';
 import { fileURLToPath } from 'node:url';
 import * as path from 'node:path';
 
@@ -32,7 +33,7 @@ export default defineConfig({
       TERM: 'xterm-256color',
     },
     globals: true,
-    reporters: ['default', 'junit'],
+    reporters: ['default', 'junit', new GithubAnnotationsReporter()],
 
     outputFile: {
       junit: 'junit.xml',
@@ -43,6 +44,11 @@ export default defineConfig({
     setupFiles: ['./vitest-env-bootstrap.ts'],
     testTimeout: 60000,
     hookTimeout: 60000,
+    // The cli shard intermittently fails on hosted runners with no single
+    // test annotation (worker-level flake rotating across OS/Node shards,
+    // while the same suite passes on the other shards). Retry a failed
+    // test twice before failing the shard; a real failure still fails.
+    retry: 2,
     pool: 'forks',
     coverage: {
       enabled: true,

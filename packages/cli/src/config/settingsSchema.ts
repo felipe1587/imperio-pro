@@ -972,8 +972,9 @@ const SETTINGS_SCHEMA = {
         label: 'Enable Usage Statistics',
         category: 'Privacy',
         requiresRestart: true,
-        default: true,
-        description: 'Enable collection of usage statistics',
+        default: false,
+        description:
+          'Opt-in only: enable collection of usage statistics (sent to Google). Off by default, including with the local provider.',
         showInDialog: false,
       },
     },

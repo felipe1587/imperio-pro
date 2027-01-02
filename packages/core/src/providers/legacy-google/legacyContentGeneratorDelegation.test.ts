@@ -91,7 +91,7 @@ const mockConfig = {
 describe('getAuthTypeFromEnv', () => {
   beforeEach(() => {
     vi.stubEnv('GEMINI_API_KEY', '');
-    vi.stubEnv('IMPERIO_PROVIDER', '');
+    vi.stubEnv('IMPERIO_PROVIDER', 'legacy-google');
   });
 
   afterEach(() => {
@@ -121,6 +121,13 @@ describe('getAuthTypeFromEnv', () => {
   it('should detect COMPUTE_ADC when CLOUD_SHELL is true', () => {
     vi.stubEnv('CLOUD_SHELL', 'true');
     expect(getAuthTypeFromEnv()).toBe(AuthType.LEGACY_COMPUTE_ADC);
+  });
+
+  it('does NOT select Google from ambient keys when IMPERIO_PROVIDER is unset (safe default)', () => {
+    vi.stubEnv('IMPERIO_PROVIDER', '');
+    vi.stubEnv('GEMINI_API_KEY', 'fake-key');
+    vi.stubEnv('GOOGLE_GENAI_USE_GCA', 'true');
+    expect(getAuthTypeFromEnv()).toBeUndefined();
   });
 
   it('should return undefined when no matching env variables are set', () => {

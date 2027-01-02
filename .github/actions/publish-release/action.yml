@@ -25,7 +25,6 @@ inputs:
     required: false
   dry-run:
     description: 'Whether to run in dry-run mode.'
-    type: 'string'
     required: true
   release-tag:
     description: 'The release tag for the release (e.g., v0.1.11).'
@@ -35,7 +34,6 @@ inputs:
     required: true
   skip-github-release:
     description: 'Whether to skip creating a GitHub release.'
-    type: 'boolean'
     required: false
     default: false
   working-directory:
@@ -48,7 +46,6 @@ inputs:
     default: false
   skip-branch-cleanup:
     description: 'Whether to skip cleaning up the release branch.'
-    type: 'boolean'
     required: false
     default: false
   gemini_api_key:

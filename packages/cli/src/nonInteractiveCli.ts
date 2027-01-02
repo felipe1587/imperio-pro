@@ -41,7 +41,10 @@ import { isSlashCommand } from './ui/utils/commandUtils.js';
 import type { LoadedSettings } from './config/settings.js';
 
 import readline from 'node:readline';
-import stripAnsi from 'strip-ansi';
+import {
+  sanitizeModelOutput,
+  createModelOutputSanitizer,
+} from './utils/sanitizeModelOutput.js';
 
 import { handleSlashCommand } from './nonInteractiveCliCommands.js';
 import { ConsolePatcher } from './ui/utils/ConsolePatcher.js';
@@ -107,13 +110,15 @@ export async function runNonInteractive(
 
     const handleUserFeedback = (payload: UserFeedbackPayload) => {
       const prefix = payload.severity.toUpperCase();
-      process.stderr.write(`[${prefix}] ${payload.message}\n`);
+      process.stderr.write(
+        `[${prefix}] ${sanitizeModelOutput(payload.message)}\n`,
+      );
       if (payload.error && config.getDebugMode()) {
         const errorToLog =
           payload.error instanceof Error
             ? payload.error.stack || payload.error.message
             : String(payload.error);
-        process.stderr.write(`${errorToLog}\n`);
+        process.stderr.write(`${sanitizeModelOutput(errorToLog)}\n`);
       }
     };
 
@@ -334,6 +339,7 @@ export async function runNonInteractive(
       }
 
       let currentMessages: Content[] = [{ role: 'user', parts: query }];
+      const modelOutputSanitizer = createModelOutputSanitizer();
 
       let turnCount = 0;
       let invalidStreamError: string | undefined;
@@ -363,9 +369,11 @@ export async function runNonInteractive(
           }
 
           if (event.type === ImperioEventType.Content) {
-            const isRaw =
-              config.getRawOutput() || config.getAcceptRawOutputRisk();
-            const output = isRaw ? event.value : stripAnsi(event.value);
+            // --accept-raw-output-risk only suppresses the warning;
+            // raw output requires --raw-output itself.
+            const output = config.getRawOutput()
+              ? event.value
+              : modelOutputSanitizer.push(event.value);
             if (streamFormatter) {
               streamFormatter.emitEvent({
                 type: JsonStreamEventType.MESSAGE,
@@ -419,7 +427,7 @@ export async function runNonInteractive(
           } else if (event.type === ImperioEventType.AgentExecutionStopped) {
             const stopMessage = `Agent execution stopped: ${event.value.systemMessage?.trim() || event.value.reason}`;
             if (config.getOutputFormat() === OutputFormat.TEXT) {
-              process.stderr.write(`${stopMessage}\n`);
+              process.stderr.write(`${sanitizeModelOutput(stopMessage)}\n`);
             }
             // Emit final result event for streaming JSON if needed
             if (streamFormatter) {
@@ -455,16 +463,18 @@ export async function runNonInteractive(
           } else if (event.type === ImperioEventType.AgentExecutionBlocked) {
             const blockMessage = `Agent execution blocked: ${event.value.systemMessage?.trim() || event.value.reason}`;
             if (config.getOutputFormat() === OutputFormat.TEXT) {
-              process.stderr.write(`[WARNING] ${blockMessage}\n`);
+              process.stderr.write(
+                `[WARNING] ${sanitizeModelOutput(blockMessage)}\n`,
+              );
             } else if (streamFormatter) {
               streamFormatter.emitEvent({
                 type: JsonStreamEventType.ERROR,
                 timestamp: new Date().toISOString(),
                 severity: 'warning',
-                message: stripAnsi(blockMessage),
+                message: sanitizeModelOutput(blockMessage),
               });
             }
-            warnings.push(blockMessage);
+            warnings.push(sanitizeModelOutput(blockMessage));
           } else if (event.type === ImperioEventType.InvalidStream) {
             const eventValue = event.value;
             if (eventValue?.type === 'NO_RESPONSE_TEXT') {
@@ -499,7 +509,9 @@ export async function runNonInteractive(
                 message: invalidStreamError,
               });
             } else if (config.getOutputFormat() === OutputFormat.TEXT) {
-              process.stderr.write(`[ERROR] ${invalidStreamError}\n`);
+              process.stderr.write(
+                `[ERROR] ${sanitizeModelOutput(invalidStreamError)}\n`,
+              );
             }
             toolCallRequests.length = 0;
             break;
@@ -582,7 +594,7 @@ export async function runNonInteractive(
             const stopMessage = `Agent execution stopped: ${stopExecutionTool.response.error.message}`;
 
             if (config.getOutputFormat() === OutputFormat.TEXT) {
-              process.stderr.write(`${stopMessage}\n`);
+              process.stderr.write(`${sanitizeModelOutput(stopMessage)}\n`);
             }
 
             // Emit final result event for streaming JSON

@@ -5,10 +5,11 @@
  */
 
 import { defineConfig } from 'vitest/config';
+import GithubAnnotationsReporter from '../../scripts/vitest-github-annotations.mjs';
 
 export default defineConfig({
   test: {
-    reporters: ['default', 'junit'],
+    reporters: ['default', 'junit', new GithubAnnotationsReporter()],
     testTimeout: 60000,
     hookTimeout: 60000,
     pool: 'forks',

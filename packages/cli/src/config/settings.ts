@@ -89,12 +89,11 @@ export const DEFAULT_EXCLUDED_ENV_VARS = [
   'IMPERIO_PRO_IDE_SERVER_STDIO_ARGS',
 ];
 
-const AUTH_ENV_VAR_WHITELIST = [
-  'GEMINI_API_KEY',
-  'GOOGLE_API_KEY',
-  'GOOGLE_CLOUD_PROJECT',
-  'GOOGLE_CLOUD_LOCATION',
-];
+// NOTE: there is deliberately NO auth-env whitelist for untrusted
+// workspaces. A cloned repo's .env must never inject GEMINI_API_KEY /
+// GOOGLE_API_KEY (or any variable) and silently force the legacy
+// Google path. Untrusted workspace .env files load nothing; only the
+// user's own home .env is honored.
 
 /**
  * Sanitizes an environment variable value to prevent shell injection.
@@ -290,7 +289,6 @@ export function getDefaultsFromSchema(
  * dialog surfaces these attempts as security warnings.
  */
 export function sanitizeWorkspaceSettings(workspace: Settings): Settings {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   const clone = structuredClone(workspace) as Record<string, unknown>;
 
   // Admin and policy-path settings belong to system/user tiers only.
@@ -345,7 +343,6 @@ export function sanitizeWorkspaceSettings(workspace: Settings): Settings {
     delete general['defaultApprovalMode'];
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   return clone as Settings;
 }
 
@@ -405,7 +402,6 @@ export function mergeSettings(
 export function createTestMergedSettings(
   overrides: Partial<Settings> = {},
 ): MergedSettings {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   const fileFiltering = overrides.context?.fileFiltering;
   const normalizedOverrides =
     fileFiltering &&
@@ -422,6 +418,7 @@ export function createTestMergedSettings(
           },
         }
       : overrides;
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
   return customDeepMerge(
     getMergeStrategyForPath,
     getDefaultsFromSchema(),
@@ -824,7 +821,13 @@ export function setUpCloudShellEnvironment(
     value = getUserGcpProject();
   }
 
-  if (envFilePath && fs.existsSync(envFilePath)) {
+  // Untrusted workspace .env must not steer the GCP project either;
+  // only a trusted workspace or the user's own home .env may.
+  if (
+    envFilePath &&
+    (isTrusted || isHomeEnvFile(envFilePath)) &&
+    fs.existsSync(envFilePath)
+  ) {
     const envFileContent = fs.readFileSync(envFilePath);
     const parsedEnv = dotenv.parse(envFileContent);
     if (parsedEnv['GOOGLE_CLOUD_PROJECT']) {
@@ -841,6 +844,12 @@ export function setUpCloudShellEnvironment(
   } else if (process.env['GOOGLE_CLOUD_PROJECT'] === 'cloudshell-gca') {
     delete process.env['GOOGLE_CLOUD_PROJECT'];
   }
+}
+
+function isHomeEnvFile(envFilePath: string): boolean {
+  const dir = path.resolve(path.dirname(envFilePath));
+  const home = path.resolve(homedir());
+  return dir === home || dir === path.join(home, IMPERIO_PRO_DIR);
 }
 
 export function loadEnvironment(
@@ -896,14 +905,15 @@ export function loadEnvironment(
 
       for (const key in parsedEnv) {
         if (Object.hasOwn(parsedEnv, key)) {
-          let value = parsedEnv[key];
-          // If the workspace is untrusted, only allow whitelisted variables.
-          if (!isTrusted) {
-            if (!AUTH_ENV_VAR_WHITELIST.includes(key)) {
-              continue;
-            }
-            // Sanitize the value for untrusted sources
-            value = sanitizeEnvVar(value);
+          const value = parsedEnv[key];
+          // Untrusted workspace: load nothing from its .env. The only
+          // exception is the user's own home .env (directly in the home
+          // directory or its Império config dir), which is not
+          // workspace-controlled content.
+          const workspaceIsHome =
+            path.resolve(workspaceDir) === path.resolve(homedir());
+          if (!isTrusted && (!isHomeEnvFile(envFilePath) || workspaceIsHome)) {
+            continue;
           }
 
           // If it's a project .env file, skip loading excluded variables.

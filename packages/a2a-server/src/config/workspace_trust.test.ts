@@ -28,6 +28,7 @@ describe('Workspace Trust Evaluation', () => {
     const geminiDir = path.join(tempWorkspaceDir, '.gemini');
     fs.mkdirSync(geminiDir, { recursive: true });
 
+    vi.stubEnv('IMPERIO_PROVIDER', 'legacy-google');
     vi.stubEnv('GEMINI_API_KEY', 'dummy-key-for-eval');
     vi.spyOn(Config.prototype, 'initialize').mockResolvedValue(undefined);
     vi.spyOn(Config.prototype, 'waitForMcpInit').mockResolvedValue(undefined);

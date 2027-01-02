@@ -183,6 +183,6 @@ for more information.
 ## Not seeing your question?
 
 Search the
-[Imperio Pro Q&A discussions on GitHub](https://github.com/imperio-pro/imperio-pro/discussions/categories/q-a)
+[Imperio Pro Q&A discussions on GitHub](https://github.com/felipe1587/imperio-pro/discussions/categories/q-a)
 or
-[start a new discussion on GitHub](https://github.com/imperio-pro/imperio-pro/discussions/new?category=q-a)
+[start a new discussion on GitHub](https://github.com/felipe1587/imperio-pro/discussions/new?category=q-a)

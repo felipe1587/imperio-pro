@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 450" width="450" height="450" role="img" aria-label="Besouro preto com olho sobre fundo vermelho">
+  <rect width="450" height="450" fill="#ff0000"/>
+  <g stroke="#000" stroke-width="21" stroke-linecap="square" fill="none">
+    <path d="M118 205 L72 150 L52 98"/>
+    <path d="M332 205 L378 150 L398 98"/>
+    <path d="M112 292 L58 330 L42 368"/>
+    <path d="M338 292 L392 330 L408 368"/>
+    <path d="M122 352 L78 392 L58 408"/>
+    <path d="M328 352 L372 392 L392 408"/>
+  </g>
+  <path d="M183 18 H267 L296 62 V140 H154 V62 Z" fill="#000"/>
+  <ellipse cx="225" cy="285" rx="118" ry="152" fill="#000"/>
+  <path d="M108 282 Q225 172 342 282 Q225 306 108 282 Z" fill="#ff0000"/>
+  <path d="M134 280 Q166 222 198 210 Q180 252 192 284 Q162 290 134 280 Z" fill="#000"/>
+  <path d="M316 280 Q284 222 252 210 Q270 252 258 284 Q288 290 316 280 Z" fill="#000"/>
+  <circle cx="225" cy="262" r="28" fill="#000"/>
+  <rect x="1" y="1" width="448" height="448" fill="none" stroke="#000" stroke-width="2"/>
+</svg>

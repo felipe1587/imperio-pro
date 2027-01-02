@@ -25,7 +25,7 @@ import {
 
 const OUTPUT_RELATIVE_PATH = ['schemas', 'settings.schema.json'];
 const SCHEMA_ID =
-  'https://raw.githubusercontent.com/imperio-pro/imperio-pro/main/schemas/settings.schema.json';
+  'https://raw.githubusercontent.com/felipe1587/imperio-pro/main/schemas/settings.schema.json';
 
 type JsonPrimitive = string | number | boolean | null;
 type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };

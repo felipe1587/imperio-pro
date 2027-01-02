@@ -1,21 +1,21 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { CodebaseInvestigatorAgent } from './codebase-investigator.js';
 import {
-  GLOB_TOOL_NAME,
-  GREP_TOOL_NAME,
-  LS_TOOL_NAME,
-  READ_FILE_TOOL_NAME,
+  EDIT_TOOL_NAME,
+  SHELL_TOOL_NAME,
+  WEB_FETCH_TOOL_NAME,
+  WEB_SEARCH_TOOL_NAME,
+  WRITE_FILE_TOOL_NAME,
 } from '../tools/tool-names.js';
-import { DEFAULT_IMPERIO_MODEL } from '../config/models.js';
 import { makeFakeConfig } from '../test-utils/config.js';
 
-describe('CodebaseInvestigatorAgent', () => {
+describe('CodebaseInvestigatorAgent (Investigador Geral)', () => {
   const config = makeFakeConfig();
 
   afterEach(() => {
@@ -33,46 +33,65 @@ describe('CodebaseInvestigatorAgent', () => {
     );
   };
 
-  it('should have the correct agent definition', () => {
+  it('é o investigador da central: qualquer situação, somente leitura', () => {
     const agent = CodebaseInvestigatorAgent(config);
     expect(agent.name).toBe('codebase_investigator');
-    expect(agent.displayName).toBe('Codebase Investigator Agent');
-    expect(agent.description).toBeDefined();
+    expect(agent.displayName).toBe('Agente Investigador Geral');
+    expect(agent.description).toContain('qualquer situação');
     const inputSchema =
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       agent.inputConfig.inputSchema as any;
     expect(inputSchema.properties['objective']).toBeDefined();
     expect(inputSchema.required).toContain('objective');
     expect(agent.outputConfig?.outputName).toBe('report');
-    expect(agent.modelConfig?.model).toBe(DEFAULT_IMPERIO_MODEL);
-    expect(agent.toolConfig?.tools).toEqual([
-      LS_TOOL_NAME,
-      READ_FILE_TOOL_NAME,
-      GLOB_TOOL_NAME,
-      GREP_TOOL_NAME,
-    ]);
+    // Modelo herdado da sessão (provider local), sem forçar remoto.
+    expect(agent.modelConfig?.model).toBe('inherit');
+    // Somente leitura + web p/ documento oficial; nada de shell/escrita.
+    expect(agent.toolConfig?.tools).toContain(WEB_SEARCH_TOOL_NAME);
+    expect(agent.toolConfig?.tools).toContain(WEB_FETCH_TOOL_NAME);
+    expect(agent.toolConfig?.tools).not.toContain(SHELL_TOOL_NAME);
+    expect(agent.toolConfig?.tools).not.toContain(EDIT_TOOL_NAME);
+    expect(agent.toolConfig?.tools).not.toContain(WRITE_FILE_TOOL_NAME);
+    // Prompt cobre todos os domínios e as travas existentes.
+    for (const trecho of [
+      'código e arquitetura',
+      'segurança e Kali',
+      'conectores',
+      'vídeo e estúdio',
+      'operação',
+      'bloqueada nunca executa',
+      'nunca coletar credencial real',
+      'não é acessado nem pra ler',
+      'Você não corrige',
+    ]) {
+      expect(agent.promptConfig.systemPrompt).toContain(trecho);
+    }
   });
 
-  it('should process output to a formatted JSON string', () => {
+  it('processa o relatório estruturado ampliado', () => {
     const agent = CodebaseInvestigatorAgent(config);
     const report = {
-      SummaryOfFindings: 'summary',
-      ExplorationTrace: ['trace'],
+      SummaryOfFindings: 'causa raiz confirmada',
+      ExplorationTrace: ['busca', 'leitura'],
       RelevantLocations: [],
+      SituationDomain: 'conectores' as const,
+      Evidence: ['connectors.ts:1'],
+      Risks: ['efeito colateral'],
+      OpenQuestions: ['estado real do conector'],
+      RecommendedNextAgent: 'programmer',
     };
-    const processed = agent.processOutput?.(report);
-    expect(processed).toBe(JSON.stringify(report, null, 2));
+    expect(agent.processOutput?.(report)).toBe(JSON.stringify(report, null, 2));
   });
 
-  it('should include Windows-specific list command in system prompt when on Windows', () => {
+  it('inclui comando de listagem do Windows no prompt', () => {
     mockPlatform('win32');
     const agent = CodebaseInvestigatorAgent(config);
     expect(agent.promptConfig.systemPrompt).toContain(
-      '`dir /s` (CMD) or `Get-ChildItem -Recurse` (PowerShell)',
+      '`dir /s` (CMD) ou `Get-ChildItem -Recurse` (PowerShell)',
     );
   });
 
-  it('should include generic list command in system prompt when on non-Windows', () => {
+  it('inclui comando de listagem genérico fora do Windows', () => {
     mockPlatform('linux');
     const agent = CodebaseInvestigatorAgent(config);
     expect(agent.promptConfig.systemPrompt).toContain('`ls -R`');

@@ -233,6 +233,18 @@ export * from './agents/types.js';
 export * from './agents/agentLoader.js';
 export * from './agents/local-executor.js';
 export * from './agents/agent-scheduler.js';
+export * from './agents/specialists.js';
+export * from './agents/socialEngineeringTools.js';
+export * from './agents/kaliToolsCatalog.js';
+export * from './agents/malwareDefense.js';
+export * from './agents/incidentResponse.js';
+export * from './agents/labEnvironment.js';
+export * from './agents/agentMemory.js';
+export * from './agents/projectIntelligence.js';
+export * from './agents/autonomousFlow.js';
+export * from './agents/coordinatorRuntime.js';
+export * from './agents/connectors.js';
+export * from './agents/connectorTasks.js';
 
 // Export browser session management
 export { resetBrowserSession } from './agents/browser/browserAgentFactory.js';

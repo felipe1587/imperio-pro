@@ -5,9 +5,11 @@
  */
 
 import { defineConfig } from 'vitest/config';
+import GithubAnnotationsReporter from '../../scripts/vitest-github-annotations.mjs';
 
 export default defineConfig({
   test: {
+    reporters: ['default', new GithubAnnotationsReporter()],
     globals: true,
     environment: 'node',
   },

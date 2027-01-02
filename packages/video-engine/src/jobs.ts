@@ -54,7 +54,7 @@ interface PendingSlot {
   onAbort: () => void;
 }
 
-const JOB_STATUSES = new Set<JobStatus>([
+const JOB_STATUSES = new Set<string>([
   'queued',
   'running',
   'done',
@@ -73,7 +73,7 @@ function isJobRecord(value: unknown): value is JobRecord {
     (record.kind === 'generation' || record.kind === 'render') &&
     typeof record.label === 'string' &&
     typeof record.status === 'string' &&
-    JOB_STATUSES.has(record.status as JobStatus) &&
+    JOB_STATUSES.has(record.status) &&
     typeof record.createdAt === 'string' &&
     Number.isFinite(Date.parse(record.createdAt)) &&
     typeof record.updatedAt === 'string' &&
@@ -176,8 +176,8 @@ export class JobQueue {
         `Cannot recover job state: ${this.statePath} has an unsupported schema; original file was preserved.`,
       );
     }
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const jobs = parsed.jobs as JobRecord[];
+
+    const jobs = parsed.jobs;
     const ids = new Set<string>();
     for (const job of jobs) {
       if (ids.has(job.id)) {
@@ -212,7 +212,8 @@ export class JobQueue {
   }
 
   private async acquireSlot(signal: AbortSignal): Promise<void> {
-    if (signal.aborted) throw new Error('Job cancelled while waiting in queue.');
+    if (signal.aborted)
+      throw new Error('Job cancelled while waiting in queue.');
     if (this.running < this.concurrency) {
       this.running++;
       return;
@@ -258,7 +259,9 @@ export class JobQueue {
   ): Promise<T> {
     if (!id.trim()) throw new Error('Job id must not be empty.');
     if (this.records.some((record) => record.id === id)) {
-      throw new Error(`Job id "${id}" has already been used; create a new id for a new execution.`);
+      throw new Error(
+        `Job id "${id}" has already been used; create a new id for a new execution.`,
+      );
     }
     const now = new Date().toISOString();
     const record: JobRecord = {

@@ -43,10 +43,13 @@ export function cameraFilter(
 ): string {
   const frames = Math.max(1, Math.round(durationSeconds * fps));
   const framing =
-    shotSize === 'close-up' ? 1.25 :
-    shotSize === 'medium' ? 1.1 :
-    shotSize === 'two-shot' ? 1.04 :
-    1;
+    shotSize === 'close-up'
+      ? 1.25
+      : shotSize === 'medium'
+        ? 1.1
+        : shotSize === 'two-shot'
+          ? 1.04
+          : 1;
   const sourceWidth = Math.ceil((width * 2 * framing) / 2) * 2;
   const sourceHeight = Math.ceil((height * 2 * framing) / 2) * 2;
   const base = `scale=${sourceWidth}:${sourceHeight}:force_original_aspect_ratio=increase,crop=${sourceWidth}:${sourceHeight}`;
@@ -98,7 +101,7 @@ export function sceneVideoFilter(
   if (scene.spatialScene || scene.visual?.kind === 'image') {
     filters.push(
       cameraFilter(
-        scene.spatialScene ? 'static' : scene.cameraMove ?? cinema.cameraMove,
+        scene.spatialScene ? 'static' : (scene.cameraMove ?? cinema.cameraMove),
         project.width,
         project.height,
         project.fps,

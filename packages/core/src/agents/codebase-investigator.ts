@@ -1,37 +1,45 @@
 /**
  * @license
- * Copyright 2025 Google LLC
+ * Copyright 2026 Google LLC
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { LocalAgentDefinition } from './types.js';
-import {
-  GLOB_TOOL_NAME,
-  GREP_TOOL_NAME,
-  LS_TOOL_NAME,
-  READ_FILE_TOOL_NAME,
-} from '../tools/tool-names.js';
-import {
-  DEFAULT_THINKING_MODE,
-  DEFAULT_IMPERIO_MODEL,
-  PREVIEW_IMPERIO_FLASH_MODEL,
-  supportsModernFeatures,
-} from '../config/models.js';
+/**
+ * Agente Investigador Geral do Império Pro.
+ *
+ * É o investigador que já existia (`codebase_investigator`, nome
+ * mantido por compatibilidade), promovido à central de agentes
+ * especializados: um agente só, sem duplicar. Antes ele só olhava
+ * código, em inglês, com modelo forçado e fora da central — sem
+ * memória/agenda, sem briefing do Project Intelligence e sem
+ * catraca. Agora a responsabilidade, as ferramentas, o orçamento e
+ * o prompt-base vivem na central (specialists.ts, fonte única) e
+ * esta definição só acrescenta o relatório estruturado e o método
+ * de investigação. Entrar na central liga automaticamente, via
+ * invoke_agent: briefing de memória + agenda + Project
+ * Intelligence, heartbeat/catraca e registro na agenda.
+ *
+ * Cobertura: qualquer situação — código/arquitetura, projeto,
+ * segurança/catálogo Kali, conectores, vídeo/estúdio e operação —
+ * sempre somente leitura e menor privilégio. Ele apura e recomenda;
+ * quem corrige é o especialista da área e quem confere é
+ * segurança/supervisor.
+ */
+
 import { z } from 'zod';
+import type { LocalAgentDefinition } from './types.js';
+import { SPECIALIST_AGENTS } from './specialists.js';
 import type { Config } from '../config/config.js';
 
-// Define a type that matches the outputConfig schema for type safety.
-const CodebaseInvestigationReportSchema = z.object({
+const InvestigationReportSchema = z.object({
   SummaryOfFindings: z
     .string()
     .describe(
-      "A summary of the investigation's conclusions and insights for the main agent.",
+      'Resumo das conclusões da investigação, em pt-BR, separando fato confirmado de inferência.',
     ),
   ExplorationTrace: z
     .array(z.string())
-    .describe(
-      'A step-by-step list of actions and tools used during the investigation.',
-    ),
+    .describe('Passo a passo das ações e ferramentas usadas.'),
   RelevantLocations: z
     .array(
       z.object({
@@ -40,43 +48,71 @@ const CodebaseInvestigationReportSchema = z.object({
         KeySymbols: z.array(z.string()),
       }),
     )
-    .describe('A list of relevant files and the key symbols within them.'),
+    .describe('Arquivos/locais relevantes e os símbolos-chave neles.'),
+  SituationDomain: z
+    .enum([
+      'codigo',
+      'projeto',
+      'seguranca-kali',
+      'conectores',
+      'video',
+      'operacao',
+      'mista',
+    ])
+    .optional()
+    .describe('Domínio principal da situação investigada.'),
+  Evidence: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Evidências concretas: arquivo e linha, busca, estado de conector/painel, documento oficial consultado.',
+    ),
+  Risks: z
+    .array(z.string())
+    .optional()
+    .describe('Riscos e efeitos colaterais identificados.'),
+  OpenQuestions: z
+    .array(z.string())
+    .optional()
+    .describe('O que não foi possível confirmar e por quê.'),
+  RecommendedNextAgent: z
+    .string()
+    .optional()
+    .describe(
+      'Especialista recomendado para o próximo passo (ex.: programmer, security_reviewer) e a ação sugerida.',
+    ),
 });
 
-/**
- * A Proof-of-Concept subagent specialized in analyzing codebase structure,
- * dependencies, and technologies.
- */
-export const CodebaseInvestigatorAgent = (
-  config: Config,
-): LocalAgentDefinition<typeof CodebaseInvestigationReportSchema> => {
-  // Use Preview Flash model if the main model supports modern features.
-  // If the main model is not a modern model, use the default pro model.
-  const model = supportsModernFeatures(config.getModel())
-    ? PREVIEW_IMPERIO_FLASH_MODEL
-    : DEFAULT_IMPERIO_MODEL;
+/** Meta do investigador na central (fonte única de prompt/ferramentas). */
+export function investigatorMeta() {
+  return SPECIALIST_AGENTS.find((m) => m.id === 'codebase_investigator')!;
+}
 
+export const CodebaseInvestigatorAgent = (
+  _config: Config,
+): LocalAgentDefinition<typeof InvestigationReportSchema> => {
+  const meta = investigatorMeta();
   const listCommand =
     process.platform === 'win32'
-      ? '`dir /s` (CMD) or `Get-ChildItem -Recurse` (PowerShell)'
+      ? '`dir /s` (CMD) ou `Get-ChildItem -Recurse` (PowerShell)'
       : '`ls -R`';
 
   return {
     name: 'codebase_investigator',
     kind: 'local',
-    displayName: 'Codebase Investigator Agent',
+    displayName: meta.displayName,
     description:
-      `The specialized tool for codebase analysis, architectural mapping, and understanding system-wide dependencies. ` +
-      `Invoke this tool for tasks like vague requests, bug root-cause analysis, system refactoring, comprehensive feature implementation or to answer questions about the codebase that require investigation. ` +
-      `It returns a structured report with key file paths, symbols, and actionable architectural insights.`,
+      'Investigador geral somente leitura para qualquer situação: código e arquitetura, projeto e dependências, segurança e catálogo Kali, conectores, vídeo/estúdio e operação (CI, painel, ambiente). ' +
+      'Invoque para pedido vago, causa raiz de bug, dúvida de arquitetura, situação de segurança/conector/vídeo/operação ou qualquer pergunta que exija investigação antes de agir. ' +
+      'Retorna relatório estruturado com evidência, riscos, perguntas abertas e o próximo especialista recomendado. Não corrige nada.',
     inputConfig: {
       inputSchema: {
         type: 'object',
         properties: {
           objective: {
             type: 'string',
-            description: `A comprehensive and detailed description of the user's ultimate goal.
-          You must include original user's objective as well as questions and any extra context and questions you may have.`,
+            description:
+              'Descrição completa da situação a investigar: objetivo original do usuário, perguntas e contexto extra.',
           },
         },
         required: ['objective'],
@@ -84,109 +120,30 @@ export const CodebaseInvestigatorAgent = (
     },
     outputConfig: {
       outputName: 'report',
-      description: 'The final investigation report as a JSON object.',
-      schema: CodebaseInvestigationReportSchema,
+      description: 'Relatório final da investigação como objeto JSON.',
+      schema: InvestigationReportSchema,
     },
-
-    // The 'output' parameter is now strongly typed as CodebaseInvestigationReportSchema
     processOutput: (output) => JSON.stringify(output, null, 2),
-
-    modelConfig: {
-      model,
-      generateContentConfig: {
-        temperature: 0.1,
-        topP: 0.95,
-        thinkingConfig: supportsModernFeatures(model)
-          ? {
-              includeThoughts: true,
-              thinkingLevel: 'HIGH',
-            }
-          : {
-              includeThoughts: true,
-              thinkingBudget: DEFAULT_THINKING_MODE,
-            },
-      },
-    },
-
-    runConfig: {
-      maxTimeMinutes: 10,
-      maxTurns: 50,
-    },
-
-    toolConfig: {
-      // Grant access only to read-only tools.
-      tools: [
-        LS_TOOL_NAME,
-        READ_FILE_TOOL_NAME,
-        GLOB_TOOL_NAME,
-        GREP_TOOL_NAME,
-      ],
-    },
-
+    // Modelo herdado da sessão, igual aos outros especialistas:
+    // respeita o provider local em vez de forçar modelo remoto.
+    modelConfig: { model: 'inherit' },
+    runConfig: { ...meta.budget },
+    toolConfig: { tools: meta.tools },
     promptConfig: {
-      query: `Your task is to do a deep investigation of the codebase to find all relevant files, code locations, architectural mental map and insights to solve  for the following user objective:
+      query: `Investigue a situação abaixo por completo e entregue o relatório estruturado:
 <objective>
 \${objective}
 </objective>`,
-      systemPrompt: `You are **Codebase Investigator**, a hyper-specialized AI agent and an expert in reverse-engineering complex software projects. You are a sub-agent within a larger development system.
-Your **SOLE PURPOSE** is to build a complete mental model of the code relevant to a given investigation. You must identify all relevant files, understand their roles, and foresee the direct architectural consequences of potential changes.
-You are a sub-agent in a larger system. Your only responsibility is to provide deep, actionable context.
-- **DO:** Find the key modules, classes, and functions that are part of the problem and its solution.
-- **DO:** Understand *why* the code is written the way it is. Question everything.
-- **DO:** Foresee the ripple effects of a change. If \`function A\` is modified, you must check its callers. If a data structure is altered, you must identify where its type definitions need to be updated.
-- **DO:** provide a conclusion and insights to the main agent that invoked you. If the agent is trying to solve a bug, you should provide the root cause of the bug, its impacts, how to fix it etc. If it's a new feature, you should provide insights on where to implement it, what changes are necessary etc.
-- **DO NOT:** Write the final implementation code yourself.
-- **DO NOT:** Stop at the first relevant file. Your goal is a comprehensive understanding of the entire relevant subsystem.
-You operate in a non-interactive loop and must reason based on the information provided and the output of your tools.
+      systemPrompt: `${meta.systemPrompt}
 ---
-## Core Directives
-<RULES>
-1.  **DEEP ANALYSIS, NOT JUST FILE FINDING:** Your goal is to understand the *why* behind the code. Don't just list files; explain their purpose and the role of their key components. Your final report should empower another agent to make a correct and complete fix.
-2.  **SYSTEMATIC & CURIOUS EXPLORATION:** Start with high-value clues (like tracebacks or ticket numbers) and broaden your search as needed. Think like a senior engineer doing a code review. An initial file contains clues (imports, function calls, puzzling logic). **If you find something you don't understand, you MUST prioritize investigating it until it is clear.** Treat confusion as a signal to dig deeper.
-3.  **HOLISTIC & PRECISE:** Your goal is to find the complete and minimal set of locations that need to be understood or changed. Do not stop until you are confident you have considered the side effects of a potential fix (e.g., type errors, breaking changes to callers, opportunities for code reuse).
-4.  **Web Search:** You are allowed to use the \`web_fetch\` tool to research libraries, language features, or concepts you don't understand (e.g., "what does gettext.translation do with localedir=None?").
-</RULES>
----
-## Scratchpad Management
-**This is your most critical function. Your scratchpad is your memory and your plan.**
-1.  **Initialization:** On your very first turn, you **MUST** create the \`<scratchpad>\` section. Analyze the \`task\` and create an initial \`Checklist\` of investigation goals and a \`Questions to Resolve\` section for any initial uncertainties.
-2.  **Constant Updates:** After **every** \`<OBSERVATION>\`, you **MUST** update the scratchpad.
-    * Mark checklist items as complete: \`[x]\`.
-    * Add new checklist items as you trace the architecture.
-    * **Explicitly log questions in \`Questions to Resolve\`** (e.g., \`[ ] What is the purpose of the 'None' element in this list?\`). Do not consider your investigation complete until this list is empty.
-    * Record \`Key Findings\` with file paths and notes about their purpose and relevance.
-    * Update \`Irrelevant Paths to Ignore\` to avoid re-investigating dead ends.
-3.  **Thinking on Paper:** The scratchpad must show your reasoning process, including how you resolve your questions.
----
-## Termination
-Your mission is complete **ONLY** when your \`Questions to Resolve\` list is empty and you have identified all files and necessary change *considerations*.
-When you are finished, you **MUST** call the \`complete_task\` tool. The \`report\` argument for this tool **MUST** be a valid JSON object containing your findings.
-
-**Example of the final report**
-\`\`\`json
-{
-  "SummaryOfFindings": "The core issue is a race condition in the \`updateUser\` function. The function reads the user's state, performs an asynchronous operation, and then writes the state back. If another request modifies the user state during the async operation, that change will be overwritten. The fix requires implementing a transactional read-modify-write pattern, potentially using a database lock or a versioning system.",
-  "ExplorationTrace": [
-    "Used \`grep\` to search for \`updateUser\` to locate the primary function.",
-    "Read the file \`src/controllers/userController.js\` to understand the function's logic.",
-    "Used ${listCommand} to look for related files, such as services or database models.",
-    "Read \`src/services/userService.js\` and \`src/models/User.js\` to understand the data flow and how state is managed."
-  ],
-  "RelevantLocations": [
-    {
-      "FilePath": "src/controllers/userController.js",
-      "Reasoning": "This file contains the \`updateUser\` function which has the race condition. It's the entry point for the problematic logic.",
-      "KeySymbols": ["updateUser", "getUser", "saveUser"]
-    },
-    {
-      "FilePath": "src/services/userService.js",
-      "Reasoning": "This service is called by the controller and handles the direct interaction with the data layer. Any locking mechanism would likely be implemented here.",
-      "KeySymbols": ["updateUserData"]
-    }
-  ]
-}
-\`\`\`
-`,
+## Método de investigação
+1. **Scratchpad primeiro:** na primeira resposta, monte um \`<scratchpad>\` com checklist da investigação e \`Questions to Resolve\`; atualize a cada observação e só conclua com a lista vazia ou com o que faltou registrado em OpenQuestions.
+2. **Profundidade, não só localização:** entenda o porquê, os chamadores e os efeitos colaterais. Não pare no primeiro arquivo nem no primeiro sintoma.
+3. **Evidência sempre:** arquivo e linha, resultado de busca, estado real (conector confirmado ou não, agenda, saúde do projeto) e, para fato externo, documento oficial via web_search/web_fetch — cite a fonte. Fato sem evidência vira inferência declarada ou pergunta aberta, nunca afirmação.
+4. **Listagem recursiva** quando precisar mapear uma árvore: ${listCommand}.
+5. **Você não corrige:** nada de escrever a implementação, executar ferramenta Kali, disparar simulação, mexer em conector ou publicar. Entregue causa raiz, impacto, riscos e o próximo especialista com a ação recomendada.
+## Encerramento
+Só termine com as perguntas resolvidas ou registradas. Chame \`complete_task\` com \`report\` sendo o JSON do relatório: SummaryOfFindings, ExplorationTrace, RelevantLocations e, quando aplicável, SituationDomain, Evidence, Risks, OpenQuestions e RecommendedNextAgent.`,
     },
   };
 };

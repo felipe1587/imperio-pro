@@ -35,7 +35,7 @@ export async function validateNonInteractiveAuth(
     }
 
     if (!effectiveAuthType) {
-      const message = `Please set an Auth method in your ${USER_SETTINGS_PATH}, or set IMPERIO_PROVIDER=imperio-local for a local model server. Legacy Google providers can be selected with GEMINI_API_KEY, GOOGLE_GENAI_USE_VERTEXAI, or GOOGLE_GENAI_USE_GCA.`;
+      const message = `Please set an Auth method in your ${USER_SETTINGS_PATH}, or set IMPERIO_PROVIDER=imperio-local for a local model server. Legacy Google providers require explicit selection: set IMPERIO_PROVIDER=legacy-google (then GEMINI_API_KEY, GOOGLE_GENAI_USE_VERTEXAI, or GOOGLE_GENAI_USE_GCA apply).`;
       throw new Error(message);
     }
 

@@ -48,6 +48,25 @@ vi.mock('mime/lite', () => ({
 
 const mockMimeGetType = mime.getType as Mock;
 
+const removeTempPathBestEffort = (targetPath: string | undefined): void => {
+  if (!targetPath) {
+    return;
+  }
+
+  try {
+    actualNodeFs.rmSync(targetPath, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
+  } catch {
+    // Windows can keep temp files briefly locked (ENOTEMPTY/EBUSY/EPERM).
+    // After retrying, leave any leftover for OS temp cleanup: teardown must
+    // never fail an otherwise finished test.
+  }
+};
+
 describe('fileUtils', () => {
   let tempRootDir: string;
   const originalProcessCwd = process.cwd;
@@ -82,9 +101,7 @@ describe('fileUtils', () => {
   });
 
   afterEach(() => {
-    if (actualNodeFs.existsSync(tempRootDir)) {
-      actualNodeFs.rmSync(tempRootDir, { recursive: true, force: true });
-    }
+    removeTempPathBestEffort(tempRootDir);
     process.cwd = originalProcessCwd;
     vi.restoreAllMocks(); // Restore any spies
   });
@@ -333,9 +350,7 @@ describe('fileUtils', () => {
     });
 
     afterEach(() => {
-      if (actualNodeFs.existsSync(filePathForBinaryTest)) {
-        actualNodeFs.unlinkSync(filePathForBinaryTest);
-      }
+      removeTempPathBestEffort(filePathForBinaryTest);
     });
 
     it('should return false for an empty file', async () => {
@@ -407,10 +422,8 @@ describe('fileUtils', () => {
       );
     });
 
-    afterEach(async () => {
-      if (testDir) {
-        await fsPromises.rm(testDir, { recursive: true, force: true });
-      }
+    afterEach(() => {
+      removeTempPathBestEffort(testDir);
     });
 
     describe('detectBOM', () => {
@@ -880,9 +893,7 @@ describe('fileUtils', () => {
     });
 
     afterEach(() => {
-      if (actualNodeFs.existsSync(filePathForDetectTest)) {
-        actualNodeFs.unlinkSync(filePathForDetectTest);
-      }
+      removeTempPathBestEffort(filePathForDetectTest);
       vi.restoreAllMocks(); // Restore spies on actualNodeFs
     });
 
@@ -924,7 +935,7 @@ describe('fileUtils', () => {
         mockMimeGetType.mockReturnValueOnce(mime);
         expect(await detectFileType(filePath)).toBe(type);
 
-        actualNodeFs.unlinkSync(filePath);
+        removeTempPathBestEffort(filePath);
       },
     );
 
@@ -938,7 +949,7 @@ describe('fileUtils', () => {
 
       expect(await detectFileType(filePath)).toBe('audio');
 
-      actualNodeFs.unlinkSync(filePath);
+      removeTempPathBestEffort(filePath);
     });
 
     it('should detect svg type by extension', async () => {
@@ -977,7 +988,7 @@ describe('fileUtils', () => {
 
       expect(await detectFileType(adpFilePath)).toBe('text');
 
-      actualNodeFs.unlinkSync(adpFilePath);
+      removeTempPathBestEffort(adpFilePath);
     });
   });
 

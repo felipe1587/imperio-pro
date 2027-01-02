@@ -15,13 +15,15 @@ import {
   resolveSandboxPaths,
   type SandboxRequest,
 } from './sandboxManager.js';
-import { createSandboxManager } from './sandboxManagerFactory.js';
+import {
+  createSandboxManager,
+  resetSandboxBackendWarningsForTests,
+} from './sandboxManagerFactory.js';
 import { LinuxSandboxManager } from '../sandbox/linux/LinuxSandboxManager.js';
 import { MacOsSandboxManager } from '../sandbox/macos/MacOsSandboxManager.js';
 import { WindowsSandboxManager } from '../sandbox/windows/WindowsSandboxManager.js';
 import fs from 'node:fs';
 import { debugLogger } from '../utils/debugLogger.js';
-import { resetSandboxBackendWarningsForTests } from './sandboxManagerFactory.js';
 
 vi.mock('node:fs/promises', async () => {
   const actual =

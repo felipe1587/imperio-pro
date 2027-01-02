@@ -6,13 +6,14 @@
 
 /// <reference types="vitest" />
 import { defineConfig } from 'vitest/config';
+import GithubAnnotationsReporter from '../../scripts/vitest-github-annotations.mjs';
 
 export default defineConfig({
   test: {
     include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)'],
     exclude: ['**/node_modules/**', '**/dist/**'],
     globals: true,
-    reporters: ['default', 'junit'],
+    reporters: ['default', 'junit', new GithubAnnotationsReporter()],
     silent: true,
     outputFile: {
       junit: 'junit.xml',

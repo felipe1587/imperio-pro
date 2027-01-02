@@ -4,7 +4,6 @@ description: 'Calculate commonly used var in our release process'
 inputs:
   dry_run:
     description: 'Whether or not this is a dry run'
-    type: 'boolean'
 
 outputs:
   is_dry_run:

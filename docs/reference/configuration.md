@@ -59,7 +59,7 @@ four locations for these files:
 > JSON-aware editors can use autocomplete and validation by pointing to
 > the generated schema at `schemas/settings.schema.json` in this repository.
 > When working outside the repo, reference the hosted schema at
-> `https://raw.githubusercontent.com/imperio-pro/imperio-pro/main/schemas/settings.schema.json`.
+> `https://raw.githubusercontent.com/felipe1587/imperio-pro/main/schemas/settings.schema.json`.
 
 - **System defaults file:**
   - **Location:** `/etc/imperio-pro/system-defaults.json` (Linux),
@@ -535,8 +535,9 @@ their corresponding top-level category object in your `settings.json` file.
 #### `privacy`
 
 - **`privacy.usageStatisticsEnabled`** (boolean):
-  - **Description:** Enable collection of usage statistics
-  - **Default:** `true`
+  - **Description:** Opt-in only: enable collection of usage statistics (sent to
+    Google). Off by default, including with the local provider.
+  - **Default:** `false`
   - **Requires restart:** Yes
 
 #### `billing`

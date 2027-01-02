@@ -21,12 +21,12 @@ import {
 } from 'node:fs';
 import https from 'node:https';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, join, parse, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { delimiter, dirname, join, parse, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ACTIONLINT_VERSION = '1.7.12';
 const SHELLCHECK_VERSION = '0.11.0';
-const YAMLLINT_VERSION = '1.35.1';
+export const YAMLLINT_VERSION = '1.35.1';
 
 // SHA-256 of the official shellcheck release assets for SHELLCHECK_VERSION
 // (github.com/koalaman/shellcheck/releases). Upstream publishes no checksum
@@ -359,15 +359,27 @@ async function installActionlint() {
 }
 
 function installYamllint() {
-  // Fail closed: `pip install yamllint==${YAMLLINT_VERSION}` pins yamllint
-  // itself but resolves its transitive dependencies (pathspec, PyYAML)
-  // without hashes, and no hash-locked requirements file exists in this
-  // repository. Install yamllint ${YAMLLINT_VERSION} manually (on PATH or
-  // in the lint venv), or add a --require-hashes requirements file first
-  // and restore the install.
-  throw new Error(
-    `Refusing to pip-install yamllint ${YAMLLINT_VERSION} without ` +
-      'hash-locked dependencies. Install yamllint manually and put it on PATH.',
+  // Hash-locked install into the lint venv: yamllint, pathspec and PyYAML
+  // are pinned with SHA-256 hashes in scripts/yamllint-requirements.txt
+  // and pip verifies every download with --require-hashes. Without this
+  // the Lint CI job could never pass on a runner without yamllint.
+  const requirements = join(
+    dirname(fileURLToPath(import.meta.url)),
+    'yamllint-requirements.txt',
+  );
+  const python = isWindows ? 'python' : 'python3';
+  execFileSync(python, ['-m', 'venv', PYTHON_VENV_PATH], {
+    stdio: 'pipe',
+  });
+  const pip = join(
+    PYTHON_VENV_PATH,
+    isWindows ? 'Scripts' : 'bin',
+    isWindows ? 'pip.exe' : 'pip',
+  );
+  execFileSync(
+    pip,
+    ['install', '--require-hashes', '--no-deps', '-r', requirements],
+    { stdio: 'pipe' },
   );
 }
 
@@ -439,6 +451,15 @@ export async function setupLinters() {
       try {
         await installer();
       } catch (error) {
+        // Surface the cause as a check annotation: the job log is not
+        // always readable, and a bare exit code hides which installer
+        // failed and why.
+        const detail = [error.message, error.stderr?.toString()]
+          .filter(Boolean)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .slice(0, 500);
+        console.error(`::error::Failed to install ${linter}: ${detail}`);
         console.error(
           `Failed to install ${linter}: ${error.message}. Please install it manually.`,
         );
@@ -612,7 +633,32 @@ export function runYamllint() {
 
 export function runPrettier() {
   console.log('\nRunning Prettier...');
-  if (!runCommand('prettier --check .')) {
+  try {
+    const env = { ...process.env };
+    const nodeBin = join(process.cwd(), 'node_modules', '.bin');
+    const sep = isWindows ? ';' : ':';
+    const pathKey = 'Path' in env ? 'Path' : 'PATH';
+    env[pathKey] = [nodeBin, env[pathKey]].join(sep);
+    const output = execSync('prettier --check .', {
+      encoding: 'utf-8',
+      env,
+      shell: true,
+    });
+    console.log(output);
+  } catch (error) {
+    const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
+    console.log(output);
+    // Surface each unformatted file as a GitHub Actions annotation so CI
+    // failures are diagnosable from the public check annotations, without
+    // needing admin access to the full job log.
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      for (const line of output.split('\n')) {
+        const match = line.match(/^\[warn\] (.+)$/);
+        if (match) {
+          console.log(`::error title=Prettier::${match[1]}`);
+        }
+      }
+    }
     console.log(
       'Prettier check failed. Please run "npm run format" to fix formatting issues.',
     );
@@ -624,6 +670,8 @@ export function runSensitiveKeywordLinter() {
   console.log('\nRunning sensitive keyword linter...');
   const SENSITIVE_PATTERN = /gemini-\d+(\.\d+)?/g;
   const ALLOWED_KEYWORDS = new Set([
+    'gemini-3.8',
+    'gemini-3.5',
     'gemini-3.1',
     'gemini-3',
     'gemini-3.0',

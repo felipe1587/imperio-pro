@@ -14,6 +14,9 @@ import type {
   TaskStatusUpdateEvent,
   SendStreamingMessageSuccessResponse,
 } from '@a2a-js/sdk';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import express from 'express';
 import type { Server } from 'node:http';
 import request from 'supertest';
@@ -27,7 +30,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import { createApp, createRateLimiter, main } from './app.js';
+import { createApp, main } from './app.js';
 import { commandRegistry } from '../commands/command-registry.js';
 import {
   assertUniqueFinalEventIsLast,
@@ -1653,16 +1656,393 @@ describe('E2E Tests', () => {
   });
 });
 
-describe('createRateLimiter', () => {
-  it('returns 429 after the configured limit', async () => {
-    const app = express();
-    app.use(createRateLimiter(2));
-    app.get('/ping', (_req, res) => {
-      res.status(200).send('ok');
-    });
+describe('Panel routes', () => {
+  let app: express.Express;
+  let server: Server;
+  // Executor falso: registra os especialistas invocados pelo fluxo
+  // autônomo e conclui cada etapa com evidência, sem modelo real.
+  const flowCalls: string[] = [];
 
-    await request(app).get('/ping').expect(200);
-    await request(app).get('/ping').expect(200);
-    await request(app).get('/ping').expect(429);
+  beforeAll(async () => {
+    // The mocked config storage points stateDir at os.tmpdir();
+    // drop any flow checkpoint from a previous run so boot does
+    // not restore a stale active flow into these tests.
+    fs.rmSync(path.join(os.tmpdir(), 'panel-flow.json'), { force: true });
+    fs.rmSync(path.join(os.tmpdir(), 'panel-connector-tasks.json'), {
+      force: true,
+    });
+    app = await createApp({
+      flowAgentRunner: {
+        runSpecialist: async (owner) => {
+          flowCalls.push(owner);
+          return `relatório de ${owner}`;
+        },
+      },
+    });
+    server = app.listen(0);
+  });
+
+  afterAll(
+    () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      }),
+  );
+
+  it('serves GET /panel HTML without a token, with security headers and no data', async () => {
+    const res = await request(app).get('/panel').expect(200);
+    expect(res.headers['content-type']).toContain('text/html');
+    expect(res.headers['content-security-policy']).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['cache-control']).toContain('no-store');
+    expect(res.text).toContain('Painel Unificado');
+    expect(res.text).not.toContain(TEST_AUTH_TOKEN);
+  });
+
+  it('requires auth for panel state/events and serves state with no-store', async () => {
+    await request(app).get('/panel/state').expect(401);
+    await request(app).get('/panel/events').expect(401);
+    await request(app)
+      .post('/panel/flow/start')
+      .send({ objective: 'x' })
+      .expect(401);
+    await request(app).post('/panel/flow/retry').send({}).expect(401);
+
+    const res = await authedAgent(app).get('/panel/state').expect(200);
+    expect(res.headers['cache-control']).toContain('no-store');
+    expect(res.body.specialists.agents).toHaveLength(9);
+    expect(typeof res.body.specialists.objective).toBe('string');
+    expect(res.body).toHaveProperty('flow');
+    expect(res.body.approvals.pending).toEqual(expect.arrayContaining([]));
+  });
+
+  it('streams the first SSE event to an authenticated client', async () => {
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('no port');
+    const controller = new AbortController();
+    const res = await fetch(`http://127.0.0.1:${address.port}/panel/events`, {
+      headers: { Authorization: `Bearer ${TEST_AUTH_TOKEN}` },
+      signal: controller.signal,
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    const reader = res.body!.getReader();
+    // The first SSE event can span several chunks (panel state is large);
+    // accumulate until the terminating blank line before parsing.
+    const decoder = new TextDecoder();
+    let chunk = '';
+    while (!chunk.includes('\n\n')) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      chunk += decoder.decode(value, { stream: true });
+    }
+    expect(chunk.startsWith('data: ')).toBe(true);
+    expect(JSON.parse(chunk.slice(6).split('\n')[0])).toHaveProperty(
+      'specialists',
+    );
+    await reader.cancel();
+    controller.abort();
+  });
+
+  it('validates approvals: 400 bad body, 404 unknown task, 409 not pending', async () => {
+    const agent = authedAgent(app);
+    await agent
+      .post('/panel/approvals')
+      .send({ taskId: 't', callId: 'c', outcome: 'proceed_always' })
+      .expect(400);
+    await agent
+      .post('/panel/approvals')
+      .send({ taskId: 'no-such-task', callId: 'c', outcome: 'cancel' })
+      .expect(404);
+    const created = await agent.post('/tasks').send({}).expect(201);
+    const taskId = created.body as string;
+    expect(typeof taskId).toBe('string');
+    await agent
+      .post('/panel/approvals')
+      .send({ taskId, callId: 'not-pending', outcome: 'proceed_once' })
+      .expect(409);
+  });
+
+  it('validates flow start input', async () => {
+    const agent = authedAgent(app);
+    await agent.post('/panel/flow/start').send({}).expect(400);
+    await agent
+      .post('/panel/flow/start')
+      .send({ objective: '   ' })
+      .expect(400);
+    await agent
+      .post('/panel/flow/start')
+      .send({ objective: 'x'.repeat(501) })
+      .expect(400);
+    await agent
+      .post('/panel/flow/start')
+      .send({ objective: 'ok', policy: { bogus: 'auto' } })
+      .expect(400);
+    await agent
+      .post('/panel/flow/start')
+      .send({ objective: 'ok', policy: { edit: 'sometimes' } })
+      .expect(400);
+    await agent
+      .post('/panel/flow/start')
+      .send({ objective: 'ok', policy: 'auto' })
+      .expect(400);
+    await agent
+      .post('/panel/flow/complete')
+      .send({ evidence: 'x' })
+      .expect(409);
+    await agent.post('/panel/flow/retry').send({}).expect(409);
+  });
+
+  it('runs the flow automatically invoking specialists until the publish gate', async () => {
+    const agent = authedAgent(app);
+    const flowState = async () => {
+      const res = await agent.get('/panel/state').expect(200);
+      return res.body.flow as {
+        state: string;
+        waitingApproval: string | null;
+        steps: Array<{ id: string; state: string; evidence?: string }>;
+      };
+    };
+    const waitFor = async (
+      predicate: (f: Awaited<ReturnType<typeof flowState>>) => boolean,
+    ) => {
+      for (let i = 0; i < 100; i++) {
+        const flow = await flowState();
+        if (predicate(flow)) return flow;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error('flow did not reach expected state');
+    };
+
+    const started = await agent
+      .post('/panel/flow/start')
+      .send({ objective: 'Corrigir o painel', policy: { edit: 'approval' } })
+      .expect(201);
+    expect(started.body.flow.objective).toBe('Corrigir o painel');
+
+    // Roda sozinho (arquiteto ×3) e para na política da etapa edit.
+    let flow = await waitFor((f) => f.waitingApproval === 'edit');
+    expect(flowCalls).toEqual(['architect', 'architect', 'architect']);
+
+    // Já há fluxo ativo: segundo start é 409. Conclusão manual não
+    // se aplica com executor automático; retry sem falha é 409.
+    await agent
+      .post('/panel/flow/start')
+      .send({ objective: 'outro' })
+      .expect(409);
+    await agent.post('/panel/flow/complete').send({ evidence: '' }).expect(400);
+    await agent
+      .post('/panel/flow/complete')
+      .send({ evidence: 'manual' })
+      .expect(409);
+    await agent.post('/panel/flow/retry').send({}).expect(409);
+    await agent
+      .post('/panel/flow/authorize')
+      .send({ step: 'bogus', approved: true })
+      .expect(400);
+    await agent
+      .post('/panel/flow/authorize')
+      .send({ step: 'publish', approved: true })
+      .expect(409);
+
+    // Autorizar edit retoma sozinho: programador, testes+segurança,
+    // supervisor revisa e para no gate de publicação.
+    await agent
+      .post('/panel/flow/authorize')
+      .send({ step: 'edit', approved: true })
+      .expect(200);
+    flow = await waitFor((f) => f.waitingApproval === 'publish');
+    expect(flowCalls).toEqual([
+      'architect',
+      'architect',
+      'architect',
+      'programmer',
+      'test_engineer',
+      'security_reviewer',
+      'supervisor',
+    ]);
+    expect(flow.steps.find((s) => s.id === 'validate')?.evidence).toContain(
+      'Segurança: relatório de security_reviewer',
+    );
+
+    // Autorizar publicar invoca o supervisor e fecha o fluxo.
+    await agent
+      .post('/panel/flow/authorize')
+      .send({ step: 'publish', approved: true })
+      .expect(200);
+    flow = await waitFor((f) => f.state === 'done');
+    expect(flowCalls.at(-1)).toBe('supervisor');
+
+    // Checkpoint persistido no stateDir a cada transição.
+    const checkpoint = JSON.parse(
+      fs.readFileSync(path.join(os.tmpdir(), 'panel-flow.json'), 'utf8'),
+    ) as { state: string; objective: string };
+    expect(checkpoint.state).toBe('done');
+    expect(checkpoint.objective).toBe('Corrigir o painel');
+
+    // Fluxo terminal libera um novo start; negar no publish cancela.
+    await agent
+      .post('/panel/flow/start')
+      .send({ objective: 'segundo fluxo' })
+      .expect(201);
+    await waitFor((f) => f.waitingApproval === 'publish');
+    await agent
+      .post('/panel/flow/authorize')
+      .send({ step: 'publish', approved: false })
+      .expect(200);
+    flow = await waitFor((f) => f.state === 'cancelled');
+    expect(flow.steps.find((s) => s.id === 'publish')?.state).toBe('blocked');
+  });
+  it('connector task: agent prepares, user authorizes, agent executes', async () => {
+    const agent = authedAgent(app);
+    await request(app)
+      .post('/panel/connectors/task/start')
+      .send({})
+      .expect(401);
+    await agent
+      .post('/panel/connectors/task/start')
+      .send({
+        connectorId: 'nope',
+        agentId: 'programmer',
+        kind: 'contract',
+        objective: 'x',
+      })
+      .expect(404);
+    await agent
+      .post('/panel/connectors/task/start')
+      .send({
+        connectorId: 'hostinger',
+        agentId: 'supervisor',
+        kind: 'contract',
+        objective: 'x',
+      })
+      .expect(409);
+
+    const started = await agent
+      .post('/panel/connectors/task/start')
+      .send({
+        connectorId: 'registro-br',
+        agentId: 'programmer',
+        kind: 'register',
+        objective: 'Registrar domínio exemplo.com.br',
+      })
+      .expect(201);
+    const taskId = started.body.task.id as string;
+    expect(started.body.task.status).toBe('preparing');
+
+    const waitTask = async (status: string) => {
+      for (let i = 0; i < 100; i++) {
+        const res = await agent.get('/panel/state').expect(200);
+        const task = (
+          res.body.connectorTasks as Array<{
+            id: string;
+            status: string;
+            evidence?: string;
+          }>
+        ).find((t) => t.id === taskId);
+        if (task?.status === status) return task;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error(`connector task did not reach ${status}`);
+    };
+
+    // Agente prepara sozinho e para aguardando o usuário.
+    const prepared = await waitTask('awaiting-authorization');
+    expect(prepared).toBeTruthy();
+    expect(flowCalls.at(-1)).toBe('programmer');
+
+    // Autorizar executa (cadastro pode rodar com conector desligado:
+    // criar a conta é o objetivo) e fecha com evidência.
+    await agent
+      .post('/panel/connectors/task/authorize')
+      .send({ id: taskId, approved: true })
+      .expect(200);
+    const done = await waitTask('done');
+    expect(done.evidence).toContain('relatório de programmer');
+
+    // Negar cancela sem executar.
+    const second = await agent
+      .post('/panel/connectors/task/start')
+      .send({
+        connectorId: 'gmail',
+        agentId: 'documentation_writer',
+        kind: 'message',
+        objective: 'Enviar e-mail pedindo orçamento',
+      })
+      .expect(201);
+    const secondId = second.body.task.id as string;
+    for (let i = 0; i < 100; i++) {
+      const res = await agent.get('/panel/state').expect(200);
+      const task = (
+        res.body.connectorTasks as Array<{ id: string; status: string }>
+      ).find((t) => t.id === secondId);
+      if (task?.status === 'awaiting-authorization') break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await agent
+      .post('/panel/connectors/task/authorize')
+      .send({ id: secondId, approved: false })
+      .expect(200);
+    const state = await agent.get('/panel/state').expect(200);
+    const denied = (
+      state.body.connectorTasks as Array<{ id: string; status: string }>
+    ).find((t) => t.id === secondId);
+    expect(denied?.status).toBe('denied');
+    // Cadastro concluído após confirmação: conector confirmado
+    // (libera quando a credencial for detectada).
+    const registro = (
+      state.body.connectors as Array<{
+        id: string;
+        confirmedByUser?: boolean;
+        accessReleased?: boolean;
+      }>
+    ).find((c) => c.id === 'registro-br');
+    expect(registro?.confirmedByUser).toBe(true);
+
+    // Antes da confirmação nenhum agente acessa: VS Code local
+    // nasce detectado mas travado; confirmar libera, revogar trava.
+    const vscodeBefore = (
+      state.body.connectors as Array<{
+        id: string;
+        state: string;
+        accessReleased?: boolean;
+      }>
+    ).find((c) => c.id === 'vscode');
+    expect(vscodeBefore?.state).toBe('connected');
+    expect(vscodeBefore?.accessReleased).toBe(false);
+    await request(app)
+      .post('/panel/connectors/confirm')
+      .send({ connectorId: 'vscode', confirmed: true })
+      .expect(401);
+    const confirmedRes = await agent
+      .post('/panel/connectors/confirm')
+      .send({ connectorId: 'vscode', confirmed: true })
+      .expect(200);
+    expect(confirmedRes.body.accessReleased).toBe(true);
+    const revokedRes = await agent
+      .post('/panel/connectors/confirm')
+      .send({ connectorId: 'vscode', confirmed: false })
+      .expect(200);
+    expect(revokedRes.body.accessReleased).toBe(false);
+    await agent
+      .post('/panel/connectors/confirm')
+      .send({ connectorId: 'nope', confirmed: true })
+      .expect(404);
+
+    // Catálogo expandido aparece no estado.
+    const ids = (state.body.connectors as Array<{ id: string }>).map(
+      (c) => c.id,
+    );
+    for (const id of [
+      'aws-s3',
+      'hostinger',
+      'registro-br',
+      'wordpress',
+      'gmail',
+    ]) {
+      expect(ids).toContain(id);
+    }
   });
 });

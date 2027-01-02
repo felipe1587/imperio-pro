@@ -1,6 +1,9 @@
 http://localhost:16686/
-https://github.com/imperio-pro/imperio-pro/issues/new/choose
-https://github.com/imperio-pro/maintainers-imperio-pro/blob/main/npm.md
 https://github.com/settings/personal-access-tokens/new
 https://github.com/settings/tokens/new
 https://www.npmjs.com/package/@imperio-pro/imperio-pro
+# Links históricos dos changelogs (PRs/extensões upstream) apontam para a
+# org antiga, sem equivalente em felipe1587/imperio-pro. Os links de
+# identidade dos docs já foram substituídos pelo repositório atual.
+^https://github\\.com/imperio-pro/
+^https://github\\.com/imperio-pro-extensions/

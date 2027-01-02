@@ -1037,8 +1037,7 @@ export class Config implements McpContext, AgentLoopContext {
       params.embeddingModel ?? DEFAULT_IMPERIO_EMBEDDING_MODEL;
     this.sandbox = params.sandbox
       ? {
-          enabled:
-            params.sandbox.enabled || (params.toolSandboxing ?? true),
+          enabled: params.sandbox.enabled || (params.toolSandboxing ?? true),
           allowedPaths: params.sandbox.allowedPaths ?? [],
           includeDirectories: [
             ...(params.sandbox.includeDirectories ?? []),
@@ -1137,7 +1136,10 @@ export class Config implements McpContext, AgentLoopContext {
       useCollector: params.telemetry?.useCollector,
       useCliAuth: params.telemetry?.useCliAuth,
     };
-    this.usageStatisticsEnabled = params.usageStatisticsEnabled ?? true;
+    // Opt-in only: usage statistics (Clearcut) stay OFF unless the
+    // user explicitly enables them. Defaulting to true sent telemetry
+    // to Google even with the local provider selected.
+    this.usageStatisticsEnabled = params.usageStatisticsEnabled ?? false;
 
     const respectImperioIgnore =
       params.fileFiltering?.respectImperioIgnore ??
@@ -1355,8 +1357,7 @@ export class Config implements McpContext, AgentLoopContext {
     // Hard ceiling on total runtime, regardless of output. A command that
     // prints periodically would otherwise reset the inactivity timer
     // forever. 0 disables the ceiling.
-    this.shellToolTotalTimeout =
-      (params.shellToolTotalTimeout ?? 1800) * 1000; // 30 minutes
+    this.shellToolTotalTimeout = (params.shellToolTotalTimeout ?? 1800) * 1000; // 30 minutes
     this.extensionManagement = params.extensionManagement ?? true;
     this.extensionRegistryURI = params.extensionRegistryURI;
     this.enableExtensionReloading = params.enableExtensionReloading ?? false;

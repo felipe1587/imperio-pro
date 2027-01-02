@@ -219,9 +219,8 @@ blocked.
 - **`tools.shell.showColor`**: (boolean) Preserves ANSI colors in output.
 - **`tools.shell.inactivityTimeout`**: (number) Seconds to wait for output
   before killing the process.
-- **`tools.shell.totalTimeout`**: (number) Maximum total seconds a command
-  may run, regardless of output. Defaults to 1800 (30 minutes); set to 0 to
-  disable.
+- **`tools.shell.totalTimeout`**: (number) Maximum total seconds a command may
+  run, regardless of output. Defaults to 1800 (30 minutes); set to 0 to disable.
 
 ### Command restrictions
 

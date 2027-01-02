@@ -82,9 +82,19 @@ silently dropping it. Do not assume that every multimodal input supported by
 the legacy provider is supported by the local adapter.
 
 An unknown or blank explicit `IMPERIO_PROVIDER` value is rejected. If
-`IMPERIO_PROVIDER` is unset, the application preserves its pre-migration
-authentication detection for compatibility; it does not automatically select
-the local provider.
+`IMPERIO_PROVIDER` is unset, **no provider is selected from ambient
+credentials**: a leftover `GEMINI_API_KEY`/`GOOGLE_API_KEY` in the
+environment never silently routes traffic to Google. Select
+`imperio-local` for the local provider, or `legacy-google` to explicitly
+opt into the legacy Google adapter (a persisted auth type in settings is
+also an explicit choice). A `.env` file in an untrusted workspace is never
+loaded, so a cloned repository cannot inject credentials or force the
+legacy path.
+
+Usage statistics (Clearcut telemetry to Google) are **off by default**,
+including with the local provider. They only run if you explicitly opt in
+(`privacy.usageStatisticsEnabled: true`; alongside the local provider, also
+`IMPERIO_USAGE_STATISTICS_OPT_IN=true`).
 
 ## Legacy Google authentication <a id="legacy-google-auth"></a>
 

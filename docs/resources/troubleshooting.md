@@ -196,7 +196,7 @@ This is especially useful for scripting and automation.
 
 If you encounter an issue that was not covered here in this _Troubleshooting
 guide_, consider searching Imperio Pro
-[Issue tracker on GitHub](https://github.com/imperio-pro/imperio-pro/issues). If
+[Issue tracker on GitHub](https://github.com/felipe1587/imperio-pro/issues). If
 you can't find an issue similar to yours, consider creating a new GitHub Issue
 with a detailed description. Pull requests are also welcome!
 

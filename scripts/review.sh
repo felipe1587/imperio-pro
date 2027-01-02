@@ -21,7 +21,7 @@ if [[ ! -d "${REVIEW_DIR}" ]]; then
     echo "Instructions:"
     echo "  mkdir -p ~/git/review"
     echo "  cd ~/git/review"
-    echo "  git clone https://github.com/imperio-pro/imperio-pro.git"
+    echo "  git clone https://github.com/felipe1587/imperio-pro.git"
     exit 1
 fi
 

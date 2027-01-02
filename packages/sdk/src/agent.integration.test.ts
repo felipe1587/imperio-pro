@@ -20,6 +20,7 @@ const getGoldenPath = (name: string) =>
 
 describe('ImperioProAgent Integration', () => {
   beforeEach(() => {
+    vi.stubEnv('IMPERIO_PROVIDER', 'legacy-google');
     vi.stubEnv('GEMINI_API_KEY', 'test-api-key');
   });
 

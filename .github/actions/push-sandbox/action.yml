@@ -23,7 +23,6 @@ inputs:
   dry-run:
     description: 'Whether this is a dry run.'
     required: true
-    type: 'boolean'
 
 runs:
   using: 'composite'

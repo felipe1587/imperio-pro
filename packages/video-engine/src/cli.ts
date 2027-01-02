@@ -184,15 +184,27 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       const seriesId = flag(args, '--series');
       const seasonValue = flag(args, '--season');
       const episodeValue = flag(args, '--episode');
-      const seasonNumber = seasonValue === undefined ? undefined : Number(seasonValue);
-      const episodeNumber = episodeValue === undefined ? undefined : Number(episodeValue);
-      if ((seriesId || seasonValue !== undefined || episodeValue !== undefined) && !libraryPath) {
+      const seasonNumber =
+        seasonValue === undefined ? undefined : Number(seasonValue);
+      const episodeNumber =
+        episodeValue === undefined ? undefined : Number(episodeValue);
+      if (
+        (seriesId || seasonValue !== undefined || episodeValue !== undefined) &&
+        !libraryPath
+      ) {
         throw new Error('Series/season/episode metadata requires --library.');
       }
-      if ((seasonNumber !== undefined && (!Number.isInteger(seasonNumber) || seasonNumber <= 0)) ||
-          (episodeNumber !== undefined && (!Number.isInteger(episodeNumber) || episodeNumber <= 0)) ||
-          ((seasonNumber !== undefined || episodeNumber !== undefined) && !seriesId)) {
-        throw new Error('--series, --season and --episode must be supplied together; season and episode must be positive integers.');
+      if (
+        (seasonNumber !== undefined &&
+          (!Number.isInteger(seasonNumber) || seasonNumber <= 0)) ||
+        (episodeNumber !== undefined &&
+          (!Number.isInteger(episodeNumber) || episodeNumber <= 0)) ||
+        ((seasonNumber !== undefined || episodeNumber !== undefined) &&
+          !seriesId)
+      ) {
+        throw new Error(
+          '--series, --season and --episode must be supplied together; season and episode must be positive integers.',
+        );
       }
       const result = await renderProject(project, {
         outputPath: output,
@@ -200,7 +212,8 @@ export async function runVideoCli(argv: string[]): Promise<number> {
           flag(args, '--work-dir') ?? join(dirname(output), '.video-work'),
         concurrency: Number(flag(args, '--concurrency') ?? '4'),
         library: libraryPath ? await loadLibrary(libraryPath) : undefined,
-        requireSceneApproval: args.includes('--require-approval') || Boolean(libraryPath),
+        requireSceneApproval:
+          args.includes('--require-approval') || Boolean(libraryPath),
       });
       const duplicates = await findDuplicateFrames(result.frameFiles);
       const avSync = await checkAvSync(result.outputPath);
@@ -209,9 +222,10 @@ export async function runVideoCli(argv: string[]): Promise<number> {
           seriesId,
           seasonNumber,
           episodeNumber,
-          episodeId: seasonNumber !== undefined && episodeNumber !== undefined
-            ? `s${String(seasonNumber).padStart(2, '0')}e${String(episodeNumber).padStart(2, '0')}`
-            : undefined,
+          episodeId:
+            seasonNumber !== undefined && episodeNumber !== undefined
+              ? `s${String(seasonNumber).padStart(2, '0')}e${String(episodeNumber).padStart(2, '0')}`
+              : undefined,
           projectTitle: project.title,
           projectPath: path,
           outputPath: result.outputPath,
@@ -392,13 +406,18 @@ export async function runVideoCli(argv: string[]): Promise<number> {
         const library = await loadLibrary(libraryPath);
         const seriesId = flag(args, '--series');
         const seasonValue = flag(args, '--season');
-        const season = seasonValue === undefined ? undefined : Number(seasonValue);
-        if (season !== undefined && (!Number.isInteger(season) || season <= 0)) {
+        const season =
+          seasonValue === undefined ? undefined : Number(seasonValue);
+        if (
+          season !== undefined &&
+          (!Number.isInteger(season) || season <= 0)
+        ) {
           throw new Error('--season must be a positive integer.');
         }
-        const episodes = library.episodes.filter((episode) =>
-          (!seriesId || episode.seriesId === seriesId) &&
-          (season === undefined || episode.seasonNumber === season)
+        const episodes = library.episodes.filter(
+          (episode) =>
+            (!seriesId || episode.seriesId === seriesId) &&
+            (season === undefined || episode.seasonNumber === season),
         );
         process.stdout.write(JSON.stringify(episodes, null, 2) + '\n');
         return 0;
@@ -502,10 +521,13 @@ export async function runVideoCli(argv: string[]): Promise<number> {
       }
       if (subcommand === 'continuity') {
         const fact = flag(args, '--fact');
-        const parseState = (value: string | undefined): Record<string, string> => {
+        const parseState = (
+          value: string | undefined,
+        ): Record<string, string> => {
           if (!value) return {};
           const [id, ...rest] = value.split('=');
-          if (!id || rest.length === 0) throw new Error('Continuity state must use id=value.');
+          if (!id || rest.length === 0)
+            throw new Error('Continuity state must use id=value.');
           return { [id]: rest.join('=') };
         };
         const continuity = await updateContinuity(libraryPath, {

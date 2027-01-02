@@ -3,7 +3,7 @@
 Imperio Pro is an open-source tool that lets you interact with Google's powerful
 AI services directly from your command-line interface. Imperio Pro software is
 licensed under the
-[Apache 2.0 license](https://github.com/imperio-pro/imperio-pro/blob/main/LICENSE).
+[Apache 2.0 license](https://github.com/felipe1587/imperio-pro/blob/main/LICENSE).
 When you use Imperio Pro to access or use Google’s services, the Terms of
 Service and Privacy Notices applicable to those services apply to such access
 and use.
@@ -102,4 +102,4 @@ backend, these Terms of Service and Privacy Notice documents apply:
 
 You may opt-out from sending Imperio Pro Usage Statistics to Google by following
 the instructions available here:
-[Usage Statistics Configuration](https://github.com/imperio-pro/imperio-pro/blob/main/docs/reference/configuration.md#usage-statistics).
+[Usage Statistics Configuration](https://github.com/felipe1587/imperio-pro/blob/main/docs/reference/configuration.md#usage-statistics).
