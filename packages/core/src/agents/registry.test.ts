@@ -23,8 +23,6 @@ import type { A2AClientManager } from './a2a-client-manager.js';
 import {
   DEFAULT_IMPERIO_FLASH_LITE_MODEL,
   DEFAULT_IMPERIO_MODEL,
-  DEFAULT_THINKING_MODE,
-  PREVIEW_IMPERIO_FLASH_MODEL,
   PREVIEW_IMPERIO_MODEL,
   PREVIEW_IMPERIO_MODEL_AUTO,
 } from '../config/models.js';
@@ -146,7 +144,7 @@ describe('AgentRegistry', () => {
       );
     });
 
-    it('should use default model for codebase investigator for non-preview models', async () => {
+    it('investigador herda o modelo da sessão (provider local), sem forçar remoto', async () => {
       const previewConfig = makeMockedConfig({ model: DEFAULT_IMPERIO_MODEL });
       const previewRegistry = new TestableAgentRegistry(previewConfig);
 
@@ -156,16 +154,10 @@ describe('AgentRegistry', () => {
         'codebase_investigator',
       ) as LocalAgentDefinition;
       expect(investigatorDef).toBeDefined();
-      expect(investigatorDef?.modelConfig.model).toBe(DEFAULT_IMPERIO_MODEL);
-      expect(
-        investigatorDef?.modelConfig.generateContentConfig?.thinkingConfig,
-      ).toStrictEqual({
-        includeThoughts: true,
-        thinkingBudget: DEFAULT_THINKING_MODE,
-      });
+      expect(investigatorDef?.modelConfig.model).toBe('inherit');
     });
 
-    it('should use preview flash model for codebase investigator if main model is preview pro', async () => {
+    it('investigador herda o modelo mesmo com main preview pro', async () => {
       const previewConfig = makeMockedConfig({ model: PREVIEW_IMPERIO_MODEL });
       const previewRegistry = new TestableAgentRegistry(previewConfig);
 
@@ -175,18 +167,10 @@ describe('AgentRegistry', () => {
         'codebase_investigator',
       ) as LocalAgentDefinition;
       expect(investigatorDef).toBeDefined();
-      expect(investigatorDef?.modelConfig.model).toBe(
-        PREVIEW_IMPERIO_FLASH_MODEL,
-      );
-      expect(
-        investigatorDef?.modelConfig.generateContentConfig?.thinkingConfig,
-      ).toStrictEqual({
-        includeThoughts: true,
-        thinkingLevel: 'HIGH',
-      });
+      expect(investigatorDef?.modelConfig.model).toBe('inherit');
     });
 
-    it('should use preview flash model for codebase investigator if main model is preview auto', async () => {
+    it('investigador herda o modelo mesmo com main preview auto', async () => {
       const previewConfig = makeMockedConfig({
         model: PREVIEW_IMPERIO_MODEL_AUTO,
       });
@@ -198,9 +182,7 @@ describe('AgentRegistry', () => {
         'codebase_investigator',
       ) as LocalAgentDefinition;
       expect(investigatorDef).toBeDefined();
-      expect(investigatorDef?.modelConfig.model).toBe(
-        PREVIEW_IMPERIO_FLASH_MODEL,
-      );
+      expect(investigatorDef?.modelConfig.model).toBe('inherit');
     });
 
     it('should use the model from the investigator settings', async () => {

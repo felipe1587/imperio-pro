@@ -136,7 +136,24 @@ describe('central de agentes especializados no painel', () => {
         specialists: {
           objective: 'entrega X',
           overallProgress: 42,
+          lab: {
+            network: 'off',
+            syntheticDomain: 'lab.invalid',
+            activeSessions: 0,
+            labTools: ['evilginx2'],
+          },
           agents: [
+            {
+              id: 'codebase_investigator',
+              displayName: 'Agente Investigador Geral',
+              responsibility: 'Investiga qualquer situação',
+              stage: 0,
+              color: '#22d3ee',
+              readOnly: true,
+              optional: true,
+              state: 'pending',
+              progress: 0,
+            },
             {
               id: 'architect',
               displayName: 'Agente Arquiteto',
@@ -152,10 +169,13 @@ describe('central de agentes especializados no painel', () => {
       }),
     );
     expect(state.specialists?.overallProgress).toBe(42);
+    expect(state.specialists?.lab?.network).toBe('off');
     expect(PANEL_HTML).toContain('catraca girando');
     expect(PANEL_HTML).toContain('confirmação de giro');
     expect(PANEL_HTML).toContain('recebendo energia de');
-    expect(state.specialists?.agents[0].displayName).toBe('Agente Arquiteto');
+    expect(state.specialists?.agents[0].displayName).toBe(
+      'Agente Investigador Geral',
+    );
     expect(PANEL_HTML).toContain('Central de agentes especializados');
     expect(PANEL_HTML).toContain('agent-card');
   });

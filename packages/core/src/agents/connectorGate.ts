@@ -34,6 +34,7 @@ import type { SpecialistId } from './specialists.js';
 export const CONNECTOR_CHECKPOINT_FILE = 'panel-connector-tasks.json';
 
 const SPECIALIST_IDS: SpecialistId[] = [
+  'codebase_investigator',
   'architect',
   'programmer',
   'security_reviewer',
@@ -406,19 +407,25 @@ export function evaluateConnectorGate(input: {
   if (
     access.externalImpact ||
     (access.action !== 'read' &&
-      (agentId === 'security_reviewer' || agentId === 'supervisor'))
+      (agentId === 'security_reviewer' ||
+        agentId === 'supervisor' ||
+        agentId === 'codebase_investigator'))
   ) {
     return {
       decision:
         access.action !== 'read' &&
-        (agentId === 'security_reviewer' || agentId === 'supervisor')
+        (agentId === 'security_reviewer' ||
+          agentId === 'supervisor' ||
+          agentId === 'codebase_investigator')
           ? 'deny'
           : 'ask',
       access,
       reason:
         access.action !== 'read' &&
-        (agentId === 'security_reviewer' || agentId === 'supervisor')
-          ? 'Quem revisa/aprova só lê: não escreve nem publica/paga/envia.'
+        (agentId === 'security_reviewer' ||
+          agentId === 'supervisor' ||
+          agentId === 'codebase_investigator')
+          ? 'Quem investiga/revisa/aprova só lê: não escreve nem publica/paga/envia.'
           : `Impacto externo no conector ${access.connector.name} pede sua autorização a cada vez.`,
     };
   }

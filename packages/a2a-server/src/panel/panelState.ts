@@ -110,6 +110,13 @@ export interface PanelState {
     objective: string;
     overallProgress: number;
     agents: PanelSpecialist[];
+    /** Nosso laboratório isolado, dentro do investigador/social. */
+    lab?: {
+      network: string;
+      syntheticDomain: string;
+      activeSessions: number;
+      labTools: string[];
+    };
     /** Agenda compartilhada: feito / falta / resolvido / bloqueado.
      * Lists carry only the most recent items; counts carry totals. */
     agenda?: {

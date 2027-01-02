@@ -113,6 +113,7 @@ export interface ConnectorState extends ConnectorDefinition {
 }
 
 const ALL_READ: SpecialistId[] = [
+  'codebase_investigator',
   'architect',
   'programmer',
   'security_reviewer',
@@ -123,6 +124,7 @@ const ALL_READ: SpecialistId[] = [
 ];
 /** Quem produz conteúdo pode preparar publicação (com aprovação). */
 const CONTENT: SpecialistId[] = [
+  'codebase_investigator',
   'documentation_writer',
   'programmer',
   'supervisor',
@@ -132,6 +134,7 @@ const CONTENT: SpecialistId[] = [
  * com autorização do usuário no painel (trava dura de message/publish). */
 const SIMULATION: SpecialistId[] = [...CONTENT, 'social_engineering_simulator'];
 const TECHNICAL: SpecialistId[] = [
+  'codebase_investigator',
   'architect',
   'programmer',
   'test_engineer',
@@ -1820,13 +1823,15 @@ export function authorizeConnectorAction(
   }
   if (
     action !== 'read' &&
-    (agentId === 'security_reviewer' || agentId === 'supervisor')
+    (agentId === 'security_reviewer' ||
+      agentId === 'supervisor' ||
+      agentId === 'codebase_investigator')
   ) {
     return {
       allowed: false,
       requiresUserApproval: true,
       reason:
-        'Quem revisa/aprova só lê: não escreve, publica, paga, cadastra, contrata nem envia mensagem.',
+        'Quem investiga/revisa/aprova só lê: não escreve, publica, paga, cadastra, contrata nem envia mensagem.',
     };
   }
   return {
@@ -1836,4 +1841,19 @@ export function authorizeConnectorAction(
       ? 'Permitido somente com autorização explícita do usuário.'
       : 'Permitido.',
   };
+}
+
+/** Resumo do catálogo de conectores p/ prompt do investigador. */
+export function connectorCatalogBriefing(): string {
+  const perCategory = new Map<string, number>();
+  for (const c of CONNECTOR_CATALOG) {
+    perCategory.set(c.category, (perCategory.get(c.category) ?? 0) + 1);
+  }
+  const categories = [...perCategory.entries()]
+    .map(([category, count]) => `${category}: ${count}`)
+    .join('; ');
+  return [
+    `Catálogo de conectores do Império: ${CONNECTOR_CATALOG.length} conectores — ${categories}.`,
+    'Regra: conector só é acessado depois de detectado E confirmado pelo usuário no painel; antes disso nenhum agente acessa, nem pra ler. Investigador é somente leitura em conector confirmado; publicar, pagar, contratar, cadastrar e enviar em nome do usuário sempre pedem autorização dele a cada vez e nunca são papel do investigador.',
+  ].join('\n');
 }

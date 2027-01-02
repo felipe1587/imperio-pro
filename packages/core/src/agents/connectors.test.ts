@@ -249,6 +249,45 @@ describe('connectors', () => {
     ).toBe(false);
   });
 
+  it('investigador geral: lê conector confirmado, nunca escreve nem age pra fora', () => {
+    const states = resolveConnectorStates({
+      env: { DATABASE_URL: 'postgres://x', STRIPE_SECRET_KEY: 'x' },
+      confirmedConnectorIds: ['postgresql', 'stripe'],
+    });
+    const byId = new Map(states.map((c) => [c.id, c]));
+    expect(
+      authorizeConnectorAction(
+        'codebase_investigator',
+        byId.get('postgresql')!,
+        'read',
+      ),
+    ).toMatchObject({ allowed: true, requiresUserApproval: false });
+    expect(
+      authorizeConnectorAction(
+        'codebase_investigator',
+        byId.get('stripe')!,
+        'read',
+      ).allowed,
+    ).toBe(true);
+    for (const action of ['write', 'publish', 'pay', 'message'] as const) {
+      expect(
+        authorizeConnectorAction(
+          'codebase_investigator',
+          byId.get('postgresql')!,
+          action,
+        ).allowed,
+      ).toBe(false);
+    }
+    // Não confirmado: nem o investigador lê.
+    const unconfirmed = resolveConnectorStates({
+      env: { DATABASE_URL: 'postgres://x' },
+    }).find((c) => c.id === 'postgresql')!;
+    expect(
+      authorizeConnectorAction('codebase_investigator', unconfirmed, 'read')
+        .allowed,
+    ).toBe(false);
+  });
+
   it('simulação social: só e-mail/mensageria, envio sempre com autorização', () => {
     const states = resolveConnectorStates({
       env: {

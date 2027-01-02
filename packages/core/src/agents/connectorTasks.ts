@@ -231,6 +231,13 @@ export class ConnectorTaskManager {
         'Quem revisa/aprova não cadastra, contrata, publica, paga nem envia mensagem.',
       );
     }
+    // Investigador é somente leitura também em tarefa de conector:
+    // ele apura a situação, quem age é o especialista da área.
+    if (kind !== 'read' && agentId === 'codebase_investigator') {
+      throw new Error(
+        'Investigador só lê conector confirmado: não escreve, cadastra, contrata, publica, paga nem envia mensagem.',
+      );
+    }
     const active = this.tasks.filter(
       (t) => !['done', 'failed', 'denied', 'cancelled'].includes(t.status),
     ).length;
@@ -401,7 +408,8 @@ export class ConnectorTaskManager {
       connector.actions.includes(task.kind) &&
       connector.allowedAgents.includes(task.agentId) &&
       task.agentId !== 'security_reviewer' &&
-      task.agentId !== 'supervisor';
+      task.agentId !== 'supervisor' &&
+      task.agentId !== 'codebase_investigator';
     if (!auth.allowed && !registerOffline) {
       throw new Error(auth.reason);
     }

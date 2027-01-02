@@ -236,6 +236,7 @@ export * from './agents/agent-scheduler.js';
 export * from './agents/specialists.js';
 export * from './agents/socialEngineeringTools.js';
 export * from './agents/kaliToolsCatalog.js';
+export * from './agents/labEnvironment.js';
 export * from './agents/agentMemory.js';
 export * from './agents/projectIntelligence.js';
 export * from './agents/autonomousFlow.js';

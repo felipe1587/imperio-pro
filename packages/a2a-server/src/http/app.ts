@@ -741,6 +741,12 @@ export async function createApp(options: CreateAppOptions = {}) {
                 entries: specialistCoordinator.memory.snapshot().entries.length,
               },
               turnstile: snap.turnstile,
+              lab: {
+                network: snap.lab.network,
+                syntheticDomain: snap.lab.syntheticDomain,
+                activeSessions: snap.lab.activeSessions,
+                labTools: snap.lab.labTools,
+              },
               agents: snap.agents.map((a) => ({
                 id: a.id,
                 displayName: a.displayName,

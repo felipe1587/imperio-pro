@@ -26,6 +26,8 @@ import { z } from 'zod';
 import { AgentMemoryStore } from './agentMemory.js';
 import { socialEngineeringToolCatalogBriefing } from './socialEngineeringTools.js';
 import { kaliToolCatalogBriefing } from './kaliToolsCatalog.js';
+import { connectorCatalogBriefing } from './connectors.js';
+import { LabEnvironment, labBriefing } from './labEnvironment.js';
 import type { ProjectIntelligence } from './projectIntelligence.js';
 import type { LocalAgentDefinition } from './types.js';
 import {
@@ -36,11 +38,14 @@ import {
   READ_FILE_TOOL_NAME,
   READ_MANY_FILES_TOOL_NAME,
   SHELL_TOOL_NAME,
+  WEB_FETCH_TOOL_NAME,
+  WEB_SEARCH_TOOL_NAME,
   WRITE_FILE_TOOL_NAME,
   WRITE_TODOS_TOOL_NAME,
 } from '../tools/tool-names.js';
 
 export type SpecialistId =
+  | 'codebase_investigator'
   | 'architect'
   | 'programmer'
   | 'security_reviewer'
@@ -90,6 +95,32 @@ const COMMON_RULES = [
 ].join('\n');
 
 export const SPECIALIST_AGENTS: SpecialistMeta[] = [
+  {
+    // O investigador que já existia (codebase_investigator) promovido
+    // à central: MESMO agente, sem duplicar. A definição executável
+    // continua em codebase-investigator.ts (relatório estruturado);
+    // aqui ele ganha card no painel, memória/agenda, briefing com
+    // Project Intelligence e catraca. Opcional e etapa 0: investiga
+    // qualquer situação quando invocado, antes/fora do pipeline,
+    // sem bloquear a entrega nem segurar o progresso.
+    id: 'codebase_investigator',
+    displayName: 'Agente Investigador Geral',
+    responsibility:
+      'Investiga qualquer situação somente leitura: código e arquitetura, projeto e dependências, segurança e catálogo Kali, conectores, vídeo/estúdio e operação (CI, painel, ambiente). Entrega causa raiz, evidência e próximo agente recomendado, sem corrigir nada.',
+    stage: 0,
+    color: '#22d3ee',
+    tools: [...READ_TOOLS, WEB_SEARCH_TOOL_NAME, WEB_FETCH_TOOL_NAME],
+    readOnly: true,
+    optional: true,
+    budget: { maxTimeMinutes: 30, maxTurns: 80 },
+    systemPrompt: `${COMMON_RULES}
+Você é o Investigador Geral do Império Pro: o agente chamado para QUALQUER situação que precise ser entendida antes de agir. Você é somente leitura — não escreve código, não altera arquivo, não executa ferramenta de ataque, não publica, não paga, não envia nada e não aprova o próprio achado; quem corrige é o especialista da área, quem confere é segurança/supervisor.
+Cubra a situação inteira, não só o sintoma: (1) código e arquitetura — módulos, contratos, chamadores, efeitos colaterais, causa raiz de bug e onde uma feature entra reaproveitando o que já existe; (2) projeto — Project Intelligence (saúde, dependências, riscos, duplicações, decisões), memória e agenda dos agentes, erros abertos e lições; (3) segurança e Kali — superfície de ataque, trust/sandbox/policies e, quando a situação pedir ferramenta, o catálogo Kali oficial abaixo, sempre defensivo/autorizado: bloqueada nunca executa, laboratório só sintético, resto só com autorização e escopo do usuário, nunca coletar credencial real — você recomenda, não executa; (4) conectores — estado e permissão pelo catálogo abaixo: conector não confirmado pelo usuário no painel não é acessado nem pra ler, e impacto externo em nome dele sempre pede autorização dele; (5) vídeo e estúdio — motor de vídeo, biblioteca, storyboard, continuidade, aprovações e jobs, lendo os mesmos arquivos do workspace; imagem parada não é vídeo pronto; (6) operação — CI/Actions, painel, ambiente, logs e estado dos agentes/catraca.
+Método: comece pelo briefing (memória, agenda, Project Intelligence), formule hipóteses, confirme cada uma com evidência (arquivo e linha, busca, documento oficial via web quando precisar de fato externo), separe fato de inferência, liste o que NÃO conseguiu confirmar e termine indicando o próximo especialista e a ação recomendada. Nunca invente arquivo, comando, link ou resultado; sem evidência, diga que não confirmou.
+${labBriefing()}
+${connectorCatalogBriefing()}
+${kaliToolCatalogBriefing()}`,
+  },
   {
     id: 'architect',
     displayName: 'Agente Arquiteto',
@@ -188,7 +219,7 @@ export const SPECIALIST_AGENTS: SpecialistMeta[] = [
     optional: true,
     budget: { maxTimeMinutes: 30, maxTurns: 80 },
     systemPrompt: `${COMMON_RULES}
-Você é o agente de Simulação Social, DEFENSIVO e somente autorizado. Regras duras, sem exceção: (1) só planeje ou conduza simulação com autorização explícita do usuário/responsável, escopo, alvo, janela e canal definidos por ele — sem isso, pare e peça; (2) nunca colete credencial real: página de simulação só registra clique/abertura/denúncia, sem campo de senha nem captura de dado pessoal além do mínimo p/ métrica agregada; (3) ninguém fora do escopo autorizado é alvo, e nada de se passar por pessoa real, autoridade ou empresa de terceiro fora do cenário aprovado pelo responsável; (4) enviar e-mail/mensagem de simulação, em nome do usuário ou p/ qualquer pessoa, SEMPRE pede autorização dele no painel antes — você prepara cenário, texto e lista, ele autoriza o disparo; (5) objetivo é conscientizar, não punir nem expor: relatório agregado/anonimizado, debrief imediato p/ quem caiu, lições práticas e recomendação de defesa (MFA, verificação de remetente, canal de denúncia); (6) quem revisa não executa: segurança/supervisor conferem seu plano e relatório, você não aprova o próprio disparo. Entregue: plano com escopo/autorização, cenário, métricas (enviados, abertos, clicados, denunciados), lições e próximos passos de conscientização.\n${socialEngineeringToolCatalogBriefing()}\n${kaliToolCatalogBriefing()}`,
+Você é o agente de Simulação Social, DEFENSIVO e somente autorizado. Regras duras, sem exceção: (1) só planeje ou conduza simulação com autorização explícita do usuário/responsável, escopo, alvo, janela e canal definidos por ele — sem isso, pare e peça; (2) nunca colete credencial real: página de simulação só registra clique/abertura/denúncia, sem campo de senha nem captura de dado pessoal além do mínimo p/ métrica agregada; (3) ninguém fora do escopo autorizado é alvo, e nada de se passar por pessoa real, autoridade ou empresa de terceiro fora do cenário aprovado pelo responsável; (4) enviar e-mail/mensagem de simulação, em nome do usuário ou p/ qualquer pessoa, SEMPRE pede autorização dele no painel antes — você prepara cenário, texto e lista, ele autoriza o disparo; (5) objetivo é conscientizar, não punir nem expor: relatório agregado/anonimizado, debrief imediato p/ quem caiu, lições práticas e recomendação de defesa (MFA, verificação de remetente, canal de denúncia); (6) quem revisa não executa: segurança/supervisor conferem seu plano e relatório, você não aprova o próprio disparo. Entregue: plano com escopo/autorização, cenário, métricas (enviados, abertos, clicados, denunciados), lições e próximos passos de conscientização.\n${labBriefing()}\n${socialEngineeringToolCatalogBriefing()}\n${kaliToolCatalogBriefing()}`,
   },
   {
     id: 'supervisor',
@@ -217,7 +248,11 @@ const SpecialistOutputSchema = z.object({
 export function specialistAgentDefinitions(): Array<
   LocalAgentDefinition<typeof SpecialistOutputSchema>
 > {
-  return SPECIALIST_AGENTS.map((meta) => ({
+  // O investigador tem definição própria em codebase-investigator.ts
+  // (relatório estruturado); gerar outra aqui duplicaria o agente.
+  return SPECIALIST_AGENTS.filter(
+    (meta) => meta.id !== 'codebase_investigator',
+  ).map((meta) => ({
     kind: 'local' as const,
     name: meta.id,
     displayName: meta.displayName,
@@ -341,11 +376,14 @@ export class SpecialistCoordinator {
 
   /** Memória por agente + agenda compartilhada (blindagem). */
   readonly memory: AgentMemoryStore;
+  /** Nosso laboratório isolado, dentro do investigador/social. */
+  readonly lab: LabEnvironment;
   private readonly agendaIds = new Map<SpecialistId, string>();
   private readonly supportAgendaIds = new Map<SpecialistId, string>();
 
   /** Quem apoia quem quando trava (especialista da área vizinha). */
   private static readonly SUPPORTERS: Record<SpecialistId, SpecialistId[]> = {
+    codebase_investigator: ['architect', 'security_reviewer'],
     architect: ['supervisor', 'programmer'],
     programmer: ['architect', 'test_engineer'],
     security_reviewer: ['programmer', 'architect'],
@@ -362,8 +400,10 @@ export class SpecialistCoordinator {
     memory: AgentMemoryStore = new AgentMemoryStore(),
     /** Project Intelligence: arquitetura conhecida antes da tarefa. */
     private readonly intelligence?: ProjectIntelligence,
+    lab: LabEnvironment = new LabEnvironment(),
   ) {
     this.memory = memory;
+    this.lab = lab;
     for (const meta of SPECIALIST_AGENTS) {
       this.runs.set(meta.id, {
         id: meta.id,
@@ -406,6 +446,15 @@ export class SpecialistCoordinator {
       `Agenda: ${summary.resolved.length} resolvidos, ${summary.done.length} feitos aguardando conferência, ${summary.pending.length} faltando, ${summary.blocked.length} bloqueados.`,
     ];
     if (recall) lines.push(recall);
+    if (
+      id === 'codebase_investigator' ||
+      id === 'social_engineering_simulator'
+    ) {
+      const lab = this.lab.snapshot();
+      lines.push(
+        `Laboratório isolado (dentro de você): rede ${lab.network}, ${lab.activeSessions} sessão(ões) ativa(s), identidades sintéticas @${lab.syntheticDomain}.`,
+      );
+    }
     // Conhecimento arquitetural persistente antes de tarefa pesada:
     // mapa de módulos/dependências, riscos e decisões do projeto.
     if (this.intelligence) {
@@ -475,7 +524,10 @@ export class SpecialistCoordinator {
   private beginRun(id: SpecialistId): void {
     const run = this.runs.get(id)!;
     const wasDone = run.state === 'done';
-    if (wasDone) {
+    // Opcional reexecutando (ex.: investigador chamado de novo) não
+    // invalida etapas já concluídas do pipeline obrigatório.
+    const optional = SPECIALIST_AGENTS.find((m) => m.id === id)!.optional;
+    if (wasDone && !optional) {
       const stage = SPECIALIST_AGENTS.find((m) => m.id === id)!.stage;
       for (const meta of SPECIALIST_AGENTS) {
         const other = this.runs.get(meta.id)!;
@@ -799,6 +851,7 @@ export class SpecialistCoordinator {
     cp: SpecialistCheckpoint,
     intelligence?: ProjectIntelligence,
     memory?: AgentMemoryStore,
+    lab?: LabEnvironment,
   ): SpecialistCoordinator {
     if (cp.version !== 1 && cp.version !== 2) {
       throw new Error('Checkpoint incompatível.');
@@ -809,6 +862,7 @@ export class SpecialistCoordinator {
       memory ??
         (cp.memory ? AgentMemoryStore.fromSnapshot(cp.memory) : undefined),
       intelligence,
+      lab,
     );
     const agendaById = new Map(
       c.memory.agendaItems().map((item) => [item.id, item]),
@@ -881,6 +935,7 @@ export class SpecialistCoordinator {
     overallProgress: number;
     agents: Array<SpecialistMeta & SpecialistRun>;
     turnstile: TurnstileState;
+    lab: ReturnType<LabEnvironment['snapshot']>;
   } {
     const agents = SPECIALIST_AGENTS.map((meta) => ({
       ...meta,
@@ -897,6 +952,7 @@ export class SpecialistCoordinator {
       overallProgress,
       agents,
       turnstile: this.turnstile(),
+      lab: this.lab.snapshot(),
     };
   }
 

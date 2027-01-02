@@ -84,13 +84,20 @@ só aceita `proceed_once` (aprovar uma vez) e `cancel` (rejeitar) — nada de
 
 ### Central de agentes especializados
 
-O painel também mostra a central de agentes especializados do core (arquiteto,
-programador, segurança, testes, documentação, otimização e supervisor) em cards
-ligados pelo fluxo do pipeline, com status e progresso de cada um. O coordenador
-exibido é o compartilhado da sessão principal (`getSharedCoordinator`), com
-estado por workspace na pasta temporária do projeto
-(`config.storage.getProjectTempDir()`): checkpoint do coordenador e do fluxo
-persistem em disco a cada transição (escrita atômica tmp+rename) e são
+O painel também mostra a central de agentes especializados do core (investigador
+geral somente leitura p/ qualquer situação — código, projeto, segurança/Kali,
+conectores, vídeo e operação —, arquiteto, programador, segurança, testes,
+documentação, otimização, simulação social opcional e supervisor) em cards. O
+investigador e o agente social têm **nosso laboratório** dentro deles mesmos,
+isolado: rede desligada pelo sandbox existente, identidades sintéticas
+`@lab.invalid`, sessão com prazo e limpeza registrada; ferramenta
+só-de-laboratório do catálogo Kali só roda dentro dele, com autorização do
+usuário, e bloqueada nunca roda. O estado do laboratório aparece no
+`/panel/state` junto dos especialistas. ligados pelo fluxo do pipeline, com
+status e progresso de cada um. O coordenador exibido é o compartilhado da sessão
+principal (`getSharedCoordinator`), com estado por workspace na pasta temporária
+do projeto (`config.storage.getProjectTempDir()`): checkpoint do coordenador e
+do fluxo persistem em disco a cada transição (escrita atômica tmp+rename) e são
 restaurados no boot, então entrega longa sobrevive a restart do servidor. Os
 especialistas são definições locais registradas no mesmo `AgentRegistry` dos
 agentes embutidos (invocáveis pela sessão principal via `invoke_agent`), com

@@ -22,8 +22,9 @@ import {
 } from '../tools/tool-names.js';
 
 describe('central de agentes especializados', () => {
-  it('define os especialistas (7 do pipeline + simulação social opcional) sem duplicar nomes existentes', () => {
+  it('define os especialistas (investigador geral + 7 do pipeline + simulação social opcional) sem duplicar', () => {
     expect(SPECIALIST_AGENTS.map((a) => a.id)).toEqual([
+      'codebase_investigator',
       'architect',
       'programmer',
       'security_reviewer',
@@ -33,7 +34,9 @@ describe('central de agentes especializados', () => {
       'social_engineering_simulator',
       'supervisor',
     ]);
-    const existing = ['codebase_investigator', 'generalist', 'cli_help'];
+    // Investigador é o agente que já existia, promovido à central:
+    // um só, sem duplicar generalist/cli_help.
+    const existing = ['generalist', 'cli_help'];
     for (const agent of SPECIALIST_AGENTS) {
       expect(existing).not.toContain(agent.id);
       expect(agent.responsibility.length).toBeGreaterThan(10);
@@ -71,7 +74,12 @@ describe('central de agentes especializados', () => {
 
   it('definições locais herdando o modelo da sessão', () => {
     const definitions = specialistAgentDefinitions();
+    // 8 geradas aqui; o investigador tem definição própria
+    // (codebase-investigator.ts) p/ não duplicar o agente.
     expect(definitions).toHaveLength(8);
+    expect(definitions.map((d) => d.name)).not.toContain(
+      'codebase_investigator',
+    );
     for (const definition of definitions) {
       expect(definition.kind).toBe('local');
       expect(definition.modelConfig.model).toBe('inherit');
@@ -139,7 +147,9 @@ describe('central de agentes especializados', () => {
     c.start('architect');
     c.fail('architect', 'timeout de novo');
     expect(c.retry('architect')).toBe(false);
-    expect(c.snapshot().agents[0].attempts).toBe(2);
+    expect(
+      c.snapshot().agents.find((a) => a.id === 'architect')!.attempts,
+    ).toBe(2);
   });
 
   it('checkpoint restaura entrega longa e quem rodava volta retomável', () => {
@@ -150,7 +160,9 @@ describe('central de agentes especializados', () => {
     const restored = SpecialistCoordinator.restore(
       JSON.parse(JSON.stringify(c.checkpoint())),
     );
-    expect(restored.snapshot().agents[0].state).toBe('done');
+    expect(
+      restored.snapshot().agents.find((a) => a.id === 'architect')!.state,
+    ).toBe('done');
     expect(restored.ready()).toEqual(['programmer']);
     expect(restored.consolidate()).toContain('desenho');
   });
@@ -168,7 +180,7 @@ describe('central de agentes especializados', () => {
     expect(t.spinning).toBe(true);
     expect(t.activeAgents).toEqual(['architect']);
     expect(t.lastHeartbeatAt).toBeTruthy();
-    const agent = c.snapshot().agents[0];
+    const agent = c.snapshot().agents.find((a) => a.id === 'architect')!;
     expect(agent.currentModule).toBe('packages/core');
     expect(agent.currentFile).toContain('specialists.ts');
     expect(agent.activity).toContain('desenhando');
@@ -242,14 +254,18 @@ describe('central de agentes especializados', () => {
     // Pending: nem complete nem fail passam, e nada muda.
     expect(() => c.complete('architect', 'feito')).toThrow(/não está rodando/);
     expect(() => c.fail('architect', 'quebrou')).toThrow(/não está rodando/);
-    expect(c.snapshot().agents[0].state).toBe('pending');
+    expect(c.snapshot().agents.find((a) => a.id === 'architect')!.state).toBe(
+      'pending',
+    );
     expect(c.memory.agendaSummary().pending).toHaveLength(7);
     expect(c.memory.openErrors()).toHaveLength(0);
     c.start('architect');
     // Evidência vazia: continua rodando, agenda continua doing.
     expect(() => c.complete('architect', '   ')).toThrow(/Evidência/);
     expect(() => c.fail('architect', '')).toThrow(/Evidência/);
-    expect(c.snapshot().agents[0].state).toBe('running');
+    expect(c.snapshot().agents.find((a) => a.id === 'architect')!.state).toBe(
+      'running',
+    );
     expect(
       c.memory.agendaItems().find((i) => i.owner === 'architect')?.status,
     ).toBe('doing');
@@ -262,7 +278,9 @@ describe('central de agentes especializados', () => {
     expect(() => c.fail('architect', 'tarde demais')).toThrow(
       /não está rodando/,
     );
-    expect(c.snapshot().agents[0].summary).toBe('desenho pronto');
+    expect(c.snapshot().agents.find((a) => a.id === 'architect')!.summary).toBe(
+      'desenho pronto',
+    );
   });
 
   it('retry só desbloqueia dependente sem outra falha anterior aberta', () => {
@@ -327,8 +345,12 @@ describe('central de agentes especializados', () => {
     // Liberado pelo pipeline: trackStart usa o caminho do start().
     const c2 = new SpecialistCoordinator('entrega pipeline');
     c2.trackStart('architect');
-    expect(c2.snapshot().agents[0].state).toBe('running');
-    expect(c2.snapshot().agents[0].attempts).toBe(1);
+    expect(c2.snapshot().agents.find((a) => a.id === 'architect')!.state).toBe(
+      'running',
+    );
+    expect(
+      c2.snapshot().agents.find((a) => a.id === 'architect')!.attempts,
+    ).toBe(1);
   });
 
   it('restore aceita intelligence e memória viva, sem duplicar agenda/apoio', () => {
@@ -379,6 +401,54 @@ describe('central de agentes especializados', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  it('investigador geral: qualquer situação, somente leitura, opcional etapa 0', () => {
+    const meta = SPECIALIST_AGENTS.find(
+      (a) => a.id === 'codebase_investigator',
+    )!;
+    expect(meta.optional).toBe(true);
+    expect(meta.stage).toBe(0);
+    expect(meta.readOnly).toBe(true);
+    expect(meta.tools).not.toContain(SHELL_TOOL_NAME);
+    expect(meta.tools).not.toContain(WRITE_FILE_TOOL_NAME);
+    expect(meta.tools).not.toContain(EDIT_TOOL_NAME);
+    // Cobertura de qualquer situação + travas no prompt.
+    for (const trecho of [
+      'QUALQUER situação',
+      'segurança e Kali',
+      'conectores',
+      'vídeo e estúdio',
+      'operação',
+      'Project Intelligence',
+      'bloqueada nunca executa',
+      'nunca coletar credencial real',
+      'não é acessado nem pra ler',
+      'próximo especialista',
+    ]) {
+      expect(meta.systemPrompt).toContain(trecho);
+    }
+    // Fora do pipeline: não ganha agenda em entrega comum, não
+    // segura progresso e falha dele não bloqueia ninguém.
+    const c = new SpecialistCoordinator('entrega comum');
+    expect(c.memory.agendaItems()).toHaveLength(7);
+    expect(c.ready()).toEqual(['architect']);
+    c.trackStart('codebase_investigator');
+    expect(c.memory.agendaItems()).toHaveLength(8);
+    c.complete('codebase_investigator', 'causa raiz com evidência');
+    // Reexecutar o opcional não invalida etapa concluída.
+    c.trackStart('architect');
+    c.complete('architect', 'desenho');
+    c.trackStart('codebase_investigator');
+    expect(c.snapshot().agents.find((a) => a.id === 'architect')?.state).toBe(
+      'done',
+    );
+    c.fail('codebase_investigator', 'sem evidência suficiente');
+    expect(c.snapshot().agents.find((a) => a.id === 'supervisor')?.state).toBe(
+      'pending',
+    );
+    // Briefing da central alcança o investigador (memória/agenda).
+    expect(c.briefingFor('codebase_investigator')).toContain('Agenda:');
   });
 
   it('simulação social: opcional, defensiva e fora do pipeline obrigatório', () => {

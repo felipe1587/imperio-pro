@@ -20,6 +20,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { AgentMemoryStore } from './agentMemory.js';
 import { ProjectIntelligence } from './projectIntelligence.js';
+import { LabEnvironment } from './labEnvironment.js';
 import {
   SPECIALIST_AGENTS,
   SpecialistCoordinator,
@@ -118,18 +119,28 @@ export function getSharedCoordinator(
           .slice(-50)
           .map((e) => e.text),
     );
+    const lab = new LabEnvironment(
+      path.join(options.stateDir, 'agent-lab.json'),
+    );
     const saved = loadCheckpoint(options.stateDir);
     let coordinator: SpecialistCoordinator;
     try {
       coordinator = saved
-        ? SpecialistCoordinator.restore(saved, intelligence, memory)
-        : new SpecialistCoordinator(options.objective, 3, memory, intelligence);
+        ? SpecialistCoordinator.restore(saved, intelligence, memory, lab)
+        : new SpecialistCoordinator(
+            options.objective,
+            3,
+            memory,
+            intelligence,
+            lab,
+          );
     } catch {
       coordinator = new SpecialistCoordinator(
         options.objective,
         3,
         memory,
         intelligence,
+        lab,
       );
     }
     entry = { coordinator, memory, intelligence };
