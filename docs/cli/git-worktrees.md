@@ -14,7 +14,7 @@ Learn more about [session management](./session-management.md).
 > feedback is invaluable as we refine this feature. If you have ideas,
 > suggestions, or encounter issues:
 >
-> - [Open an issue](https://github.com/imperio-pro/imperio-pro/issues/new?template=bug_report.yml) on GitHub.
+> - [Open an issue](https://github.com/felipe1587/imperio-pro/issues/new?template=bug_report.yml) on GitHub.
 > - Use the **/bug** command within Imperio Pro to file an issue.
 
 Learn more in the official Git worktree
@@ -104,4 +104,4 @@ a preserved worktree, you can use Git directly:
   cd ../project-feature-search && imperio
   ```
 
-[Open an issue]: https://github.com/imperio-pro/imperio-pro/issues
+[Open an issue]: https://github.com/felipe1587/imperio-pro/issues

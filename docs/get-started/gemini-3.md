@@ -119,8 +119,8 @@ Restart Imperio Pro and you should have access to Gemini 3.
 ## Next steps
 
 If you need help, we recommend searching for an existing
-[GitHub issue](https://github.com/imperio-pro/imperio-pro/issues). If you cannot
+[GitHub issue](https://github.com/felipe1587/imperio-pro/issues). If you cannot
 find a GitHub issue that matches your concern, you can
-[create a new issue](https://github.com/imperio-pro/imperio-pro/issues/new/choose).
+[create a new issue](https://github.com/felipe1587/imperio-pro/issues/new/choose).
 For comments and feedback, consider opening a
-[GitHub discussion](https://github.com/imperio-pro/imperio-pro/discussions).
+[GitHub discussion](https://github.com/felipe1587/imperio-pro/discussions).

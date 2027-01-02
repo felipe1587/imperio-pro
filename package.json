@@ -11,7 +11,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/imperio-pro/imperio-pro.git"
+    "url": "git+https://github.com/felipe1587/imperio-pro.git"
   },
   "config": {
     "sandboxImageUri": "imperio-pro/imperio-pro-sandbox:0.67.0-nightly.20261020.gb041de017"

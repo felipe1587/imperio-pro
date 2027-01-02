@@ -13,12 +13,12 @@ for development. Our roadmap is not a static list but a dynamic set of
 priorities that are tracked live in our GitHub Issues.
 
 As an
-[Apache 2.0 open source project](https://github.com/imperio-pro/imperio-pro?tab=Apache-2.0-1-ov-file#readme),
+[Apache 2.0 open source project](https://github.com/felipe1587/imperio-pro?tab=Apache-2.0-1-ov-file#readme),
 we appreciate and welcome
-[public contributions](https://github.com/imperio-pro/imperio-pro/blob/main/CONTRIBUTING.md),
+[public contributions](https://github.com/felipe1587/imperio-pro/blob/main/CONTRIBUTING.md),
 and will give first priority to those contributions aligned with our roadmap. If
 you want to propose a new feature or change to our roadmap, please start by
-[opening an issue for discussion](https://github.com/imperio-pro/imperio-pro/issues/new/choose).
+[opening an issue for discussion](https://github.com/felipe1587/imperio-pro/issues/new/choose).
 
 ## Disclaimer
 
@@ -89,21 +89,21 @@ initiatives that interest you.
 Imperio Pro is an open-source project, and we welcome contributions from the
 community! Whether you're a developer, a designer, or just an enthusiastic user
 you can find our
-[Community Guidelines here](https://github.com/imperio-pro/imperio-pro/blob/main/CONTRIBUTING.md)
+[Community Guidelines here](https://github.com/felipe1587/imperio-pro/blob/main/CONTRIBUTING.md)
 to learn how to get started. There are many ways to get involved:
 
 - **Roadmap:** Please review and find areas in our
-  [roadmap](https://github.com/imperio-pro/imperio-pro/issues/4191) that you
+  [roadmap](https://github.com/felipe1587/imperio-pro/issues/4191) that you
   would like to contribute to. Contributions based on this will be easiest to
   integrate with.
 - **Report Bugs:** If you find an issue, please create a
-  [bug](https://github.com/imperio-pro/imperio-pro/issues/new?template=bug_report.yml)
+  [bug](https://github.com/felipe1587/imperio-pro/issues/new?template=bug_report.yml)
   with as much detail as possible. If you believe it is a critical breaking
   issue preventing direct CLI usage, please tag it as `priority/p0`.
 - **Suggest Features:** Have a great idea? We'd love to hear it! Open a
-  [feature request](https://github.com/imperio-pro/imperio-pro/issues/new?template=feature_request.yml).
+  [feature request](https://github.com/felipe1587/imperio-pro/issues/new?template=feature_request.yml).
 - **Contribute Code:** Check out our
-  [CONTRIBUTING.md](https://github.com/imperio-pro/imperio-pro/blob/main/CONTRIBUTING.md)
+  [CONTRIBUTING.md](https://github.com/felipe1587/imperio-pro/blob/main/CONTRIBUTING.md)
   file for guidelines on how to submit pull requests. We have a list of "good
   first issues" for new contributors.
 - **Write Documentation:** Help us improve our documentation, tutorials, and

@@ -399,7 +399,7 @@ creating a public GitHub release, you can trigger the workflow manually from the
 GitHub UI.
 
 1.  Go to the
-    [Actions tab](https://github.com/imperio-pro/imperio-pro/actions/workflows/release-manual.yml)
+    [Actions tab](https://github.com/felipe1587/imperio-pro/actions/workflows/release-manual.yml)
     of the repository.
 2.  Click on the "Run workflow" dropdown.
 3.  Leave the `dry_run` option checked (`true`).

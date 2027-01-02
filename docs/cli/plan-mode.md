@@ -504,6 +504,6 @@ imperio --approval-mode plan -p "Analyze telemetry and suggest improvements"
 ```
 
 [`plan.toml`]:
-  https://github.com/imperio-pro/imperio-pro/blob/main/packages/core/src/policy/policies/plan.toml
+  https://github.com/felipe1587/imperio-pro/blob/main/packages/core/src/policy/policies/plan.toml
 [Conductor]: https://github.com/imperio-pro-extensions/conductor
-[open an issue]: https://github.com/imperio-pro/imperio-pro/issues
+[open an issue]: https://github.com/felipe1587/imperio-pro/issues
