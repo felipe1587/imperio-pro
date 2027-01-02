@@ -26,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ACTIONLINT_VERSION = '1.7.12';
 const SHELLCHECK_VERSION = '0.11.0';
-const YAMLLINT_VERSION = '1.35.1';
+export const YAMLLINT_VERSION = '1.35.1';
 
 // SHA-256 of the official shellcheck release assets for SHELLCHECK_VERSION
 // (github.com/koalaman/shellcheck/releases). Upstream publishes no checksum
