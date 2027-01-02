@@ -369,23 +369,52 @@ export function runIdeScript(
     );
   }
   const started = Date.now();
-  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const isWindows = process.platform === 'win32';
+  // Windows: npm is npm.cmd, and Node refuses to spawn .cmd/.bat files
+  // without a shell (EINVAL, CVE-2024-27980 fix), so go through cmd.exe
+  // explicitly. The script name is already validated above against the
+  // declared package.json scripts and a strict name pattern, so it can
+  // never smuggle shell syntax into this command line.
+  const command = isWindows ? (process.env['ComSpec'] ?? 'cmd.exe') : 'npm';
+  const args = isWindows
+    ? ['/d', '/s', '/c', `npm run --silent ${script}`]
+    : ['run', '--silent', script];
+  // Allowlist only: workspace scripts never inherit server secrets
+  // (auth token, API keys). The Windows entries are the minimum cmd.exe
+  // and npm.cmd need to start at all (SystemRoot/ComSpec/PATHEXT and
+  // the per-user temp/profile locations).
+  const env: Record<string, string> = {
+    LANG: process.env['LANG'] ?? 'C.UTF-8',
+    CI: '1',
+    NO_COLOR: '1',
+    FORCE_COLOR: '0',
+  };
+  for (const key of [
+    'PATH',
+    'HOME',
+    'TMPDIR',
+    'SystemRoot',
+    'ComSpec',
+    'PATHEXT',
+    'APPDATA',
+    'LOCALAPPDATA',
+    'TEMP',
+    'TMP',
+    'USERPROFILE',
+    'ProgramFiles',
+    'ProgramData',
+  ]) {
+    const value = process.env[key];
+    if (value) {
+      env[key] = value;
+    }
+  }
   return new Promise((resolve) => {
-    const child = spawn(npm, ['run', '--silent', script], {
+    const child = spawn(command, args, {
       cwd: path.resolve(root),
       shell: false,
-      // Allowlist only: workspace scripts never inherit server
-      // secrets (auth token, API keys).
-      env: {
-        PATH: process.env['PATH'] ?? '',
-        HOME: process.env['HOME'] ?? '',
-        TMPDIR: process.env['TMPDIR'] ?? '',
-        LANG: process.env['LANG'] ?? 'C.UTF-8',
-        CI: '1',
-        NO_COLOR: '1',
-        FORCE_COLOR: '0',
-      },
-      detached: process.platform !== 'win32',
+      env,
+      detached: !isWindows,
     });
     let output = '';
     let timedOut = false;

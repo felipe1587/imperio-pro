@@ -58,7 +58,14 @@ describe('ideWorkspace', () => {
     expect(() => writeIdeFile(root, '.env', 'X=1', '')).toThrow(/protegido/);
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'imperio-out-'));
     fs.writeFileSync(path.join(outside, 'x.txt'), 'x');
-    fs.symlinkSync(outside, path.join(root, 'link'));
+    // Junctions are the unprivileged directory link on Windows; a plain
+    // directory symlink there needs admin/developer mode and would fail
+    // the test setup instead of exercising the escape guard.
+    fs.symlinkSync(
+      outside,
+      path.join(root, 'link'),
+      process.platform === 'win32' ? 'junction' : undefined,
+    );
     expect(() => readIdeFile(root, 'link/x.txt')).toThrow(/fora do workspace/);
     fs.rmSync(outside, { recursive: true, force: true });
   });
