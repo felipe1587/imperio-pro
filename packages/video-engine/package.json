@@ -20,7 +20,7 @@
   "name": "@imperio-pro/imperio-video-engine",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/imperio-pro/imperio-pro.git"
+    "url": "git+https://github.com/felipe1587/imperio-pro.git"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
