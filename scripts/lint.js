@@ -369,7 +369,7 @@ function installYamllint() {
   );
   const python = isWindows ? 'python' : 'python3';
   execFileSync(python, ['-m', 'venv', PYTHON_VENV_PATH], {
-    stdio: 'inherit',
+    stdio: 'pipe',
   });
   const pip = join(
     PYTHON_VENV_PATH,
@@ -379,7 +379,7 @@ function installYamllint() {
   execFileSync(
     pip,
     ['install', '--require-hashes', '--no-deps', '-r', requirements],
-    { stdio: 'inherit' },
+    { stdio: 'pipe' },
   );
 }
 
@@ -451,6 +451,15 @@ export async function setupLinters() {
       try {
         await installer();
       } catch (error) {
+        // Surface the cause as a check annotation: the job log is not
+        // always readable, and a bare exit code hides which installer
+        // failed and why.
+        const detail = [error.message, error.stderr?.toString()]
+          .filter(Boolean)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .slice(0, 500);
+        console.error(`::error::Failed to install ${linter}: ${detail}`);
         console.error(
           `Failed to install ${linter}: ${error.message}. Please install it manually.`,
         );

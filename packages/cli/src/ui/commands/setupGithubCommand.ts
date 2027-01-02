@@ -29,7 +29,7 @@ export const GITHUB_WORKFLOW_PATHS = ['imperio-pro-assistant.yml'];
 export const GITHUB_COMMANDS_PATHS = ['imperio-pro.toml'];
 
 const REPO_DOWNLOAD_URL =
-  'https://raw.githubusercontent.com/imperio-pro/imperio-pro';
+  'https://raw.githubusercontent.com/felipe1587/imperio-pro';
 const SOURCE_DIR = 'examples/workflows';
 // Generate OS-specific commands to open the GitHub pages needed for setup.
 function getOpenUrlsCommands(readmeUrl: string): string[] {
@@ -221,7 +221,7 @@ export const setupGithubCommand: SlashCommand = {
     // Download examples from the Imperio Pro repository's default branch.
     const proxy = context?.services?.agentContext?.config.getProxy();
     const releaseTag = 'main';
-    const readmeUrl = `https://github.com/imperio-pro/imperio-pro/blob/main/docs/github-actions.md`;
+    const readmeUrl = `https://github.com/felipe1587/imperio-pro/blob/main/docs/github-actions.md`;
 
     // Create workflows directory
     const workflowsDir = path.join(gitRepoRoot, '.github', 'workflows');
