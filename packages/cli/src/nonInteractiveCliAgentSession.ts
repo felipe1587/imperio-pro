@@ -48,7 +48,10 @@ import { isSlashCommand } from './ui/utils/commandUtils.js';
 import type { LoadedSettings } from './config/settings.js';
 
 import readline from 'node:readline';
-import stripAnsi from 'strip-ansi';
+import {
+  sanitizeModelOutput,
+  createModelOutputSanitizer,
+} from './utils/sanitizeModelOutput.js';
 
 import { handleSlashCommand } from './nonInteractiveCliCommands.js';
 import { ConsolePatcher } from './ui/utils/ConsolePatcher.js';
@@ -106,13 +109,15 @@ export async function runNonInteractive({
 
     const handleUserFeedback = (payload: UserFeedbackPayload) => {
       const prefix = payload.severity.toUpperCase();
-      process.stderr.write(`[${prefix}] ${payload.message}\n`);
+      process.stderr.write(
+        `[${prefix}] ${sanitizeModelOutput(payload.message)}\n`,
+      );
       if (payload.error && config.getDebugMode()) {
         const errorToLog =
           payload.error instanceof Error
             ? payload.error.stack || payload.error.message
             : String(payload.error);
-        process.stderr.write(`${errorToLog}\n`);
+        process.stderr.write(`${sanitizeModelOutput(errorToLog)}\n`);
       }
     };
 
@@ -465,6 +470,7 @@ export async function runNonInteractive({
 
       // Consume AgentEvents for output formatting
       let responseText = '';
+      const modelOutputSanitizer = createModelOutputSanitizer();
       let preToolResponseText: string | undefined;
       let streamEnded = false;
       const warnings: string[] = [];
@@ -475,9 +481,11 @@ export async function runNonInteractive({
             if (event.role === 'agent') {
               for (const part of event.content) {
                 if (part.type === 'text') {
-                  const isRaw =
-                    config.getRawOutput() || config.getAcceptRawOutputRisk();
-                  const output = isRaw ? part.text : stripAnsi(part.text);
+                  // --accept-raw-output-risk only suppresses the
+                  // warning; raw output requires --raw-output itself.
+                  const output = config.getRawOutput()
+                    ? part.text
+                    : modelOutputSanitizer.push(part.text);
                   if (streamFormatter) {
                     streamFormatter.emitEvent({
                       type: JsonStreamEventType.MESSAGE,
@@ -554,7 +562,7 @@ export async function runNonInteractive({
                 }
                 const stopMessage = `Agent execution stopped: ${errorMsg}`;
                 if (config.getOutputFormat() === OutputFormat.TEXT) {
-                  process.stderr.write(`${stopMessage}\n`);
+                  process.stderr.write(`${sanitizeModelOutput(stopMessage)}\n`);
                 }
               }
 
@@ -607,7 +615,9 @@ export async function runNonInteractive({
                   message: errorMessage,
                 });
               } else if (config.getOutputFormat() === OutputFormat.TEXT) {
-                process.stderr.write(`[ERROR] ${errorMessage}\n`);
+                process.stderr.write(
+                  `[ERROR] ${sanitizeModelOutput(errorMessage)}\n`,
+                );
               }
 
               // Log semantic error telemetry without double-counting requests
@@ -634,33 +644,37 @@ export async function runNonInteractive({
             if (errorCode === 'AGENT_EXECUTION_BLOCKED') {
               const blockMessage = `Agent execution blocked: ${event.message.trim()}`;
               if (config.getOutputFormat() === OutputFormat.TEXT) {
-                process.stderr.write(`[WARNING] ${blockMessage}\n`);
+                process.stderr.write(
+                  `[WARNING] ${sanitizeModelOutput(blockMessage)}\n`,
+                );
               } else if (streamFormatter) {
                 streamFormatter.emitEvent({
                   type: JsonStreamEventType.ERROR,
                   timestamp: new Date().toISOString(),
                   severity: 'warning',
-                  message: stripAnsi(blockMessage),
+                  message: sanitizeModelOutput(blockMessage),
                 });
               }
-              warnings.push(blockMessage);
+              warnings.push(sanitizeModelOutput(blockMessage));
               break;
             }
 
             const severity =
               event.status === 'RESOURCE_EXHAUSTED' ? 'error' : 'warning';
             if (config.getOutputFormat() === OutputFormat.TEXT) {
-              process.stderr.write(`[WARNING] ${event.message}\n`);
+              process.stderr.write(
+                `[WARNING] ${sanitizeModelOutput(event.message)}\n`,
+              );
             }
             if (streamFormatter) {
               streamFormatter.emitEvent({
                 type: JsonStreamEventType.ERROR,
                 timestamp: new Date().toISOString(),
                 severity,
-                message: stripAnsi(event.message),
+                message: sanitizeModelOutput(event.message),
               });
             }
-            warnings.push(event.message);
+            warnings.push(sanitizeModelOutput(event.message));
             break;
           }
           case 'agent_end': {
@@ -690,7 +704,9 @@ export async function runNonInteractive({
                 ? event.data['message']
                 : '';
             if (stopMessage && config.getOutputFormat() === OutputFormat.TEXT) {
-              process.stderr.write(`Agent execution stopped: ${stopMessage}\n`);
+              process.stderr.write(
+                `Agent execution stopped: ${sanitizeModelOutput(stopMessage)}\n`,
+              );
             }
 
             emitFinalResult();

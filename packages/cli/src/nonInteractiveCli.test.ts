@@ -2808,7 +2808,7 @@ describe('runNonInteractive', () => {
       expect(getWrittenOutput()).toBe(`${ANSI_SEQUENCE} ${OSC_HYPERLINK}\n`);
     });
 
-    it('should allow ANSI output when only acceptRawOutputRisk is true', async () => {
+    it('should still sanitize when only acceptRawOutputRisk is true', async () => {
       const events: ServerImperioStreamEvent[] = [
         { type: ImperioEventType.Content, value: ANSI_SEQUENCE },
         {
@@ -2830,7 +2830,7 @@ describe('runNonInteractive', () => {
         prompt_id: 'prompt-id-accept-only',
       });
 
-      expect(getWrittenOutput()).toBe(`${ANSI_SEQUENCE}\n`);
+      expect(getWrittenOutput()).toBe(`${PLAIN_TEXT_RED}\n`);
     });
 
     it('should warn when rawOutput is true and acceptRisk is false', async () => {
