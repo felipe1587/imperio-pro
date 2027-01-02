@@ -106,6 +106,7 @@ jobs:
         id: 'cli-token'
         with:
           package-name: '${{ vars.CLI_PACKAGE_NAME }}'
+          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
           github-token: '${{ secrets.GITHUB_TOKEN }}'
           npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
           npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
@@ -126,6 +127,7 @@ jobs:
         id: 'core-token'
         with:
           package-name: '${{ vars.CLI_PACKAGE_NAME }}'
+          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
           github-token: '${{ secrets.GITHUB_TOKEN }}'
           npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
           npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
@@ -146,6 +148,7 @@ jobs:
         id: 'a2a-token'
         with:
           package-name: '${{ vars.A2A_PACKAGE_NAME }}'
+          npm-registry-url: "${{ vars.NPM_REGISTRY_URL || 'https://registry.npmjs.org/' }}"
           github-token: '${{ secrets.GITHUB_TOKEN }}'
           npm-token-core: '${{ secrets.NPM_TOKEN_CORE }}'
           npm-token-cli: '${{ secrets.NPM_TOKEN_CLI }}'
