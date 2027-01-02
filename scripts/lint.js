@@ -21,8 +21,8 @@ import {
 } from 'node:fs';
 import https from 'node:https';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, join, parse, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { delimiter, dirname, join, parse, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ACTIONLINT_VERSION = '1.7.12';
 const SHELLCHECK_VERSION = '0.11.0';
@@ -359,15 +359,27 @@ async function installActionlint() {
 }
 
 function installYamllint() {
-  // Fail closed: `pip install yamllint==${YAMLLINT_VERSION}` pins yamllint
-  // itself but resolves its transitive dependencies (pathspec, PyYAML)
-  // without hashes, and no hash-locked requirements file exists in this
-  // repository. Install yamllint ${YAMLLINT_VERSION} manually (on PATH or
-  // in the lint venv), or add a --require-hashes requirements file first
-  // and restore the install.
-  throw new Error(
-    `Refusing to pip-install yamllint ${YAMLLINT_VERSION} without ` +
-      'hash-locked dependencies. Install yamllint manually and put it on PATH.',
+  // Hash-locked install into the lint venv: yamllint, pathspec and PyYAML
+  // are pinned with SHA-256 hashes in scripts/yamllint-requirements.txt
+  // and pip verifies every download with --require-hashes. Without this
+  // the Lint CI job could never pass on a runner without yamllint.
+  const requirements = join(
+    dirname(fileURLToPath(import.meta.url)),
+    'yamllint-requirements.txt',
+  );
+  const python = isWindows ? 'python' : 'python3';
+  execFileSync(python, ['-m', 'venv', PYTHON_VENV_PATH], {
+    stdio: 'inherit',
+  });
+  const pip = join(
+    PYTHON_VENV_PATH,
+    isWindows ? 'Scripts' : 'bin',
+    isWindows ? 'pip.exe' : 'pip',
+  );
+  execFileSync(
+    pip,
+    ['install', '--require-hashes', '--no-deps', '-r', requirements],
+    { stdio: 'inherit' },
   );
 }
 
