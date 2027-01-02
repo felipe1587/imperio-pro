@@ -66,9 +66,13 @@ interface RenderCheckpoint {
   scenes: Record<string, SceneCheckpoint>;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 function isRenderCheckpoint(value: unknown): value is RenderCheckpoint {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
+  if (!isRecord(value)) return false;
+  const record = value;
   if (
     record.version !== 1 ||
     typeof record.scenes !== 'object' ||
@@ -76,8 +80,8 @@ function isRenderCheckpoint(value: unknown): value is RenderCheckpoint {
     Array.isArray(record.scenes)
   ) return false;
   return Object.values(record.scenes).every((entry) => {
-    if (typeof entry !== 'object' || entry === null) return false;
-    const scene = entry as Record<string, unknown>;
+    if (!isRecord(entry)) return false;
+    const scene = entry;
     return (
       typeof scene.key === 'string' &&
       /^[a-f0-9]{64}$/i.test(scene.key) &&

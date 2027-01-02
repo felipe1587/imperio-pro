@@ -157,14 +157,20 @@ export class FolderTrustDiscoveryService {
         // Show what will actually execute, not just the server name:
         // trusting the folder runs these commands.
         results.mcps = Object.entries(mcpServers).map(([name, config]) => {
-          if (this.isRecord(config) && typeof config['command'] === 'string') {
-            const args = Array.isArray(config['args'])
-              ? config['args'].filter((a): a is string => typeof a === 'string')
-              : [];
-            return `${name} (${[config['command'], ...args].join(' ')})`;
-          }
-          if (this.isRecord(config) && typeof config['url'] === 'string') {
-            return `${name} (${config['url']})`;
+          if (this.isRecord(config)) {
+            const command = config['command'];
+            if (typeof command === 'string') {
+              const args = Array.isArray(config['args'])
+                ? config['args'].filter(
+                    (a): a is string => typeof a === 'string',
+                  )
+                : [];
+              return `${name} (${[command, ...args].join(' ')})`;
+            }
+            const url = config['url'];
+            if (typeof url === 'string') {
+              return `${name} (${url})`;
+            }
           }
           return name;
         });
@@ -183,8 +189,11 @@ export class FolderTrustDiscoveryService {
             const nested = definition['hooks'];
             const candidates = Array.isArray(nested) ? nested : [definition];
             for (const hook of candidates) {
-              if (this.isRecord(hook) && typeof hook['command'] === 'string') {
-                hooks.add(`${eventName}: ${hook['command']}`);
+              if (this.isRecord(hook)) {
+                const command = hook['command'];
+                if (typeof command === 'string') {
+                  hooks.add(`${eventName}: ${command}`);
+                }
               }
             }
           }

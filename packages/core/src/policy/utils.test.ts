@@ -200,7 +200,7 @@ describe('policy/utils', () => {
         'python script.py',
         'node script.js',
       ]) {
-        expect(buildAlwaysAllowCommandPrefixes([cmd]), cmd).toBeUndefined();
+        expect(buildAlwaysAllowCommandPrefixes([cmd])).toBeUndefined();
       }
     });
 
